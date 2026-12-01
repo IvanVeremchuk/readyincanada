@@ -1,0 +1,1964 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RIBO Level 1 Self-Study</title>
+<meta name="description" content="Free self-study for the RIBO Level 1 Ontario insurance broker exam: lessons, 490 original practice questions, a timed mock exam, audio lessons and progress tracking.">
+<meta name="theme-color" content="#0d6b67">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RIBO Prep">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a licensing workbook — facts strip up top, four tabs (plan, course, practice, sources), single readable column */
+:root{
+  --paper:#f4f6f8; --card:#ffffff; --ink:#15212c; --muted:#5b6876; --line:#d9dfe6;
+  --accent:#0d6b67; --accent-soft:#e1f0ee; --ok:#1f7a3d; --ok-soft:#e3f3e8; --bad:#b4322a; --bad-soft:#f8e6e4; --warn:#8a5a00; --warn-soft:#fbf0d9;
+  --display:"Archivo",system-ui,sans-serif; --body:"Source Sans 3",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0f161c; --card:#172129; --ink:#e6edf2; --muted:#9aa8b5; --line:#2a3742;
+  --accent:#4cc3b8; --accent-soft:#16332f; --ok:#5fcf86; --ok-soft:#173423; --bad:#f07f74; --bad-soft:#3a1d1a; --warn:#e7b65a; --warn-soft:#3a2d12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0f161c; --card:#172129; --ink:#e6edf2; --muted:#9aa8b5; --line:#2a3742;
+  --accent:#4cc3b8; --accent-soft:#16332f; --ok:#5fcf86; --ok-soft:#173423; --bad:#f07f74; --bad-soft:#3a1d1a; --warn:#e7b65a; --warn-soft:#3a2d12; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+img{max-width:100%}
+/* progress + listen */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.tiles div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.tiles b{display:block;font:700 24px var(--display);font-variant-numeric:tabular-nums}
+.tiles span{font-size:13px;color:var(--muted)}
+.dombar{display:grid;grid-template-columns:110px 1fr 70px;gap:10px;align-items:center;font-size:15px}
+.dombar .track{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.dombar .track i{display:block;height:100%;background:var(--accent)}
+.dombar .track i.low{background:var(--bad)}
+.dombar .num{text-align:right;font-variant-numeric:tabular-nums}
+.tracklist{display:flex;flex-direction:column;gap:6px}
+.trk{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
+.trk.cur{border-color:var(--accent);background:var(--accent-soft)}
+.trk small{color:var(--muted);font-variant-numeric:tabular-nums}
+.trk .t{min-width:0}
+.trk .pbar{grid-column:1/-1;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+.trk .pbar i{display:block;height:100%;background:var(--accent)}
+.player{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;z-index:4}
+.player audio{width:100%}
+select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+/* map tab: one hue per exam topic */
+:root{--c-gen:#3b5bdb;--c-auto:#c2410c;--c-hab:#0d6b67;--c-com:#7c3aed;--c-trv:#b45309}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--c-gen:#8ea4ff;--c-auto:#ff9a6a;--c-hab:#4cc3b8;--c-com:#b99aff;--c-trv:#f2b45f}}
+:root[data-theme="dark"]{--c-gen:#8ea4ff;--c-auto:#ff9a6a;--c-hab:#4cc3b8;--c-com:#b99aff;--c-trv:#f2b45f}
+.maproot{align-self:center;text-align:center;background:var(--ink);color:var(--paper);border-radius:12px;padding:12px 20px;display:flex;flex-direction:column;gap:2px}
+.maproot b{font:700 18px var(--display)} .maproot span{font-size:13px;opacity:.8}
+.branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;position:relative}
+.branch{--c:var(--accent);background:var(--card);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.d-gen{--c:var(--c-gen)} .d-auto{--c:var(--c-auto)} .d-hab{--c:var(--c-hab)} .d-com{--c:var(--c-com)} .d-trv{--c:var(--c-trv)}
+.branch .bh{display:flex;justify-content:space-between;align-items:baseline}
+.branch .bh b{font:700 18px var(--display);color:var(--c)} .branch .w{font:600 14px var(--mono);color:var(--c)}
+.wbar{height:5px;background:var(--line);border-radius:3px;overflow:hidden}.wbar i{display:block;height:100%;background:var(--c);transform-origin:left;width:0}
+.wbar i{min-width:0}
+.grp h4{margin:0 0 2px;font:600 13px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.grp p{font-size:15px;line-height:1.45}
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;overflow:hidden}
+.diagram svg{display:block;width:100%;height:auto}
+.mh{border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+.cap{color:var(--muted);font-size:15px}
+.diagram .headc{fill:var(--ink)}
+:is(.diagram,.faults) .road{fill:var(--line)} :is(.diagram,.faults) .curb{fill:var(--muted)}
+:is(.diagram,.faults) .lane{stroke:var(--card);stroke-width:2;stroke-dasharray:8 6}
+:is(.diagram,.faults) .carA{fill:var(--c-auto)} :is(.diagram,.faults) .carB{fill:var(--muted)}
+:is(.diagram,.faults) .ctxt{fill:var(--card);font:700 13px var(--display)}
+:is(.diagram,.faults) .arr{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:4 4}
+.diagram .soil{fill:var(--line)} .diagram .bsmt{fill:var(--paper);stroke:var(--ink);stroke-width:2}
+.diagram .pipe{fill:none;stroke:var(--muted);stroke-width:5;stroke-linecap:round}
+.diagram .spray,.diagram .arr2{fill:none;stroke:var(--c-gen);stroke-width:3;stroke-linecap:round}
+.diagram .flood{fill:var(--c-gen);opacity:.7}
+.diagram .period{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+.diagram .ptxt{fill:var(--accent);font:700 13px var(--body)}
+.diagram .evt circle{fill:var(--c-auto)} .diagram .evt2 circle{fill:var(--c-com)}
+.diagram .retro{stroke:var(--bad);stroke-width:2.5;stroke-dasharray:5 4}
+.diagram .okt{fill:var(--ok);font:700 14px var(--body)}
+.diagram .node{fill:var(--paper);stroke:var(--ink);stroke-width:2} .diagram .node2{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+.diagram .arrl{stroke:var(--ink);stroke-width:2} .diagram .ahd{fill:var(--ink)}
+.split{display:flex;min-height:38px;border-radius:8px;overflow:hidden;font:700 14px var(--body)}
+.split span{display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 6px;color:var(--card);min-width:0}
+.s-ok{background:var(--ok)} .s-warn{background:var(--c-trv)} .s-bad{background:var(--bad)}
+.splitkey{display:flex;flex-direction:column;gap:6px;font-size:15px}
+.splitkey > span{display:block;padding-left:22px;text-indent:-22px}
+.splitkey i{width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:10px;vertical-align:-1px;text-indent:0}
+.faults{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0}
+.faults figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.faults svg{width:100%;height:auto;display:block}
+.faults figcaption{font-size:14.5px;line-height:1.35}
+.forms{display:grid;grid-template-columns:minmax(70px,auto) repeat(3,1fr);gap:6px;align-items:center}
+.forms .fh{font:700 14px var(--display);text-align:center} .forms .fr{font-weight:600;font-size:15px}
+.forms > div:not(.fh):not(.fr){text-align:center}
+.pill{display:inline-block;border-radius:999px;padding:4px 8px;font:600 12.5px var(--body);line-height:1.2}
+.pill.np{background:var(--warn-soft);color:var(--warn)} .pill.ar{background:var(--ok-soft);color:var(--ok)}
+.legend .ok{color:var(--ok);font-weight:700} .legend .warn{color:var(--warn);font-weight:700} .legend .bad{color:var(--bad);font-weight:700}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;font-size:14.5px}
+.bar-row .bt{position:relative;height:26px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar-row .bt i{position:absolute;inset:0 auto 0 0;background:var(--muted)} .bar-row .bt i.req{background:var(--c-trv)} .bar-row .bt i.car{background:var(--accent)}
+.bar-row .bt em{position:relative;font-style:normal;font-weight:700;padding-left:8px;line-height:26px;color:var(--card)}
+.regs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.reg{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c-gen);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}
+.reg > b{font:800 18px var(--display)} .reg.r2{border-left-color:var(--c-auto)} .reg.r3{border-left-color:var(--c-com)} .reg.r4{border-left-color:var(--muted)}
+/* lesson structure */
+.onemin{background:var(--accent-soft);border-radius:10px;padding:12px 14px}
+.onemin h4,.traps h4{margin:0 0 6px;font:700 13px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.onemin ul,.traps ul{margin:0;padding-left:20px} .onemin li,.traps li{margin:3px 0}
+.traps{background:var(--bad-soft);border-radius:10px;padding:12px 14px} .traps h4{color:var(--bad)}
+.figt{margin:10px 0 2px;font:700 16px var(--display)}
+.details-h{border-top:1px solid var(--line);padding-top:12px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.pgrid div{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c-gen);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:2px;font-size:14.5px}
+.pgrid b{font:700 15px var(--display)}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.vs > div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}
+.vs .vs1{border-left:5px solid var(--c-gen)} .vs .vs2{border-left:5px solid var(--c-auto)}
+.vs > div > b{font:700 16px var(--display)} .vs small{color:var(--muted);font-size:13.5px}
+.chan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.chan > div{display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:center;min-width:0}
+.chan > div > b{font:700 14px var(--display)}
+.chan .nd{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 4px;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+.chan .nd small{display:block;color:var(--muted);font-size:11.5px}
+.chan .you{background:var(--accent-soft);border-color:var(--accent)} .chan .many{border-color:var(--ok);color:var(--ok);font-weight:600}
+.chan .ghostnd{border-style:dashed;color:var(--muted)}
+.chan i{font-style:normal;color:var(--muted);line-height:1}
+.ladder{display:flex;flex-direction:column;gap:4px}
+.ladder .lv{border-radius:8px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14.5px;background:var(--card);border:1px solid var(--line)}
+.ladder .lv b{font:700 15px var(--display)} .ladder .lv span{color:var(--muted)}
+.ladder .l3{margin-right:24%} .ladder .l2{margin-left:8%;margin-right:16%} .ladder .l1{margin-left:16%;margin-right:8%} .ladder .l0{margin-left:24%;background:var(--accent-soft);border-color:var(--accent)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;counter-reset:st}
+.steps li{counter-increment:st;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 10px 10px 40px;position:relative;font-size:14px;line-height:1.35;color:var(--muted)}
+.steps li::before{content:counter(st);position:absolute;left:10px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--card);font:700 12px var(--display);display:grid;place-items:center}
+.steps li b{display:block;color:var(--ink);font-size:15px}
+.nope{color:var(--bad);font-weight:600;font-size:14.5px}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.ogrid > div{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c-auto);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:5px;font-size:14px}
+.ogrid > div > b{font:700 15px var(--display)}
+.ogrid em{font:700 12.5px var(--mono);font-style:normal;background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:1px 5px;margin-right:6px;color:var(--c-auto)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.nums div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:2px;font-size:13.5px;color:var(--muted)}
+.nums b{font:800 19px var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+table.mini{font-size:13.5px;table-layout:fixed} table.mini th{font-size:11px;letter-spacing:0;text-transform:none} table.mini th,table.mini td{padding:6px 4px;text-align:center}
+table.mini td:first-child,table.mini th:first-child{text-align:left;width:26%;white-space:normal;font-family:var(--body);font-size:13.5px}
+table.mocktbl td:first-child{width:18%;white-space:nowrap} table.mocktbl th,table.mocktbl td{font-size:12.5px;padding:6px 2px}
+table.mini .y{color:var(--ok);font-weight:700} table.mini .n{color:var(--bad);font-weight:700} table.mini .p{color:var(--warn);font-size:12px}
+.pkg{border:2px solid var(--c-com);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px}
+.pkgin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pkgin div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:2px;font-size:13.5px;color:var(--muted)}
+.pkgin b{color:var(--ink);font:700 14.5px var(--display)}
+.pkgside{display:flex;flex-wrap:wrap;gap:6px}
+.pkgside span{border:1px dashed var(--c-com);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--c-com);font-weight:600}
+.vtime{list-style:none;margin:0;padding:0 0 0 18px;border-left:3px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.vtime li{position:relative;font-size:14.5px;line-height:1.45}
+.vtime li::before{content:"";position:absolute;left:-26px;top:4px;width:13px;height:13px;border-radius:50%;background:var(--accent);border:3px solid var(--paper)}
+.vtime li b{display:block;font:700 15px var(--display)}
+.pace{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.pace span{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:8px 4px;text-align:center;font:700 13px var(--body)}
+
+/* flashcards */
+.cardbox{display:flex;flex-direction:column;gap:12px}
+.fcard{min-height:230px;width:100%;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:16px;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;font:inherit;color:var(--ink);cursor:pointer}
+.fcard .fside{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.fcard .ffront{font:800 clamp(24px,7vw,34px)/1.15 var(--display);overflow-wrap:anywhere}
+.fcard .fback{font-size:17px;line-height:1.45;max-width:36ch}
+.fcard .fhint{font-size:13px;color:var(--muted)}
+.fcard.flipped{border-top-color:var(--ok)}
+.fbtns .btn{flex:1}
+.btn:disabled{opacity:.4;cursor:default}
+.fstat{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.figlink{display:inline-block;margin-top:8px;font-weight:700;color:var(--accent);background:none;border:0;padding:0;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+#pChart svg{width:100%;height:auto;display:block}
+#pChart .gl{stroke:var(--line)} #pChart .pass{stroke:var(--ok);stroke-dasharray:5 4} #pChart .ln{stroke:var(--accent);stroke-width:2.5;fill:none}
+#pChart .dot{fill:var(--accent)} #pChart text{fill:var(--muted);font:600 11px var(--body)} #pChart .pl{fill:var(--ok)}
+
+
+/* topic map chips */
+.gnote{font-size:13.5px!important;color:var(--muted);margin:0 0 6px}
+.tchips{display:flex;flex-wrap:wrap;gap:6px}
+.tchip{border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 11px;font:600 14px var(--body);cursor:pointer;text-align:left;max-width:100%}
+.tchip:hover{border-color:var(--c)} .tchip.on{background:var(--c);border-color:var(--c);color:var(--paper)}
+.tchip.on .abx{color:inherit;opacity:.85}
+.tdet{flex-basis:100%;margin:2px 0 4px;background:color-mix(in srgb,var(--c) 12%,var(--card));border-left:4px solid var(--c);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.tdet .tt{font:700 16px var(--display)} .tdet p{margin:0;font-size:15px;line-height:1.45} .tdet .rowbtns{margin:2px 0 0}
+.tdet .btn{padding:8px 14px;font-size:15px}
+#v-course .branches{margin-top:4px}
+/* abbreviations */
+abbr.ab{text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px;cursor:help}
+.abx{font-weight:400;font-size:.88em;color:var(--muted)}
+button .abx,.node .abx{font-size:.85em}
+.btn .abx,.node.sel .abx,.chip[aria-pressed="true"] .abx{color:inherit;opacity:.8}
+#quiz .qcard:not(.done) :is(.qtext,.opts) .abx,#mockUI :is(.qtext,.opts) .abx{display:none}
+.abtip{position:absolute;z-index:60;max-width:min(320px,calc(100vw - 16px));background:var(--ink);color:var(--paper);font-size:14px;line-height:1.35;padding:7px 10px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+/* read-aloud guide */
+.gfab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--accent);color:var(--paper);font:700 15px var(--body);padding:11px 16px 11px 13px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
+.gfab svg{width:22px;height:22px;fill:currentColor}
+.gbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:55;display:flex;align-items:center;gap:4px;background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 8px;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:calc(100vw - 20px)}
+.gbar button{border:0;background:transparent;color:inherit;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font:700 14px var(--body)}
+.gbar button svg{width:22px;height:22px;fill:currentColor} .gbar .gmain{background:var(--accent);color:var(--paper)}
+.gbar .grate{width:auto;padding:0 8px;border-radius:999px} .gpos{font:600 12.5px var(--mono);opacity:.75;padding:0 4px;white-space:nowrap}
+body.guiding{padding-bottom:84px}
+.view:not([hidden]){padding-bottom:64px}
+.rd-now{outline:3px solid var(--accent)!important;outline-offset:3px;border-radius:6px;background-color:var(--accent-soft);scroll-margin-top:calc(var(--navh,120px) + 12px)}
+tr.rd-now td{background:var(--accent-soft)} .rd-near{outline:2px dashed var(--accent);outline-offset:2px}
+g.rd-badge circle{stroke:var(--accent);stroke-width:5} 
+.glisten{display:inline-flex;align-items:center;gap:8px;align-self:flex-start} .glisten svg{width:18px;height:18px;fill:currentColor}
+#bigmap + .glisten,.glisten + #bigmap{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.gfab{box-shadow:none}}
+.moved{background:var(--ok-soft);border:1px solid var(--ok);border-radius:10px;padding:10px 40px 10px 12px;margin:10px 0;position:relative;font-size:15px}.moved button{position:absolute;right:6px;top:6px;border:0;background:none;color:var(--ink);font-size:16px;cursor:pointer;padding:4px 8px}
+/* study plan visuals */
+.ready{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.ring{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center}
+.ring svg{width:64px;height:64px;display:block}
+.ring .bg{fill:none;stroke:var(--line);stroke-width:8} .ring .fg{fill:none;stroke-width:8;stroke-linecap:round;transform:rotate(-90deg);transform-origin:32px 32px}
+.ring .fg.ok{stroke:var(--ok)} .ring .fg.mid{stroke:var(--c-trv)} .ring .fg.low{stroke:var(--bad)}
+.ring text{fill:var(--ink);font:800 15px var(--display);text-anchor:middle;dominant-baseline:central}
+.ring b{display:block;font:700 14.5px var(--display)} .ring span{font-size:13px;color:var(--muted);line-height:1.3}
+.verdict{font:800 17px var(--display)} .verdict.ok{color:var(--ok)} .verdict.mid{color:var(--warn)} .verdict.low{color:var(--bad)}
+.road{list-style:none;margin:0;padding:0 0 0 22px;border-left:3px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.road li{position:relative;font-size:14.5px;line-height:1.4}
+.road li::before{content:"";position:absolute;left:-31px;top:3px;width:15px;height:15px;border-radius:50%;background:var(--card);border:3px solid var(--line)}
+.road li.done::before{background:var(--ok);border-color:var(--ok)} .road li.next::before{background:var(--accent);border-color:var(--accent)}
+.road li.today{color:var(--accent);font-weight:700} .road li.today::before{background:var(--accent);border-color:var(--paper);box-shadow:0 0 0 3px var(--accent)}
+.road li.exam::before{background:var(--c-auto);border-color:var(--c-auto)}
+.road .rd{display:block;font:600 12.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.road li b{display:block;font:700 15px var(--display);color:var(--ink)}
+.road li.done{opacity:.6}
+.week li label{display:grid;grid-template-columns:22px 1fr;gap:6px;align-items:start;cursor:pointer}
+.week li input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent)}
+.week li.ticked span{text-decoration:line-through;color:var(--muted)}
+.week ul{list-style:none;padding-left:0}
+.wprog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}.wprog i{display:block;height:100%;background:var(--ok)}
+
+/* big picture */
+.bigmap{display:flex;flex-direction:column;gap:4px}
+.layer{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--lc,var(--accent));border-radius:10px;padding:8px 10px}
+.layer h4{margin:0 0 6px;font:700 12.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--lc,var(--accent))}
+.layer .nodes{display:flex;flex-wrap:wrap;gap:6px}
+.lyr-down{text-align:center;color:var(--muted);font-size:14px;line-height:1}
+.node{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 11px;font:600 13.5px var(--body);cursor:pointer;transition:opacity .15s}
+.node .pdf,.pdf{font:700 10px var(--mono);background:var(--c-trv);color:var(--card);border-radius:4px;padding:1px 4px;margin-left:5px;vertical-align:1px}
+.bigmap.focus .node{opacity:.28}
+.bigmap.focus .node.lit{opacity:1;border-color:var(--lc2,var(--accent));background:var(--accent-soft)}
+.bigmap.focus .node.sel{opacity:1;background:var(--accent);border-color:var(--accent);color:var(--card)}
+.bigpanel{background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:2px 0 6px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.bigpanel h3{margin:0;font:800 18px var(--display)}
+.bigpanel .links{display:flex;flex-wrap:wrap;gap:6px}
+.bigpanel .links button{border:1px solid var(--accent);background:var(--card);color:var(--accent);border-radius:999px;padding:3px 10px;font:600 13px var(--body);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.node{transition:none}}
+/* picture under each answer */
+.qfig{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--paper);display:flex;flex-direction:column;gap:8px;min-width:0}
+.qfig .path{font:600 13px var(--body);color:var(--muted)} .qfig .path b{color:var(--accent)}
+.qfig .figt{margin-top:2px}
+.qfig .legend div{font-size:14px}
+.qfig .acts{display:flex;flex-wrap:wrap;gap:12px}
+.mockfig summary{cursor:pointer;font-weight:700;color:var(--accent)}
+
+/* UX pass: compact sticky header, today box, search */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:var(--paper);margin:14px 0 0;padding-top:4px}
+@media (max-width:720px){
+  nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+  nav.tabs a{padding:9px 2px;text-align:center;font-size:14px}
+  .wrap > .eyebrow{display:none}
+  h1{font-size:24px}
+}
+.searchbar{position:relative;margin:10px 0 18px}
+.searchbar input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.qres{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:9;background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:60vh;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px}
+.qres button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;color:var(--ink);font:inherit;cursor:pointer}
+.qres button:hover,.qres button:focus-visible{background:var(--accent-soft)}
+.qres small{display:block;color:var(--muted);font-size:12.5px} .qres .kind{font:600 11px var(--mono);text-transform:uppercase;color:var(--accent);letter-spacing:.05em}
+.qres .ans{display:block;margin-top:2px;font-size:14px}
+.today{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.today h2{margin:0;font-size:20px}
+.today .next{font-size:16px} .today .next b{display:block;font:800 18px var(--display);margin-bottom:2px}
+.goals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.goal{font-size:12.5px;color:var(--muted)} .goal b{display:block;font:700 15px var(--display);color:var(--ink)}
+.goal .gb{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px} .goal .gb i{display:block;height:100%;background:var(--ok)}
+.practicebar{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.practicebar select{width:100%}
+/* study plan */
+.wbar5{display:flex;height:34px;border-radius:8px;overflow:hidden;font:700 12.5px var(--body)}
+.wbar5 span{display:flex;align-items:center;justify-content:center;color:var(--card);min-width:0;overflow:hidden;white-space:nowrap}
+.countdown{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.countdown b{font:800 26px var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
+.countdown input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+.diagram .ln{stroke:var(--muted);stroke-width:2;fill:none}
+.diagram .bld{fill:var(--accent-soft);stroke:var(--ink);stroke-width:2}
+.diagram .bld2{fill:var(--paper);stroke:var(--muted);stroke-width:2;stroke-dasharray:5 4}
+.diagram .roof{fill:var(--paper);stroke:var(--ink);stroke-width:2}
+.diagram .door{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}
+.diagram .win rect,.diagram .win1{fill:var(--card);stroke:var(--muted);stroke-width:1.5}
+.diagram .item{fill:var(--c-com);opacity:.75}
+.diagram .person{stroke:var(--ink);stroke-width:2.5;fill:var(--card);stroke-linecap:round}
+.diagram .car1{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5}
+.diagram .car2{fill:var(--paper);stroke:var(--ink);stroke-width:2.5}
+.diagram .ghost{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:6 5}
+.diagram .wheel{fill:var(--ink)}
+.diagram .badge circle{fill:var(--accent)} .diagram .badge text{fill:var(--card);font:700 15px var(--display);text-anchor:middle}
+.diagram .lbl{fill:var(--ink);font:700 14px var(--body)} .diagram .sub{fill:var(--muted);font:500 13px var(--body)}
+.legend{display:flex;flex-direction:column;gap:6px}
+.legend div{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:baseline;font-size:15.5px}
+.bdg{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--card);font:700 13px var(--display)}
+.cgl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cgl div{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c-com);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.cgl b{font:800 22px var(--display);color:var(--c-com)} .cgl span{font-weight:600} .cgl small{color:var(--muted)}
+body{background:var(--paper);color:var(--ink);font:17px/1.55 var(--body);}
+.wrap{max-width:860px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,5vw,40px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700;margin-top:8px}
+h3{font-size:18px;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:62ch;margin-top:10px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:22px}
+.fact{background:var(--card);padding:12px 14px}
+.fact b{display:block;font:700 22px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.fact span{font-size:14px;color:var(--muted)}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:28px 0 20px;border-bottom:1px solid var(--line)}
+nav.tabs a{padding:10px 14px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
+nav.tabs a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section.view{display:flex;flex-direction:column;gap:18px}
+.note{background:var(--warn-soft);color:var(--ink);border-radius:8px;padding:12px 14px;font-size:15.5px}
+.note b{color:var(--warn)}
+.week{border-top:1px solid var(--line);padding-top:14px;display:grid;grid-template-columns:110px 1fr;gap:12px}
+.week .when{font:500 13px/1.4 var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.05em}
+.week ul,.lesson ul{margin:6px 0 0;padding-left:20px}
+.week li,.lesson li{margin:3px 0}
+@media (max-width:560px){.week{grid-template-columns:1fr;gap:4px}}
+details.lesson{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 16px}
+details.lesson summary{cursor:pointer;padding:14px 0;display:flex;gap:12px;align-items:baseline;list-style:none}
+details.lesson summary::-webkit-details-marker{display:none}
+details.lesson summary .w{margin-left:auto;font:500 12px var(--mono);color:var(--muted);white-space:nowrap}
+details.lesson[open] summary{border-bottom:1px solid var(--line)}
+.lesson .body{padding:12px 0 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+td:first-child{font-family:var(--mono);font-size:14px;white-space:nowrap}
+.formula{font-family:var(--mono);background:var(--accent-soft);padding:10px 12px;border-radius:8px;font-size:14.5px;overflow-x:auto}
+/* practice */
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px var(--body);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.btn{border:0;background:var(--accent);color:var(--card);border-radius:8px;padding:10px 16px;font:700 15px var(--body);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.qmeta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tag{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.tag.y{color:var(--warn)}
+.qtext{font-size:18px;font-weight:600}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:grid;grid-template-columns:28px 1fr;gap:8px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
+.opt .k{font:600 14px var(--mono);color:var(--muted)}
+.opt:disabled{cursor:default}
+.opt.right{background:var(--ok-soft);border-color:var(--ok)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.explain{border-left:3px solid var(--accent);padding:4px 0 4px 12px;color:var(--ink);font-size:16px}
+.explain b.ok{color:var(--ok)} .explain b.no{color:var(--bad)}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.score div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.score b{font:700 20px var(--display);font-variant-numeric:tabular-nums;display:block}
+.score span{font-size:13px;color:var(--muted)}
+.pass{color:var(--ok)} .fail{color:var(--bad)}
+.res{display:flex;flex-direction:column;gap:10px}
+.res a{font-weight:600}
+.res li{margin:6px 0}
+/* mock exam */
+.mockhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,0px));z-index:5}
+.timer{font:700 22px var(--display);font-variant-numeric:tabular-nums}
+.timer.low{color:var(--bad)}
+.opt.sel{background:var(--accent-soft);border-color:var(--accent)}
+.opt.sel .k{color:var(--accent)}
+.navgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}
+.navgrid button{font:500 12px var(--mono);padding:7px 0;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:5px;cursor:pointer}
+.navgrid button.done{background:var(--accent-soft);color:var(--ink)}
+.navgrid button.flag{border-color:var(--warn);color:var(--warn);font-weight:700}
+.navgrid button.cur{outline:2px solid var(--accent);outline-offset:1px;color:var(--ink)}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap}
+.miss{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.miss .yours{color:var(--bad)} .miss .corr{color:var(--ok)}
+footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:14px}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .3s ease}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Ontario · General insurance broker licence · 2026 blueprint</div>
+  <h1>RIBO Level 1 Self-Study</h1>
+  <p class="lede">A study plan, a short course and original practice questions for the RIBO Level 1 Entry-Level Broker exam. It works on its own or alongside a course, and pairs with RIBO's free official documents. Plan on about four weeks.</p>
+
+  <div class="facts" aria-label="Exam facts">
+    <div class="fact"><b>100 + 15</b><span>scored + unscored pilot questions</span></div>
+    <div class="fact"><b>3 hours</b><span>multiple choice only</span></div>
+    <div class="fact"><b>75%</b><span>to pass (75 of 100)</span></div>
+    <div class="fact"><b>$325</b><span>per attempt, paid to IIO or IBAO</span></div>
+    <div class="fact"><b>Reference on screen</b><span>RIBO's Consolidated Examinee Resource and a calculator</span></div>
+  </div>
+
+  <nav class="tabs" aria-label="Sections">
+    <a href="#plan">Today</a>
+    <a href="#course">Course</a>
+    <a href="#map">Map</a>
+    <a href="#cards">Cards</a>
+    <a href="#practice">Practice</a>
+    <a href="#listen">Listen</a>
+    <a href="#progress">Progress</a>
+    <a href="#sources">Sources</a>
+  </nav>
+  <div class="searchbar"><label for="q" class="sr">Search</label><input id="q" type="search" placeholder="Search: 44R, DCPD, subrogation…" autocomplete="off"><div id="qres" class="qres" hidden></div></div>
+
+  <!-- PLAN -->
+  <section class="view" id="v-plan">
+    <div class="today" id="today"></div>
+    <div id="introSlot"></div>
+    <div class="note"><b>About "the real questions":</b> RIBO keeps live exam questions confidential, and its exam rules forbid copying or sharing them. Sites selling "actual questions" or "dumps" are selling leaked or made-up material, and using it can get your result cancelled. The only real questions you can legally use are the retired ones in RIBO's official sample PDF (linked under Free sources). Every practice question on this page is original and mapped to RIBO's published blueprint.</div>
+
+    <div class="countdown">
+      <label for="examDate">My exam date</label>
+      <input type="date" id="examDate">
+      <span id="examLeft" class="cap">Set your date to see a countdown.</span>
+    </div>
+
+
+    <h2>Am I ready?</h2>
+    <div id="readiness" class="ready"></div>
+    <p class="cap" id="readyVerdict"></p>
+
+    <h2>Road to your exam</h2>
+    <ol class="road" id="road"></ol>
+
+    <h2>What the exam covers</h2>
+    <div class="wbar5" role="img" aria-label="Exam weights: General 25 percent, Auto 25, Habitational 25, Commercial 20, Travel 5">
+      <span style="flex:25;background:var(--c-gen)">General 25%</span><span style="flex:25;background:var(--c-auto)">Auto 25%</span><span style="flex:25;background:var(--c-hab)">Home 25%</span><span style="flex:20;background:var(--c-com)">Comm. 20%</span><span style="flex:5;background:var(--c-trv)" title="Travel 5%"></span>
+    </div>
+    <p class="cap">Travel is the thin last slice: 5%, about 5 questions.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Content domain</th><th>Share</th><th>What to read</th></tr></thead>
+      <tbody>
+        <tr><td>General</td><td>25%</td><td>Insurance principles, market players, RIB Act, Regs 989/990/991, By-Laws 1–3, privacy and ethics</td></tr>
+        <tr><td>Auto</td><td>25%</td><td>OAP 1 (whole policy, statutory conditions), OPCF endorsements, Fault Determination Rules, July 2026 accident benefit changes</td></tr>
+        <tr><td>Habitational</td><td>25%</td><td>A homeowners, tenants and condo wording from any major insurer; water endorsements; co-insurance math</td></tr>
+        <tr><td>Commercial</td><td>20%</td><td>CGL, business property, business interruption, crime, equipment breakdown, commercial auto, specialty lines</td></tr>
+        <tr><td>Travel</td><td>5%</td><td>One travel medical wording: pre-existing conditions, stability clause, claims process</td></tr>
+      </tbody>
+    </table></div>
+    <p>Questions also test thinking level: about 40–45% recall, 40–45% understanding and 15–20% applying a rule to a client situation. That last group includes math (co-insurance, DCPD fault splits, depreciation), so practise the formulas until you can do them fast.</p>
+
+    <h2>Four-week plan (about 90 minutes a day)</h2>
+    <p class="cap">Tick tasks as you finish them. Ticks are saved on this device.</p>
+    <div class="week"><div class="when">Day 1</div><div>
+      <p>Book the exam for about 30 days out, through the Insurance Institute of Ontario or IBAO. A fixed date keeps you on schedule. Download every document under Free sources.</p></div></div>
+    <div class="week"><div class="when">Week 1</div><div>
+      <p><b>General + broker rules.</b> Course lessons 1–2.</p>
+      <ul><li>Read the RIB Act, Reg 991 (code of conduct, trust accounts, records) and By-Law 3 (registration). Skim Regs 989 and 990.</li>
+      <li>Make flashcards: every regulator and what it does, every principle (indemnity, subrogation, utmost good faith, insurable interest).</li>
+      <li>Practice tab: General, 20 questions a day.</li></ul></div></div>
+    <div class="week"><div class="when">Week 2</div><div>
+      <p><b>Auto.</b> Lesson 3. This is the most detailed domain, so read the OAP 1 itself, section by section.</p>
+      <ul><li>Draw the OAP 1 map (Sections 3–7) on one page from memory.</li>
+      <li>Learn the OPCF table in lesson 3 by number and purpose.</li>
+      <li>Read the FSRA July 2026 accident benefits summary. Know what is mandatory now and what is optional.</li>
+      <li>Do 10 DCPD and fault-split calculations.</li></ul></div></div>
+    <div class="week"><div class="when">Week 3</div><div>
+      <p><b>Habitational, commercial, travel.</b> Lessons 4–6.</p>
+      <ul><li>Read one full homeowners wording slowly: insuring agreement, coverages A–H, exclusions, conditions, special limits.</li>
+      <li>Do 10 co-insurance problems until the formula is automatic.</li>
+      <li>Commercial is new since 2025 and is 20% of the score. Focus on concepts, not wording details.</li></ul></div></div>
+    <div class="week"><div class="when">Week 4</div><div>
+      <p><b>Exam practice.</b> Lessons 7–8.</p>
+      <ul><li>Do RIBO's official sample PDF timed, then at least two timed mock exams on the Practice tab.</li>
+      <li>For every miss, find the rule in the source document and write one line about it.</li>
+      <li>Aim for 85%+ in practice. The real exam feels harder than practice.</li>
+      <li>Last two days: flashcards and the OPCF table only. Sleep.</li></ul></div></div>
+
+    <h2>What it costs on your own</h2>
+    <div class="tbl"><table>
+      <tbody>
+        <tr><td>Exam</td><td>$325 per attempt (2026 fee)</td></tr>
+        <tr><td>Study materials</td><td>$0. Every source below is free from RIBO, FSRA, Ontario e-Laws or insurers' public policy wordings.</td></tr>
+        <tr><td>Licence (after passing)</td><td>$265/year from Oct 1, 2026, plus a criminal record check. You also need a job offer from a RIBO-registered brokerage.</td></tr>
+        <tr><td>Retakes</td><td>Two attempts per exam provider, at least two weeks apart. After two failures with one provider there is an 8-month wait.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- COURSE -->
+  <section class="view" id="v-course" hidden>
+    <p>Eight short lessons. Each one is the minimum you need before reading the source documents. Read the lesson, then the source, then do the matching practice set.</p>
+    <div class="rowbtns"><button class="btn ghost" type="button" id="toBig">See the big picture: how everything connects</button></div>
+
+    <details class="lesson" id="topicsLesson"><summary><h3>Topic map: everything on the exam</h3><span class="w">Tap any item</span></summary><div class="body">
+<p class="cap"><b>Every item is a button.</b> Tap it for the plain-English meaning, a link to its lesson, and a quick test on just that item.</p>
+<div class="branches" id="topicsCourse"></div>
+</div></details>
+    <details class="lesson"><summary><h3>Abbreviations and names</h3><span class="w">Glossary</span></summary><div class="body">
+      <div class="tbl"><table>
+        <thead><tr><th>Short form</th><th>What it stands for and means</th></tr></thead>
+        <tbody>
+          <tr><td>RIBO</td><td>Registered Insurance Brokers of Ontario. The regulator that licenses and disciplines general insurance brokers in Ontario.</td></tr>
+          <tr><td>FSRA</td><td>Financial Services Regulatory Authority of Ontario. Regulates insurance companies and agents, and approves auto insurance rates.</td></tr>
+          <tr><td>CCIR</td><td>Canadian Council of Insurance Regulators. The national group of provincial insurance regulators.</td></tr>
+          <tr><td>CISRO</td><td>Canadian Insurance Services Regulatory Organizations. The national group of regulators of agents and brokers.</td></tr>
+          <tr><td>IBAO</td><td>Insurance Brokers Association of Ontario. The brokers' trade association. It sells courses and is one place to book the exam.</td></tr>
+          <tr><td>IIO</td><td>Insurance Institute of Ontario. An education body and the other place to book the exam.</td></tr>
+          <tr><td>RIB Act</td><td>Registered Insurance Brokers Act. The Ontario law that creates RIBO and sets broker rules.</td></tr>
+          <tr><td>Reg 991</td><td>Regulation 991 under the RIB Act. Holds the broker code of conduct, trust account and record rules.</td></tr>
+          <tr><td>OAP 1</td><td>Ontario Automobile Policy, owner's form. The standard personal auto policy every Ontario insurer uses.</td></tr>
+          <tr><td>OAP 4</td><td>Ontario Automobile Policy, garage form. For businesses like repair shops and car dealers.</td></tr>
+          <tr><td>OPCF</td><td>Ontario Policy Change Form. A standard endorsement that adds, removes or changes auto coverage.</td></tr>
+          <tr><td>SPF 6</td><td>Standard Policy Form 6. The non-owned automobile policy, covering a business when employees drive their own cars for work.</td></tr>
+          <tr><td>SABS</td><td>Statutory Accident Benefits Schedule. The regulation that sets accident benefits for people injured in car accidents.</td></tr>
+          <tr><td>DCPD</td><td>Direct Compensation – Property Damage. Your own insurer pays your car damage for the part of the accident you didn't cause.</td></tr>
+          <tr><td>MIG</td><td>Minor Injury Guideline. Caps treatment for minor injuries like sprains and whiplash.</td></tr>
+          <tr><td>FA</td><td>Facility Association. The auto insurer of last resort for drivers no regular insurer will take.</td></tr>
+          <tr><td>MVACF</td><td>Motor Vehicle Accident Claims Fund. Pays accident victims when no insurance applies.</td></tr>
+          <tr><td>CAIA</td><td>Compulsory Automobile Insurance Act. The law that makes auto insurance mandatory in Ontario.</td></tr>
+          <tr><td>CVOR</td><td>Commercial Vehicle Operator's Registration. Needed to operate heavy trucks and buses in Ontario.</td></tr>
+          <tr><td>MGA</td><td>Managing General Agent. A firm given authority by insurers to underwrite and bind coverage, often for specialty risks.</td></tr>
+          <tr><td>CGL</td><td>Commercial General Liability. A business's main liability policy, covering injury and damage to others.</td></tr>
+          <tr><td>BI</td><td>Business Interruption. Pays lost income and ongoing costs while a business is closed after an insured loss.</td></tr>
+          <tr><td>E&amp;O</td><td>Errors and Omissions. Professional liability insurance for mistakes in professional services, including a broker's own mistakes.</td></tr>
+          <tr><td>D&amp;O</td><td>Directors and Officers. Covers company or non-profit leaders sued for their management decisions.</td></tr>
+          <tr><td>ACV</td><td>Actual Cash Value. Replacement cost minus depreciation.</td></tr>
+          <tr><td>ALE</td><td>Additional Living Expense. Extra living costs when your home can't be lived in (homeowners Coverage D).</td></tr>
+          <tr><td>TLL</td><td>Tenants' Legal Liability. Covers a tenant who is legally responsible for damaging the rented property.</td></tr>
+          <tr><td>OHIP</td><td>Ontario Health Insurance Plan. Ontario's public health plan, which covers very little outside Canada.</td></tr>
+          <tr><td>PIPEDA</td><td>Personal Information Protection and Electronic Documents Act. The federal privacy law for businesses.</td></tr>
+          <tr><td>CASL</td><td>Canada's Anti-Spam Legislation. Requires consent before sending commercial emails and texts.</td></tr>
+          <tr><td>PCI</td><td>Payment Card Industry security standard. Rules for handling clients' credit card data.</td></tr>
+          <tr><td>CE</td><td>Continuing Education. Courses brokers must take every year to keep their licence.</td></tr>
+          <tr><td>CAIB, CIP, FCIP</td><td>Canadian Accredited Insurance Broker, Chartered Insurance Professional, Fellow Chartered Insurance Professional. Industry designations.</td></tr>
+          <tr><td>WETT</td><td>Wood Energy Technology Transfer. The certified inspection insurers ask for on wood stoves.</td></tr>
+        </tbody>
+      </table></div>
+    </div></details>
+
+    <details class="lesson" open><summary><h3>1. How insurance works</h3><span class="w">General · 25%</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>Insurance pools many premiums to pay the few losses.</li><li>Six principles: indemnity, contribution, insurable interest, utmost good faith, subrogation, proximate cause.</li><li>Peril = cause; hazard = condition (physical or moral).</li><li>Brokers work for the client and shop many insurers.</li></ul></div>
+<h4 class="figt">Six principles to know by name</h4>
+<div class="pgrid">
+ <div><b>Indemnity</b><span>Back to where you were. No profit.</span></div>
+ <div><b>Contribution</b><span>Two policies share one loss.</span></div>
+ <div><b>Insurable interest</b><span>You must lose money. Property: at time of loss.</span></div>
+ <div><b>Utmost good faith</b><span>Both sides disclose material facts.</span></div>
+ <div><b>Subrogation</b><span>Insurer pays, then sues who caused it.</span></div>
+ <div><b>Proximate cause</b><span>The dominant cause decides coverage.</span></div>
+</div><h4 class="figt">Peril or hazard?</h4>
+<div class="vs">
+ <div class="vs1"><b>Peril</b><span>The <em>cause</em> of a loss.</span><small>fire · theft · windstorm · hail</small></div>
+ <div class="vs2"><b>Hazard</b><span>A <em>condition</em> that makes a loss likelier or worse.</span><small><b>Physical:</b> oily rags, old wiring<br><b>Moral:</b> owner in debt over-insures stock</small></div>
+</div><h4 class="figt">Three ways insurance is sold</h4>
+<div class="chan">
+ <div><b>Broker</b><span class="nd you">Client</span><i>↓</i><span class="nd">Broker <small>works for client</small></span><i>↓</i><span class="nd many">Insurer · Insurer · Insurer</span></div>
+ <div><b>Captive agent</b><span class="nd you">Client</span><i>↓</i><span class="nd">Agent <small>works for insurer</small></span><i>↓</i><span class="nd">One insurer</span></div>
+ <div><b>Direct writer</b><span class="nd you">Client</span><i>↓</i><span class="nd">Insurer's own staff</span><i>&nbsp;</i><span class="nd ghostnd">no middle person</span></div>
+</div>
+<div class="formula">Loss ratio = claims incurred ÷ premiums earned · e.g. 14M ÷ 20M = <b>70%</b></div>
+<div class="traps"><h4>Exam traps</h4><ul><li>Moral hazard is about a <b>person</b>, physical hazard about a <b>thing</b>.</li><li>Insurable interest for property: at the <b>time of loss</b>.</li><li>Lloyd's is a <b>marketplace</b>, not one insurer.</li><li>Loss ratio: claims on <b>top</b>, premiums on the bottom.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="gen">Practise General questions</button></div><h4 class="figt details-h">The details</h4>
+
+      <ul>
+        <li><b>Insurance</b> pools many people's premiums to pay the losses of the few. It is a contract of <b>indemnity</b>: it restores you to where you were before the loss, no better.</li>
+        <li><b>Insurable interest</b>: you must suffer a financial loss if the property is damaged. For property it must exist at the time of loss.</li>
+        <li><b>Utmost good faith</b>: both sides must disclose material facts. <b>Material misrepresentation</b> or non-disclosure can void the policy or defeat a claim.</li>
+        <li><b>Subrogation</b>: after paying, the insurer takes over the insured's right to sue whoever caused the loss. <b>Contribution</b>: two policies covering the same loss share it.</li>
+        <li><b>Peril</b> = cause of loss (fire, theft). <b>Hazard</b> = condition that makes a loss more likely or worse. <b>Physical hazard</b> is tangible (oily rags, old wiring). <b>Moral hazard</b> is about the person's honesty or motives (over-insuring a failing business).</li>
+        <li><b>Distribution</b>: <b>brokers</b> represent the client and place business with many insurers; <b>agents</b> represent the insurer (captive agents only one); <b>direct writers</b> sell to the public with their own employees.</li>
+        <li><b>Insurer types</b>: stock companies (owned by shareholders), mutuals (owned by policyholders), <b>Lloyd's</b> (a marketplace where syndicates underwrite, not one company), <b>MGAs</b> (given authority by insurers to underwrite and bind, often for specialty risks).</li>
+        <li><b>Facility Association</b>: the auto market of last resort, funded by all auto insurers in the province, for drivers who can't get coverage in the regular market.</li>
+        <li><b>Binding authority</b>: the broker's power, granted by contract with each insurer, to put coverage in force immediately within set limits.</li>
+        <li><b>Loss ratio</b> = claims incurred ÷ premiums earned. Rates rise with inflation, rebuild costs, climate losses (water, hail, wildfire), fraud and new technology like expensive car sensors.</li>
+        <li>Canada uses <b>common law</b>, except Quebec, which uses the <b>Civil Code</b> for private law.</li>
+      </ul>
+    </div></details>
+
+    <details class="lesson"><summary><h3>2. Rules for brokers</h3><span class="w">General · 25%</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>RIBO licenses and disciplines brokers; FSRA regulates insurers, agents and auto rates.</li><li>Level 1 = acting under supervision of a Principal Broker.</li><li>Premiums are trust money.</li><li>Disclose conflicts first; no tied selling; no negative option billing.</li></ul></div>
+<h4 class="figt">Who regulates what</h4><div class="regs">
+      <div class="reg r1"><b>RIBO</b><span>Licenses and disciplines <b>brokers</b> (you). Complaints about brokers.</span></div>
+      <div class="reg r2"><b>FSRA</b><span>Regulates <b>insurers and agents</b>. Approves auto rates and the OAP 1.</span></div>
+      <div class="reg r3"><b>CCIR</b><span>National council of regulators. <b>Fair Treatment of Customers</b>.</span></div>
+      <div class="reg r3"><b>CISRO</b><span>National agent and broker regulators. <b>Intermediary code of conduct</b>.</span></div>
+      <div class="reg r4"><b>IBAO</b><span>Brokers' <b>trade association</b> (courses, exams). Not a regulator.</span></div>
+      <div class="reg r4"><b>GIO</b><span>General Insurance OmbudService: disputes with an <b>insurer</b> after its own complaint process.</span></div>
+<h4 class="figt">Your Level 1 licence</h4>
+<div class="ladder">
+ <div class="lv l3"><b>RIBO</b><span>registers and disciplines</span></div>
+ <div class="lv l2"><b>RIBO-registered brokerage</b><span>employs you</span></div>
+ <div class="lv l1"><b>Principal Broker</b><span>supervises you</span></div>
+ <div class="lv l0"><b>You, Level 1</b><span>"acting under supervision" · can't run a brokerage</span></div>
+</div>
+<h4 class="figt">Where a client's premium goes</h4>
+<ol class="steps">
+ <li><b>Client pays</b>the premium to the brokerage</li>
+ <li><b>Trust account</b>kept separate from the brokerage's money</li>
+ <li><b>Insurer is paid</b>or the client is refunded</li>
+</ol>
+<p class="nope">Never: rent, salaries or any brokerage expense.</p>
+<h4 class="figt">Where complaints go</h4>
+<div class="vs">
+ <div class="vs1"><b>About a broker</b><span>conduct, honesty, advice</span><small>→ <b>RIBO</b></small></div>
+ <div class="vs2"><b>About an insurer's claim decision</b><span>denied or low payment</span><small>→ insurer's own process → <b>General Insurance OmbudService</b></small></div>
+</div>
+<div class="traps"><h4>Exam traps</h4><ul><li>IBAO is a trade association, <b>not</b> a regulator.</li><li>Complaint about a <b>broker</b> → RIBO; about an insurer's claim → OmbudService.</li><li>Changing brokerages must be <b>reported to RIBO</b>.</li><li>CASL needs consent before marketing emails, even to clients.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="gen">Practise General questions</button></div><h4 class="figt details-h">The details</h4>
+
+      <div class="tbl"><table>
+        <thead><tr><th>Body</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td>RIBO</td><td>Self-regulatory body for general insurance brokers in Ontario: licensing, conduct, complaints, discipline. Set up under the Registered Insurance Brokers Act.</td></tr>
+          <tr><td>FSRA</td><td>Regulates insurers, agents and auto rates in Ontario. Approves auto rates and underwriting rules, and enforces the Take All Comers rule.</td></tr>
+          <tr><td>CCIR</td><td>National council of insurance regulators. Sets shared guidance such as Fair Treatment of Customers.</td></tr>
+          <tr><td>CISRO</td><td>National group of intermediary (agent/broker) regulators. Wrote the Code of Conduct for Insurance Intermediaries.</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><b>Level 1</b> licence = "acting under supervision". You must work for a RIBO-registered brokerage under a <b>Principal Broker</b>. You can't run your own brokerage.</li>
+        <li>Know what's in the <b>RIB Act</b>, <b>Reg 991</b> (code of conduct, misconduct, trust accounts, records) and <b>By-Law 3</b> (registration, and changes you must report, such as changing brokerages).</li>
+        <li><b>Premium money is trust money.</b> It goes into a trust account and can't pay the brokerage's own bills.</li>
+        <li><b>Disclose conflicts of interest</b> before recommending: insurer ownership of the brokerage, commissions, contingent profit-sharing and fees.</li>
+        <li><b>Tied selling</b> (making one product a condition of buying another) is prohibited. <b>Negative option billing</b> (charging for something the client didn't agree to) is prohibited.</li>
+        <li><b>Privacy</b>: under PIPEDA, collect personal information only for a stated purpose, with consent (express or implied), and protect it. CASL requires consent before sending commercial electronic messages.</li>
+        <li><b>E&amp;O</b> (errors and omissions) insurance covers a broker's professional negligence. Example: forgetting to add an endorsement the client asked for.</li>
+        <li><b>Fraud</b>: you must not take part in or ignore it. Report it under brokerage procedures and the insurer's rules.</li>
+        <li>Licences renew every year (Oct 1–Sep 30). RIBO requires <b>continuing education</b> hours, and tracking them is your job.</li>
+      </ul>
+    </div></details>
+
+    <details class="lesson"><summary><h3>3. Personal auto (OAP 1)</h3><span class="w">Auto · 25%</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>Same OAP 1 policy for every Ontario car: Sections 3 to 7.</li><li>DCPD pays your car for the part you didn't cause.</li><li>Fault comes from the Fault Determination Rules, not police.</li><li>Since July 1, 2026 only medical, rehab and attendant care benefits are mandatory.</li></ul></div>
+<h4 class="figt">Which section pays for what</h4>
+    <div class="diagram">
+      <svg viewBox="0 0 400 230" role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>Ontario Automobile Policy sections 3 to 7</title>
+        <desc>Your car has sections 4, 6 and 7. The other driver and a pedestrian are section 3. An uninsured or hit and run car is section 5.</desc>
+        <line x1="6" y1="186" x2="394" y2="186" class="ln"/>
+        <path d="M14 168 L30 140 L112 134 L144 152 L166 154 L166 174 L14 174 Z" class="car1"/>
+        <circle cx="42" cy="176" r="12" class="wheel"/><circle cx="136" cy="176" r="12" class="wheel"/>
+        <circle cx="90" cy="148" r="5" class="headc"/>
+        <text x="90" y="214" class="lbl" text-anchor="middle">You</text>
+        <path d="M210 168 L226 140 L308 134 L340 152 L362 154 L362 174 L210 174 Z" class="car2"/>
+        <circle cx="238" cy="176" r="12" class="wheel"/><circle cx="332" cy="176" r="12" class="wheel"/>
+        <text x="286" y="214" class="lbl" text-anchor="middle">Other driver</text>
+        <g class="person"><circle cx="382" cy="124" r="6"/><line x1="382" y1="130" x2="382" y2="156"/><line x1="382" y1="156" x2="374" y2="176"/><line x1="382" y1="156" x2="390" y2="176"/><line x1="382" y1="138" x2="372" y2="148"/><line x1="382" y1="138" x2="392" y2="148"/></g>
+        <path d="M130 76 L142 58 L198 54 L220 64 L236 66 L236 82 L130 82 Z" class="ghost"/>
+        <text x="244" y="74" class="sub">uninsured / hit-and-run</text>
+        <g class="badge"><circle cx="40" cy="112" r="15"/><text x="40" y="118">6</text></g>
+        <g class="badge"><circle cx="90" cy="112" r="15"/><text x="90" y="118">4</text></g>
+        <g class="badge"><circle cx="140" cy="112" r="15"/><text x="140" y="118">7</text></g>
+        <g class="badge"><circle cx="286" cy="112" r="15"/><text x="286" y="118">3</text></g>
+        <g class="badge"><circle cx="382" cy="96" r="15"/><text x="382" y="102">3</text></g>
+        <g class="badge"><circle cx="183" cy="30" r="15"/><text x="183" y="36">5</text></g>
+      </svg>
+    </div>
+    <div class="legend">
+      <div><span class="bdg">3</span>Third party liability: injury or damage you cause to other people and their property. Minimum $200,000.</div>
+      <div><span class="bdg">4</span>Accident benefits: your own injuries, whoever caused the accident. Medical, rehab, attendant care are mandatory.</div>
+      <div><span class="bdg">5</span>Uninsured automobile: injury from uninsured or hit-and-run drivers; car damage only if the driver is identified.</div>
+      <div><span class="bdg">6</span>DCPD: your own insurer pays your car damage for the part you didn't cause (Ontario collisions with another insured car).</div>
+      <div><span class="bdg">7</span>Loss or damage to your car: collision, comprehensive, all perils or specified perils.</div>
+    </div>
+
+    <h4 class="figt">DCPD: who pays for your car</h4>
+    <p class="cap">Example: $8,000 of damage, you're 25% at fault.</p>
+    <div class="split" role="img" aria-label="75 percent, 6,000 dollars, paid by DCPD; 25 percent, 2,000 dollars, paid by collision coverage">
+      <span class="s-ok" style="flex:75">DCPD pays 75% · $6,000</span><span class="s-warn" style="flex:25">25% · $2,000</span>
+    </div>
+    <div class="splitkey"><span><i class="s-ok"></i>Part you didn't cause → <b>DCPD</b> (Section 6)</span><span><i class="s-warn"></i>Your at-fault part → <b>Collision or All Perils</b>, minus the deductible. No collision coverage = you pay it.</span></div>
+
+    <h4 class="figt">Fault Determination Rules at a glance</h4>
+    <div class="faults">
+      <figure><svg viewBox="0 0 160 110" role="img" aria-label="Rear-end: the following car is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
+        <rect x="92" y="62" width="40" height="20" rx="4" class="carB"/><rect x="38" y="62" width="40" height="20" rx="4" class="carA"/>
+        <path d="M14 72 L32 72" class="arr"/><text x="58" y="77" class="ctxt" text-anchor="middle">A</text><text x="112" y="77" class="ctxt" text-anchor="middle">B</text></svg>
+        <figcaption><b>Rear-end</b> A hits B from behind, same lane: <b>A 100%</b>.</figcaption></figure>
+      <figure><svg viewBox="0 0 160 110" role="img" aria-label="Lane change: the car changing lanes is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
+        <rect x="96" y="62" width="40" height="20" rx="4" class="carB"/><rect x="50" y="34" width="40" height="20" rx="4" class="carA" transform="rotate(14 70 44)"/>
+        <path d="M70 50 Q92 60 100 64" class="arr"/><text x="66" y="49" class="ctxt" text-anchor="middle">A</text><text x="116" y="77" class="ctxt" text-anchor="middle">B</text></svg>
+        <figcaption><b>Lane change</b> A moves into B's lane: <b>A 100%</b>.</figcaption></figure>
+      <figure><svg viewBox="0 0 160 110" role="img" aria-label="Left turn: the car turning left across oncoming traffic is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
+        <rect x="58" y="0" width="44" height="110" class="road"/><rect x="0" y="34" width="160" height="42" class="road"/>
+        <rect x="62" y="74" width="16" height="28" rx="3" class="carA"/><path d="M70 72 Q70 52 50 50" class="arr"/>
+        <rect x="82" y="10" width="16" height="28" rx="3" class="carB"/><path d="M90 40 L90 60" class="arr"/>
+        <text x="70" y="93" class="ctxt" text-anchor="middle">A</text><text x="90" y="28" class="ctxt" text-anchor="middle">B</text></svg>
+        <figcaption><b>Left turn</b> A turns left across oncoming B: <b>A 100%</b>.</figcaption></figure>
+      <figure><svg viewBox="0 0 160 110" role="img" aria-label="Parked car hit: the parked car is 0 percent at fault" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="20" width="160" height="70" class="road"/><rect x="0" y="82" width="160" height="10" class="curb"/>
+        <rect x="92" y="60" width="40" height="20" rx="4" class="carB"/><rect x="34" y="40" width="40" height="20" rx="4" class="carA"/>
+        <path d="M76 52 L92 62" class="arr"/><text x="54" y="55" class="ctxt" text-anchor="middle">A</text><text x="112" y="75" class="ctxt" text-anchor="middle">P</text></svg>
+        <figcaption><b>Parked car</b> A hits legally parked P: <b>P 0%</b>, A 100%.</figcaption></figure>
+    </div>
+
+    <h4 class="figt">Endorsements in four groups</h4>
+<div class="ogrid">
+ <div class="o1"><b>Who drives</b><span><em>28</em> reduce for a named person</span><span><em>28A</em> exclude a driver</span></div>
+ <div class="o2"><b>Value of the car</b><span><em>19</em> stated value</span><span><em>19A</em> agreed value</span><span><em>43</em> no depreciation (new car)</span><span><em>40</em> fire &amp; theft deductible</span></div>
+ <div class="o3"><b>How it's used</b><span><em>5</em> rent or lease out</span><span><em>16 / 17</em> suspend / reinstate</span><span><em>20</em> rental car after loss</span><span><em>27</em> damage to rentals you drive</span><span><em>27B</em> business version</span></div>
+ <div class="o4"><b>Protection</b><span><em>23A</em> lienholder</span><span><em>39</em> accident waiver</span><span><em>44R</em> family protection</span><span><em>47R</em> optional accident benefits</span><span><em>49</em> no DCPD</span></div>
+</div>
+<h4 class="figt">Deadlines and numbers</h4>
+<div class="nums">
+ <div><b>$200,000</b><span>minimum liability</span></div>
+ <div><b>5 / 15 days</b><span>insurer cancels: in person / registered mail</span></div>
+ <div><b>90 days</b><span>proof of loss for the car</span></div>
+ <div><b>7 days</b><span>tell insurer you'll claim accident benefits</span></div>
+ <div><b>&gt; $2,000</b><span>or any injury: report to police</span></div>
+ <div><b>$65K / $1M</b><span>medical, rehab, attendant care: non-cat / catastrophic</span></div>
+</div>
+<div class="traps"><h4>Exam traps</h4><ul><li>Unidentified hit-and-run damage to your <b>car</b> → collision, not Section 5.</li><li>Vandalism is <b>not</b> a specified peril.</li><li>DCPD only for <b>Ontario</b> collisions with another insured car.</li><li>Insurer cancels: <b>15 days</b> by registered mail, 5 in person.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="auto">Practise Auto questions</button></div><h4 class="figt details-h">The details</h4>
+
+      <div class="tbl"><table>
+        <thead><tr><th>OAP 1</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td>Section 3</td><td>Third-party liability. You hurt someone or damage their property. Minimum <b>$200,000</b>, most people buy $1–2M.</td></tr>
+          <tr><td>Section 4</td><td>Accident benefits (no-fault). Pays for your own injuries, whoever caused the crash. Details are in the SABS regulation.</td></tr>
+          <tr><td>Section 5</td><td>Uninsured automobile. Covers injury caused by an uninsured or unidentified driver, and damage to your car by an identified uninsured driver.</td></tr>
+          <tr><td>Section 6</td><td>DCPD (direct compensation, property damage). Your own insurer pays for your car to the extent you are <b>not at fault</b>, for collisions in Ontario with another insured vehicle. You can opt out with OPCF 49.</td></tr>
+          <tr><td>Section 7</td><td>Loss or damage to your own car. Options: <b>All Perils</b>, or <b>Collision/Upset</b> plus <b>Comprehensive</b>, or <b>Specified Perils</b> (named perils only, e.g. fire, theft, hail).</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><b>July 1, 2026 change:</b> only <b>medical, rehabilitation and attendant care</b> accident benefits stay mandatory ($65,000 combined for non-catastrophic injuries, $1,000,000 for catastrophic). Income replacement, non-earner, caregiver, death and funeral and the other benefits became optional. Optional benefits apply only to the named insured, spouse, dependants and listed drivers. Auto insurance is now first payer for medical and rehab, ahead of workplace health plans. Exam items may still be updating, so read FSRA's summary and check which version your exam provider tests.</div>
+      <h3>Endorsements (OPCFs) to know by number</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>OPCF</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>5</td><td>Permission to rent or lease the car to someone else</td></tr>
+          <tr><td>16 / 17</td><td>Suspend coverage (e.g. car stored for winter) / reinstate it</td></tr>
+          <tr><td>19 / 19A</td><td>Value limits on the insured car (a stated or agreed value instead of actual cash value). Read both wordings.</td></tr>
+          <tr><td>20</td><td>Loss of use / transportation replacement (rental car after a covered loss)</td></tr>
+          <tr><td>23A</td><td>Lienholder (mortgage) clause, protecting the lender's interest</td></tr>
+          <tr><td>27</td><td>Liability for damage to non-owned automobiles (rentals, borrowed cars)</td></tr>
+          <tr><td>28 / 28A</td><td>Reduce coverage for a named person / exclude a named driver completely</td></tr>
+          <tr><td>39</td><td>Accident waiver (first at-fault accident doesn't raise the rate)</td></tr>
+          <tr><td>40</td><td>Fire and theft deductible</td></tr>
+          <tr><td>43 / 43A</td><td>Removing depreciation deduction (new car replaced or paid at new value)</td></tr>
+          <tr><td>44R</td><td>Family Protection. Covers you when the at-fault driver's liability limit is too low, up to your own limit</td></tr>
+          <tr><td>47R</td><td>Optional accident benefits endorsement (new with the 2026 reform)</td></tr>
+          <tr><td>49</td><td>Agreement Not to Recover, the DCPD opt-out</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><b>Fault Determination Rules</b> (O. Reg. 668) set fault from diagrams, not from what drivers say. Rear-ending a car in the same lane = 100% at fault. Chain reactions and lane changes have their own rules.</li>
+        <li><b>DCPD math</b>: payment = damage × (100% − your fault %), minus any DCPD deductible. The at-fault share is paid only under Collision or All Perils, after its deductible.</li>
+        <li><b>Statutory conditions</b>: report material changes, cooperate on claims, file proof of loss on time. The insurer can cancel with <b>5 days' notice</b> delivered personally or <b>15 days</b> by registered mail. The insured can cancel any time.</li>
+        <li><b>Territory</b>: Canada, the United States and vessels travelling between ports of the two.</li>
+        <li><b>Compulsory Automobile Insurance Act</b>: every car on an Ontario road must be insured. <b>Motor Vehicle Accident Claims Fund</b>: pays victims when no insurance applies, as the last resort.</li>
+        <li><b>Take All Comers</b>: an insurer must offer coverage to anyone who meets its FSRA-approved underwriting rules.</li>
+        <li><b>Sharing economy</b>: a personal policy doesn't cover carrying paying passengers or commercial delivery unless the insurer adds coverage for it. Changes in use are material and must be reported.</li>
+      </ul>
+    </div></details>
+
+    <details class="lesson"><summary><h3>4. Home, condo and tenant policies</h3><span class="w">Habitational · 25%</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>Coverages A–D are property, E–H are liability.</li><li>Basic, broad, comprehensive = how many perils are covered.</li><li>Sewer, overland and ground water need endorsements.</li><li>Co-insurance: carried ÷ required × loss.</li></ul></div>
+<h4 class="figt">Coverages A to H: who pays for what</h4>
+    <div class="diagram">
+      <svg viewBox="0 0 400 250" role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>Home insurance coverages A to H</title>
+        <desc>The house is Coverage A, the detached garage and fence are B, belongings inside are C, a hotel stay after a fire is D, and an injured guest is E and F.</desc>
+        <line x1="4" y1="226" x2="396" y2="226" class="ln"/>
+        <rect x="8" y="96" width="62" height="130" class="bld2"/>
+        <g class="win"><rect x="18" y="108" width="14" height="14"/><rect x="46" y="108" width="14" height="14"/><rect x="18" y="134" width="14" height="14"/><rect x="46" y="134" width="14" height="14"/><rect x="18" y="160" width="14" height="14"/><rect x="46" y="160" width="14" height="14"/></g>
+        <rect x="30" y="196" width="18" height="30" class="door"/>
+        <text x="39" y="244" class="sub" text-anchor="middle">Hotel</text>
+        <polygon points="92,128 180,66 268,128" class="roof"/>
+        <rect x="104" y="128" width="152" height="98" class="bld"/>
+        <rect x="170" y="172" width="24" height="54" class="door"/>
+        <rect x="118" y="144" width="36" height="26" class="win1"/><rect x="210" y="144" width="36" height="26" class="win1"/>
+        <rect x="116" y="200" width="40" height="16" rx="3" class="item"/><rect x="116" y="192" width="8" height="24" rx="3" class="item"/><rect x="148" y="192" width="8" height="24" rx="3" class="item"/>
+        <rect x="208" y="196" width="34" height="22" rx="2" class="item"/>
+        <polygon points="288,160 326,134 364,160" class="roof"/>
+        <rect x="294" y="160" width="64" height="66" class="bld"/>
+        <rect x="304" y="178" width="44" height="48" class="door"/>
+        <g class="ln"><line x1="364" y1="196" x2="396" y2="196"/><line x1="364" y1="212" x2="396" y2="212"/><line x1="370" y1="188" x2="370" y2="226"/><line x1="384" y1="188" x2="384" y2="226"/></g>
+        <g class="person"><circle cx="276" cy="200" r="5"/><line x1="276" y1="205" x2="270" y2="217"/><line x1="270" y1="217" x2="262" y2="224"/><line x1="270" y1="217" x2="280" y2="224"/><line x1="273" y1="210" x2="263" y2="207"/><line x1="273" y1="210" x2="284" y2="205"/></g>
+        <g class="badge"><circle cx="180" cy="40" r="16"/><text x="180" y="46">A</text></g>
+        <g class="badge"><circle cx="326" cy="110" r="16"/><text x="326" y="116">B</text></g>
+        <g class="badge"><circle cx="136" cy="182" r="13"/><text x="136" y="187">C</text></g>
+        <g class="badge"><circle cx="39" cy="74" r="16"/><text x="39" y="80">D</text></g>
+        <g class="badge"><circle cx="266" cy="176" r="13"/><text x="266" y="181">E</text></g>
+        <g class="badge"><circle cx="292" cy="176" r="13"/><text x="292" y="181">F</text></g>
+      </svg>
+    </div>
+    <div class="legend">
+      <div><span class="bdg">A</span>Dwelling: the house and anything attached to it.</div>
+      <div><span class="bdg">B</span>Detached private structures: detached garage, shed, fence.</div>
+      <div><span class="bdg">C</span>Personal property: your belongings, at home or temporarily away.</div>
+      <div><span class="bdg">D</span>Additional living expense / fair rental value while the home can't be lived in (hotel).</div>
+      <div><span class="bdg">E</span>Legal liability: you're legally responsible for injury or damage to others.</div>
+      <div><span class="bdg">F</span>Voluntary medical payments to others, regardless of fault.</div>
+      <div><span class="bdg">G</span>Voluntary payment for damage to others' property.</div>
+      <div><span class="bdg">H</span>Voluntary compensation for residence employees (nanny, housekeeper).</div>
+    </div>
+    <p class="note"><b>Deductible:</b> applies to A to D (property), not E to H (liability). <b>Tenants</b> have no A. <b>Condo owners</b> insure upgrades (betterments) and loss assessment; the corporation insures the building.</p>
+
+    <h4 class="figt">Policy forms: how wide is the coverage?</h4>
+    <div class="forms">
+      <div class="fh"></div><div class="fh">Basic</div><div class="fh">Broad</div><div class="fh">Compre&shy;hensive</div>
+      <div class="fr">Building</div><div><span class="pill np">Named perils</span></div><div><span class="pill ar">All risks</span></div><div><span class="pill ar">All risks</span></div>
+      <div class="fr">Contents</div><div><span class="pill np">Named perils</span></div><div><span class="pill np">Named perils</span></div><div><span class="pill ar">All risks</span></div>
+    </div>
+    <p class="cap"><b>Named perils</b> = only the causes listed (fire, wind, theft…). <b>All risks</b> = everything except what's excluded. A spilled-paint accident on a rug is only covered under all risks contents.</p>
+
+    <h4 class="figt">Water damage: covered or not?</h4>
+    <div class="diagram">
+      <svg viewBox="0 0 400 230" role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>Four kinds of water damage to a house</title>
+        <rect x="0" y="150" width="400" height="80" class="soil"/>
+        <rect x="70" y="60" width="200" height="90" class="bld"/><polygon points="58,60 170,14 282,60" class="roof"/>
+        <rect x="70" y="150" width="200" height="56" class="bsmt"/>
+        <line x1="70" y1="150" x2="270" y2="150" class="ln"/>
+        <path d="M110 70 L110 110 L150 110" class="pipe"/><path d="M150 110 q6 -10 12 0 q6 10 12 0" class="spray"/>
+        <path d="M180 226 L180 200" class="pipe"/><path d="M180 200 q-8 -8 0 -16 q8 -8 0 -16" class="spray"/>
+        <path d="M296 146 q18 -6 36 0 q18 6 36 0 L396 146 L396 150 L292 150 Z" class="flood"/><path d="M300 140 L276 140" class="arr2"/>
+        <path d="M30 196 q10 -6 20 0 q10 6 20 0" class="spray"/><path d="M58 186 L72 182" class="arr2"/>
+        <g class="badge"><circle cx="134" cy="88" r="13"/><text x="134" y="93">1</text></g>
+        <g class="badge"><circle cx="206" cy="182" r="13"/><text x="206" y="187">2</text></g>
+        <g class="badge"><circle cx="330" cy="118" r="13"/><text x="330" y="123">3</text></g>
+        <g class="badge"><circle cx="34" cy="172" r="13"/><text x="34" y="177">4</text></g>
+        <text x="350" y="140" class="sub" text-anchor="middle">river</text>
+      </svg>
+    </div>
+    <div class="legend">
+      <div><span class="bdg">1</span><span><b>Burst pipe</b> (sudden escape of water) — <span class="ok">usually covered</span>.</span></div>
+      <div><span class="bdg">2</span><span><b>Sewer backup</b> up the floor drain or sump — <span class="warn">needs an endorsement</span>.</span></div>
+      <div><span class="bdg">3</span><span><b>Overland water</b> from a river, lake or heavy rain — <span class="warn">needs an endorsement</span>.</span></div>
+      <div><span class="bdg">4</span><span><b>Ground water</b> seeping through the foundation — <span class="warn">needs an endorsement</span>.</span></div>
+      <div><span class="bdg">✕</span><span><b>Slow leak over months</b> (rot, mould) — <span class="bad">never covered</span>.</span></div>
+    </div>
+    <p class="cap">Sell 2, 3 and 4 together: one storm often causes several at once (<b>concurrent causation</b>).</p>
+
+    <h4 class="figt">Co-insurance: the penalty for insuring too low</h4>
+    <p class="cap">Home worth $400,000 · 80% clause · insured for $240,000 · $100,000 loss</p>
+    <div class="bars">
+      <div class="bar-row"><span class="bl">Value</span><span class="bt"><i style="width:100%"></i><em>$400,000</em></span></div>
+      <div class="bar-row"><span class="bl">Required (80%)</span><span class="bt"><i class="req" style="width:80%"></i><em>$320,000</em></span></div>
+      <div class="bar-row"><span class="bl">Carried</span><span class="bt"><i class="car" style="width:60%"></i><em>$240,000</em></span></div>
+    </div>
+    <div class="formula">Paid = carried ÷ required × loss = 240 ÷ 320 × $100,000 = <b>$75,000</b></div>
+    <div class="split" role="img" aria-label="Of the 100,000 dollar loss, the insurer pays 75,000 and the owner pays 25,000">
+      <span class="s-ok" style="flex:75">Insurer $75,000</span><span class="s-bad" style="flex:25">You $25,000</span>
+    </div>
+
+    <h4 class="figt">Replacement cost vs actual cash value</h4>
+<div class="split" role="img" aria-label="A TV costing 1,500 dollars new, depreciated 60 percent: actual cash value 600 dollars, depreciation 900 dollars">
+ <span class="s-ok" style="flex:40">ACV $600</span><span class="s-bad" style="flex:60">depreciation 60% · $900</span>
+</div>
+<p class="cap">Replacement cost = $1,500 (new TV). Actual cash value = replacement cost − depreciation = <b>$600</b>.</p>
+<h4 class="figt">Which policy covers what</h4>
+<div class="tbl"><table class="mini">
+ <thead><tr><th>Policy</th><th>A building</th><th>C contents</th><th>D living cost</th><th>E liability</th></tr></thead>
+ <tbody>
+  <tr><td>Homeowner</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+  <tr><td>Tenant</td><td class="n">✕</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+  <tr><td>Condo unit</td><td class="p">upgrades</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+  <tr><td>Landlord</td><td class="y">✓</td><td class="p">own items</td><td class="p">lost rent</td><td class="y">✓</td></tr>
+ </tbody>
+</table></div>
+<div class="traps"><h4>Exam traps</h4><ul><li>A detached garage is <b>B</b>, an attached one is <b>A</b>.</li><li>Liability never covers your <b>own household</b>.</li><li>Insure the <b>rebuild cost</b>, not the market price.</li><li>Gradual leaks and mould: <b>never</b> covered.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="hab">Practise Habitational questions</button></div><h4 class="figt details-h">The details</h4>
+
+      <div class="tbl"><table>
+        <thead><tr><th>Coverage</th><th>What it pays</th></tr></thead>
+        <tbody>
+          <tr><td>A</td><td>Dwelling building</td></tr>
+          <tr><td>B</td><td>Detached private structures (shed, detached garage, fence)</td></tr>
+          <tr><td>C</td><td>Personal property (contents)</td></tr>
+          <tr><td>D</td><td>Additional living expense / fair rental value when the home can't be lived in</td></tr>
+          <tr><td>E</td><td>Legal liability (you're legally responsible for injury or damage to others)</td></tr>
+          <tr><td>F</td><td>Voluntary medical payments to others (paid regardless of fault)</td></tr>
+          <tr><td>G</td><td>Voluntary payment for damage to others' property</td></tr>
+          <tr><td>H</td><td>Voluntary compensation for residence employees</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><b>Forms</b>: <b>Basic</b> = named perils for building and contents. <b>Broad</b> = all risks on the building, named perils on contents. <b>Comprehensive</b> = all risks on both. "All risks" still has exclusions.</li>
+        <li><b>Policy types</b>: homeowners, tenants (contents + liability, no building), condo unit owners (contents, improvements, loss assessment, deductible assessment), seasonal/secondary, vacant.</li>
+        <li><b>Water</b>: sudden escape of water from plumbing is usually covered. <b>Sewer backup</b>, <b>overland water</b> (flooding from lakes, rivers, surface runoff) and <b>ground water</b> need endorsements. Sell them together, because one event often involves several causes (<b>concurrent causation</b>).</li>
+        <li><b>Special limits</b> cap jewellery, furs, cash, collectibles, bicycles and similar items, often only for theft. To insure full value, <b>schedule</b> the item.</li>
+        <li><b>Vacancy</b>: if the home is vacant more than 30 consecutive days, coverage for some perils (such as vandalism, glass breakage and water damage) is suspended. Freezing losses while the home is unheated are covered only if someone checks it as the wording requires or the water is shut off and drained.</li>
+        <li><b>Valuation</b>: actual cash value (ACV) = replacement cost minus depreciation. Replacement cost usually pays only after you actually repair or replace.</li>
+        <li><b>Material changes</b> to report: renting out part of the home, short-term rentals (Airbnb), a home-based business, renovations, wood stoves, a vacancy.</li>
+        <li><b>Recreational</b>: homeowners policies limit boats by horsepower or length and limit trailers. Bigger boats need a watercraft policy.</li>
+        <li><b>Cyber / identity theft</b> endorsements pay expenses to restore your identity and credit.</li>
+      </ul>
+      <h3>Co-insurance formula</h3>
+      <p class="formula">Payment = (Insurance carried ÷ Insurance required) × Loss<br>Insurance required = Value × Co-insurance %<br>Never more than the policy limit. If carried ≥ required, pay the full loss.</p>
+      <p>Example: home worth $500,000, 80% clause, so $400,000 required. Insured for $300,000. Loss of $40,000. Payment = 300 ÷ 400 × 40,000 = <b>$30,000</b>.</p>
+    </div></details>
+
+    <details class="lesson"><summary><h3>5. Commercial insurance</h3><span class="w">Commercial · 20%</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>Package = property, business interruption, crime, CGL liability.</li><li>CGL: A injury/damage, B personal/advertising, C medical, D tenants' liability.</li><li>Occurrence: when it happened. Claims-made: when the claim is made.</li><li>Bonds have three parties: principal, obligee, surety.</li></ul></div>
+<h4 class="figt">A commercial package: four rooms and the neighbours</h4>
+<div class="pkg">
+ <div class="pkgin">
+  <div><b>Property</b><span>building · equipment · stock</span></div>
+  <div><b>Business interruption</b><span>lost profit · continuing expenses</span></div>
+  <div><b>Crime</b><span>employee theft (3-D, fidelity) · money · fraud</span></div>
+  <div><b>Liability (CGL)</b><span>A · B · C · D</span></div>
+ </div>
+ <div class="pkgside"><span>Umbrella</span><span>E&amp;O</span><span>D&amp;O</span><span>Cyber</span><span>Equipment breakdown</span><span>Commercial auto</span><span>Bonds</span><span>Builders' risk</span></div>
+</div>
+<h4 class="figt">How business interruption pays</h4>
+<ol class="steps">
+ <li><b>Insured peril</b>fire damages the restaurant</li>
+ <li><b>Business closed</b>no sales coming in</li>
+ <li><b>Indemnity period</b>lost profit + rent and key wages paid</li>
+ <li><b>Reopens</b>payments stop</li>
+</ol>
+<p class="nope">No physical damage (only a road closure)? Standard BI doesn't pay.</p><h4 class="figt">Commercial liability (CGL) in four boxes</h4>
+    <div class="cgl">
+      <div><b>A</b><span>Bodily injury &amp; property damage to others</span><small>customer slips; contractor damages a car</small></div>
+      <div><b>B</b><span>Personal &amp; advertising injury</span><small>false arrest, libel, slander, ad copying</small></div>
+      <div><b>C</b><span>Medical payments</span><small>small bills, regardless of fault</small></div>
+      <div><b>D</b><span>Tenants' legal liability</span><small>tenant damages the rented premises</small></div>
+    </div>
+
+    <h4 class="figt">Occurrence vs claims-made</h4>
+    <div class="diagram">
+      <svg viewBox="0 0 400 220" role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>Occurrence versus claims-made</title>
+        <desc>Occurrence covers injury that happens during the policy, even if the claim comes later. Claims-made covers claims made during the policy, for work after the retroactive date.</desc>
+        <text x="8" y="22" class="lbl">Occurrence</text>
+        <line x1="8" y1="62" x2="392" y2="62" class="ln"/>
+        <rect x="70" y="52" width="150" height="20" rx="6" class="period"/><text x="145" y="44" class="ptxt" text-anchor="middle">policy year</text>
+        <g class="evt"><circle cx="120" cy="62" r="7"/></g><text x="120" y="100" class="sub" text-anchor="middle">injury</text>
+        <g class="evt2"><circle cx="330" cy="62" r="7"/></g><text x="330" y="100" class="sub" text-anchor="middle">claim (years later)</text>
+        <text x="392" y="22" class="okt" text-anchor="end">✓ covered</text>
+        <text x="8" y="134" class="lbl">Claims-made</text>
+        <line x1="8" y1="174" x2="392" y2="174" class="ln"/>
+        <line x1="40" y1="148" x2="40" y2="200" class="retro"/><text x="40" y="216" class="sub" text-anchor="middle">retro date</text>
+        <rect x="230" y="164" width="150" height="20" rx="6" class="period"/><text x="305" y="156" class="ptxt" text-anchor="middle">policy year</text>
+        <g class="evt"><circle cx="110" cy="174" r="7"/></g><text x="110" y="212" class="sub" text-anchor="middle">work done</text>
+        <g class="evt2"><circle cx="280" cy="174" r="7"/></g>
+        <text x="392" y="134" class="okt" text-anchor="end">✓ if claim in policy year</text>
+      </svg>
+    </div>
+    <p class="cap">Retiring on a claims-made policy? Buy an <b>extended reporting period</b> ("tail"). Work before the retro date isn't covered.</p>
+
+    <h4 class="figt">Surety bond: three parties</h4>
+    <div class="diagram">
+      <svg viewBox="0 0 400 210" role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>Surety bond: principal, obligee and surety</title>
+        <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" class="ahd"/></marker></defs>
+        <rect x="8" y="140" width="128" height="52" rx="10" class="node"/><text x="72" y="163" class="lbl" text-anchor="middle">Principal</text><text x="72" y="181" class="sub" text-anchor="middle">contractor</text>
+        <rect x="264" y="140" width="128" height="52" rx="10" class="node"/><text x="328" y="163" class="lbl" text-anchor="middle">Obligee</text><text x="328" y="181" class="sub" text-anchor="middle">city / owner</text>
+        <rect x="136" y="10" width="128" height="52" rx="10" class="node2"/><text x="200" y="33" class="lbl" text-anchor="middle">Surety</text><text x="200" y="51" class="sub" text-anchor="middle">bond company</text>
+        <line x1="138" y1="166" x2="260" y2="166" class="arrl" marker-end="url(#ah2)"/><text x="200" y="158" class="sub" text-anchor="middle">promises the work</text>
+        <line x1="236" y1="64" x2="300" y2="136" class="arrl" marker-end="url(#ah2)"/><text x="300" y="100" class="sub">guarantees</text>
+        <line x1="100" y1="136" x2="164" y2="64" class="arrl" marker-end="url(#ah2)"/><text x="12" y="100" class="sub">repays if surety pays</text>
+      </svg>
+    </div>
+    <p class="cap">Bid bond: will sign the contract. Performance bond: will finish the work. Payment bond: subcontractors and suppliers get paid.</p>
+
+    
+<div class="traps"><h4>Exam traps</h4><ul><li>CGL excludes <b>owned vehicles</b> and <b>professional advice</b>.</li><li>A certificate <b>doesn't</b> add an insured; an endorsement does.</li><li>Stock is valued at the insured's <b>cost</b>, not selling price.</li><li>Sole proprietor = <b>personally</b> liable.</li><li>Employee steals → <b>3-D policy / fidelity bond / employee dishonesty</b>, never burglary, theft or robbery coverage.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="com">Practise Commercial questions</button></div><h4 class="figt details-h">The details</h4>
+
+      <ul>
+        <li><b>Who is the insured</b>: a sole proprietor is personally liable for business debts; a <b>partnership</b>'s partners are generally liable too; a <b>corporation</b> is a separate legal entity.</li>
+        <li><b>Property</b>: building, equipment, stock. Insure to rebuild value, not market value. Co-insurance clauses (often 80–90%) are common.</li>
+        <li><b>Business interruption</b>: replaces lost profit and continuing expenses while the business is shut after an insured property loss. <b>Extra expense</b> pays the extra cost of staying open (temporary premises).</li>
+        <li><b>Equipment breakdown</b> (boiler and machinery): sudden mechanical or electrical breakdown, which property forms exclude.</li>
+        <li><b>Crime</b>: employee dishonesty, money and securities, safe burglary, fraud. A <b>3-D policy (or 3-D bond)</b> = <b>D</b>ishonesty, <b>D</b>isappearance and <b>D</b>estruction: it combines employee dishonesty with money and securities coverage. Burglary, theft and hold-up (robbery) policies cover outsiders and <b>exclude your own employees</b>.</li>
+        <li><b>CGL</b> (commercial general liability): A = bodily injury and property damage, B = personal and advertising injury, C = medical payments, D = tenants' legal liability (damage to premises you rent).</li>
+        <li><b>Occurrence</b> form: responds if the injury or damage happens during the policy period, whenever the claim is made. <b>Claims-made</b> form: responds if the claim is made during the policy period (after any retroactive date). Professional liability is usually claims-made.</li>
+        <li><b>Professional liability / E&amp;O</b>: errors in professional services. <b>D&amp;O</b>: directors' and officers' wrongful acts in running the company. <b>Cyber</b>: data breach, ransomware, privacy liability.</li>
+        <li><b>Builders' risk</b>: buildings under construction. <b>Surety bonds</b> have three parties: principal, obligee and surety. They guarantee performance and are not insurance for the principal.</li>
+        <li><b>Subscription policy</b>: several insurers each take a percentage of one risk and each is liable only for its share.</li>
+        <li><b>Commercial auto</b>: OAP 1 for individually rated commercial vehicles, fleets, <b>OAP 4 garage policy</b> for dealers and repair shops (customers' cars in their care). <b>SPF 6</b> covers non-owned auto liability, for employees driving their own cars on business. <b>CVOR</b> is needed for trucks over 4,500 kg and buses.</li>
+        <li><b>Certificates of insurance</b> only show that coverage exists. They don't change or add to the policy.</li>
+      </ul>
+    </div></details>
+
+    <details class="lesson"><summary><h3>6. Travel health</h3><span class="w">Travel · 5%</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>OHIP pays little outside Canada.</li><li>Pre-existing conditions must be stable for the set period.</li><li>Call the assistance company first.</li><li>Cancellation = before you leave; interruption = after.</li></ul></div>
+<h4 class="figt">A trip, start to finish</h4>
+<ol class="vtime">
+ <li><b>When booking</b>Buy trip cancellation early. It covers only reasons that arise after you buy it.</li>
+ <li><b>Before leaving</b>Answer the medical questionnaire exactly. Pre-existing conditions must be <em>stable</em> for the set period (often 90 or 180 days): no new medication or dose change.</li>
+ <li><b>During the trip</b>Emergency: call the <em>assistance company first</em>. Coming home early: trip interruption.</li>
+ <li><b>After</b>Claim with receipts and medical reports.</li>
+</ol>
+<h4 class="figt">OHIP limit outside Canada</h4>
+<div class="split" role="img" aria-label="Out of 365 days, up to 212 days may be spent outside Canada">
+ <span class="s-warn" style="flex:212">up to 212 days away</span><span class="s-ok" style="flex:153">in Ontario</span>
+</div>
+<p class="cap">Away more than 212 days in 12 months can cost OHIP coverage, and most travel medical policies need valid OHIP.</p>
+<div class="traps"><h4>Exam traps</h4><ul><li>A medication <b>dose change</b> can make a condition unstable.</li><li>Wrong questionnaire answers can <b>void</b> coverage.</li><li>Advisory in place <b>before</b> departure → related claims excluded.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="trv">Practise Travel questions</button></div><h4 class="figt details-h">The details</h4>
+
+      <ul>
+        <li>OHIP pays only a small part of emergency costs outside Canada. Travel medical insurance covers the rest.</li>
+        <li><b>Types</b>: emergency medical, trip cancellation/interruption, baggage, single-trip vs multi-trip annual, visitors to Canada.</li>
+        <li><b>Pre-existing conditions</b>: most policies require a condition to be <b>stable</b> for a set period before departure. A medication change, new symptom or test can make it "unstable".</li>
+        <li><b>Medical questionnaires</b> must be answered accurately. A wrong answer can void coverage when you claim.</li>
+        <li><b>Claims</b>: call the assistance company before or as soon as treatment starts. Many policies limit payment if you don't.</li>
+        <li><b>Travel advisories</b>: going somewhere with a government "avoid non-essential travel" advisory already in place can exclude related claims.</li>
+      </ul>
+    </div></details>
+
+    <details class="lesson"><summary><h3>7. Working with clients and claims</h3><span class="w">All domains</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>Needs analysis before recommending.</li><li>Disclose, document, confirm in writing.</li><li>Report first notice of loss quickly; never promise coverage.</li></ul></div>
+<h4 class="figt">The client journey</h4>
+<ol class="steps">
+ <li><b>Needs analysis</b>open questions first, then confirm details</li>
+ <li><b>Recommend</b>disclose conflicts, explain limits and exclusions</li>
+ <li><b>Bind</b>only within your authority, confirm in writing</li>
+ <li><b>Document</b>what you advised, chose and declined</li>
+ <li><b>Renew</b>compare, ask about changes</li>
+</ol>
+<h4 class="figt">When a claim happens</h4>
+<ol class="steps">
+ <li><b>Client calls</b>collect the facts</li>
+ <li><b>First notice of loss</b>report to the insurer quickly</li>
+ <li><b>Adjuster decides</b>you never promise coverage</li>
+ <li><b>Settlement</b>or dispute → insurer process → OmbudService</li>
+</ol>
+<p class="cap">Answer pattern for "what should the broker do?": <b>disclose, document, report to the insurer, ask</b>. Not: guess, promise, hide.</p>
+<div class="traps"><h4>Exam traps</h4><ul><li>The <b>adjuster</b>, not the broker, decides coverage.</li><li>Client declines a coverage? <b>Document</b> it, ideally in writing.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="all">Practise mixed questions</button></div><h4 class="figt details-h">The details</h4>
+
+      <ul>
+        <li><b>Needs analysis</b>: ask open questions first, then closed ones to confirm. Look for exposures the client didn't mention.</li>
+        <li><b>Recommend and document</b>: explain options, limits and exclusions. Disclose conflicts first. Write every recommendation and every rejected option in the file. This is your best E&amp;O defence.</li>
+        <li><b>Binding</b>: bind only within your authority, then confirm in writing to the client and insurer.</li>
+        <li><b>Renewals and changes</b>: compare old and new coverage, flag material changes, deliver documents on time.</li>
+        <li><b>Claims</b>: collect the facts and report <b>first notice of loss</b> to the insurer quickly. Explain the process. Don't promise coverage, because the adjuster decides. Advocate for the client if there's a dispute.</li>
+        <li><b>Conflict</b>: stay calm, listen, escalate to your supervisor or the insurer when needed. Clients can complain to RIBO or FSRA.</li>
+      </ul>
+    </div></details>
+
+    <details class="lesson"><summary><h3>8. Exam technique</h3><span class="w">Exam day</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>About 90 seconds per question.</li><li>Read the last line first; watch the capital-letter words.</li><li>Use the on-screen reference PDF to confirm, not to search from scratch.</li></ul></div>
+<h4 class="figt">Exam day</h4>
+<ol class="vtime">
+ <li><b>8:30 am</b>Arrive at IBAO, 1 Eglinton Ave E, 7th floor. Original government photo ID, name exactly as registered.</li>
+ <li><b>9:00 am</b>Start. 115 questions in 3 hours: about <em>90 seconds each</em>.</li>
+ <li><b>During</b>Read the last line first. Watch ONLY, MUST, NOT, FIRST. Flag hard ones, never leave blanks. The reference PDF and calculator are on screen.</li>
+ <li><b>12:00 pm</b>Finish. Informal grade in 1–2 business days, formal result within about 2 weeks.</li>
+</ol>
+<div class="pace" role="img" aria-label="Pacing: about 38 questions per hour"><span>1 h · ~38 Q</span><span>2 h · ~77 Q</span><span>3 h · 115 Q</span></div>
+<div class="traps"><h4>Exam traps</h4><ul><li>Fifteen questions are unscored pilots. Don't panic over a strange one.</li><li>Never leave an answer blank.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="all">Practise mixed questions</button></div><h4 class="figt details-h">The details</h4>
+
+      <ul>
+        <li>You get 3 hours for 115 questions, about 1.5 minutes each. Flag hard questions and move on.</li>
+        <li>Read the last line of the question first ("Which is NOT…", "What would the insurer pay?").</li>
+        <li>Words like <b>ONLY</b>, <b>MUST</b> and <b>NOT</b> decide the answer. RIBO puts them in capitals.</li>
+        <li>For math questions, write the formula in the on-screen notes before entering numbers.</li>
+        <li>For "what should the broker do" questions, the right answer is usually the one that discloses, documents, reports or tells the insurer.</li>
+        <li>Fifteen pilot questions don't count. A strange question may be one of them, so don't panic.</li>
+        <li>Virtual exam: clear the desk completely, run the system check the day before. Only one 5-minute break, and the clock keeps running.</li>
+      </ul>
+    </div></details>
+  </section>
+
+  <!-- PRACTICE -->
+  <section class="view" id="v-practice" hidden>
+    <p class="cap">Short rounds with instant explanations and a picture, or a full timed mock exam.</p>
+    <div class="controls" role="group" aria-label="Mode">
+      <button class="chip" type="button" id="m-practice" aria-pressed="true">Practice by topic</button>
+      <button class="chip" type="button" id="m-mock" aria-pressed="false">Mock exam · 115 questions · 3 hours</button>
+    </div>
+    <div id="practiceUI" style="display:flex;flex-direction:column;gap:18px">
+      <div class="controls" id="filters" role="group" aria-label="Topic"></div>
+      <div class="controls">
+        <button class="btn ghost" id="restart" type="button">New round</button>
+        <button class="chip" type="button" id="reveal" aria-pressed="false">Show answers right away</button>
+        <span class="eyebrow" id="counter"></span>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="progress"></i></div>
+      <div id="quiz"></div>
+    </div>
+    <div id="mockUI" style="display:flex;flex-direction:column;gap:14px" hidden></div>
+    <h3>Your best scores</h3>
+    <div class="score" id="scores"></div>
+  </section>
+
+  <!-- MAP -->
+  <section class="view" id="v-map" hidden>
+    <p>The whole exam on one screen. Each topic shows its share of the exam and the things you need to know inside it. Below are pictures for each topic, so you can see which coverage pays for what.</p>
+
+    <h2 id="big">The big picture: how it all connects</h2>
+    <p class="cap">Five layers, from the rules down to what happens with a client. <b>Tap any item</b> to light up everything it's connected to. Items marked <span class="pdf">PDF</span> are in RIBO's reference document, on screen during the exam.</p>
+    <div id="bigmap" class="bigmap"></div>
+    <div id="bigpanel" class="bigpanel" aria-live="polite"></div>
+
+    <h2>The exam by topic</h2>
+    <div class="maproot"><b>RIBO Level 1 exam</b><span>100 scored questions · 75% to pass</span></div>
+    <p class="cap"><b>Every item is a button.</b> Tap it for the plain-English meaning, its lesson, and a quick test on just that item.</p>
+    <div class="branches" id="topicsMap"></div>
+
+    <h2 class="mh">Auto insurance</h2>
+
+    <h3 id="fig-car">Which section pays for what</h3>
+    <div class="diagram">
+      <svg viewBox="0 0 400 230" role="img" aria-labelledby="carT carD" xmlns="http://www.w3.org/2000/svg">
+        <title id="carT">Ontario Automobile Policy sections 3 to 7</title>
+        <desc id="carD">Your car has sections 4, 6 and 7. The other driver and a pedestrian are section 3. An uninsured or hit and run car is section 5.</desc>
+        <line x1="6" y1="186" x2="394" y2="186" class="ln"/>
+        <path d="M14 168 L30 140 L112 134 L144 152 L166 154 L166 174 L14 174 Z" class="car1"/>
+        <circle cx="42" cy="176" r="12" class="wheel"/><circle cx="136" cy="176" r="12" class="wheel"/>
+        <circle cx="90" cy="148" r="5" class="headc"/>
+        <text x="90" y="214" class="lbl" text-anchor="middle">You</text>
+        <path d="M210 168 L226 140 L308 134 L340 152 L362 154 L362 174 L210 174 Z" class="car2"/>
+        <circle cx="238" cy="176" r="12" class="wheel"/><circle cx="332" cy="176" r="12" class="wheel"/>
+        <text x="286" y="214" class="lbl" text-anchor="middle">Other driver</text>
+        <g class="person"><circle cx="382" cy="124" r="6"/><line x1="382" y1="130" x2="382" y2="156"/><line x1="382" y1="156" x2="374" y2="176"/><line x1="382" y1="156" x2="390" y2="176"/><line x1="382" y1="138" x2="372" y2="148"/><line x1="382" y1="138" x2="392" y2="148"/></g>
+        <path d="M130 76 L142 58 L198 54 L220 64 L236 66 L236 82 L130 82 Z" class="ghost"/>
+        <text x="244" y="74" class="sub">uninsured / hit-and-run</text>
+        <g class="badge"><circle cx="40" cy="112" r="15"/><text x="40" y="118">6</text></g>
+        <g class="badge"><circle cx="90" cy="112" r="15"/><text x="90" y="118">4</text></g>
+        <g class="badge"><circle cx="140" cy="112" r="15"/><text x="140" y="118">7</text></g>
+        <g class="badge"><circle cx="286" cy="112" r="15"/><text x="286" y="118">3</text></g>
+        <g class="badge"><circle cx="382" cy="96" r="15"/><text x="382" y="102">3</text></g>
+        <g class="badge"><circle cx="183" cy="30" r="15"/><text x="183" y="36">5</text></g>
+      </svg>
+    </div>
+    <div class="legend">
+      <div><span class="bdg">3</span>Third party liability: injury or damage you cause to other people and their property. Minimum $200,000.</div>
+      <div><span class="bdg">4</span>Accident benefits: your own injuries, whoever caused the accident. Medical, rehab, attendant care are mandatory.</div>
+      <div><span class="bdg">5</span>Uninsured automobile: injury from uninsured or hit-and-run drivers; car damage only if the driver is identified.</div>
+      <div><span class="bdg">6</span>DCPD: your own insurer pays your car damage for the part you didn't cause (Ontario collisions with another insured car).</div>
+      <div><span class="bdg">7</span>Loss or damage to your car: collision, comprehensive, all perils or specified perils.</div>
+    </div>
+
+    <h3 id="fig-dcpd">DCPD: who pays for your car</h3>
+    <p class="cap">Example: $8,000 of damage, you're 25% at fault.</p>
+    <div class="split" role="img" aria-label="75 percent, 6,000 dollars, paid by DCPD; 25 percent, 2,000 dollars, paid by collision coverage">
+      <span class="s-ok" style="flex:75">DCPD pays 75% · $6,000</span><span class="s-warn" style="flex:25">25% · $2,000</span>
+    </div>
+    <div class="splitkey"><span><i class="s-ok"></i>Part you didn't cause → <b>DCPD</b> (Section 6)</span><span><i class="s-warn"></i>Your at-fault part → <b>Collision or All Perils</b>, minus the deductible. No collision coverage = you pay it.</span></div>
+
+    <h3 id="fig-fault">Fault Determination Rules at a glance</h3>
+    <div class="faults">
+      <figure><svg viewBox="0 0 160 110" role="img" aria-label="Rear-end: the following car is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
+        <rect x="92" y="62" width="40" height="20" rx="4" class="carB"/><rect x="38" y="62" width="40" height="20" rx="4" class="carA"/>
+        <path d="M14 72 L32 72" class="arr"/><text x="58" y="77" class="ctxt" text-anchor="middle">A</text><text x="112" y="77" class="ctxt" text-anchor="middle">B</text></svg>
+        <figcaption><b>Rear-end</b> A hits B from behind, same lane: <b>A 100%</b>.</figcaption></figure>
+      <figure><svg viewBox="0 0 160 110" role="img" aria-label="Lane change: the car changing lanes is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
+        <rect x="96" y="62" width="40" height="20" rx="4" class="carB"/><rect x="50" y="34" width="40" height="20" rx="4" class="carA" transform="rotate(14 70 44)"/>
+        <path d="M70 50 Q92 60 100 64" class="arr"/><text x="66" y="49" class="ctxt" text-anchor="middle">A</text><text x="116" y="77" class="ctxt" text-anchor="middle">B</text></svg>
+        <figcaption><b>Lane change</b> A moves into B's lane: <b>A 100%</b>.</figcaption></figure>
+      <figure><svg viewBox="0 0 160 110" role="img" aria-label="Left turn: the car turning left across oncoming traffic is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
+        <rect x="58" y="0" width="44" height="110" class="road"/><rect x="0" y="34" width="160" height="42" class="road"/>
+        <rect x="62" y="74" width="16" height="28" rx="3" class="carA"/><path d="M70 72 Q70 52 50 50" class="arr"/>
+        <rect x="82" y="10" width="16" height="28" rx="3" class="carB"/><path d="M90 40 L90 60" class="arr"/>
+        <text x="70" y="93" class="ctxt" text-anchor="middle">A</text><text x="90" y="28" class="ctxt" text-anchor="middle">B</text></svg>
+        <figcaption><b>Left turn</b> A turns left across oncoming B: <b>A 100%</b>.</figcaption></figure>
+      <figure><svg viewBox="0 0 160 110" role="img" aria-label="Parked car hit: the parked car is 0 percent at fault" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="20" width="160" height="70" class="road"/><rect x="0" y="82" width="160" height="10" class="curb"/>
+        <rect x="92" y="60" width="40" height="20" rx="4" class="carB"/><rect x="34" y="40" width="40" height="20" rx="4" class="carA"/>
+        <path d="M76 52 L92 62" class="arr"/><text x="54" y="55" class="ctxt" text-anchor="middle">A</text><text x="112" y="75" class="ctxt" text-anchor="middle">P</text></svg>
+        <figcaption><b>Parked car</b> A hits legally parked P: <b>P 0%</b>, A 100%.</figcaption></figure>
+    </div>
+
+    <h2 class="mh">Home insurance</h2>
+
+    <h3 id="fig-house">Coverages A to H: who pays for what</h3>
+    <div class="diagram">
+      <svg viewBox="0 0 400 250" role="img" aria-labelledby="houseT houseD" xmlns="http://www.w3.org/2000/svg">
+        <title id="houseT">Home insurance coverages A to H</title>
+        <desc id="houseD">The house is Coverage A, the detached garage and fence are B, belongings inside are C, a hotel stay after a fire is D, and an injured guest is E and F.</desc>
+        <line x1="4" y1="226" x2="396" y2="226" class="ln"/>
+        <rect x="8" y="96" width="62" height="130" class="bld2"/>
+        <g class="win"><rect x="18" y="108" width="14" height="14"/><rect x="46" y="108" width="14" height="14"/><rect x="18" y="134" width="14" height="14"/><rect x="46" y="134" width="14" height="14"/><rect x="18" y="160" width="14" height="14"/><rect x="46" y="160" width="14" height="14"/></g>
+        <rect x="30" y="196" width="18" height="30" class="door"/>
+        <text x="39" y="244" class="sub" text-anchor="middle">Hotel</text>
+        <polygon points="92,128 180,66 268,128" class="roof"/>
+        <rect x="104" y="128" width="152" height="98" class="bld"/>
+        <rect x="170" y="172" width="24" height="54" class="door"/>
+        <rect x="118" y="144" width="36" height="26" class="win1"/><rect x="210" y="144" width="36" height="26" class="win1"/>
+        <rect x="116" y="200" width="40" height="16" rx="3" class="item"/><rect x="116" y="192" width="8" height="24" rx="3" class="item"/><rect x="148" y="192" width="8" height="24" rx="3" class="item"/>
+        <rect x="208" y="196" width="34" height="22" rx="2" class="item"/>
+        <polygon points="288,160 326,134 364,160" class="roof"/>
+        <rect x="294" y="160" width="64" height="66" class="bld"/>
+        <rect x="304" y="178" width="44" height="48" class="door"/>
+        <g class="ln"><line x1="364" y1="196" x2="396" y2="196"/><line x1="364" y1="212" x2="396" y2="212"/><line x1="370" y1="188" x2="370" y2="226"/><line x1="384" y1="188" x2="384" y2="226"/></g>
+        <g class="person"><circle cx="276" cy="200" r="5"/><line x1="276" y1="205" x2="270" y2="217"/><line x1="270" y1="217" x2="262" y2="224"/><line x1="270" y1="217" x2="280" y2="224"/><line x1="273" y1="210" x2="263" y2="207"/><line x1="273" y1="210" x2="284" y2="205"/></g>
+        <g class="badge"><circle cx="180" cy="40" r="16"/><text x="180" y="46">A</text></g>
+        <g class="badge"><circle cx="326" cy="110" r="16"/><text x="326" y="116">B</text></g>
+        <g class="badge"><circle cx="136" cy="182" r="13"/><text x="136" y="187">C</text></g>
+        <g class="badge"><circle cx="39" cy="74" r="16"/><text x="39" y="80">D</text></g>
+        <g class="badge"><circle cx="266" cy="176" r="13"/><text x="266" y="181">E</text></g>
+        <g class="badge"><circle cx="292" cy="176" r="13"/><text x="292" y="181">F</text></g>
+      </svg>
+    </div>
+    <div class="legend">
+      <div><span class="bdg">A</span>Dwelling: the house and anything attached to it.</div>
+      <div><span class="bdg">B</span>Detached private structures: detached garage, shed, fence.</div>
+      <div><span class="bdg">C</span>Personal property: your belongings, at home or temporarily away.</div>
+      <div><span class="bdg">D</span>Additional living expense / fair rental value while the home can't be lived in (hotel).</div>
+      <div><span class="bdg">E</span>Legal liability: you're legally responsible for injury or damage to others.</div>
+      <div><span class="bdg">F</span>Voluntary medical payments to others, regardless of fault.</div>
+      <div><span class="bdg">G</span>Voluntary payment for damage to others' property.</div>
+      <div><span class="bdg">H</span>Voluntary compensation for residence employees (nanny, housekeeper).</div>
+    </div>
+    <p class="note"><b>Deductible:</b> applies to A to D (property), not E to H (liability). <b>Tenants</b> have no A. <b>Condo owners</b> insure upgrades (betterments) and loss assessment; the corporation insures the building.</p>
+
+    <h3 id="fig-forms">Policy forms: how wide is the coverage?</h3>
+    <div class="forms">
+      <div class="fh"></div><div class="fh">Basic</div><div class="fh">Broad</div><div class="fh">Compre&shy;hensive</div>
+      <div class="fr">Building</div><div><span class="pill np">Named perils</span></div><div><span class="pill ar">All risks</span></div><div><span class="pill ar">All risks</span></div>
+      <div class="fr">Contents</div><div><span class="pill np">Named perils</span></div><div><span class="pill np">Named perils</span></div><div><span class="pill ar">All risks</span></div>
+    </div>
+    <p class="cap"><b>Named perils</b> = only the causes listed (fire, wind, theft…). <b>All risks</b> = everything except what's excluded. A spilled-paint accident on a rug is only covered under all risks contents.</p>
+
+    <h3 id="fig-water">Water damage: covered or not?</h3>
+    <div class="diagram">
+      <svg viewBox="0 0 400 230" role="img" aria-labelledby="waterT" xmlns="http://www.w3.org/2000/svg">
+        <title id="waterT">Four kinds of water damage to a house</title>
+        <rect x="0" y="150" width="400" height="80" class="soil"/>
+        <rect x="70" y="60" width="200" height="90" class="bld"/><polygon points="58,60 170,14 282,60" class="roof"/>
+        <rect x="70" y="150" width="200" height="56" class="bsmt"/>
+        <line x1="70" y1="150" x2="270" y2="150" class="ln"/>
+        <path d="M110 70 L110 110 L150 110" class="pipe"/><path d="M150 110 q6 -10 12 0 q6 10 12 0" class="spray"/>
+        <path d="M180 226 L180 200" class="pipe"/><path d="M180 200 q-8 -8 0 -16 q8 -8 0 -16" class="spray"/>
+        <path d="M296 146 q18 -6 36 0 q18 6 36 0 L396 146 L396 150 L292 150 Z" class="flood"/><path d="M300 140 L276 140" class="arr2"/>
+        <path d="M30 196 q10 -6 20 0 q10 6 20 0" class="spray"/><path d="M58 186 L72 182" class="arr2"/>
+        <g class="badge"><circle cx="134" cy="88" r="13"/><text x="134" y="93">1</text></g>
+        <g class="badge"><circle cx="206" cy="182" r="13"/><text x="206" y="187">2</text></g>
+        <g class="badge"><circle cx="330" cy="118" r="13"/><text x="330" y="123">3</text></g>
+        <g class="badge"><circle cx="34" cy="172" r="13"/><text x="34" y="177">4</text></g>
+        <text x="350" y="140" class="sub" text-anchor="middle">river</text>
+      </svg>
+    </div>
+    <div class="legend">
+      <div><span class="bdg">1</span><span><b>Burst pipe</b> (sudden escape of water) — <span class="ok">usually covered</span>.</span></div>
+      <div><span class="bdg">2</span><span><b>Sewer backup</b> up the floor drain or sump — <span class="warn">needs an endorsement</span>.</span></div>
+      <div><span class="bdg">3</span><span><b>Overland water</b> from a river, lake or heavy rain — <span class="warn">needs an endorsement</span>.</span></div>
+      <div><span class="bdg">4</span><span><b>Ground water</b> seeping through the foundation — <span class="warn">needs an endorsement</span>.</span></div>
+      <div><span class="bdg">✕</span><span><b>Slow leak over months</b> (rot, mould) — <span class="bad">never covered</span>.</span></div>
+    </div>
+    <p class="cap">Sell 2, 3 and 4 together: one storm often causes several at once (<b>concurrent causation</b>).</p>
+
+    <h3 id="fig-coins">Co-insurance: the penalty for insuring too low</h3>
+    <p class="cap">Home worth $400,000 · 80% clause · insured for $240,000 · $100,000 loss</p>
+    <div class="bars">
+      <div class="bar-row"><span class="bl">Value</span><span class="bt"><i style="width:100%"></i><em>$400,000</em></span></div>
+      <div class="bar-row"><span class="bl">Required (80%)</span><span class="bt"><i class="req" style="width:80%"></i><em>$320,000</em></span></div>
+      <div class="bar-row"><span class="bl">Carried</span><span class="bt"><i class="car" style="width:60%"></i><em>$240,000</em></span></div>
+    </div>
+    <div class="formula">Paid = carried ÷ required × loss = 240 ÷ 320 × $100,000 = <b>$75,000</b></div>
+    <div class="split" role="img" aria-label="Of the 100,000 dollar loss, the insurer pays 75,000 and the owner pays 25,000">
+      <span class="s-ok" style="flex:75">Insurer $75,000</span><span class="s-bad" style="flex:25">You $25,000</span>
+    </div>
+
+    <h2 class="mh">Commercial insurance</h2>
+
+    <h3 id="fig-cgl">Commercial liability (CGL) in four boxes</h3>
+    <div class="cgl">
+      <div><b>A</b><span>Bodily injury &amp; property damage to others</span><small>customer slips; contractor damages a car</small></div>
+      <div><b>B</b><span>Personal &amp; advertising injury</span><small>false arrest, libel, slander, ad copying</small></div>
+      <div><b>C</b><span>Medical payments</span><small>small bills, regardless of fault</small></div>
+      <div><b>D</b><span>Tenants' legal liability</span><small>tenant damages the rented premises</small></div>
+    </div>
+
+    <h3 id="fig-claims">Occurrence vs claims-made</h3>
+    <div class="diagram">
+      <svg viewBox="0 0 400 220" role="img" aria-labelledby="ocT ocD" xmlns="http://www.w3.org/2000/svg">
+        <title id="ocT">Occurrence versus claims-made</title>
+        <desc id="ocD">Occurrence covers injury that happens during the policy, even if the claim comes later. Claims-made covers claims made during the policy, for work after the retroactive date.</desc>
+        <text x="8" y="22" class="lbl">Occurrence</text>
+        <line x1="8" y1="62" x2="392" y2="62" class="ln"/>
+        <rect x="70" y="52" width="150" height="20" rx="6" class="period"/><text x="145" y="44" class="ptxt" text-anchor="middle">policy year</text>
+        <g class="evt"><circle cx="120" cy="62" r="7"/></g><text x="120" y="100" class="sub" text-anchor="middle">injury</text>
+        <g class="evt2"><circle cx="330" cy="62" r="7"/></g><text x="330" y="100" class="sub" text-anchor="middle">claim (years later)</text>
+        <text x="392" y="22" class="okt" text-anchor="end">✓ covered</text>
+        <text x="8" y="134" class="lbl">Claims-made</text>
+        <line x1="8" y1="174" x2="392" y2="174" class="ln"/>
+        <line x1="40" y1="148" x2="40" y2="200" class="retro"/><text x="40" y="216" class="sub" text-anchor="middle">retro date</text>
+        <rect x="230" y="164" width="150" height="20" rx="6" class="period"/><text x="305" y="156" class="ptxt" text-anchor="middle">policy year</text>
+        <g class="evt"><circle cx="110" cy="174" r="7"/></g><text x="110" y="212" class="sub" text-anchor="middle">work done</text>
+        <g class="evt2"><circle cx="280" cy="174" r="7"/></g>
+        <text x="392" y="134" class="okt" text-anchor="end">✓ if claim in policy year</text>
+      </svg>
+    </div>
+    <p class="cap">Retiring on a claims-made policy? Buy an <b>extended reporting period</b> ("tail"). Work before the retro date isn't covered.</p>
+
+    <h3 id="fig-bond">Surety bond: three parties</h3>
+    <div class="diagram">
+      <svg viewBox="0 0 400 210" role="img" aria-labelledby="bondT" xmlns="http://www.w3.org/2000/svg">
+        <title id="bondT">Surety bond: principal, obligee and surety</title>
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" class="ahd"/></marker></defs>
+        <rect x="8" y="140" width="128" height="52" rx="10" class="node"/><text x="72" y="163" class="lbl" text-anchor="middle">Principal</text><text x="72" y="181" class="sub" text-anchor="middle">contractor</text>
+        <rect x="264" y="140" width="128" height="52" rx="10" class="node"/><text x="328" y="163" class="lbl" text-anchor="middle">Obligee</text><text x="328" y="181" class="sub" text-anchor="middle">city / owner</text>
+        <rect x="136" y="10" width="128" height="52" rx="10" class="node2"/><text x="200" y="33" class="lbl" text-anchor="middle">Surety</text><text x="200" y="51" class="sub" text-anchor="middle">bond company</text>
+        <line x1="138" y1="166" x2="260" y2="166" class="arrl" marker-end="url(#ah)"/><text x="200" y="158" class="sub" text-anchor="middle">promises the work</text>
+        <line x1="236" y1="64" x2="300" y2="136" class="arrl" marker-end="url(#ah)"/><text x="300" y="100" class="sub">guarantees</text>
+        <line x1="100" y1="136" x2="164" y2="64" class="arrl" marker-end="url(#ah)"/><text x="12" y="100" class="sub">repays if surety pays</text>
+      </svg>
+    </div>
+    <p class="cap">Bid bond: will sign the contract. Performance bond: will finish the work. Payment bond: subcontractors and suppliers get paid.</p>
+
+    <h2 class="mh" id="fig-regs">Who regulates what</h2>
+    <div class="regs">
+      <div class="reg r1"><b>RIBO</b><span>Licenses and disciplines <b>brokers</b> (you). Complaints about brokers.</span></div>
+      <div class="reg r2"><b>FSRA</b><span>Regulates <b>insurers and agents</b>. Approves auto rates and the OAP 1.</span></div>
+      <div class="reg r3"><b>CCIR</b><span>National council of regulators. <b>Fair Treatment of Customers</b>.</span></div>
+      <div class="reg r3"><b>CISRO</b><span>National agent and broker regulators. <b>Intermediary code of conduct</b>.</span></div>
+      <div class="reg r4"><b>IBAO</b><span>Brokers' <b>trade association</b> (courses, exams). Not a regulator.</span></div>
+      <div class="reg r4"><b>GIO</b><span>General Insurance OmbudService: disputes with an <b>insurer</b> after its own complaint process.</span></div>
+    </div>
+  </section>
+
+  <!-- CARDS -->
+  <section class="view" id="v-cards" hidden>
+    <p>Flashcards for the things you must know by heart. Read the front, say the answer, then tap the card. Cards you get right move to the back; cards you miss come back sooner. Progress stays on this device.</p>
+    <div class="controls" id="deckChips" role="group" aria-label="Deck"></div>
+    <div class="cardbox">
+      <button type="button" class="fcard" id="fcard" aria-live="polite">
+        <span class="fside" id="fdeck"></span>
+        <span class="ffront" id="ffront"></span>
+        <span class="fback" id="fback" hidden></span>
+        <span class="fhint" id="fhint">Tap to show the answer</span>
+      </button>
+      <div class="rowbtns fbtns">
+        <button class="btn ghost" type="button" id="fAgain" disabled>Again</button>
+        <button class="btn" type="button" id="fGot" disabled>Got it</button>
+      </div>
+      <div class="fstat"><span id="fcount"></span><button class="btn ghost" type="button" id="fReset">Reset this deck</button></div>
+      <div class="bar" aria-hidden="true"><i id="fbar"></i></div>
+    </div>
+  </section>
+
+  <!-- LISTEN -->
+  <section class="view" id="v-listen" hidden>
+    <p>The full audio course: 8 lessons, a glossary, memory drills and every practice question read aloud. Each track remembers where you stopped. Audio streams over the internet, so use Wi-Fi or data.</p>
+    <div class="controls">
+      <label for="speed">Speed</label>
+      <select id="speed"><option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1" selected>1×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+      <button class="chip" type="button" id="autonext" aria-pressed="true">Play next track automatically</button>
+    </div>
+    <div class="tracklist" id="tracks"></div>
+    <div class="player" id="player" hidden>
+      <div><span class="eyebrow">Now playing</span><div id="nowTitle" style="font-weight:600"></div></div>
+      <audio id="audio" controls preload="metadata"></audio>
+      <div class="rowbtns"><button class="btn ghost" type="button" id="back15">Back 15 s</button><button class="btn ghost" type="button" id="fwd30">Forward 30 s</button></div>
+    </div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section class="view" id="v-progress" hidden>
+    <p>Everything you answer here is remembered on this device: which questions you've seen, which you got wrong, your mock exam results and your daily study log. Nothing is sent anywhere. Use Backup to move your progress to another device.</p>
+    <div class="tiles" id="pTiles"></div>
+    <div class="rowbtns"><button class="btn" type="button" id="pReview">Review my mistakes</button><button class="btn ghost" type="button" id="pUnseen">Practise questions I haven't seen</button></div>
+    <h3>Accuracy by topic</h3>
+    <div id="pDomains" style="display:flex;flex-direction:column;gap:10px"></div>
+    <h3>Mock exam history</h3>
+    <div id="pChart"></div>
+    <div class="tbl"><table class="mini mocktbl"><thead><tr><th>Date</th><th>Score</th><th>Gen</th><th>Auto</th><th>Hab</th><th>Com</th><th>Trv</th></tr></thead><tbody id="pMocks"></tbody></table></div>
+    <h3>Study log</h3>
+    <div class="tbl"><table><thead><tr><th>Day</th><th>Questions</th><th>Correct</th><th>Listened</th></tr></thead><tbody id="pLog"></tbody></table></div>
+    <h3>Backup and reset</h3>
+    <p>Your progress lives in this browser only. Save a backup file before clearing your browser or switching phones, then load it on the new device.</p>
+    <div class="rowbtns">
+      <button class="btn ghost" type="button" id="pExport">Save backup file</button>
+      <label class="btn ghost" for="pImport" style="display:inline-block">Load backup file</label>
+      <input type="file" id="pImport" accept="application/json,.json" hidden>
+      <button class="btn ghost" type="button" id="pReset">Erase my progress</button>
+    </div>
+    <p id="pMsg" class="eyebrow" role="status"></p>
+    <h3>Install on your phone</h3>
+    <p><b>Android (Chrome):</b> open the menu (⋮) and tap "Install app" or "Add to Home screen". <b>iPhone (Safari):</b> tap Share, then "Add to Home Screen". It then opens like an app and the questions work offline.</p>
+  </section>
+
+  <!-- SOURCES -->
+  <section class="view" id="v-sources" hidden>
+    <div class="res">
+      <h2>Official RIBO</h2>
+      <ul>
+        <li><a href="https://www.ribo.com/getting-a-license/individual-licenses/new-applicants/examinations/level-1-entry-level-broker-exam/" target="_blank" rel="noopener">Level 1 exam page</a>: format, fees, self-study list</li>
+        <li><a href="https://www.ribo.com/wp-content/uploads/2025/03/Sample-Questions-RIBO-Level-1-Exam.pdf" target="_blank" rel="noopener">Official sample questions (PDF)</a>: retired real exam questions with answers. Do these in week 4.</li>
+        <li><a href="https://www.ribo.com/wp-content/uploads/2025/01/484-018_RIBO_Entry-Broker_Exam-Comp_FNL.pdf" target="_blank" rel="noopener">Competency profile and blueprint (PDF)</a>: the full syllabus. Every topic on the exam is listed here.</li>
+        <li><a href="https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf" target="_blank" rel="noopener">Consolidated Examinee Resource (PDF)</a>: OAP 1, RIB Act, regulations and By-Laws 1–3 in one file</li>
+        <li><a href="https://www.ribo.com/wp-content/uploads/2025/01/RIBO-Exam-Rules-1.pdf" target="_blank" rel="noopener">Exam rules (PDF)</a></li>
+      </ul>
+      <h2>Laws and the auto policy</h2>
+      <ul>
+        <li><a href="https://www.fsrao.ca/media/14931/download" target="_blank" rel="noopener">OAP 1, Ontario Automobile Policy (FSRA)</a></li>
+        <li><a href="https://www.fsrao.ca/industry/auto-insurance/changes-statutory-accident-benefits-coverage-ontario-july-1-2026/fsra-auto-reform-accident-benefits-optionality-qa-insurers" target="_blank" rel="noopener">FSRA: July 1, 2026 accident benefits changes</a></li>
+        <li><a href="https://www.ontario.ca/laws/regulation/100034" target="_blank" rel="noopener">Statutory Accident Benefits Schedule (O. Reg. 34/10)</a></li>
+        <li><a href="https://www.ontario.ca/laws/regulation/900668" target="_blank" rel="noopener">Fault Determination Rules (R.R.O. 1990, Reg. 668)</a></li>
+        <li><a href="https://www.ontario.ca/laws/statute/90r19" target="_blank" rel="noopener">Registered Insurance Brokers Act</a> and <a href="https://www.ontario.ca/laws/regulation/900991" target="_blank" rel="noopener">Reg. 991</a></li>
+      </ul>
+      <h2>Home, commercial and travel wordings</h2>
+      <p>Big insurers publish sample homeowners, tenants, condo and travel medical wordings for free on their websites. Search for "[insurer name] homeowners policy wording Ontario PDF" and read one of each type in full. The exam tests concepts that are common to all of them, not one company's wording.</p>
+      <h2>Booking the exam</h2>
+      <ul>
+        <li><a href="https://www.insuranceinstitute.ca/en/Licensing/Ontario/Ontario-Broker/Level-1-Broker-Exams/RIBO-Level-1---Entry-Level-Broker-Exam-2026" target="_blank" rel="noopener">Insurance Institute of Ontario</a> (in person or virtual)</li>
+        <li><a href="https://ibao.org/become-a-broker/licensing-exams" target="_blank" rel="noopener">IBAO licensing exams</a>. You can book the exam without buying IBAO's course.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>Not affiliated with or endorsed by RIBO, IBAO or the Insurance Institute. Practice questions are original study material, not RIBO exam content, and the audio narration is AI-generated. Figures reflect sources checked November 2026; confirm fees and accident benefit rules with RIBO and FSRA before your exam.</footer>
+</div>
+
+<script>
+/* One-time move of saved progress from the old address. It travels inside the link (after #), so it is never sent to any server. */
+(function(){var h=location.hash;if(h.indexOf("#import=")!==0)return;
+  var parts=h.slice(8).split("&route="),route=parts[1]||"";
+  try{var data=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(parts[0])))));
+    var count=function(v){try{return Object.keys(JSON.parse(v||"{}")).length}catch(e){return 0}};
+    if(count(data["ribo-stats"])>=count(localStorage.getItem("ribo-stats"))){
+      Object.keys(data).forEach(function(k){if(/^ribo-/.test(k))localStorage.setItem(k,data[k])});
+      sessionStorage.setItem("ribo-moved","1")}
+  }catch(e){}
+  history.replaceState(null,"",location.pathname+location.search+(route?"#"+route:""));
+  document.addEventListener("DOMContentLoaded",function(){if(sessionStorage.getItem("ribo-moved")!=="1")return;sessionStorage.removeItem("ribo-moved");
+    var d=document.createElement("div");d.className="moved";d.setAttribute("role","status");
+    d.innerHTML='<b>Your progress moved here.</b> This is the new address: readyincanada.com/ribo. On your phone, add this page to your home screen again and delete the old icon. <button type="button" aria-label="Close">✕</button>';
+    d.querySelector("button").onclick=function(){d.remove()};var sb=document.querySelector(".searchbar");if(sb)sb.after(d);else document.body.prepend(d)});
+})();
+</script>
+<script src="questions.js?v=6"></script>
+<script src="tracks.js?v=5"></script>
+<script>
+const DOMAINS={gen:"General",auto:"Auto",hab:"Habitational",com:"Commercial",trv:"Travel"};
+
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* memory: per-question stats and a daily study log, kept in this browser */
+function qid(text){let h=5381;for(let k=0;k<text.length;k++)h=((h<<5)+h+text.charCodeAt(k))>>>0;return h.toString(36)}
+Q.forEach(q=>{q.id=qid(q.q)});
+const stats=store.get("ribo-stats",{});   // id -> {s:seen, c:correct, w:wrong, k:correct-in-a-row, l:last time}
+const log=store.get("ribo-log",{days:{},mocks:[]});
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dayEntry(){const t=today();return log.days[t]||(log.days[t]={a:0,c:0,m:0})}
+function record(q,ok){const s=stats[q.id]||(stats[q.id]={s:0,c:0,w:0,k:0,l:0});
+  s.s++;s.l=Date.now();if(ok){s.c++;s.k++}else{s.w++;s.k=0}
+  const d=dayEntry();d.a++;if(ok)d.c++;store.set("ribo-stats",stats);store.set("ribo-log",log)}
+const needsReview=q=>{const s=stats[q.id];return s&&s.w>0&&s.k<2};
+const unseen=q=>!stats[q.id];
+
+/* tabs */
+const views=["plan","course","map","cards","practice","listen","progress","sources"];
+let lastView=null;
+function route(){const h=location.hash.replace("#","");const v=views.includes(h)?h:"plan";
+  if(lastView&&lastView!==v)window.scrollTo(0,0);lastView=v;document.body.dataset.tab=v;
+  views.forEach(n=>{$("#v-"+n).hidden=n!==v});
+  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  if(v==="progress"&&typeof renderProgress==="function")renderProgress();
+  if(v==="plan"&&typeof renderReadiness==="function"){renderReadiness();renderRoad();renderToday()}
+  if(v==="listen"&&typeof renderTracks==="function")renderTracks();
+  if(v==="practice"&&typeof buildFilters==="function"&&Q[0].id)buildFilters();
+}
+addEventListener("hashchange",route);
+
+/* practice */
+let topic="smart",deck=[],i=0,right=0,answered=false;
+const best=store.get("ribo-best",{});
+function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+let roundSize=+store.get("ribo-round",20);
+function buildFilters(){const f=$("#filters");
+  const nReview=Q.filter(needsReview).length,nUnseen=Q.filter(unseen).length;
+  const opts=[["smart","Smart mix (weak topics first)"],["all","All topics ("+Q.length+")"],...Object.entries(DOMAINS).map(([k,v])=>[k,v+" ("+Q.filter(q=>q.d===k).length+")"]),
+   ["review","My mistakes ("+nReview+")"],["unseen","Not seen yet ("+nUnseen+")"]];
+  f.className="practicebar";
+  f.innerHTML=`<label class="sr" for="topicSel">Topic</label><select id="topicSel">${opts.map(([k,l])=>`<option value="${k}"${k===topic?" selected":""}>${l}</option>`).join("")}</select>
+    <label class="sr" for="roundSel">Questions per round</label><select id="roundSel">${[10,20,50,0].map(n=>`<option value="${n}"${n===roundSize?" selected":""}>${n?n+" Q":"All"}</option>`).join("")}</select>`;
+  $("#topicSel").onchange=e=>{topic=e.target.value;start()};
+  $("#roundSel").onchange=e=>{roundSize=+e.target.value;store.set("ribo-round",roundSize);start()};}
+function domainAcc(){const r={};Object.keys(DOMAINS).forEach(d=>r[d]={a:0,c:0});Q.forEach(q=>{const s=stats[q.id];if(s){r[q.d].a+=s.s;r[q.d].c+=s.c}});return r}
+function smartPool(){const acc=domainAcc(),W={gen:25,auto:25,hab:25,com:20,trv:5};
+  return Q.map(q=>{const s=stats[q.id],a=acc[q.d],weak=a.a?1-a.c/a.a:.5;
+    const score=(needsReview(q)?6:0)+(!s?2.5:0)+weak*4+W[q.d]/12+Math.random()*2.5-(s&&s.k>=2?3:0);return[score,q]})
+    .sort((x,y)=>y[0]-x[0]).map(x=>x[1])}
+function pool(){if(topic==="smart")return smartPool();if(topic==="all")return shuffle(Q);if(topic==="review")return shuffle(Q.filter(needsReview));if(topic==="unseen")return shuffle(Q.filter(unseen));return shuffle(Q.filter(q=>q.d===topic))}
+function start(){deck=pool();if(roundSize)deck=deck.slice(0,roundSize);if(topic==="smart")deck=shuffle(deck);i=0;right=0;
+  if(!deck.length){$("#quiz").innerHTML=`<div class="qcard"><div class="qtext">${topic==="review"?"No mistakes to review right now.":"You've seen every question."}</div><p>${topic==="review"?"A question leaves this list once you answer it right twice in a row. Practise a topic to find new ones.":"Pick a topic or review your mistakes instead."}</p></div>`;$("#counter").textContent="";$("#progress").style.width="0";return}
+  render()}
+function render(){
+  const box=$("#quiz");$("#progress").style.width=(i/deck.length*100)+"%";
+  if(i>=deck.length&&reveal){box.innerHTML=`<div class="qcard"><div class="eyebrow">Study set complete</div><div class="qtext">You read through all ${deck.length} questions with answers shown.</div><p>Turn off "Show answers right away" to test yourself and record a score.</p><div><button class="btn" type="button" id="again">Go through again</button></div></div>`;
+    $("#again").onclick=start;$("#counter").textContent="";return}
+  if(i>=deck.length){const pct=Math.round(right/deck.length*100);
+    if(!best[topic]||pct>best[topic]){best[topic]=pct;store.set("ribo-best",best)}
+    box.innerHTML=`<div class="qcard"><div class="eyebrow">Set complete</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${pct>=85?"Exam-ready on this topic. Keep it fresh with a mixed set.":pct>=75?"A pass, but too close. Aim for 85% in practice before exam day.":"Below the 75% pass mark. Re-read the matching lesson and the source document, then try again."}</p><div class="rowbtns"><button class="btn" type="button" id="again">Next round</button><a class="btn ghost" href="#plan">Back to Today</a></div></div>`;
+    $("#again").onclick=start;$("#counter").textContent="";drawScores();buildFilters();return}
+  const q=deck[i];answered=false;
+  $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
+  const order=shuffle([0,1,2,3]);
+  box.innerHTML=`<div class="qcard"><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
+    <div class="qtext"></div><div class="opts"></div><div class="fb" hidden></div></div>`;
+  box.querySelector(".qtext").textContent=q.q;
+  const opts=box.querySelector(".opts");
+  order.forEach((oi,n)=>{const b=document.createElement("button");b.type="button";b.className="opt";b.dataset.oi=oi;
+    b.innerHTML=`<span class="k">${"ABCD"[n]}</span><span></span>`;b.lastChild.textContent=q.o[oi];
+    b.onclick=()=>pick(b,q,opts);opts.appendChild(b)});
+  if(reveal){answered=true;showAnswer(q,opts,null,false);$("#counter").textContent=`Question ${i+1} of ${deck.length} · answers shown`}
+}
+function pick(btn,q,opts){if(answered)return;answered=true;
+  const ok=+btn.dataset.oi===q.a;if(ok)right++;
+  record(q,ok);
+  showAnswer(q,opts,btn,ok);
+  $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
+  $("#next").focus();
+}
+function showAnswer(q,opts,btn,ok){
+  opts.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(+b.dataset.oi===q.a)b.classList.add("right")});
+  if(btn&&!ok)btn.classList.add("wrong");
+  const fb=document.querySelector(".fb");fb.hidden=false;
+  const label=btn?(ok?"Correct.":"Not quite."):"Answer: "+q.o[q.a]+".";
+  fb.innerHTML=`<div class="explain"><b class="${btn&&!ok?"no":"ok"}"></b> <span></span></div><div style="margin-top:12px"><button class="btn" type="button" id="next">${i+1<deck.length?"Next question":(reveal?"Finish":"See score")}</button></div>`;
+  fb.querySelector(".explain b").textContent=label;
+  fb.querySelector(".explain span").textContent=q.e;
+  addFigLink(fb,q,false);
+  $("#next").onclick=()=>{i++;render()};
+}
+let reveal=!!store.get("ribo-reveal",false);
+$("#reveal").setAttribute("aria-pressed",reveal);
+$("#reveal").onclick=()=>{reveal=!reveal;store.set("ribo-reveal",reveal);$("#reveal").setAttribute("aria-pressed",reveal);start()};
+function drawScores(){const s=$("#scores");s.innerHTML="";
+  [["mock","Mock exam"],["all","All topics"],...Object.entries(DOMAINS)].forEach(([k,v])=>{const d=document.createElement("div");const p=best[k];
+    d.innerHTML=`<b class="${p==null?"":p>=75?"pass":"fail"}">${p==null?"—":p+"%"}</b><span>${v}</span>`;s.appendChild(d)});}
+$("#restart").onclick=start;
+
+/* mode switch */
+function setMode(m){$("#m-practice").setAttribute("aria-pressed",m==="practice");$("#m-mock").setAttribute("aria-pressed",m==="mock");
+  $("#practiceUI").hidden=m!=="practice";$("#mockUI").hidden=m!=="mock";if(m==="mock"&&!mock)mockIntro();}
+$("#m-practice").onclick=()=>setMode("practice");
+$("#m-mock").onclick=()=>setMode("mock");
+
+/* mock exam: 115 questions in blueprint proportions, 3-hour timer, no feedback until the end */
+const MOCK_COUNTS={gen:29,auto:29,hab:29,com:23,trv:5};
+const MOCK_MS=3*60*60*1000;
+let mock=null,tickId=null;
+function saveMock(){store.set("ribo-mock-run",mock)}
+function mockIntro(){
+  const saved=store.get("ribo-mock-run",null);
+  const box=$("#mockUI");
+  const resume=saved&&!saved.done&&saved.end>Date.now();
+  box.innerHTML=`<div class="qcard"><div class="eyebrow">Timed mock exam</div>
+    <div class="qtext">115 questions in exam proportions: 29 General, 29 Auto, 29 Habitational, 23 Commercial and 5 Travel.</div>
+    <p>You get 3 hours, the same as the real exam. You won't see answers until you finish. You can flag questions and jump back to them. On the real exam 15 of the 115 questions are unscored pilots, but this mock scores all of them. Aim for 85% here before you book.</p>
+    <div class="rowbtns"><button class="btn" type="button" id="mStart">Start a new mock exam</button>${resume?'<button class="btn ghost" type="button" id="mResume">Resume your unfinished exam</button>':""}</div></div>`;
+  $("#mStart").onclick=mockStart;
+  if(resume)$("#mResume").onclick=()=>{mock=saved;runTimer();mockRender()};
+}
+function mockStart(){
+  const ids=[];
+  Object.entries(MOCK_COUNTS).forEach(([d,n])=>{shuffle(Q.map((q,k)=>k).filter(k=>Q[k].d===d)).slice(0,n).forEach(k=>ids.push(k))});
+  const qs=shuffle(ids);
+  mock={qs,orders:qs.map(()=>shuffle([0,1,2,3])),ans:qs.map(()=>null),flags:qs.map(()=>false),cur:0,end:Date.now()+MOCK_MS,done:false,armed:false};
+  saveMock();runTimer();mockRender();
+}
+function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`}
+function runTimer(){clearInterval(tickId);tickId=setInterval(()=>{if(!mock||mock.done){clearInterval(tickId);return}
+  const left=mock.end-Date.now();const t=$("#mTimer");if(t){t.textContent=fmt(left);t.classList.toggle("low",left<15*60*1000)}
+  if(left<=0)mockFinish();},1000)}
+function mockRender(){
+  const box=$("#mockUI");const k=mock.cur;const q=Q[mock.qs[k]];const n=mock.qs.length;
+  const answered=mock.ans.filter(a=>a!==null).length;
+  box.innerHTML=`<div class="mockhead"><span class="timer" id="mTimer">${fmt(mock.end-Date.now())}</span><span class="eyebrow">Question ${k+1} of ${n} · ${answered} answered</span></div>
+    <div class="qcard"><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
+    <div class="qtext"></div><div class="opts"></div>
+    <div class="rowbtns"><button class="btn ghost" type="button" id="mPrev" ${k===0?"disabled":""}>Previous</button>
+    <button class="btn ghost" type="button" id="mFlag">${mock.flags[k]?"Remove flag":"Flag for review"}</button>
+    <button class="btn" type="button" id="mNext">${k+1<n?"Next":"Review"}</button></div></div>
+    <div class="navgrid" aria-label="Jump to question"></div>
+    <div class="rowbtns"><button class="btn ghost" type="button" id="mFinish">${mock.armed?`Confirm: finish now (${n-answered} unanswered)`:"Finish exam"}</button></div>`;
+  box.querySelector(".qtext").textContent=q.q;
+  const opts=box.querySelector(".opts");
+  mock.orders[k].forEach((oi,j)=>{const b=document.createElement("button");b.type="button";b.className="opt"+(mock.ans[k]===oi?" sel":"");
+    b.innerHTML=`<span class="k">${"ABCD"[j]}</span><span></span>`;b.lastChild.textContent=q.o[oi];
+    b.onclick=()=>{mock.ans[k]=oi;mock.armed=false;saveMock();mockRender()};opts.appendChild(b)});
+  const grid=box.querySelector(".navgrid");
+  mock.qs.forEach((_,j)=>{const b=document.createElement("button");b.type="button";b.textContent=j+1;
+    b.className=(mock.ans[j]!==null?"done ":"")+(mock.flags[j]?"flag ":"")+(j===k?"cur":"");
+    b.setAttribute("aria-label",`Question ${j+1}${mock.ans[j]!==null?", answered":""}${mock.flags[j]?", flagged":""}`);
+    b.onclick=()=>{mock.cur=j;mock.armed=false;saveMock();mockRender()};grid.appendChild(b)});
+  $("#mPrev").onclick=()=>{mock.cur--;mock.armed=false;saveMock();mockRender()};
+  $("#mNext").onclick=()=>{if(k+1<n){mock.cur++;mock.armed=false;saveMock();mockRender()}else{$("#mFinish").focus()}};
+  $("#mFlag").onclick=()=>{mock.flags[k]=!mock.flags[k];saveMock();mockRender()};
+  $("#mFinish").onclick=()=>{if(mock.armed)mockFinish();else{mock.armed=true;mockRender();$("#mFinish").focus()}};
+}
+function mockFinish(){
+  clearInterval(tickId);mock.done=true;saveMock();
+  const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});
+  let right=0;const misses=[];
+  mock.qs.forEach((qi,k)=>{const q=Q[qi];by[q.d].t++;if(mock.ans[k]===q.a){right++;by[q.d].r++}else misses.push([q,mock.ans[k]]);
+    if(mock.ans[k]!==null)record(q,mock.ans[k]===q.a)});
+  const pct=Math.round(right/mock.qs.length*100);
+  if(!best.mock||pct>best.mock){best.mock=pct;store.set("ribo-best",best)}
+  const used=MOCK_MS-Math.max(0,mock.end-Date.now());
+  log.mocks.push({t:Date.now(),pct,used,by:Object.fromEntries(Object.entries(by).map(([d,v])=>[d,[v.r,v.t]]))});store.set("ribo-log",log);
+  const box=$("#mockUI");
+  box.innerHTML=`<div class="qcard"><div class="eyebrow">Mock exam result · time used ${fmt(used)}</div>
+    <div class="qtext">${right} of ${mock.qs.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div>
+    <p>${pct>=85?"Exam-ready. Book the exam and keep doing a mixed set every couple of days.":pct>=75?"A pass, but too close for comfort. Re-study your weakest domain below and take another mock.":"Below the 75% pass mark. Re-read the lessons for your two weakest domains and the source documents, then try again."}</p>
+    <div class="score" id="mDom"></div>
+    <div class="rowbtns"><button class="btn" type="button" id="mAgain">Take another mock exam</button></div></div>
+    <h3>Questions you missed (${misses.length})</h3><div id="mMiss" style="display:flex;flex-direction:column;gap:12px"></div>`;
+  const dom=$("#mDom");Object.entries(by).forEach(([d,v])=>{const p=v.t?Math.round(v.r/v.t*100):0;const el=document.createElement("div");
+    el.innerHTML=`<b class="${p>=75?"pass":"fail"}">${p}%</b><span>${DOMAINS[d]} · ${v.r}/${v.t}</span>`;dom.appendChild(el)});
+  const mm=$("#mMiss");misses.forEach(([q,a])=>{const el=document.createElement("div");el.className="miss";
+    el.innerHTML=`<span class="tag">${DOMAINS[q.d]}</span><b class="mq"></b><span class="yours"></span><span class="corr"></span><span class="ex"></span>`;
+    el.querySelector(".mq").textContent=q.q;
+    el.querySelector(".yours").textContent="Your answer: "+(a===null?"(no answer)":q.o[a]);
+    el.querySelector(".corr").textContent="Correct: "+q.o[q.a];
+    el.querySelector(".ex").textContent=q.e;addFigLink(el,q,true);mm.appendChild(el)});
+  $("#mAgain").onclick=mockStart;drawScores();
+}
+
+/* ---------- my progress ---------- */
+function pctTxt(c,t){return t?Math.round(c/t*100)+"%":"—"}
+function streakDays(){let n=0;const d=new Date();for(;;){const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const e=log.days[k];if(e&&(e.a>0||e.m>=60)){n++;d.setDate(d.getDate()-1)}else if(n===0&&k===today()){d.setDate(d.getDate()-1)}else break}return n}
+function renderProgress(){
+  let att=0,cor=0,seen=0;Q.forEach(q=>{const s=stats[q.id];if(s){seen++;att+=s.s;cor+=s.c}});
+  const nReview=Q.filter(needsReview).length;
+  const lastMock=log.mocks.length?log.mocks[log.mocks.length-1].pct+"%":"—";
+  $("#pTiles").innerHTML=[[`${seen}/${Q.length}`,"questions seen"],[pctTxt(cor,att),"accuracy (all answers)"],[nReview,"mistakes to review"],[lastMock,"last mock exam"],[(n=>n+(n===1?" day":" days"))(streakDays()),"study streak"]]
+    .map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join("");
+  const dom=$("#pDomains");dom.innerHTML="";
+  Object.entries(DOMAINS).forEach(([d,name])=>{let a=0,c=0,sn=0;const all=Q.filter(q=>q.d===d);all.forEach(q=>{const s=stats[q.id];if(s){sn++;a+=s.s;c+=s.c}});
+    const p=a?Math.round(c/a*100):0;const el=document.createElement("div");el.className="dombar";
+    el.innerHTML=`<span>${name}</span><span class="track" title="${sn} of ${all.length} seen"><i class="${a&&p<75?"low":""}" style="width:${p}%"></i></span><span class="num">${a?p+"%":"—"} <small>${sn}/${all.length}</small></span>`;dom.appendChild(el)});
+  const ab={gen:"gen",auto:"auto",hab:"hab",com:"com",trv:"trv"};
+  drawMockChart();
+  $("#pMocks").innerHTML=log.mocks.length?log.mocks.slice().reverse().map(m=>`<tr><td>${new Date(m.t).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</td><td class="${m.pct>=75?"pass":"fail"}"><b>${m.pct}%</b></td>${Object.keys(ab).map(d=>`<td>${m.by[d]?pctTxt(m.by[d][0],m.by[d][1]):"—"}</td>`).join("")}</tr>`).join("")
+    :`<tr><td colspan="7">No mock exams yet. Take one on the Practice tab.</td></tr>`;
+  const days=Object.keys(log.days).sort().reverse().slice(0,30);
+  $("#pLog").innerHTML=days.length?days.map(k=>{const e=log.days[k];return `<tr><td>${k}</td><td>${e.a}</td><td>${pctTxt(e.c,e.a)}</td><td>${Math.round((e.m||0)/60)} min</td></tr>`}).join("")
+    :`<tr><td colspan="4">Nothing logged yet. Answer some questions or play a track.</td></tr>`;
+}
+$("#pReview").onclick=()=>{topic="review";location.hash="#practice";setMode("practice");buildFilters();start()};
+$("#pUnseen").onclick=()=>{topic="unseen";location.hash="#practice";setMode("practice");buildFilters();start()};
+$("#pExport").onclick=()=>{const data={app:"ribo-prep",v:1,saved:new Date().toISOString(),stats,log,best,listen:store.get("ribo-listen",{})};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download=`ribo-progress-${today()}.json`;document.body.appendChild(a);a.click();a.remove();
+  $("#pMsg").textContent="Backup saved to your downloads."};
+$("#pImport").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(d.app!=="ribo-prep")throw new Error();
+  store.set("ribo-stats",d.stats||{});store.set("ribo-log",d.log||{days:{},mocks:[]});store.set("ribo-best",d.best||{});store.set("ribo-listen",d.listen||{});location.reload()})
+  .catch(()=>{$("#pMsg").textContent="That file isn't a RIBO Prep backup."})};
+let resetArmed=false;
+$("#pReset").onclick=()=>{if(!resetArmed){resetArmed=true;$("#pReset").textContent="Tap again to erase everything";$("#pMsg").textContent="This deletes all answers, logs and scores on this device.";return}
+  ["ribo-stats","ribo-log","ribo-best","ribo-listen","ribo-mock-run"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
+
+/* ---------- listen ---------- */
+const listen=store.get("ribo-listen",{});   // file -> {p: seconds, d: done}
+const audio=$("#audio");let curTrack=null,lastTick=0;
+function fmtMin(s){s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function renderTracks(){const box=$("#tracks");box.innerHTML="";
+  let group="";TRACKS.forEach((t,k)=>{if(t.g!==group){group=t.g;const h=document.createElement("h3");h.textContent=group;box.appendChild(h)}
+    const st=listen[t.f]||{};const b=document.createElement("button");b.type="button";b.className="trk"+(curTrack===k?" cur":"");
+    const done=st.d?" · done":st.p?` · ${fmtMin(st.p)} played`:"";
+    b.innerHTML=`<span class="t"></span><small>${fmtMin(t.s)}${done}</small><span class="pbar"><i style="width:${st.d?100:Math.min(100,(st.p||0)/t.s*100)}%"></i></span>`;
+    b.querySelector(".t").textContent=t.n;b.onclick=()=>play(k);box.appendChild(b)});}
+/* Locked-screen auto-next: phones pause a page that stops playing audio, so the next track is
+   downloaded into memory about 90 s before the current one ends and starts instantly on "ended". */
+let nextBuf={k:null,url:null,loading:false},curBlobUrl=null;
+function autoNextOn(){return $("#autonext").getAttribute("aria-pressed")==="true"}
+function preloadNext(){const k=curTrack+1;if(!autoNextOn()||k>=TRACKS.length||nextBuf.k===k||nextBuf.loading)return;
+  nextBuf.loading=true;
+  fetch("audio/"+TRACKS[k].f+(TRACKS[k].v?"?v="+TRACKS[k].v:"")).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()})
+    .then(b=>{if(nextBuf.url)URL.revokeObjectURL(nextBuf.url);nextBuf={k,url:URL.createObjectURL(b),loading:false}})
+    .catch(()=>{nextBuf.loading=false})}
+function play(k){const t=TRACKS[k];curTrack=k;$("#player").hidden=false;$("#nowTitle").textContent=t.n;
+  const old=curBlobUrl;curBlobUrl=null;
+  if(nextBuf.k===k&&nextBuf.url){curBlobUrl=nextBuf.url;nextBuf={k:null,url:null,loading:false};audio.src=curBlobUrl}
+  else audio.src="audio/"+t.f+(t.v?"?v="+t.v:"");
+  if(old)setTimeout(()=>URL.revokeObjectURL(old),5000);
+  audio.playbackRate=+$("#speed").value;
+  const st=listen[t.f];audio.onloadedmetadata=()=>{if(st&&st.p&&!st.d&&st.p<t.s-5)audio.currentTime=st.p;audio.playbackRate=+$("#speed").value};
+  audio.play().catch(()=>{});
+  if("mediaSession" in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t.n,artist:"RIBO Level 1 audio course",album:"RIBO Prep",artwork:[{src:"icons/icon-512.png",sizes:"512x512",type:"image/png"}]});
+    navigator.mediaSession.setActionHandler("seekbackward",()=>{audio.currentTime-=15});navigator.mediaSession.setActionHandler("seekforward",()=>{audio.currentTime+=30});
+    navigator.mediaSession.setActionHandler("nexttrack",()=>{if(k+1<TRACKS.length)play(k+1)});navigator.mediaSession.setActionHandler("previoustrack",()=>{if(k>0)play(k-1)})}
+  renderTracks()}
+audio.ontimeupdate=()=>{if(curTrack===null)return;const t=TRACKS[curTrack];const now=Date.now();
+  if(audio.duration&&audio.duration-audio.currentTime<90)preloadNext();
+  if(now-lastTick>=5000){if(lastTick&&!audio.paused){dayEntry().m+=Math.min(10,(now-lastTick)/1000);store.set("ribo-log",log)}
+    lastTick=now;listen[t.f]={p:Math.floor(audio.currentTime),d:(listen[t.f]||{}).d||false};store.set("ribo-listen",listen)}};
+audio.onpause=()=>{lastTick=0};
+audio.onended=()=>{const t=TRACKS[curTrack];listen[t.f]={p:0,d:true};store.set("ribo-listen",listen);
+  if(autoNextOn()&&curTrack+1<TRACKS.length)play(curTrack+1);   // start the next track first, before any other work
+  else renderTracks()};
+audio.onplay=()=>{if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing"};
+audio.addEventListener("pause",()=>{if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused"});
+$("#speed").value=String(store.get("ribo-speed","1"));
+$("#speed").onchange=()=>{audio.playbackRate=+$("#speed").value;store.set("ribo-speed",$("#speed").value)};
+$("#autonext").setAttribute("aria-pressed",store.get("ribo-autonext",true));
+$("#autonext").onclick=()=>{const on=$("#autonext").getAttribute("aria-pressed")!=="true";$("#autonext").setAttribute("aria-pressed",on);store.set("ribo-autonext",on)};
+$("#back15").onclick=()=>{audio.currentTime=Math.max(0,audio.currentTime-15)};
+$("#fwd30").onclick=()=>{audio.currentTime+=30};
+
+
+/* ---------- flashcards ---------- */
+const DECKS={
+ abbr:{n:"Abbreviations",c:[["RIBO","Registered Insurance Brokers of Ontario: licenses and disciplines brokers"],["FSRA","Financial Services Regulatory Authority of Ontario: insurers, agents, auto rates"],["CCIR","Canadian Council of Insurance Regulators: Fair Treatment of Customers"],["CISRO","Canadian Insurance Services Regulatory Organizations: intermediary code of conduct"],["IBAO","Insurance Brokers Association of Ontario: trade association, not a regulator"],["OAP 1","Ontario Automobile Policy, owner's form"],["OAP 4","Ontario Automobile Policy, garage form"],["OPCF","Ontario Policy Change Form: a numbered auto endorsement"],["SPF 6","Standard Policy Form 6: non-owned automobile policy"],["SABS","Statutory Accident Benefits Schedule"],["DCPD","Direct Compensation, Property Damage: your insurer pays your car for the part you didn't cause"],["MIG","Minor Injury Guideline: $3,500 cap for sprains, strains, whiplash"],["FA","Facility Association: auto insurer of last resort"],["MVACF","Motor Vehicle Accident Claims Fund: pays victims when no insurance applies"],["CAIA","Compulsory Automobile Insurance Act"],["CVOR","Commercial Vehicle Operator's Registration: trucks over 4,500 kg, buses"],["MGA","Managing General Agent: underwrites and binds for insurers"],["CGL","Commercial General Liability"],["BI","Business Interruption: lost profit and continuing expenses"],["E&O","Errors and Omissions: professional liability"],["D&O","Directors and Officers liability"],["ACV","Actual Cash Value: replacement cost minus depreciation"],["ALE","Additional Living Expense (home Coverage D)"],["OHIP","Ontario Health Insurance Plan: 212 days away limit"],["PIPEDA","Personal Information Protection and Electronic Documents Act: privacy"],["CASL","Canada's Anti-Spam Legislation: consent before commercial emails"],["CE","Continuing Education: required every licence year"],["WETT","Wood Energy Technology Transfer: wood stove inspection"],["GIO","General Insurance OmbudService: disputes with an insurer"]]},
+ opcf:{n:"Endorsements (OPCF)",c:[["OPCF 5","Permission to rent or lease the car to others"],["OPCF 16","Suspend coverage (car stored)"],["OPCF 17","Reinstate coverage after 16"],["OPCF 19","Limit payment to a stated value"],["OPCF 19A","Agreed value (classic cars, appraisal)"],["OPCF 20","Loss of use: rental car after a covered loss"],["OPCF 23A","Lienholder clause: protects the lender"],["OPCF 27","Damage to non-owned cars you drive (rentals)"],["OPCF 27B","Business version of 27"],["OPCF 28","Reduce coverage for a named person"],["OPCF 28A","Exclude a named driver completely"],["OPCF 39","Accident waiver: first at-fault accident"],["OPCF 40","Fire and theft deductible"],["OPCF 43","Remove depreciation deduction (new car)"],["OPCF 44R","Family protection: at-fault driver's limit too low"],["OPCF 47R","Optional accident benefits (2026 reform)"],["OPCF 49","Agreement Not to Recover: removes DCPD"]]},
+ cov:{n:"Coverages and sections",c:[["Home A","Dwelling: house and anything attached"],["Home B","Detached private structures: garage, shed, fence"],["Home C","Personal property (contents)"],["Home D","Additional living expense / fair rental value"],["Home E","Legal liability"],["Home F","Voluntary medical payments to others"],["Home G","Voluntary payment for damage to others' property"],["Home H","Voluntary compensation for residence employees"],["CGL A","Bodily injury and property damage to others"],["CGL B","Personal and advertising injury (false arrest, libel)"],["CGL C","Medical payments, regardless of fault"],["CGL D","Tenants' legal liability"],["OAP Section 3","Third party liability"],["OAP Section 4","Accident benefits (your injuries, no-fault)"],["OAP Section 5","Uninsured automobile"],["OAP Section 6","DCPD"],["OAP Section 7","Loss or damage to your car"]]},
+ num:{n:"Numbers",c:[["Minimum auto liability","$200,000"],["Non-catastrophic medical, rehab, attendant care","$65,000 combined"],["Catastrophic limit","$1,000,000 combined"],["Minor Injury Guideline cap","$3,500"],["Standard income replacement","70% of gross, up to $400 a week (optional since July 2026)"],["Insurer cancels: notice","5 days in person · 15 days registered mail"],["Proof of loss for the car","90 days"],["Tell insurer you'll claim accident benefits","Within 7 days"],["Report a collision to police","Any injury or damage over $2,000"],["Driving uninsured, first offence","$5,000 to $25,000 fine"],["CVOR needed above","4,500 kg"],["OHIP limit outside Canada","212 days in 12 months"],["Home vacancy limit (common)","30 consecutive days"],["Exam questions","115: 100 scored + 15 pilot"],["Exam time and pass mark","3 hours · 75%"],["Free exam transfer or refund","More than 15 days before the exam"]]},
+ term:{n:"Principles and terms",c:[["Indemnity","Back to where you were before the loss, no profit"],["Contribution","Two policies share the same loss"],["Insurable interest","You must lose money; for property, at the time of loss"],["Utmost good faith","Both sides must disclose material facts"],["Subrogation","After paying, the insurer recovers from whoever caused the loss"],["Proximate cause","The dominant, effective cause of the loss"],["Peril","A cause of loss: fire, theft, hail"],["Physical hazard","A tangible condition: old wiring, oily rags"],["Moral hazard","A person's dishonesty or motives"],["Co-insurance formula","Carried ÷ required × loss"],["DCPD formula","Damage × % not at fault"],["Loss ratio","Claims incurred ÷ premiums earned"],["Occurrence policy","Covers injury that happens during the policy"],["Claims-made policy","Covers claims made during the policy, after the retro date"],["Tail","Extended reporting period after a claims-made policy ends"],["3-D policy (3-D bond)","Dishonesty, Disappearance, Destruction: employee dishonesty + money and securities"],["Surety bond parties","Principal, obligee, surety"],["Performance bond","Guarantees the work will be finished"],["Tied selling","Forcing one product to get another: prohibited"],["Negative option billing","Charging unless the client says no: prohibited"]]}
+};
+const cardMem=store.get("ribo-cards",{});   // "deck|front" -> {k: times known in a row, t: last seen}
+let deckKey=store.get("ribo-deck","abbr"),queue=[],curCard=null,flipped=false;
+function cid(c){return deckKey+"|"+c[0]}
+function buildDeckChips(){const box=$("#deckChips");box.innerHTML="";Object.entries(DECKS).forEach(([k,d])=>{const b=document.createElement("button");b.type="button";b.className="chip";
+  const known=d.c.filter(c=>(cardMem[k+"|"+c[0]]||{}).k>=2).length;b.textContent=`${d.n} (${known}/${d.c.length})`;b.setAttribute("aria-pressed",k===deckKey);
+  b.onclick=()=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue()};box.appendChild(b)})}
+function newQueue(){const d=DECKS[deckKey].c;const unknown=shuffle(d.filter(c=>((cardMem[cid(c)]||{}).k||0)<2)),known=shuffle(d.filter(c=>((cardMem[cid(c)]||{}).k||0)>=2));
+  queue=[...unknown,...known];nextCard()}
+function nextCard(){curCard=queue.shift()||null;flipped=false;const f=$("#fcard");f.classList.remove("flipped");$("#fback").hidden=true;$("#fhint").hidden=false;
+  $("#fAgain").disabled=$("#fGot").disabled=true;$("#fdeck").textContent=DECKS[deckKey].n;
+  $("#ffront").textContent=curCard?curCard[0]:"Deck finished";$("#fback").textContent=curCard?curCard[1]:"";
+  if(!curCard)$("#fhint").textContent="Pick a deck or reset to go again.";else $("#fhint").textContent="Tap to show the answer";
+  const d=DECKS[deckKey].c,known=d.filter(c=>((cardMem[cid(c)]||{}).k||0)>=2).length;
+  $("#fcount").textContent=`${known} of ${d.length} known · ${queue.length+(curCard?1:0)} left in this round`;$("#fbar").style.width=(known/d.length*100)+"%"}
+$("#fcard").onclick=()=>{if(!curCard||flipped)return;flipped=true;$("#fcard").classList.add("flipped");$("#fback").hidden=false;$("#fhint").hidden=true;$("#fAgain").disabled=$("#fGot").disabled=false;$("#fGot").focus()};
+function grade(ok){if(!curCard)return;const m=cardMem[cid(curCard)]||{k:0};m.k=ok?(m.k||0)+1:0;m.t=Date.now();cardMem[cid(curCard)]=m;store.set("ribo-cards",cardMem);
+  if(!ok)queue.splice(Math.min(3,queue.length),0,curCard);   // missed cards come back after a few others
+  buildDeckChips();nextCard()}
+$("#fGot").onclick=()=>grade(true);$("#fAgain").onclick=()=>grade(false);
+$("#fReset").onclick=()=>{DECKS[deckKey].c.forEach(c=>delete cardMem[cid(c)]);store.set("ribo-cards",cardMem);buildDeckChips();newQueue()};
+buildDeckChips();newQueue();
+
+
+/* ---------- big picture map ---------- */
+const LAYERS=[["law","Rules: laws and documents","var(--c-gen)"],["reg","Who enforces them","var(--c-com)"],["ppl","Who's involved","var(--c-hab)"],["prod","What's sold","var(--c-auto)"],["proc","What happens","var(--c-trv)"]];
+const NODES={
+ insact:["law","Insurance Act (Ontario)",0,"The main Ontario insurance law. It writes the statutory conditions into every policy (notice, proof of loss, cancellation) and is administered by FSRA.",["fsra","home","auto","com","claims","insurer"],"Lesson 4 · statutory conditions"],
+ ribact:["law","RIB Act, Reg 991, By-Laws",1,"Creates RIBO. Regulation 991 is the broker code of conduct (trust money, conflicts, records). By-Law 3 is your licence and what you must report.",["ribo","broker","sale","licence","complain"],"Lesson 2"],
+ oap1:["law","OAP 1 and OPCFs",1,"The one standard auto policy (Sections 3 to 7 and statutory conditions) plus the numbered endorsements. FSRA approves the wording.",["fsra","auto","sabs","fdr","claims","insurer"],"Lesson 3"],
+ sabs:["law","SABS (accident benefits)",0,"The regulation behind OAP 1 Section 4: who gets accident benefits and how much. Since July 2026 only medical, rehab and attendant care are mandatory.",["oap1","auto","claims","fsra"],"Lesson 3"],
+ fdr:["law","Fault Determination Rules",0,"Diagrams that set each driver's percentage of fault. Used for DCPD (Section 6) and for premiums, not police charges.",["oap1","auto","claims","adjuster"],"Lesson 3 · picture: fault rules"],
+ caia:["law","Compulsory Automobile Insurance Act",0,"Makes auto insurance mandatory on Ontario roads. Driving uninsured: $5,000 to $25,000 fine.",["auto","client"],"Lesson 3"],
+ wordings:["law","Home and commercial wordings",0,"Each insurer writes its own home and commercial policies, usually on Insurance Bureau of Canada models. Same structure: declarations, coverages, exclusions, conditions.",["home","com","travel","insurer"],"Lessons 4 and 5"],
+ privacy:["law","PIPEDA and CASL",0,"Federal privacy law (consent, safeguards, breach reporting) and anti-spam law (consent before marketing emails).",["broker","sale","client"],"Lesson 2"],
+ ribo:["reg","RIBO",0,"Licenses, regulates and disciplines general insurance brokers in Ontario. Takes complaints about brokers.",["ribact","broker","licence","complain"],"Lesson 2 · picture: who regulates what"],
+ fsra:["reg","FSRA",0,"Regulates insurers and agents, approves auto rates and the OAP 1, enforces the Take All Comers rule.",["insact","oap1","sabs","insurer","agent","auto"],"Lesson 2"],
+ national:["reg","CCIR and CISRO",0,"National groups of regulators: Fair Treatment of Customers (CCIR) and the Code of Conduct for Insurance Intermediaries (CISRO).",["broker","agent","sale"],"Lesson 2"],
+ gio:["reg","General Insurance OmbudService",0,"Free help when a client disputes an insurer's decision, after the insurer's own complaint process.",["complain","insurer","client"],"Lesson 2 · picture: complaints"],
+ client:["ppl","Client",0,"The person or business buying insurance. Must disclose material facts (utmost good faith).",["broker","agent","sale","claims","complain","caia","privacy"],"Lesson 1"],
+ broker:["ppl","You (broker)",0,"Works for the client, shops many insurers. Level 1: supervised by a Principal Broker at a RIBO-registered brokerage.",["client","insurer","ribo","ribact","sale","claims","privacy","national","licence"],"Lessons 2 and 7"],
+ agent:["ppl","Agent",0,"Works for the insurer. A captive agent sells only one company. Regulated by FSRA, not RIBO.",["insurer","fsra","client"],"Lesson 1"],
+ insurer:["ppl","Insurer (underwriter)",0,"Accepts the risk and sets terms and price. Its adjusters handle claims.",["broker","agent","adjuster","fsra","oap1","wordings","claims","gio"],"Lesson 1"],
+ adjuster:["ppl","Adjuster",0,"Investigates claims and decides what's covered and how much. The broker never promises coverage.",["insurer","claims","fdr"],"Lesson 7"],
+ auto:["prod","Auto (25%)",0,"OAP 1 Sections 3 to 7, endorsements, accident benefits, DCPD, fault rules.",["oap1","sabs","fdr","caia","fsra","insact"],"Lesson 3 · Practise Auto"],
+ home:["prod","Home (25%)",0,"Homeowner, tenant, condo, seasonal. Coverages A to H, forms, water, co-insurance.",["wordings","insact","claims"],"Lesson 4 · Practise Habitational"],
+ com:["prod","Commercial (20%)",0,"Property, business interruption, crime, CGL, professional, auto, bonds.",["wordings","insact","claims"],"Lesson 5 · Practise Commercial"],
+ travel:["prod","Travel (5%)",0,"Emergency medical, cancellation, interruption. Pre-existing conditions and OHIP limits.",["wordings","claims"],"Lesson 6 · Practise Travel"],
+ sale:["proc","Advice and sale",0,"Needs analysis, recommend, disclose conflicts, bind within authority, document everything.",["broker","client","ribact","privacy","national"],"Lesson 7 · picture: client journey"],
+ claims:["proc","Claims",0,"First notice of loss, adjuster decides, statutory conditions apply. Auto: DCPD and fault rules.",["adjuster","insurer","client","broker","insact","oap1","fdr","sabs","home","com","travel","auto"],"Lesson 7 · picture: claim steps"],
+ complain:["proc","Complaints",0,"About a broker → RIBO. About an insurer's decision → insurer's process → OmbudService.",["ribo","gio","client","ribact"],"Lesson 2 · picture: complaints"],
+ licence:["proc","Licence and CE",0,"Pass the exam, get a job at a registered brokerage, apply to RIBO, renew every year with continuing education.",["ribo","ribact","broker"],"Lesson 2 · picture: Level 1 licence"]
+};
+let bigSel=null;
+function renderBig(){const box=$("#bigmap");if(!box)return;let h="";
+  LAYERS.forEach(([k,label,col],li)=>{h+=`<div class="layer" style="--lc:${col}"><h4>${label}</h4><div class="nodes">`;
+    Object.entries(NODES).filter(([,n])=>n[0]===k).forEach(([id,n])=>{h+=`<button type="button" class="node" data-node="${id}">${n[1]}${n[2]?'<span class="pdf">PDF</span>':""}</button>`});
+    h+="</div></div>";if(li<LAYERS.length-1)h+='<div class="lyr-down" aria-hidden="true">↓</div>'});
+  box.innerHTML=h;box.querySelectorAll(".node").forEach(b=>b.onclick=()=>bigSelect(b.dataset.node===bigSel?null:b.dataset.node));bigSelect(bigSel||"broker",true)}
+function linksOf(id){const out=new Set(NODES[id][4]);Object.entries(NODES).forEach(([o,n])=>{if(n[4].includes(id))out.add(o)});out.delete(id);return[...out]}
+function bigSelect(id,quiet){bigSel=id;const box=$("#bigmap"),panel=$("#bigpanel");if(!box)return;
+  box.classList.toggle("focus",!!id);const lit=id?linksOf(id):[];
+  box.querySelectorAll(".node").forEach(b=>{b.classList.toggle("sel",b.dataset.node===id);b.classList.toggle("lit",lit.includes(b.dataset.node))});
+  if(!id){box.after(panel);panel.innerHTML='<p>Tap an item above to see how it connects.</p>';return}
+  const selBtn=box.querySelector(".node.sel");if(selBtn)selBtn.closest(".layer").after(panel);   // explanation right under the tapped layer
+  const n=NODES[id];panel.innerHTML=`<h3>${n[1]}${n[2]?' <span class="pdf">PDF</span>':""}</h3><p>${n[3]}</p><p class="cap"><b>Learn it:</b> ${n[5]}</p><div class="links">${lit.map(o=>`<button type="button" data-go="${o}">${NODES[o][1]}</button>`).join("")}</div>`;
+  panel.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>bigSelect(b.dataset.go))}
+renderBig();
+$("#toBig").onclick=()=>{location.hash="#map";setTimeout(()=>{$("#big").scrollIntoView({block:"start"})},60)};
+
+/* ---------- a picture and "where this fits" for every question ---------- */
+// [test, picture title, path in the big picture, node to open]
+const FIGRULES=[
+ [/claims-made|occurrence (form|basis|policy)|retroactive|extended reporting|tail/i,"Occurrence vs claims-made","Commercial › Liability › occurrence vs claims-made","com"],
+ [/surety|obligee|bid bond|performance bond|payment bond|labour and material/i,"Surety bond: three parties","Commercial › Specialty › surety bonds","com"],
+ [/\b3-D\b|employee dishonesty|fidelity|crime|robbery|burglary|forgery|social engineering/i,"A commercial package: four rooms and the neighbours","Commercial › Package › crime","com"],
+ [/business interruption|\bBI\b|extra expense|indemnity period|contingent|civil authority/i,"How business interruption pays","Commercial › Package › business interruption","com"],
+ [{d:"com",re:/\bCGL\b|Coverage [A-D]\b|personal and advertising|products-completed|tenants' legal/i},"Commercial liability (CGL) in four boxes","Commercial › Liability › CGL coverages A–D","com"],
+ [/co-insurance/i,"Co-insurance: the penalty for insuring too low","Home and Commercial › Property › co-insurance","home"],
+ [/sewer|overland|ground water|sump|burst|ice damming|seepage|slow (leak|drip)/i,"Water damage: covered or not?","Home › Endorsements › water","home"],
+ [/broad form|basic form|comprehensive form|named perils|all risks/i,"Policy forms: how wide is the coverage?","Home › Policy forms","home"],
+ [/actual cash value|\bACV\b|depreciat|replacement cost/i,"Replacement cost vs actual cash value","Home › How losses are paid","home"],
+ [{d:"hab",re:/tenant|condo|landlord|rented dwelling|unit owner|corporation/i},"Which policy covers what","Home › Policy types","home"],
+ [{d:"hab",re:/./},"Coverages A to H: who pays for what","Home › Coverages A–H","home"],
+ [{d:"com",re:/./},"A commercial package: four rooms and the neighbours","Commercial › The package","com"],
+ [/\bOPCF\b|endorsement/i,"Endorsements in four groups","Auto › OAP 1 › endorsements (OPCF)","oap1"],
+ [/\bDCPD\b|Direct Compensation/i,"DCPD: who pays for your car","Auto › OAP 1 Section 6 › Fault Determination Rules","fdr"],
+ [/Fault Determination|rear-end|changes lanes|left turn|parked car|stop sign|red light|chain reaction|backing out/i,"Fault Determination Rules at a glance","Auto › Fault Determination Rules › DCPD","fdr"],
+ [{d:"auto",re:/\b(5|15|90|7) days|\$200,000|\$2,000|\$3,500|\$65,000|\$1,000,000|\$400 a week|cancel|proof of loss|police/i},"Deadlines and numbers","Auto › OAP 1 and SABS › key numbers","oap1"],
+ [{d:"auto",re:/./},"Which section pays for what","Auto › OAP 1 › Sections 3–7","oap1"],
+ [/OHIP|212 days|snowbird|provincial health/i,"OHIP limit outside Canada","Travel › OHIP limits","travel"],
+ [{d:"trv",re:/./},"A trip, start to finish","Travel › before, during, after the trip","travel"],
+ [/indemnity|subrogation|contribution|insurable interest|good faith|proximate cause|salvage|law of large numbers/i,"Six principles to know by name","General › Principles of insurance","client"],
+ [/hazard|peril/i,"Peril or hazard?","General › Perils and hazards","client"],
+ [/complain|OmbudService/i,"Where complaints go","What happens › Complaints","complain"],
+ [/trust account|premium.*(deposit|cheque)|operating account/i,"Where a client's premium goes","Rules › RIB Act and Reg 991 › trust money","ribact"],
+ [/Level 1|Principal Broker|supervis|register with RIBO|broker'?s? licen[cs]e|continuing education|designation|\bC E\b|\bCAIB\b|\bCIP\b/i,"Your Level 1 licence","What happens › Licence and CE","licence"],
+ [/\b(FSRA|RIBO|CCIR|CISRO|IBAO|OSFI|PACICC|IBC)\b|regulat/i,"Who regulates what","Who enforces them › regulators","ribo"],
+ [/broker|agent|direct writer|\bMGA\b|Lloyd|reinsur|mutual|underwriter|loss ratio|combined ratio/i,"Three ways insurance is sold","Who's involved › brokers, agents, insurers","broker"],
+ [/adjuster|first notice|claim/i,"When a claim happens","What happens › Claims","claims"],
+ [/./,"The client journey","What happens › Advice and sale","sale"]
+];
+function ruleFor(q){const t=q.q+" "+q.o.join(" ")+" "+q.e;
+  for(const r of FIGRULES){const m=r[0];if(m instanceof RegExp?m.test(t):(q.d===m.d&&m.re.test(t)))return r}return null}
+let figN=0;
+function figNodes(title){const heads=[...document.querySelectorAll("#v-map h3, #v-course h4.figt")];
+  const h=heads.find(x=>x.textContent.trim()===title);if(!h)return null;
+  const out=[];let el=h.nextElementSibling;
+  while(el&&!el.matches("h2,h3,h4.figt,.traps,.onemin,.rowbtns")){out.push(el);el=el.nextElementSibling}
+  return out}
+function cloneFig(title){const nodes=figNodes(title);if(!nodes||!nodes.length)return null;const frag=document.createElement("div");
+  nodes.forEach(n=>{const c=n.cloneNode(true);figN++;
+    c.querySelectorAll("[id]").forEach(e=>{const o=e.id,nw=o+"-q"+figN;e.id=nw;c.querySelectorAll(`[marker-end="url(#${o})"]`).forEach(x=>x.setAttribute("marker-end",`url(#${nw})`))});
+    c.querySelectorAll("[aria-labelledby]").forEach(e=>e.removeAttribute("aria-labelledby"));if(c.id)c.removeAttribute("id");frag.appendChild(c)});
+  return frag}
+function addFigLink(host,q,collapsed){const r=ruleFor(q);if(!r)return;const [,title,path,node]=r;
+  const box=document.createElement(collapsed?"details":"div");box.className="qfig"+(collapsed?" mockfig":"");
+  if(collapsed){const sm=document.createElement("summary");sm.textContent="Show the picture";box.appendChild(sm)}
+  const p=document.createElement("div");p.className="path";p.innerHTML="Where this fits: <b></b>";p.querySelector("b").textContent=path;box.appendChild(p);
+  const t=document.createElement("h4");t.className="figt";t.textContent=title;box.appendChild(t);
+  const fig=cloneFig(title);if(fig)box.appendChild(fig);
+  const acts=document.createElement("div");acts.className="acts";
+  const b=document.createElement("button");b.type="button";b.className="figlink";b.textContent="Open in the big picture →";
+  b.onclick=()=>{location.hash="#map";setTimeout(()=>{bigSelect(node);$("#big").scrollIntoView({block:"start"})},80)};acts.appendChild(b);box.appendChild(acts);
+  host.appendChild(box)}
+
+/* ---------- mock score chart ---------- */
+function drawMockChart(){const box=$("#pChart");const ms=log.mocks.slice(-12);if(!ms.length){box.innerHTML="";return}
+  const W=320,H=150,L=28,R=10,T=12,B=22,x=i=>ms.length===1?(L+W-R)/2:L+i*(W-L-R)/(ms.length-1),y=p=>T+(100-p)*(H-T-B)/100;
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mock exam scores over time against the 75 percent pass mark">`;
+  [0,50,100].forEach(p=>{g+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${y(p)}" y2="${y(p)}"/><text x="${L-4}" y="${y(p)+4}" text-anchor="end">${p}</text>`});
+  g+=`<line class="pass" x1="${L}" x2="${W-R}" y1="${y(75)}" y2="${y(75)}"/><text class="pl" x="${W-R}" y="${y(75)+14}" text-anchor="end">pass 75%</text>`;
+  if(ms.length>1)g+=`<polyline class="ln" points="${ms.map((m,i)=>x(i)+","+y(m.pct)).join(" ")}"/>`;
+  ms.forEach((m,i)=>{g+=`<circle class="dot" cx="${x(i)}" cy="${y(m.pct)}" r="4"/><text x="${x(i)}" y="${y(m.pct)-8}" text-anchor="middle">${m.pct}</text>`});
+  box.innerHTML=g+"</svg>"}
+
+
+/* ---------- study plan: readiness rings ---------- */
+function ringSvg(p,cls){const r=26,c=2*Math.PI*r,v=Math.max(0,Math.min(1,p||0));
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="${r}"/><circle class="fg ${cls}" cx="32" cy="32" r="${r}" stroke-dasharray="${(c*v).toFixed(1)} ${c.toFixed(1)}"/><text x="32" y="33">${p==null?"—":Math.round(v*100)+"%"}</text></svg>`}
+function renderReadiness(){let att=0,cor=0,seen=0;Q.forEach(q=>{const st=stats[q.id];if(st){seen++;att+=st.s;cor+=st.c}});
+  const acc=att?cor/att:null,lastMock=log.mocks.length?log.mocks[log.mocks.length-1].pct/100:null;
+  let cTot=0,cKnown=0;Object.entries(DECKS).forEach(([k,d])=>d.c.forEach(c=>{cTot++;if(((cardMem[k+"|"+c[0]]||{}).k||0)>=2)cKnown++}));
+  const cls=(v,good,ok)=>v==null?"low":v>=good?"ok":v>=ok?"mid":"low";
+  const items=[[seen/Q.length,"Questions seen",`${seen} of ${Q.length}`,cls(seen/Q.length,.6,.3)],
+    [acc,"Practice accuracy",att?`${cor} of ${att} answers right`:"Answer some questions",cls(acc,.8,.7)],
+    [lastMock,"Last mock exam",lastMock==null?"Take a timed mock":"Goal: 85% or more",cls(lastMock,.85,.75)],
+    [cTot?cKnown/cTot:0,"Flashcards known",`${cKnown} of ${cTot}`,cls(cKnown/cTot,.7,.4)]];
+  $("#readiness").innerHTML=items.map(([p,t,sub,c])=>`<div class="ring">${ringSvg(p,c)}<div><b>${t}</b><span>${sub}</span></div></div>`).join("");
+  let v,vc;if(lastMock!=null&&lastMock>=.85&&acc!=null&&acc>=.8){v="Exam-ready. Keep it fresh with a mock every few days.";vc="ok"}
+  else if((lastMock!=null&&lastMock>=.75)||(acc!=null&&acc>=.75)){v="Getting close. Focus on your weakest topic and take another mock.";vc="mid"}
+  else{v=att?"Keep building: practise by topic, then take a timed mock.":"Start here: answer some practice questions and take your first mock.";vc="low"}
+  $("#readyVerdict").innerHTML=`<span class="verdict ${vc}">${v}</span>`}
+
+/* ---------- study plan: road to the exam ---------- */
+function renderRoad(){const v=$("#examDate").value,box=$("#road");
+  if(!v){box.innerHTML='<li class="next"><b>Set your exam date above</b>The road to your exam appears here.</li>';return}
+  const exam=new Date(v+"T09:00"),day=864e5,today=new Date();today.setHours(12,0,0,0);
+  const at=n=>new Date(exam.getTime()-n*day),fmtD=d=>d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+  const firstMock=new Date(Math.min(at(16).getTime(),Math.max(today.getTime(),at(25).getTime())));
+  const steps=[[firstMock,"First timed mock exam","See where you stand while you can still move the date for free."],
+    [at(16),"Last day to change the exam free","Cancel or transfer more than 15 days before. After this, $75."],
+    [at(14),"Mock every 2–3 days","Plus RIBO's official sample questions. Fix your weakest topic after each one."],
+    [at(3),"Light review only","Map, flashcards, the endorsement and numbers drills, your mistakes list. Sleep well."],
+    [at(1),"Day before","Check ID, route to 1 Eglinton Ave E, 7th floor. Arrive by 8:30 am tomorrow."],
+    [exam,"Exam day","9:00 am, 3 hours, 115 questions. Breathe, pace yourself, no blanks."]];
+  let html="",todayShown=false;
+  steps.forEach(([d,t,sub],k)=>{const past=d<today&&d.toDateString()!==today.toDateString();
+    if(!todayShown&&!past&&d>=today){html+=`<li class="today"><span class="rd">${fmtD(today)}</span>You are here</li>`;todayShown=true}
+    html+=`<li class="${k===steps.length-1?"exam":past?"done":(!html.includes('class="next"')?"next":"")}"><span class="rd">${fmtD(d)}</span><b>${t}</b>${sub}</li>`});
+  if(!todayShown)html+=`<li class="today"><span class="rd">${fmtD(today)}</span>You are here</li>`;
+  box.innerHTML=html}
+
+/* ---------- study plan: tick-off checklist ---------- */
+const planTicks=store.get("ribo-plan",{});
+document.querySelectorAll("#v-plan .week").forEach((w,wi)=>{const lis=w.querySelectorAll("li");if(!lis.length)return;
+  const bar=document.createElement("div");bar.className="wprog";bar.innerHTML="<i></i>";w.lastElementChild.appendChild(bar);
+  const upd=()=>{const n=[...lis].filter(li=>li.classList.contains("ticked")).length;bar.firstChild.style.width=(n/lis.length*100)+"%"};
+  lis.forEach((li,k)=>{const key=wi+"-"+k,id="task-"+key;const txt=li.innerHTML;
+    li.innerHTML=`<label for="${id}"><input type="checkbox" id="${id}"><span>${txt}</span></label>`;
+    const cb=li.querySelector("input");cb.checked=!!planTicks[key];li.classList.toggle("ticked",cb.checked);
+    cb.onchange=()=>{planTicks[key]=cb.checked;store.set("ribo-plan",planTicks);li.classList.toggle("ticked",cb.checked);upd()}});upd()});
+
+
+/* ---------- Today: one next step + daily goals ---------- */
+function renderToday(){const box=$("#today");if(!box)return;
+  let seen=0;Q.forEach(q=>{if(stats[q.id])seen++});const mist=Q.filter(needsReview).length;
+  const lm=log.mocks.length?log.mocks[log.mocks.length-1]:null,daysSinceMock=lm?(Date.now()-lm.t)/864e5:999;
+  const d=log.days[today()]||{a:0,c:0,m:0},cardsToday=(d.k||0);
+  const ed=$("#examDate").value,left=ed?Math.ceil((new Date(ed+"T09:00")-new Date())/864e5):null;
+  let next;
+  if(!seen)next=["Start with Lesson 1, then a 20-question round","About 15 minutes. The Smart mix picks questions for you.","course","Open Lesson 1"];
+  else if(mist>=10)next=[`Review your ${mist} mistakes`,"They leave the list once you get each right twice in a row.","review","Review mistakes"];
+  else if(seen>=120&&daysSinceMock>4)next=["Take a timed mock exam","115 questions in exam proportions. It shows you where you stand.","mock","Start a mock exam"];
+  else next=["Do a 20-question Smart round","Mixes your mistakes, unseen questions and your weakest topic.","smart","Start Smart round"];
+  const g=(v,goal)=>`<div class="gb"><i style="width:${Math.min(100,v/goal*100)}%"></i></div>`;
+  box.innerHTML=`<h2>Today${left!=null&&left>=0?` · <span class="cap">${left} day${left===1?"":"s"} to your exam</span>`:""}</h2>
+   <div class="next"><b>${next[0]}</b>${next[1]}</div>
+   <div class="rowbtns"><button class="btn" type="button" id="goNext">${next[3]}</button><button class="btn ghost" type="button" id="goCards">Flashcards</button></div>
+   <div class="goals"><div class="goal"><b>${d.a}/30</b>questions${g(d.a,30)}</div><div class="goal"><b>${cardsToday}/15</b>flashcards${g(cardsToday,15)}</div><div class="goal"><b>${Math.round((d.m||0)/60)}/20</b>min listened${g((d.m||0)/60,20)}</div></div>`;
+  $("#goNext").onclick=()=>{const k=next[2];
+    if(k==="course"){location.hash="#course";setTimeout(()=>{const l=document.querySelectorAll("details.lesson")[1];if(l){l.open=true;l.scrollIntoView({block:"start"})}},80);return}
+    if(k==="mock"){location.hash="#practice";setMode("mock");return}
+    topic=k;setMode("practice");location.hash="#practice";buildFilters();start()};
+  $("#goCards").onclick=()=>{location.hash="#cards"}}
+// count flashcards in the daily log
+const _grade=grade;grade=function(ok){const d=dayEntry();d.k=(d.k||0)+1;store.set("ribo-log",log);_grade(ok)};
+$("#fGot").onclick=()=>grade(true);$("#fAgain").onclick=()=>grade(false);
+// intro and exam facts live on the Today tab, below the Today box
+(()=>{const slot=$("#introSlot");const lede=document.querySelector(".wrap > .lede"),facts=document.querySelector(".wrap > .facts");if(slot&&lede&&facts){slot.appendChild(lede);slot.appendChild(facts)}})();
+// sticky menu height, for the mock exam timer
+function setNavH(){document.documentElement.style.setProperty("--navh",document.querySelector("nav.tabs").offsetHeight+"px")}
+addEventListener("resize",setNavH);setNavH();
+
+/* ---------- search ---------- */
+const SEARCH=[];
+Object.values(DECKS).forEach(d=>d.c.forEach(c=>SEARCH.push({k:"Flashcard",t:c[0],a:c[1],go:null})));
+Object.entries(NODES).forEach(([id,n])=>SEARCH.push({k:"Big picture",t:n[1],a:n[3],go:()=>{location.hash="#map";setTimeout(()=>{bigSelect(id);$("#big").scrollIntoView({block:"start"})},80)}}));
+document.querySelectorAll("#v-course h3, #v-course h4.figt, #v-map h3").forEach(h=>{const lesson=h.closest("details");SEARCH.push({k:lesson?"Lesson":"Map",t:h.textContent.trim(),a:lesson?lesson.querySelector("summary h3").textContent:"Picture",go:()=>{location.hash=lesson?"#course":"#map";setTimeout(()=>{if(lesson)lesson.open=true;h.scrollIntoView({block:"start"});window.scrollBy(0,-(document.querySelector("nav.tabs").offsetHeight+8))},80)}})});
+Q.forEach(q=>SEARCH.push({k:"Question · "+DOMAINS[q.d],t:q.q,a:"Answer: "+q.o[q.a],go:()=>{topic="all";setMode("practice");location.hash="#practice";setTimeout(()=>{deck=[q];i=0;right=0;render()},60)}}));
+function norm(x){return x.toLowerCase().replace(/[^a-z0-9$%&]+/g," ").trim()}
+function doSearch(){const v=norm($("#q").value),box=$("#qres");if(v.length<2){box.hidden=true;return}
+  const words=v.split(" ");const hits=[];
+  SEARCH.forEach(it=>{const t=norm(it.t),a=norm(it.a);if(!words.every(w=>t.includes(w)||a.includes(w)))return;
+    let sc=(t===v?20:0)+(t.startsWith(v)?8:0)+(t.includes(v)?5:0)+(it.k==="Flashcard"?3:0)+(it.k==="Big picture"?2:0)-t.length/200;hits.push([sc,it])});
+  hits.sort((x,y)=>y[0]-x[0]);const top=hits.slice(0,12).map(h=>h[1]);
+  box.innerHTML=top.length?"":'<p class="cap" style="padding:8px">Nothing found. Try a shorter word.</p>';
+  top.forEach(it=>{const b=document.createElement("button");b.type="button";b.innerHTML='<span class="kind"></span><span class="tt"></span><span class="ans"></span>';
+    b.querySelector(".kind").textContent=it.k;b.querySelector(".tt").textContent=it.t.length>110?it.t.slice(0,110)+"…":it.t;b.querySelector(".ans").textContent=it.a.length>140?it.a.slice(0,140)+"…":it.a;
+    b.onclick=()=>{if(it.go){box.hidden=true;$("#q").value="";it.go()}};box.appendChild(b)});
+  box.hidden=false}
+$("#q").addEventListener("input",doSearch);
+$("#q").addEventListener("keydown",e=>{if(e.key==="Escape"){$("#q").value="";$("#qres").hidden=true}});
+document.addEventListener("click",e=>{if(!e.target.closest(".searchbar"))$("#qres").hidden=true});
+
+/* lesson "Practise this topic" buttons */
+document.querySelectorAll("[data-practice]").forEach(b=>b.onclick=()=>{topic=b.dataset.practice;setMode("practice");location.hash="#practice";buildFilters();start();window.scrollTo(0,0)});
+
+/* exam countdown (date stays on this device) */
+function showCountdown(){const v=$("#examDate").value,out=$("#examLeft");if(!v){out.textContent="Set your date to see a countdown.";return}
+  const d=Math.ceil((new Date(v+"T09:00")-new Date())/86400000);
+  out.innerHTML=d>0?`<b>${d}</b> day${d===1?"":"s"} to go`:d===0?"<b>Today.</b> Good luck!":"Exam date has passed.";}
+$("#examDate").value=store.get("ribo-examdate","");$("#examDate").onchange=()=>{store.set("ribo-examdate",$("#examDate").value);showCountdown();renderRoad();renderToday()};showCountdown();renderReadiness();renderRoad();renderToday();
+
+buildFilters();start();drawScores();route();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+<script src="topics.js?v=2"></script>
+<script src="extras.js?v=2"></script>
+</body>
+</html>
+

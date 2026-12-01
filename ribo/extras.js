@@ -1,0 +1,207 @@
+/* Loaded after the main script: tappable topic map, abbreviations spelled out, and a read-aloud guide. */
+(function(){
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ================= lessons: find and open one ================= */
+function lessonEl(n){return [...document.querySelectorAll("#v-course details.lesson")].find(d=>{const h=d.querySelector("summary h3");return h&&h.textContent.trim().startsWith(n+".")})}
+function openLesson(n){location.hash="#course";setTimeout(()=>{const d=lessonEl(n);if(!d)return;d.open=true;d.scrollIntoView({block:"start",behavior:reduced?"auto":"smooth"})},90)}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-lesson]");if(!a)return;e.preventDefault();openLesson(+a.dataset.lesson)});
+
+/* ================= practice: a custom set from any topic item ================= */
+let customPool=null,customLabel="";
+const _pool=pool;pool=function(){return topic==="custom"&&customPool?shuffle(customPool):_pool()};
+const _bf=buildFilters;buildFilters=function(){_bf();if(!customPool)return;const sel=$("#topicSel");if(!sel)return;
+  sel.prepend(new Option(`This topic: ${customLabel} (${customPool.length})`,"custom"));if(topic==="custom")sel.value="custom"};
+function practiseSet(qs,label){customPool=qs;customLabel=label;topic="custom";setMode("practice");location.hash="#practice";buildFilters();start();window.scrollTo(0,0)}
+const qText=q=>q.q+" "+q.o.join(" ");
+function matches(f){const re=f.re||f,d=f.d;return Q.filter(q=>(!d||q.d===d)&&re.test(qText(q)))}
+
+/* ================= topic map: every item is a button ================= */
+function renderTopics(box){if(!box)return;
+  box.innerHTML=TOPICS.map((t,ti)=>`<div class="branch d-${t.d}"><div class="bh"><b>${t.name}</b><span class="w">${t.w}% of the exam</span></div><div class="wbar"><i style="width:${t.w}%"></i></div>`+
+    t.groups.map((g,gi)=>`<div class="grp"><h4>${esc(g.h)}</h4><p class="gnote">${esc(g.note)}</p><div class="tchips">${g.items.map((it,ii)=>`<button type="button" class="tchip" data-t="${ti}.${gi}.${ii}">${esc(it[0])}</button>`).join("")}</div></div>`).join("")+"</div>").join("");
+  box.addEventListener("click",e=>{const b=e.target.closest(".tchip");if(!b)return;
+    const was=b.classList.contains("on");
+    box.querySelectorAll(".tdet").forEach(x=>x.remove());box.querySelectorAll(".tchip.on").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-expanded","false")});
+    if(was)return;
+    const [ti,gi,ii]=b.dataset.t.split(".").map(Number),g=TOPICS[ti].groups[gi],it=g.items[ii];
+    let qs=matches(it[3]);const direct=qs.length;let label=it[0];
+    if(direct<6){const more=[...new Set(g.items.flatMap(x=>matches(x[3])))].filter(q=>!qs.includes(q));qs=qs.concat(shuffle(more).slice(0,10-direct));if(qs.length>direct)label=it[0]+" + "+g.h.toLowerCase()}
+    b.classList.add("on");b.setAttribute("aria-expanded","true");
+    const d=document.createElement("div");d.className="tdet";
+    d.innerHTML=`<b class="tt"></b><p></p><div class="rowbtns">${qs.length?`<button type="button" class="btn" data-act="test">Test me · ${qs.length} question${qs.length>1?"s":""}</button>`:""}<button type="button" class="btn ghost" data-lesson="${it[4]}">Lesson ${it[4]}</button></div>${direct<qs.length&&direct<6?`<p class="cap">${direct?direct+" question"+(direct>1?"s":"")+" on exactly this, plus":"No question on exactly this yet, so here are"} related ones from ${esc(g.h.toLowerCase())}.</p>`:""}`;
+    d.querySelector(".tt").textContent=it[1];d.querySelector("p").textContent=it[2];
+    b.after(d);
+    const tb=d.querySelector('[data-act="test"]');if(tb)tb.onclick=()=>practiseSet(qs,label);
+    if(guide.on)return;d.scrollIntoView({block:"nearest",behavior:reduced?"auto":"smooth"})});
+}
+renderTopics($("#topicsMap"));renderTopics($("#topicsCourse"));
+
+/* big-picture panel: "Learn it: Lesson 2" becomes a link */
+const _bs=bigSelect;bigSelect=function(id,quiet){_bs(id,quiet);const c=$("#bigpanel .cap");if(!c)return;
+  c.innerHTML=c.innerHTML.replace(/Lessons (\d) and (\d)/,'<a href="#course" data-lesson="$1">Lesson $1</a> and <a href="#course" data-lesson="$2">Lesson $2</a>').replace(/Lesson (\d)(?![^<]*<\/a>)/,'<a href="#course" data-lesson="$1">Lesson $1</a>')};
+if(typeof bigSel!=="undefined")bigSelect(bigSel||"broker",true);
+
+/* ================= abbreviations: spell them out everywhere ================= */
+const ABBR={"RIB Act":"Registered Insurance Brokers Act","RIBO":"Registered Insurance Brokers of Ontario","FSRA":"Financial Services Regulatory Authority of Ontario",
+ "CCIR":"Canadian Council of Insurance Regulators","CISRO":"Canadian Insurance Services Regulatory Organizations","IBAO":"Insurance Brokers Association of Ontario",
+ "IBC":"Insurance Bureau of Canada","OAP 1":"Ontario Automobile Policy","OAP 4":"Ontario Garage Automobile Policy","OAP":"Ontario Automobile Policy",
+ "OPCF":"Ontario Policy Change Form","SPF 6":"Standard Policy Form 6, non-owned automobile","SABS":"Statutory Accident Benefits Schedule",
+ "DCPD":"Direct Compensation, Property Damage","MIG":"Minor Injury Guideline","FA":"Facility Association","MVACF":"Motor Vehicle Accident Claims Fund",
+ "CAIA":"Compulsory Automobile Insurance Act","CVOR":"Commercial Vehicle Operator's Registration","MGA":"Managing General Agent","CGL":"Commercial General Liability",
+ "BI":"Business Interruption","E&O":"Errors and Omissions","D&O":"Directors and Officers","ACV":"Actual Cash Value","RC":"Replacement Cost","ALE":"Additional Living Expense",
+ "OHIP":"Ontario Health Insurance Plan","PIPEDA":"Personal Information Protection and Electronic Documents Act","CASL":"Canada's Anti-Spam Legislation",
+ "CE":"Continuing Education","WETT":"Wood Energy Technology Transfer","GIO":"General Insurance OmbudService","FDR":"Fault Determination Rules",
+ "3-D":"Dishonesty, Disappearance and Destruction","PACICC":"Property and Casualty Insurance Compensation Corporation","OSFI":"Office of the Superintendent of Financial Institutions",
+ "CAIB":"Canadian Accredited Insurance Broker","WSIB":"Workplace Safety and Insurance Board","CIP":"Chartered Insurance Professional","FCIP":"Fellow Chartered Insurance Professional",
+ "TLL":"Tenants' Legal Liability","EPL":"Employment Practices Liability","MTO":"Ministry of Transportation of Ontario","PCI":"Payment Card Industry","SIR":"Self-Insured Retention","ATV":"All-Terrain Vehicle"};
+const keys=Object.keys(ABBR).sort((a,b)=>b.length-a.length).map(k=>k==="OPCF"?"OPCFs?(?: ?\\d{1,2}[A-Z]?(?: ?(?:/|and|or) ?\\d{1,2}[A-Z]?)?)?":k.replace(/[.*+?^${}()|[\]\\&-]/g,"\\$&"));
+const ABRE=new RegExp("(^|[^\\w&-])("+keys.join("|")+")(?![\\w&-])","g");
+const fullOf=m=>ABBR[m]||(m.startsWith("OPCF")?(/^OPCFs\b/.test(m)?"Ontario Policy Change Forms":"Ontario Policy Change Form"):"");
+const SKIP="h1,svg,script,style,textarea,input,select,option,abbr,.abx,[data-noabbr],nav,code,title,.sr";
+const BLOCK="p,li,td,th,h1,h2,h3,h4,summary,button,figcaption,label,.tdet,.qtext,.explain,.legend>div,div";
+const seen=new WeakMap();
+function processText(tn){const p=tn.parentElement;if(!p||p.closest(SKIP))return;const s=tn.nodeValue;ABRE.lastIndex=0;if(!ABRE.test(s))return;ABRE.lastIndex=0;
+  const block=p.closest(BLOCK)||p,btext=block.textContent.toLowerCase();let done=seen.get(block);if(!done){done=new Set();seen.set(block,done)}
+  const frag=document.createDocumentFragment();let last=0,m;
+  while((m=ABRE.exec(s))){const ab=m[2],at=m.index+m[1].length,full=fullOf(ab);if(!full)continue;
+    frag.append(s.slice(last,at));
+    const el=document.createElement("abbr");el.className="ab";el.title=full;el.textContent=ab;frag.append(el);
+    let after=s.slice(at+ab.length);const before=s.slice(0,at),key=ab.replace(/ ?\d.*$/,"");
+    const poss=after.match(/^['’]s\b/);if(poss){el.textContent=ab+poss[0];after=after.slice(poss[0].length);ABRE.lastIndex+=poss[0].length}
+    const explained=/^\s*\(/.test(after)||/\(\s*$/.test(before)||/^:\s*\w/.test(after)&&btext.includes(full.slice(0,18).toLowerCase())||btext.includes(full.toLowerCase());
+    if(!explained&&!done.has(key)){const x=document.createElement("span");x.className="abx";x.textContent=" ("+full+")";frag.append(x);done.add(key)}
+    last=at+el.textContent.length}
+  if(!last)return;frag.append(s.slice(last));tn.replaceWith(frag)}
+function processTree(root){if(root.nodeType===3){processText(root);return}if(root.nodeType!==1||root.closest&&root.closest(SKIP))return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[];let n;while((n=w.nextNode()))list.push(n);list.forEach(processText)}
+const glossary=[...document.querySelectorAll("details.lesson")].find(d=>/Abbreviations and names/.test(d.querySelector("summary").textContent));
+if(glossary)glossary.setAttribute("data-noabbr","");
+const _nc=nextCard;nextCard=function(){$("#fcard").toggleAttribute("data-noabbr",deckKey==="abbr");_nc()};
+$("#fcard").toggleAttribute("data-noabbr",deckKey==="abbr");
+const _sa=showAnswer;showAnswer=function(){_sa.apply(this,arguments);const c=$("#quiz .qcard");if(c)c.classList.add("done")};
+const pending=new Set();let sched=false;
+const mo=new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>pending.add(n)));if(!sched){sched=true;requestAnimationFrame(flush)}});
+function flush(){sched=false;mo.disconnect();pending.forEach(n=>{if(n.isConnected)processTree(n)});pending.clear();mo.observe(document.body,{childList:true,subtree:true})}
+processTree(document.body);mo.observe(document.body,{childList:true,subtree:true});
+// tap an abbreviation (outside buttons) to see its full name
+const tip=document.createElement("div");tip.className="abtip";tip.hidden=true;document.body.appendChild(tip);
+document.addEventListener("click",e=>{const a=e.target.closest("abbr.ab");if(!a||a.closest("button")){tip.hidden=true;return}
+  tip.textContent=a.textContent+": "+a.title;tip.hidden=false;const r=a.getBoundingClientRect();
+  tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,r.left))+"px";tip.style.top=(r.bottom+window.scrollY+6)+"px"});
+addEventListener("scroll",()=>{tip.hidden=true},{passive:true});
+
+/* ================= read-aloud guide ================= */
+const synth=window.speechSynthesis;
+const guide={stack:[],on:false,paused:false,steps:[],i:0,chunk:0,chunks:[],token:0,rate:+store.get("ribo-guide-rate",1)||1,cur:[]};
+window.guide=guide;
+const RATES=[0.85,1,1.15,1.3];
+function pickVoice(){if(!synth)return null;const vs=synth.getVoices().filter(v=>/^en[-_]/i.test(v.lang));if(!vs.length)return null;
+  const score=v=>(/en[-_]CA/i.test(v.lang)?2:/en[-_]US/i.test(v.lang)?1.5:0)+(/natural|neural|premium|enhanced|siri/i.test(v.name)?4:0)+(/Google US English|Samantha|Ava|Allison|Aria|Jenny|Nathan|Zoe/i.test(v.name)?2:0)+(v.localService?0.5:0);
+  return vs.sort((a,b)=>score(b)-score(a))[0]}
+function speakable(t){return String(t).replace(/[↓⬇]/g,"\n").replace(/([^.!?:;,\s])[ \t]*\n+\s*/g,"$1. ").replace(/\s+/g," ")
+  .replace(/→/g,", then ").replace(/×/g," times ").replace(/÷/g," divided by ").replace(/ · /g,". ").replace(/·/g,", ")
+  .replace(/\be\.g\.,?/gi,"for example").replace(/\bi\.e\.,?/gi,"that is").replace(/\bvs\.?(?=\s)/gi,"versus")
+  .replace(/\$(\d+(?:\.\d+)?)K\b/g,"$1 thousand dollars").replace(/\$(\d+(?:\.\d+)?)M\b/g,"$1 million dollars")
+  .replace(/(\d)\s*[–-]\s*(\d)/g,"$1 to $2").replace(/\b([A-H])\s*(?:–|-)\s*([A-H])\b/g,"$1 to $2").replace(/\s\/\s/g," or ").replace(/&/g," and ")
+  .replace(/\bPDF\b/g,"P D F").trim()}
+function chunksOf(t){const parts=t.match(/[^.!?;]+[.!?;]*["')]?\s*/g)||[t];const out=[];let cur="";
+  parts.forEach(p=>{if((cur+p).length>230&&cur){out.push(cur.trim());cur=p}else cur+=p});if(cur.trim())out.push(cur.trim());return out}
+const visible=el=>!!(el&&el.isConnected&&el.getClientRects().length);
+function svgText(el){const svg=el.matches("svg")?el:el.querySelector("svg"),host=el.querySelector("[role=img]")||svg;let t="";
+  if(svg){const ti=svg.querySelector("title"),de=svg.querySelector("desc");t=[ti&&ti.textContent,de&&de.textContent].filter(Boolean).join(". ")}
+  if(!t&&host)t=host.getAttribute("aria-label")||"";
+  if(!t&&svg)t="The picture shows: "+[...svg.querySelectorAll("text")].map(x=>x.textContent.trim()).filter(Boolean).join(", ").slice(0,300);
+  return t}
+function textFor(el){
+  if(el.matches(".diagram,.split"))return el.matches(".split")?el.getAttribute("aria-label")||el.textContent:svgText(el);
+  if(el.matches("figure"))return [svgText(el),el.querySelector("figcaption")&&el.querySelector("figcaption").textContent].filter(Boolean).join(". ");
+  if(el.matches("tr"))return [...el.cells].map(c=>c.textContent.trim()).filter(Boolean).join(": ");
+  if(el.matches(".opt"))return "Option "+(el.querySelector(".k")||{}).textContent+": "+el.lastChild.textContent;
+  if(el.matches(".tchips"))return "Tap any of these to learn and test it: "+[...el.children].map(b=>b.textContent).join(", ")+".";
+  if(el.matches(".legend>div")){const b=el.querySelector(".bdg");return (b?"Number "+b.textContent+": ":"")+[...el.childNodes].filter(n=>n!==b).map(n=>n.textContent).join("")}
+  return el.innerText||el.textContent}
+const FIGKIDS=":is(h3,h4,p.cap) + div:not(.diagram,.legend,.branches,.bigmap,.tchips,.split,.faults,.traps,.onemin,.rowbtns,.bigpanel) > :not(button,input,select,.btn,.chip)";
+const READ="h2,h3,h4,p,li,tr,.legend>div,.diagram,.faults figure,.split,.tchips,.tdet,.qtext,.opt,.explain,.maproot,#bigmap,.onemin,"+FIGKIDS;
+const NOREAD="#scores,.modes,#practiceUI>.practicebar,nav,.searchbar,.rowbtns,.practicebar,#qres,thead,[data-noread],.gbar,#bigpanel,.navgrid,footer";
+function collect(root){let c=[...root.querySelectorAll(READ)].filter(el=>visible(el)&&!el.closest(NOREAD)&&!(el.closest("#bigmap")&&el.id!=="bigmap"));
+  c=c.filter(el=>{const s=el.closest("summary"),d=s&&s.parentElement;return !(d&&!d.open)});
+  c=c.filter(el=>!c.some(o=>o!==el&&el.contains(o)&&!el.matches(".diagram,.faults figure,.opt,.tdet")));
+  c=c.filter(el=>!c.some(o=>o!==el&&o.contains(el)&&o.matches(".diagram,.faults figure,.opt,.tdet")));
+  const steps=[];c.forEach(el=>{if(el.id==="bigmap"){steps.push(...bigSteps());return}if(/[A-Za-z0-9]/.test(textFor(el)))steps.push({el,text:()=>textFor(el)})});return steps}
+function bigSteps(){const box=$("#bigmap");if(!box)return[];const out=[{el:box,text:"The big picture. Five layers, from the rules at the top down to what happens with a client. I'll light up each item and say what it connects to."}];
+  LAYERS.forEach(([k,label],li)=>{const layer=box.querySelectorAll(".layer")[li];out.push({el:layer,text:`Layer ${li+1}: ${label}.`,before:()=>bigSelect(null,true)});
+    Object.entries(NODES).filter(([,n])=>n[0]===k).forEach(([id])=>out.push(nodeStep(id)))});
+  return out}
+function nodeStep(id,lead){const box=$("#bigmap"),n=NODES[id];return {el:()=>box.querySelector(`[data-node="${id}"]`),also:()=>[$("#bigpanel")],before:()=>bigSelect(id,true),
+  text:()=>`${lead||""}${$("#bigpanel h3")?$("#bigpanel h3").textContent.replace(/\bPDF\b/,""):n[1]}. ${n[3]}${n[2]?" It's in the reference document you get on screen during the exam.":""} It connects to: ${linksOf(id).map(o=>NODES[o][1]).join(", ")}.`}}
+function clearHL(){guide.cur.forEach(x=>x.classList.remove("rd-now","rd-badge"));guide.cur=[]}
+function highlight(s){clearHL();const el=typeof s.el==="function"?s.el():s.el;if(!el)return;const extra=s.also?s.also():[];
+  if(el.matches(".legend>div")){const b=el.querySelector(".bdg"),dg=el.parentElement.previousElementSibling;
+    if(b&&dg&&dg.matches(".diagram"))dg.querySelectorAll("g.badge").forEach(g=>{if(g.textContent.trim()===b.textContent.trim())extra.push(g)})}
+  el.classList.add("rd-now");guide.cur=[el,...extra.filter(Boolean)];extra.forEach(x=>x&&x.classList.add(x.matches("g")?"rd-badge":"rd-near"));
+  const r=el.getBoundingClientRect();if(r.top<80||r.bottom>innerHeight-90)el.scrollIntoView({block:"center",behavior:reduced?"auto":"smooth"})}
+function prep(){const s=guide.steps[guide.i];if(!s)return false;if(s.before)s.before();const t=typeof s.text==="function"?s.text():s.text;
+  guide.chunks=chunksOf(speakable(t||""));guide.chunk=0;if(!guide.chunks.length)guide.chunks=[" "];highlight(s);updBar();return true}
+function speak(){if(!guide.on||guide.paused)return;const t=guide.chunks[guide.chunk];const tok=++guide.token;
+  const u=new SpeechSynthesisUtterance(t);u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
+  const next=()=>{if(tok!==guide.token||!guide.on||guide.paused)return;guide.chunk++;
+    if(guide.chunk>=guide.chunks.length){guide.i++;if(!prep()){if(guide.stack.length){resumeMain();return}stopGuide();return}}speak()};
+  u.onend=next;u.onerror=e=>{if(e.error==="interrupted"||e.error==="canceled")return;setTimeout(next,300)};
+  synth.speak(u)}
+const bar=document.createElement("div");bar.className="gbar";bar.hidden=true;bar.setAttribute("role","region");bar.setAttribute("aria-label","Read-aloud controls");
+const ic={prev:'<path d="M6 5h2v14H6zM20 5v14L9 12z"/>',next:'<path d="M16 5h2v14h-2zM4 5v14l11-7z"/>',pause:'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>',play:'<path d="M7 4v16l13-8z"/>',stop:'<path d="M6 6h12v12H6z"/>'};
+const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg>`;
+bar.innerHTML=`<button type="button" data-g="prev" aria-label="Back one part">${svgI("prev")}</button><button type="button" data-g="play" class="gmain" aria-label="Pause">${svgI("pause")}</button><button type="button" data-g="next" aria-label="Skip ahead">${svgI("next")}</button><button type="button" data-g="rate" class="grate" aria-label="Reading speed">1×</button><span class="gpos" aria-live="off"></span><button type="button" data-g="stop" aria-label="Stop reading">${svgI("stop")}</button>`;
+document.body.appendChild(bar);
+const fab=document.createElement("button");fab.type="button";fab.className="gfab";fab.setAttribute("aria-label","Read this page aloud");
+fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Read to me</span>';
+document.body.appendChild(fab);
+if(!synth){fab.hidden=true}
+function updBar(){bar.querySelector(".gpos").textContent=(guide.stack&&guide.stack.length?"More · ":"")+`${Math.min(guide.i+1,guide.steps.length)} / ${guide.steps.length}`;
+  bar.querySelector(".grate").textContent=(guide.rate===1?"1":String(guide.rate))+"×";
+  const p=bar.querySelector('[data-g="play"]');p.innerHTML=svgI(guide.paused?"play":"pause");p.setAttribute("aria-label",guide.paused?"Resume":"Pause")}
+function startGuide(steps,from){if(!synth||!steps.length)return;synth.cancel();document.querySelectorAll("audio").forEach(a=>a.pause());
+  guide.stack=[];guide.steps=steps;guide.i=Math.max(0,from||0);guide.on=true;guide.paused=false;bar.hidden=false;fab.hidden=true;document.body.classList.add("guiding");
+  if(prep())speak()}
+/* "learn more" while reading: read the new thing, then return to the same spot */
+function detour(steps){if(!guide.on||!steps.length)return;guide.token++;synth.cancel();
+  guide.stack.push({steps:guide.steps,i:guide.i,chunk:guide.chunk});guide.steps=steps;guide.i=0;guide.paused=false;if(prep())speak()}
+function resumeMain(){const r=guide.stack.pop();guide.token++;synth.cancel();guide.steps=r.steps;guide.i=Math.min(r.i,r.steps.length-1);guide.paused=false;
+  if(!prep()){stopGuide();return}guide.chunks=["Back to where we were."].concat(guide.chunks.slice(Math.min(r.chunk,guide.chunks.length-1)));guide.chunk=0;speak()}
+function stopGuide(){guide.stack=[];guide.on=false;guide.token++;if(synth)synth.cancel();clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding")}
+function jump(d){if(!guide.on)return;if(d>0&&guide.i>=guide.steps.length-1&&guide.stack.length){resumeMain();return}guide.token++;synth.cancel();guide.i=Math.max(0,Math.min(guide.steps.length-1,guide.i+d));guide.paused=false;if(prep())speak()}
+bar.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g;
+  if(g==="stop")stopGuide();else if(g==="prev")jump(-1);else if(g==="next")jump(1);
+  else if(g==="play"){if(guide.paused){guide.paused=false;guide.chunk=0;updBar();speak()}else{guide.paused=true;guide.token++;synth.cancel();updBar()}}
+  else if(g==="rate"){guide.rate=RATES[(RATES.indexOf(guide.rate)+1)%RATES.length];store.set("ribo-guide-rate",guide.rate);updBar();if(!guide.paused){guide.token++;synth.cancel();speak()}}});
+function activeView(){return document.querySelector(".view:not([hidden])")}
+fab.onclick=()=>{const v=activeView();if(!v)return;const steps=collect(v);
+  const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh"))||120;
+  let from=steps.findIndex(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&el.getBoundingClientRect().bottom>top+20});
+  startGuide(steps,from<0?0:from)};
+addEventListener("hashchange",()=>{stopGuide()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&guide.on)stopGuide()});
+// capture phase: the tapped button may be replaced by its own click handler, so note what it was first, then act once the page has updated
+document.addEventListener("click",e=>{if(!guide.on)return;const later=f=>setTimeout(()=>{if(guide.on)f()},0);
+  if(e.target.closest("#bigmap .node,#bigpanel [data-go]")){later(()=>{if(bigSel)detour([nodeStep(bigSel,"More about ")])});return}
+  const tc=e.target.closest(".tchip");if(tc){later(()=>{const d=tc.nextElementSibling;if(tc.classList.contains("on")&&d&&d.matches(".tdet"))
+    detour([{el:d,also:()=>[tc],text:()=>d.querySelector(".tt").textContent+". "+d.querySelector("p").textContent}])});return}
+  const sm=e.target.closest("details.lesson > summary");if(sm){const dt=sm.parentElement;later(()=>{if(dt.open)detour(collect(dt.querySelector(".body")))})}},true);
+// tap any paragraph while reading to jump there
+document.addEventListener("click",e=>{if(!guide.on||e.target.closest(".gbar,button,a,summary,input,select"))return;
+  const k=guide.steps.findIndex(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&el.contains(e.target)});if(k>=0&&k!==guide.i){guide.i=k-1;jump(1)}});
+
+// a play button at the top of every lesson, and a walkthrough for the big picture
+document.querySelectorAll("#v-course details.lesson > .body").forEach(body=>{const b=document.createElement("button");b.type="button";b.className="btn ghost glisten";
+  b.innerHTML=svgI("play")+"<span>Read this lesson to me</span>";b.onclick=()=>startGuide(collect(body),0);body.prepend(b)});
+const bm=$("#bigmap");if(bm){const b=document.createElement("button");b.type="button";b.className="btn glisten";b.innerHTML=svgI("play")+"<span>Walk me through it (voice)</span>";
+  b.onclick=()=>startGuide(bigSteps(),0);bm.before(b)}
+const tc=$("#topicsCourse"),tm=$("#topicsMap");
+[tm].forEach(box=>{if(!box)return;const b=document.createElement("button");b.type="button";b.className="btn ghost glisten";b.innerHTML=svgI("play")+"<span>Read the topic map to me</span>";
+  b.onclick=()=>startGuide(collect(box),0);box.before(b)});
+// route hook: no floating button on the Listen tab (it has its own player)
+const _route=route;route=function(){_route();if(!guide.on)fab.hidden=!synth||document.body.dataset.tab==="listen"};
+removeEventListener("hashchange",_route);addEventListener("hashchange",route);route();
+})();
