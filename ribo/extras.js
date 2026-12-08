@@ -94,20 +94,27 @@ addEventListener("scroll",()=>{tip.hidden=true},{passive:true});
 
 /* ================= read-aloud guide ================= */
 const synth=window.speechSynthesis;
-const guide={stack:[],on:false,paused:false,steps:[],i:0,chunk:0,chunks:[],token:0,rate:+store.get("ribo-guide-rate",1)||1,cur:[]};
+const RATES=[0.8,0.9,0.95,1,1.1,1.25];
+const guide={stack:[],on:false,paused:false,steps:[],i:0,chunk:0,chunks:[],token:0,rate:+store.get("ribo-guide-rate",0.95)||0.95,cur:[]};
+if(!RATES.includes(guide.rate))guide.rate=RATES.reduce((a,b)=>Math.abs(b-guide.rate)<Math.abs(a-guide.rate)?b:a);
 window.guide=guide;
-const RATES=[0.85,1,1.15,1.3];
-function pickVoice(){if(!synth)return null;const vs=synth.getVoices().filter(v=>/^en[-_]/i.test(v.lang));if(!vs.length)return null;
-  const score=v=>(/en[-_]CA/i.test(v.lang)?2:/en[-_]US/i.test(v.lang)?1.5:0)+(/natural|neural|premium|enhanced|siri/i.test(v.name)?4:0)+(/Google US English|Samantha|Ava|Allison|Aria|Jenny|Nathan|Zoe/i.test(v.name)?2:0)+(v.localService?0.5:0);
-  return vs.sort((a,b)=>score(b)-score(a))[0]}
+// novelty and old robotic voices (mostly macOS) are never offered
+const ODD=/^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy|Deranged|Hysterical|Pipe Organ)\b/i;
+const voiceScore=v=>(/en[-_]CA/i.test(v.lang)?2:/en[-_]US/i.test(v.lang)?1.5:/en[-_](GB|AU|IE|NZ)/i.test(v.lang)?1:0)+(/natural|neural|premium|enhanced|siri/i.test(v.name)?4:0)
+  +(/Google US English|Samantha|Ava|Allison|Aria|Jenny|Nathan|Zoe|Evan|Joelle|Noelle/i.test(v.name)?2:0)+(v.localService?0.5:0)-(/compact|eloquence|^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i.test(v.name)?3:0);
+function voiceList(){if(!synth)return[];return synth.getVoices().filter(v=>/^en[-_]/i.test(v.lang)&&!ODD.test(v.name)).sort((a,b)=>voiceScore(b)-voiceScore(a)||a.name.localeCompare(b.name))}
+function pickVoice(){const vs=voiceList();if(!vs.length)return null;const want=store.get("ribo-guide-voice","");return (want&&vs.find(v=>v.name===want))||vs[0]}
 function speakable(t){return String(t).replace(/[↓⬇]/g,"\n").replace(/([^.!?:;,\s])[ \t]*\n+\s*/g,"$1. ").replace(/\s+/g," ")
   .replace(/→/g,", then ").replace(/×/g," times ").replace(/÷/g," divided by ").replace(/ · /g,". ").replace(/·/g,", ")
   .replace(/\be\.g\.,?/gi,"for example").replace(/\bi\.e\.,?/gi,"that is").replace(/\bvs\.?(?=\s)/gi,"versus")
   .replace(/\$(\d+(?:\.\d+)?)K\b/g,"$1 thousand dollars").replace(/\$(\d+(?:\.\d+)?)M\b/g,"$1 million dollars")
   .replace(/(\d)\s*[–-]\s*(\d)/g,"$1 to $2").replace(/\b([A-H])\s*(?:–|-)\s*([A-H])\b/g,"$1 to $2").replace(/\s\/\s/g," or ").replace(/&/g," and ")
   .replace(/\bPDF\b/g,"P D F").trim()}
+// one sentence per chunk (short bits join the next one); very long sentences split at commas
 function chunksOf(t){const parts=t.match(/[^.!?;]+[.!?;]*["')]?\s*/g)||[t];const out=[];let cur="";
-  parts.forEach(p=>{if((cur+p).length>230&&cur){out.push(cur.trim());cur=p}else cur+=p});if(cur.trim())out.push(cur.trim());return out}
+  parts.forEach(p=>{cur+=p;if(cur.trim().length>=40){out.push(...splitLong(cur.trim()));cur=""}});
+  if(cur.trim()){if(out.length&&cur.trim().length<40&&(out[out.length-1]+" "+cur).length<=230)out[out.length-1]+=" "+cur.trim();else out.push(cur.trim())}return out}
+function splitLong(s){if(s.length<=230)return[s];const out=[];let cur="";s.split(/(?<=,)\s+/).forEach(p=>{if(cur&&(cur+" "+p).length>200){out.push(cur);cur=p}else cur=cur?cur+" "+p:p});if(cur)out.push(cur);return out}
 const visible=el=>!!(el&&el.isConnected&&el.getClientRects().length);
 function svgText(el){const svg=el.matches("svg")?el:el.querySelector("svg"),host=el.querySelector("[role=img]")||svg;let t="";
   if(svg){const ti=svg.querySelector("title"),de=svg.querySelector("desc");t=[ti&&ti.textContent,de&&de.textContent].filter(Boolean).join(". ")}
@@ -124,7 +131,7 @@ function textFor(el){
   return el.innerText||el.textContent}
 const FIGKIDS=":is(h3,h4,p.cap) + div:not(.diagram,.legend,.branches,.bigmap,.tchips,.split,.faults,.traps,.onemin,.rowbtns,.bigpanel) > :not(button,input,select,.btn,.chip)";
 const READ="h2,h3,h4,p,li,tr,.legend>div,.diagram,.faults figure,.split,.tchips,.tdet,.qtext,.opt,.explain,.maproot,#bigmap,.onemin,"+FIGKIDS;
-const NOREAD="#scores,.modes,#practiceUI>.practicebar,nav,.searchbar,.rowbtns,.practicebar,#qres,thead,[data-noread],.gbar,#bigpanel,.navgrid,footer";
+const NOREAD="#scores,.modes,#practiceUI>.practicebar,nav,.searchbar,.rowbtns,.practicebar,#qres,thead,[data-noread],.gbar,.gvoice,#bigpanel,.navgrid,footer";
 function collect(root){let c=[...root.querySelectorAll(READ)].filter(el=>visible(el)&&!el.closest(NOREAD)&&!(el.closest("#bigmap")&&el.id!=="bigmap"));
   c=c.filter(el=>{const s=el.closest("summary"),d=s&&s.parentElement;return !(d&&!d.open)});
   c=c.filter(el=>!c.some(o=>o!==el&&el.contains(o)&&!el.matches(".diagram,.faults figure,.opt,.tdet")));
@@ -146,21 +153,45 @@ function prep(){const s=guide.steps[guide.i];if(!s)return false;if(s.before)s.be
   guide.chunks=chunksOf(speakable(t||""));guide.chunk=0;if(!guide.chunks.length)guide.chunks=[" "];highlight(s);updBar();return true}
 function speak(){if(!guide.on||guide.paused)return;const t=guide.chunks[guide.chunk];const tok=++guide.token;
   const u=new SpeechSynthesisUtterance(t);u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
-  const next=()=>{if(tok!==guide.token||!guide.on||guide.paused)return;guide.chunk++;
-    if(guide.chunk>=guide.chunks.length){guide.i++;if(!prep()){if(guide.stack.length){resumeMain();return}stopGuide();return}}speak()};
+  // short pause between sentences, a longer one between parts of the page
+  const next=()=>{if(tok!==guide.token||!guide.on||guide.paused)return;guide.chunk++;let wait=220;
+    if(guide.chunk>=guide.chunks.length){guide.i++;wait=450;if(!prep()){if(guide.stack.length){resumeMain();return}stopGuide();return}}
+    setTimeout(()=>{if(tok===guide.token)speak()},wait)};
   u.onend=next;u.onerror=e=>{if(e.error==="interrupted"||e.error==="canceled")return;setTimeout(next,300)};
   synth.speak(u)}
 const bar=document.createElement("div");bar.className="gbar";bar.hidden=true;bar.setAttribute("role","region");bar.setAttribute("aria-label","Read-aloud controls");
 const ic={prev:'<path d="M6 5h2v14H6zM20 5v14L9 12z"/>',next:'<path d="M16 5h2v14h-2zM4 5v14l11-7z"/>',pause:'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>',play:'<path d="M7 4v16l13-8z"/>',stop:'<path d="M6 6h12v12H6z"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg>`;
-bar.innerHTML=`<button type="button" data-g="prev" aria-label="Back one part">${svgI("prev")}</button><button type="button" data-g="play" class="gmain" aria-label="Pause">${svgI("pause")}</button><button type="button" data-g="next" aria-label="Skip ahead">${svgI("next")}</button><button type="button" data-g="rate" class="grate" aria-label="Reading speed">1×</button><span class="gpos" aria-live="off"></span><button type="button" data-g="stop" aria-label="Stop reading">${svgI("stop")}</button>`;
+bar.innerHTML=`<button type="button" data-g="prev" aria-label="Back one part">${svgI("prev")}</button><button type="button" data-g="play" class="gmain" aria-label="Pause">${svgI("pause")}</button><button type="button" data-g="next" aria-label="Skip ahead">${svgI("next")}</button><button type="button" data-g="voice" class="grate" aria-label="Voice and speed" aria-expanded="false">1×</button><span class="gpos" aria-live="off"></span><button type="button" data-g="stop" aria-label="Stop reading">${svgI("stop")}</button>`;
 document.body.appendChild(bar);
+/* voice and speed panel (opens from the speed button on the bar) */
+const vp=document.createElement("div");vp.className="gvoice";vp.hidden=true;vp.setAttribute("role","dialog");vp.setAttribute("aria-label","Voice and speed");
+vp.innerHTML=`<label for="gvSel">Voice</label><select id="gvSel"></select>
+<div class="gvrow" role="group" aria-label="Speed"><span>Speed</span>${RATES.map(r=>`<button type="button" class="chip" data-rate="${r}" aria-pressed="false">${r}×</button>`).join("")}</div>
+<div class="gvrow"><button type="button" class="btn ghost" data-gv="test">Test this voice</button><button type="button" class="btn ghost" data-gv="close">Done</button></div>
+<p class="gvnote">Computer voice (AI text-to-speech built into your device), not a person. Voices marked ★ sound most natural. More voices: on iPhone, Settings › Accessibility › Spoken Content › Voices; on Mac, System Settings › Accessibility › Spoken Content.</p>`;
+document.body.appendChild(vp);
+const gvSel=vp.querySelector("#gvSel");
+function fillVoices(){const vs=voiceList(),cur=pickVoice();if(!vs.length){gvSel.innerHTML='<option>Default voice</option>';gvSel.disabled=true;return}gvSel.disabled=false;
+  const best=vs.filter(v=>voiceScore(v)>=3.5),rest=vs.filter(v=>voiceScore(v)<3.5);
+  const opt=v=>`<option value="${v.name.replace(/"/g,"&quot;")}"${cur&&v.name===cur.name?" selected":""}>${voiceScore(v)>=3.5?"★ ":""}${v.name.replace(/</g,"&lt;")} (${v.lang})</option>`;
+  gvSel.innerHTML=(best.length?`<optgroup label="Best sounding">${best.map(opt).join("")}</optgroup>`:"")+(rest.length?`<optgroup label="${best.length?"Other voices":"Voices"}">${rest.map(opt).join("")}</optgroup>`:"")}
+function updVoicePanel(){vp.querySelectorAll("[data-rate]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.rate===guide.rate)))}
+function openVoice(show){vp.hidden=!show;bar.querySelector('[data-g="voice"]').setAttribute("aria-expanded",String(show));if(show){fillVoices();updVoicePanel()}}
+if(synth&&"onvoiceschanged" in synth)synth.addEventListener("voiceschanged",()=>{if(!vp.hidden)fillVoices()});
+function restartChunk(){if(guide.on&&!guide.paused){guide.token++;synth.cancel();speak()}}
+gvSel.onchange=()=>{store.set("ribo-guide-voice",gvSel.value);restartChunk()};
+vp.addEventListener("click",e=>{const r=e.target.closest("[data-rate]");
+  if(r){guide.rate=+r.dataset.rate;store.set("ribo-guide-rate",guide.rate);updVoicePanel();updBar();restartChunk();return}
+  const g=e.target.closest("[data-gv]");if(!g)return;
+  if(g.dataset.gv==="close")openVoice(false);
+  else if(g.dataset.gv==="test"){if(guide.on&&!guide.paused){restartChunk();return}synth.cancel();const u=new SpeechSynthesisUtterance("This is how I will read your lessons.");u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}synth.speak(u)}});
 const fab=document.createElement("button");fab.type="button";fab.className="gfab";fab.setAttribute("aria-label","Read this page aloud");
 fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Read to me</span>';
 document.body.appendChild(fab);
 if(!synth){fab.hidden=true}
 function updBar(){bar.querySelector(".gpos").textContent=(guide.stack&&guide.stack.length?"More · ":"")+`${Math.min(guide.i+1,guide.steps.length)} / ${guide.steps.length}`;
-  bar.querySelector(".grate").textContent=(guide.rate===1?"1":String(guide.rate))+"×";
+  bar.querySelector(".grate").textContent=(guide.rate===1?"1":String(guide.rate))+"×";updVoicePanel();
   const p=bar.querySelector('[data-g="play"]');p.innerHTML=svgI(guide.paused?"play":"pause");p.setAttribute("aria-label",guide.paused?"Resume":"Pause")}
 function startGuide(steps,from){if(!synth||!steps.length)return;synth.cancel();document.querySelectorAll("audio").forEach(a=>a.pause());
   guide.stack=[];guide.steps=steps;guide.i=Math.max(0,from||0);guide.on=true;guide.paused=false;bar.hidden=false;fab.hidden=true;document.body.classList.add("guiding");
@@ -170,12 +201,12 @@ function detour(steps){if(!guide.on||!steps.length)return;guide.token++;synth.ca
   guide.stack.push({steps:guide.steps,i:guide.i,chunk:guide.chunk});guide.steps=steps;guide.i=0;guide.paused=false;if(prep())speak()}
 function resumeMain(){const r=guide.stack.pop();guide.token++;synth.cancel();guide.steps=r.steps;guide.i=Math.min(r.i,r.steps.length-1);guide.paused=false;
   if(!prep()){stopGuide();return}guide.chunks=["Back to where we were."].concat(guide.chunks.slice(Math.min(r.chunk,guide.chunks.length-1)));guide.chunk=0;speak()}
-function stopGuide(){guide.stack=[];guide.on=false;guide.token++;if(synth)synth.cancel();clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding")}
+function stopGuide(){openVoice(false);guide.stack=[];guide.on=false;guide.token++;if(synth)synth.cancel();clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding")}
 function jump(d){if(!guide.on)return;if(d>0&&guide.i>=guide.steps.length-1&&guide.stack.length){resumeMain();return}guide.token++;synth.cancel();guide.i=Math.max(0,Math.min(guide.steps.length-1,guide.i+d));guide.paused=false;if(prep())speak()}
 bar.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g;
   if(g==="stop")stopGuide();else if(g==="prev")jump(-1);else if(g==="next")jump(1);
   else if(g==="play"){if(guide.paused){guide.paused=false;guide.chunk=0;updBar();speak()}else{guide.paused=true;guide.token++;synth.cancel();updBar()}}
-  else if(g==="rate"){guide.rate=RATES[(RATES.indexOf(guide.rate)+1)%RATES.length];store.set("ribo-guide-rate",guide.rate);updBar();if(!guide.paused){guide.token++;synth.cancel();speak()}}});
+  else if(g==="voice")openVoice(vp.hidden)});
 function activeView(){return document.querySelector(".view:not([hidden])")}
 fab.onclick=()=>{const v=activeView();if(!v)return;const steps=collect(v);
   const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh"))||120;
@@ -190,7 +221,7 @@ document.addEventListener("click",e=>{if(!guide.on)return;const later=f=>setTime
     detour([{el:d,also:()=>[tc],text:()=>d.querySelector(".tt").textContent+". "+d.querySelector("p").textContent}])});return}
   const sm=e.target.closest("details.lesson > summary");if(sm){const dt=sm.parentElement;later(()=>{if(dt.open)detour(collect(dt.querySelector(".body")))})}},true);
 // tap any paragraph while reading to jump there
-document.addEventListener("click",e=>{if(!guide.on||e.target.closest(".gbar,button,a,summary,input,select"))return;
+document.addEventListener("click",e=>{if(!guide.on||e.target.closest(".gbar,.gvoice,button,a,summary,input,select"))return;
   const k=guide.steps.findIndex(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&el.contains(e.target)});if(k>=0&&k!==guide.i){guide.i=k-1;jump(1)}});
 
 // a play button at the top of every lesson, and a walkthrough for the big picture
