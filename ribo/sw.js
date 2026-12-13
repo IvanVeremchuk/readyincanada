@@ -1,6 +1,6 @@
 // Offline support: keeps the app and question bank on the phone. Audio streams from the network.
-const CACHE = "ribo-prep-v17";
-const SHELL = ["./", "index.html", "questions.js", "tracks.js", "topics.js", "extras.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "ribo-prep-v18";
+const SHELL = ["./", "index.html", "questions.js", "tracks.js", "topics.js", "extras.js", "explainers.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -18,6 +18,6 @@ self.addEventListener("fetch", e => {
     fetch(e.request, { cache: "no-cache" }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
       return res;
-    }).catch(() => caches.match(e.request).then(r => r || caches.match("index.html")))
+    }).catch(() => caches.match(e.request).then(r => r || caches.match(e.request, { ignoreSearch: true })).then(r => r || caches.match("index.html")))
   );
 });

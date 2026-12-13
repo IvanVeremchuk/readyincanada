@@ -1,0 +1,151 @@
+/* Animated step-by-step explainers. Loaded after extras.js.
+   To add one: add an entry to EXPLAINERS, then put <div data-explainer="its-id"></div> in a lesson.
+   It also shows up on the Practice page by itself; a topic in topics.js can point to it (6th value).
+
+   parts:  things that can be on the picture. kind: "car", "box" (w, h), "text" (size s | m | l), "brace" (w), "burst".
+   steps:  say = the caption, also read aloud. on = which parts are visible: id:[x, y, text, tone]. Parts not listed fade out.
+   The picture is 360 wide; x and y are the middle of each part. Tones: a, b, other, plain.
+   quiz:   one question with its steps hidden until asked. Answers here are not saved in the learner's progress. */
+const EXPLAINERS=[
+{id:"two-policies",d:"auto",
+ title:"Two policies, one accident: who pays what?",
+ sub:"OAP 1, section 2.3.2",
+ about:"Under more than one policy: how your two policies share when you have an accident in a friend's car.",
+ height:240,
+ parts:{
+  nameA:{kind:"text",size:"s"},sumA:{kind:"text",size:"l",tone:"a"},carA:{kind:"car",tone:"a"},
+  nameB:{kind:"text",size:"s"},sumB:{kind:"text",size:"l",tone:"b"},carB:{kind:"car",tone:"b"},
+  carF:{kind:"car",tone:"other"},hit:{kind:"burst"},f1:{kind:"text",size:"m"},f2:{kind:"text",size:"s"},
+  a1:{kind:"box",w:64,h:34,tone:"a"},a2:{kind:"box",w:64,h:34,tone:"a"},
+  b1:{kind:"box",w:64,h:34,tone:"b"},b2:{kind:"box",w:64,h:34,tone:"b"},b3:{kind:"box",w:64,h:34,tone:"b"},
+  s1:{kind:"box",w:64,h:44},s2:{kind:"box",w:64,h:44},s3:{kind:"box",w:64,h:44},s4:{kind:"box",w:64,h:44},s5:{kind:"box",w:64,h:44},
+  head:{kind:"text",size:"l"},sub:{kind:"text",size:"s"},foot:{kind:"text",size:"s"},
+  brA:{kind:"brace",w:134,tone:"a"},brB:{kind:"brace",w:204,tone:"b"},
+  numA:{kind:"text",size:"l",tone:"a"},numB:{kind:"text",size:"l",tone:"b"},capA:{kind:"text",size:"s"},capB:{kind:"text",size:"s"}},
+ steps:[
+  {say:"You have two cars on two policies, A and B. Both policies are yours. One block is $100,000. A has 2 blocks, B has 3.",
+   on:{nameA:[90,18,"Your policy A"],sumA:[90,44,"$200,000"],a1:[90,167,"$100K"],a2:[90,129,"$100K"],carA:[90,222],
+       nameB:[270,18,"Your policy B"],sumB:[270,44,"$300,000"],b1:[270,167,"$100K"],b2:[270,129,"$100K"],b3:[270,91,"$100K"],carB:[270,222]}},
+  {say:"You drive a friend's car and have an accident. That car is on neither of your policies. So A and B share.",
+   on:{nameA:[56,18,"Your policy A"],sumA:[56,44,"$200,000"],a1:[56,167,"$100K"],a2:[56,129,"$100K"],carA:[56,222],
+       nameB:[180,18,"Your policy B"],sumB:[180,44,"$300,000"],b1:[180,167,"$100K"],b2:[180,129,"$100K"],b3:[180,91,"$100K"],carB:[180,222],
+       f1:[300,146,"Friend's car"],f2:[300,168,"on neither policy"],carF:[300,222],hit:[341,206]}},
+  {say:"Put all the blocks together: 2 and 3 make 5. This only finds the shares. It is not what they pay.",
+   on:{head:[180,50,"2 + 3 = 5 blocks"],a1:[40,112,"$100K"],a2:[110,112,"$100K"],b1:[180,112,"$100K"],b2:[250,112,"$100K"],b3:[320,112,"$100K"],foot:[180,164,"only to find the shares"]}},
+  {say:"A has 2 of the 5 blocks, so A's share is two fifths. B has 3 of the 5, so B's share is three fifths.",
+   on:{head:[180,50,"The shares"],a1:[40,112,"$100K"],a2:[110,112,"$100K"],b1:[180,112,"$100K"],b2:[250,112,"$100K"],b3:[320,112,"$100K"],
+       brA:[75,140],brB:[250,140],numA:[75,180,"2 of 5"],numB:[250,180,"3 of 5"],capA:[75,206,"policy A"],capB:[250,206,"policy B"]}},
+  {say:"Together they never pay more than the highest limit. That is B's $300,000. Cut it into 5 slices of $60,000.",
+   on:{head:[180,40,"$300,000"],sub:[180,66,"the most they pay together"],s1:[40,112,"$60K","plain"],s2:[110,112,"$60K","plain"],s3:[180,112,"$60K","plain"],s4:[250,112,"$60K","plain"],s5:[320,112,"$60K","plain"],foot:[180,164,"5 slices of $60,000"]}},
+  {say:"A pays 2 slices: at most $120,000. B pays 3 slices: at most $180,000.",
+   on:{head:[180,40,"$300,000"],sub:[180,66,"the most they pay together"],s1:[40,112,"$60K","a"],s2:[110,112,"$60K","a"],s3:[180,112,"$60K","b"],s4:[250,112,"$60K","b"],s5:[320,112,"$60K","b"],
+       brA:[75,142],brB:[250,142],numA:[75,182,"$120,000"],numB:[250,182,"$180,000"],capA:[75,208,"A, at most"],capB:[250,208,"B, at most"]}},
+  {say:"A smaller accident, $50,000? Same shares. 5 slices of $10,000. A pays $20,000 and B pays $30,000.",
+   on:{head:[180,40,"$50,000"],sub:[180,66,"a smaller accident, same shares"],s1:[40,112,"$10K","a"],s2:[110,112,"$10K","a"],s3:[180,112,"$10K","b"],s4:[250,112,"$10K","b"],s5:[320,112,"$10K","b"],
+       brA:[75,142],brB:[250,142],numA:[75,182,"$20,000"],numB:[250,182,"$30,000"],capA:[75,208,"A pays"],capB:[250,208,"B pays"]}}],
+ quiz:{
+  q:"Your policy A has a limit of $100,000. Your policy B has $400,000. You have a very big accident in a friend's car that is on neither policy. How much does A pay at most?",
+  o:["$20,000","$80,000","$100,000","$200,000"],a:1,
+  yes:"Right: at most $80,000.",no:"Not yet. Try again, or look at the steps.",
+  steps:["<b>1 + 4 = 5 blocks.</b> A has 1, B has 4.","<b>A's share is 1 of 5.</b>","<b>$400,000</b> is the highest limit. Cut it into 5 slices of <b>$80,000</b>.","A pays 1 slice: at most <b>$80,000</b>. B pays 4 slices: at most $320,000."],
+  height:140,
+  parts:{s1:{kind:"box",w:64,h:44,tone:"a"},s2:{kind:"box",w:64,h:44,tone:"b"},s3:{kind:"box",w:64,h:44,tone:"b"},s4:{kind:"box",w:64,h:44,tone:"b"},s5:{kind:"box",w:64,h:44,tone:"b"},
+   brA:{kind:"brace",w:64,tone:"a"},brB:{kind:"brace",w:274,tone:"b"},numA:{kind:"text",size:"m",tone:"a"},numB:{kind:"text",size:"l",tone:"b"},capA:{kind:"text",size:"s"},capB:{kind:"text",size:"s"}},
+  on:{s1:[40,30,"$80K"],s2:[110,30,"$80K"],s3:[180,30,"$80K"],s4:[250,30,"$80K"],s5:[320,30,"$80K"],brA:[40,60],brB:[215,60],numA:[42,98,"$80,000"],numB:[215,100,"$320,000"],capA:[42,124,"A"],capB:[215,124,"B"]}},
+ note:"This example only shows how your own two policies share.",
+ source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 section 2.3.2, printed pages 15 and 16",
+  u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}}
+];
+
+(function(){
+const NS="http://www.w3.org/2000/svg",V=window.riboVoice||null;
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+const byId=id=>EXPLAINERS.find(x=>x.id===id);
+const players=[];
+
+/* ---------- picture: parts that move from step to step ---------- */
+function shape(p){
+  if(p.kind==="car")return '<rect class="xf" x="-38" y="-12" width="76" height="17" rx="6"/><path class="xf" d="M-24 -10 L-16 -26 H12 L24 -10 Z"/><circle class="xw" cx="-21" cy="6" r="7.5"/><circle class="xw" cx="21" cy="6" r="7.5"/>';
+  if(p.kind==="box")return `<rect class="xf" x="${-p.w/2}" y="${-p.h/2}" width="${p.w}" height="${p.h}" rx="5"/><text class="xbt" text-anchor="middle" dy=".35em"></text>`;
+  if(p.kind==="brace")return `<path class="xbr" d="M${-p.w/2} -6 V4 H${p.w/2} V-6"/>`;
+  if(p.kind==="burst")return '<path class="xh" d="M0 -13 L3.5 -4.5 L12 -7 L6.5 0 L12 7 L3.5 4.5 L0 13 L-3.5 4.5 L-12 7 L-6.5 0 L-12 -7 L-3.5 -4.5 Z"/>';
+  return `<text class="xt x${p.size||"s"}" text-anchor="middle"></text>`}
+function picture(parts,height){
+  const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 360 "+height);svg.setAttribute("aria-hidden","true");svg.setAttribute("class","xsvg");
+  const els={};Object.entries(parts).forEach(([id,p])=>{const g=document.createElementNS(NS,"g");g.innerHTML=shape(p);svg.appendChild(g);els[id]=g});
+  return {svg,show(on){
+    // a part that comes into view is put in its place first and only fades in; one that stays on slides there
+    let fresh=false;Object.keys(parts).forEach(id=>{const s=on[id],g=els[id];if(s&&!g.matches(".xp:not(.off)")){g.setAttribute("class","xp off");g.style.transform=`translate(${s[0]}px,${s[1]}px)`;fresh=true}});
+    if(fresh)svg.getBoundingClientRect();
+    Object.entries(parts).forEach(([id,p])=>{const g=els[id],s=on[id];
+    g.setAttribute("class","xp t-"+((s&&s[3])||g.dataset.tone||p.tone||"plain")+(s?"":" off"));if(!s)return;
+    if(s[3])g.dataset.tone=s[3];g.style.transform=`translate(${s[0]}px,${s[1]}px)`;
+    const t=g.querySelector("text");if(t&&s[2]!=null)t.textContent=s[2]})}}}
+
+/* ---------- one player ---------- */
+function mount(host,x){
+  if(!x||host.dataset.ready)return;host.dataset.ready="1";host.classList.add("xpl");
+  const box=document.createElement("div");box.className="xbox";box.setAttribute("data-noread","");box.setAttribute("role","group");box.setAttribute("aria-label","Step-by-step explainer: "+x.title);
+  const pic=picture(x.parts,x.height),n=x.steps.length;
+  box.innerHTML=`<div class="xstage"></div>
+<p class="xcap" aria-live="polite"><span class="xn"></span><span class="xsay"></span></p>
+<div class="xctl"><button type="button" class="btn" data-x="play"></button><button type="button" class="btn ghost" data-x="back">Back</button><button type="button" class="btn ghost" data-x="next">Next</button></div>
+${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer voice</label><button type="button" class="xlink" data-x="panel">Voice and speed</button></div>`:""}`;
+  box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);
+  const el=k=>box.querySelector(`[data-x="${k}"]`),say=box.querySelector(".xsay"),num=box.querySelector(".xn");
+  let k=0,playing=false,timer=0,run=0;
+  const voiceOn=()=>!!V&&store.get("ribo-xpl-voice",true);
+  function draw(){pic.show(x.steps[k].on);const s=x.steps[k].say;if(say.textContent!==s){num.textContent=`Step ${k+1} of ${n}`;say.textContent=s}
+    el("play").textContent=playing?"Pause":k===n-1?"Play again":"Play";
+    el("back").setAttribute("aria-disabled",String(k===0));el("next").setAttribute("aria-disabled",String(k===n-1));
+    if(V)el("voice").checked=voiceOn()}
+  function quiet(){run++;clearTimeout(timer);if(V)V.hush(me)}
+  // show this step; when playing, go on after the voice ends (or after reading time without voice)
+  function go(){quiet();draw();const mine=run,s=x.steps[k].say,read=Math.max(4500,s.split(" ").length*370);
+    const done=()=>{if(mine!==run)return;clearTimeout(timer);if(!playing)return;
+      timer=setTimeout(()=>{if(mine!==run)return;if(k<n-1){k++;go()}else{playing=false;draw()}},700)};
+    if(voiceOn()&&V.say(me,s,done)){if(playing)timer=setTimeout(done,read*2.2+4000)}
+    else if(playing)timer=setTimeout(done,read)}
+  function stop(){if(!playing&&!(V&&V.owner()===me))return;playing=false;quiet();draw()}
+  const me={stop,again:()=>go()};players.push(me);
+  const others=()=>{if(V)V.quietGuide();players.forEach(p=>{if(p!==me)p.stop()})};
+  function move(d){const t=k+d;if(t<0||t>=n)return;others();playing=false;k=t;go()}
+  box.addEventListener("click",e=>{const b=e.target.closest("button[data-x]");if(!b)return;const a=b.dataset.x;
+    if(a==="play"){if(playing){playing=false;quiet();draw();return}others();if(k===n-1)k=0;playing=true;go()}
+    else if(a==="back")move(-1);else if(a==="next")move(1);else if(a==="panel")V.panel()});
+  if(V)el("voice").onchange=()=>{store.set("ribo-xpl-voice",el("voice").checked);if(playing)go();else quiet()};
+  box.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||!e.target.closest(".xctl"))return;
+    if(e.key==="ArrowRight"){e.preventDefault();move(1)}else if(e.key==="ArrowLeft"){e.preventDefault();move(-1)}});
+  const det=host.closest("details");if(det)det.addEventListener("toggle",()=>{if(!det.open)stop()});
+  draw();
+  if(x.quiz)quiz(box,x.quiz);
+  const f=document.createElement("p");f.className="xsrc";f.textContent=(x.note?x.note+" ":"")+"Source: ";
+  const a=document.createElement("a");a.href=x.source.u;a.target="_blank";a.rel="noopener";a.textContent=x.source.t;f.append(a,".");box.appendChild(f);
+  // "Read this lesson to me" walks through the same steps
+  host.xplSteps=()=>x.steps.map((s,i)=>({el:()=>box.querySelector(".xstage"),also:()=>[box.querySelector(".xcap")],before:()=>{playing=false;quiet();k=i;draw()},text:s.say}));
+}
+
+/* ---------- the question under it ---------- */
+function quiz(box,z){
+  const d=document.createElement("div");d.className="xquiz";
+  d.innerHTML=`<h4>Your turn</h4><p class="xq"></p><div class="opts"></div><p class="xfb" role="status"></p><button type="button" class="btn ghost" aria-expanded="false">Show the steps</button><div class="xsol" hidden><ol>${z.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div>`;
+  d.querySelector(".xq").textContent=z.q;const fb=d.querySelector(".xfb"),sol=d.querySelector(".xsol"),opts=d.querySelector(".opts"),b=d.querySelector(".btn");
+  z.o.forEach((o,i)=>{const c=document.createElement("button");c.type="button";c.className="opt";c.innerHTML=`<span class="k">${i+1}</span><span></span>`;c.lastChild.textContent=o;
+    c.onclick=()=>{if(c.getAttribute("aria-disabled")==="true")return;const ok=i===z.a;c.classList.add(ok?"right":"wrong");c.setAttribute("aria-disabled","true");
+      if(ok)opts.querySelectorAll(".opt").forEach(q=>q.setAttribute("aria-disabled","true"));fb.className="xfb "+(ok?"ok":"no");fb.textContent=ok?z.yes:z.no};opts.appendChild(c)});
+  if(z.parts){const p=picture(z.parts,z.height);p.show(z.on);sol.prepend(p.svg)}
+  b.onclick=()=>{const open=sol.hidden;sol.hidden=!open;b.setAttribute("aria-expanded",String(open));b.textContent=open?"Hide the steps":"Show the steps"};
+  box.appendChild(d)}
+
+/* ---------- where they appear ---------- */
+document.querySelectorAll("[data-explainer]").forEach(h=>mount(h,byId(h.dataset.explainer)));
+const list=document.querySelector("#xplList");
+if(list)EXPLAINERS.forEach(x=>{const d=document.createElement("details");d.className="xdet";d.dataset.xid=x.id;
+  d.innerHTML='<summary><span class="xtt"></span><span class="w"></span></summary><div></div>';d.querySelector(".xtt").textContent=x.title;d.querySelector(".w").textContent=`${x.sub} · ${x.steps.length} short steps`;
+  d.addEventListener("toggle",()=>{if(d.open)mount(d.lastElementChild,x)});list.appendChild(d)});
+function openExplainer(id){location.hash="#practice";setTimeout(()=>{const d=document.querySelector(`#xplList [data-xid="${id}"]`);if(!d)return;d.open=true;
+  const s=d.querySelector("summary");d.scrollIntoView({block:"start",behavior:reducedMotion.matches?"auto":"smooth"});s.focus({preventScroll:true})},90)}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-open-explainer]");if(b)openExplainer(b.dataset.openExplainer)});
+EXPLAINERS.forEach(x=>SEARCH.push({k:"Step by step",t:x.title,a:x.sub+". "+x.about,go:()=>openExplainer(x.id)}));
+addEventListener("hashchange",()=>players.forEach(p=>p.stop()));
+})();

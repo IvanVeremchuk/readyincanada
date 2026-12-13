@@ -217,6 +217,25 @@ button .abx,.node .abx{font-size:.85em}
 .gvoice .chip{min-height:40px;min-width:52px}
 .gvoice .btn.ghost,.gvoice .btn{min-height:44px;background:var(--paper);color:var(--ink);border:0;opacity:1}
 .gvnote{margin:0;font-size:13px;line-height:1.4;opacity:.8}
+/* animated step-by-step explainers (explainers.js) */
+.xpl .xbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.xstage{border-radius:10px}
+.xsvg{display:block;width:100%;max-width:540px;margin:0 auto;height:auto}
+.xp{transition:transform .9s ease,opacity .45s ease .2s} .xp.off{opacity:0;transition:opacity .2s ease} .xp .xf{transition:fill .5s ease}
+.xp.t-a{--t:var(--c-com)} .xp.t-b{--t:var(--c-hab)} .xp.t-other{--t:var(--c-auto)} .xp.t-plain{--t:var(--line)}
+.xf{fill:var(--t)} .xw{fill:var(--ink);stroke:var(--card);stroke-width:2.5} .xh{fill:var(--bad)} .xbr{fill:none;stroke:var(--t);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.xbt{font:700 17px var(--display);fill:var(--card)} .t-plain .xbt{fill:var(--ink)}
+.xt{fill:var(--ink);font-family:var(--body)} .xs{font-size:15px;font-weight:600} .xm{font-size:17px;font-weight:700} .xt.xl{font:800 24px var(--display)} .t-a .xt{fill:var(--c-com)} .t-b .xt{fill:var(--c-hab)}
+.xcap{margin:0;font-size:18px;line-height:1.45;min-height:7.4em;max-width:60ch} @media (min-width:700px){.xcap{min-height:4.4em}} .xn{display:block;font:600 13px var(--mono);color:var(--muted)}
+.xctl{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;max-width:420px} .xctl .btn{min-height:44px;padding-left:6px;padding-right:6px} .xctl [aria-disabled="true"]{opacity:.45;cursor:default}
+.xopt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:15px} .xopt label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer} .xopt input{width:20px;height:20px;accent-color:var(--accent)}
+.xlink{background:none;border:0;padding:0;min-height:44px;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
+.xquiz{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px;align-items:stretch} .xquiz h4{margin:0;font:700 16px var(--display)} .xquiz p{margin:0} .xquiz > .btn{align-self:flex-start;min-height:44px}
+.xquiz .opt[aria-disabled="true"]{cursor:default} .xfb:empty{display:none} .xfb{font-weight:700} .xfb.ok{color:var(--ok)} .xfb.no{color:var(--bad)}
+.xsol{display:flex;flex-direction:column;gap:8px} .xsol ol{margin:0;padding-left:22px} .xsol li{margin:4px 0}
+.xsrc{margin:0;font-size:14px;color:var(--muted)}
+#xplList{display:flex;flex-direction:column;gap:8px} .xdet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;scroll-margin-top:calc(var(--navh,110px) + 10px)} .xdet summary{cursor:pointer;padding:12px 0;min-height:44px} .xdet .xtt{font-weight:700} .xdet .w{display:block;color:var(--muted);font-size:14px} .xdet[open]{padding-bottom:14px} .xdet .xbox{border:0;padding:0}
+@media (prefers-reduced-motion:reduce){.xp,.xp.off,.xp .xf{transition:none}}
 body.guiding{padding-bottom:84px}
 .view:not([hidden]){padding-bottom:64px}
 .rd-now{outline:3px solid var(--accent)!important;outline-offset:3px;border-radius:6px;background-color:var(--accent-soft);scroll-margin-top:calc(var(--navh,120px) + 12px)}
@@ -718,6 +737,9 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
         <figcaption><b>Parked car</b> A hits legally parked P: <b>P 0%</b>, A 100%.</figcaption></figure>
     </div>
 
+    <h4 class="figt">Two policies, one accident: who pays what?</h4>
+    <div data-explainer="two-policies"></div>
+
     <h4 class="figt">Endorsements in four groups</h4>
 <div class="ogrid">
  <div class="o1"><b>Who drives</b><span><em>28</em> reduce for a named person</span><span><em>28A</em> exclude a driver</span></div>
@@ -1095,6 +1117,8 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       <div id="quiz"></div>
     </div>
     <div id="mockUI" style="display:flex;flex-direction:column;gap:14px" hidden></div>
+    <h3 id="xplHead">Hard rules, step by step</h3>
+    <div id="xplList"></div>
     <h3>Your best scores</h3>
     <div class="score" id="scores"></div>
   </section>
@@ -1966,8 +1990,9 @@ $("#examDate").value=store.get("ribo-examdate","");$("#examDate").onchange=()=>{
 buildFilters();start();drawScores();route();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
-<script src="topics.js?v=2"></script>
-<script src="extras.js?v=2"></script>
+<script src="topics.js?v=3"></script>
+<script src="extras.js?v=3"></script>
+<script src="explainers.js?v=1"></script>
 </body>
 </html>
 

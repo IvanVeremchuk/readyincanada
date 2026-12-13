@@ -30,7 +30,7 @@ function renderTopics(box){if(!box)return;
     if(direct<6){const more=[...new Set(g.items.flatMap(x=>matches(x[3])))].filter(q=>!qs.includes(q));qs=qs.concat(shuffle(more).slice(0,10-direct));if(qs.length>direct)label=it[0]+" + "+g.h.toLowerCase()}
     b.classList.add("on");b.setAttribute("aria-expanded","true");
     const d=document.createElement("div");d.className="tdet";
-    d.innerHTML=`<b class="tt"></b><p></p><div class="rowbtns">${qs.length?`<button type="button" class="btn" data-act="test">Test me · ${qs.length} question${qs.length>1?"s":""}</button>`:""}<button type="button" class="btn ghost" data-lesson="${it[4]}">Lesson ${it[4]}</button></div>${direct<qs.length&&direct<6?`<p class="cap">${direct?direct+" question"+(direct>1?"s":"")+" on exactly this, plus":"No question on exactly this yet, so here are"} related ones from ${esc(g.h.toLowerCase())}.</p>`:""}`;
+    d.innerHTML=`<b class="tt"></b><p></p><div class="rowbtns">${qs.length?`<button type="button" class="btn" data-act="test">Test me · ${qs.length} question${qs.length>1?"s":""}</button>`:""}${it[5]?`<button type="button" class="btn ghost" data-open-explainer="${it[5]}">Show me step by step</button>`:""}<button type="button" class="btn ghost" data-lesson="${it[4]}">Lesson ${it[4]}</button></div>${direct<qs.length&&direct<6?`<p class="cap">${direct?direct+" question"+(direct>1?"s":"")+" on exactly this, plus":"No question on exactly this yet, so here are"} related ones from ${esc(g.h.toLowerCase())}.</p>`:""}`;
     d.querySelector(".tt").textContent=it[1];d.querySelector("p").textContent=it[2];
     b.after(d);
     const tb=d.querySelector('[data-act="test"]');if(tb)tb.onclick=()=>practiseSet(qs,label);
@@ -130,13 +130,13 @@ function textFor(el){
   if(el.matches(".legend>div")){const b=el.querySelector(".bdg");return (b?"Number "+b.textContent+": ":"")+[...el.childNodes].filter(n=>n!==b).map(n=>n.textContent).join("")}
   return el.innerText||el.textContent}
 const FIGKIDS=":is(h3,h4,p.cap) + div:not(.diagram,.legend,.branches,.bigmap,.tchips,.split,.faults,.traps,.onemin,.rowbtns,.bigpanel) > :not(button,input,select,.btn,.chip)";
-const READ="h2,h3,h4,p,li,tr,.legend>div,.diagram,.faults figure,.split,.tchips,.tdet,.qtext,.opt,.explain,.maproot,#bigmap,.onemin,"+FIGKIDS;
+const READ="h2,h3,h4,p,li,tr,.legend>div,.diagram,.faults figure,.split,.tchips,.tdet,.qtext,.opt,.explain,.maproot,#bigmap,.xpl,.onemin,"+FIGKIDS;
 const NOREAD="#scores,.modes,#practiceUI>.practicebar,nav,.searchbar,.rowbtns,.practicebar,#qres,thead,[data-noread],.gbar,.gvoice,#bigpanel,.navgrid,footer";
 function collect(root){let c=[...root.querySelectorAll(READ)].filter(el=>visible(el)&&!el.closest(NOREAD)&&!(el.closest("#bigmap")&&el.id!=="bigmap"));
   c=c.filter(el=>{const s=el.closest("summary"),d=s&&s.parentElement;return !(d&&!d.open)});
   c=c.filter(el=>!c.some(o=>o!==el&&el.contains(o)&&!el.matches(".diagram,.faults figure,.opt,.tdet")));
   c=c.filter(el=>!c.some(o=>o!==el&&o.contains(el)&&o.matches(".diagram,.faults figure,.opt,.tdet")));
-  const steps=[];c.forEach(el=>{if(el.id==="bigmap"){steps.push(...bigSteps());return}if(/[A-Za-z0-9]/.test(textFor(el)))steps.push({el,text:()=>textFor(el)})});return steps}
+  const steps=[];c.forEach(el=>{if(el.id==="bigmap"){steps.push(...bigSteps());return}if(el.xplSteps){steps.push(...el.xplSteps());return}if(/[A-Za-z0-9]/.test(textFor(el)))steps.push({el,text:()=>textFor(el)})});return steps}
 function bigSteps(){const box=$("#bigmap");if(!box)return[];const out=[{el:box,text:"The big picture. Five layers, from the rules at the top down to what happens with a client. I'll light up each item and say what it connects to."}];
   LAYERS.forEach(([k,label],li)=>{const layer=box.querySelectorAll(".layer")[li];out.push({el:layer,text:`Layer ${li+1}: ${label}.`,before:()=>bigSelect(null,true)});
     Object.entries(NODES).filter(([,n])=>n[0]===k).forEach(([id])=>out.push(nodeStep(id)))});
@@ -179,13 +179,23 @@ function fillVoices(){const vs=voiceList(),cur=pickVoice();if(!vs.length){gvSel.
 function updVoicePanel(){vp.querySelectorAll("[data-rate]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.rate===guide.rate)))}
 function openVoice(show){vp.hidden=!show;bar.querySelector('[data-g="voice"]').setAttribute("aria-expanded",String(show));if(show){fillVoices();updVoicePanel()}}
 if(synth&&"onvoiceschanged" in synth)synth.addEventListener("voiceschanged",()=>{if(!vp.hidden)fillVoices()});
-function restartChunk(){if(guide.on&&!guide.paused){guide.token++;synth.cancel();speak()}}
+function restartChunk(){if(guide.on&&!guide.paused){guide.token++;synth.cancel();speak()}else if(solo.who)solo.who.again()}
+/* the same voice for the step-by-step explainers: one short text at a time */
+const solo={who:null,token:0};
+function soloSay(who,text,done){if(!synth)return false;if(guide.on)stopGuide();document.querySelectorAll("audio").forEach(a=>a.pause());
+  const tok=++solo.token,parts=chunksOf(speakable(text));synth.cancel();solo.who=who;let n=0;
+  const one=()=>{if(tok!==solo.token)return;if(n>=parts.length){solo.who=null;done();return}
+    const u=new SpeechSynthesisUtterance(parts[n++]);u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
+    u.onend=()=>setTimeout(one,220);u.onerror=e=>{if(e.error!=="interrupted"&&e.error!=="canceled")setTimeout(one,300)};solo.u=u;synth.speak(u)};
+  one();return true}
+function soloHush(who){if(who&&solo.who!==who)return;solo.token++;if(solo.who){solo.who=null;synth.cancel()}}
+if(synth)window.riboVoice={say:soloSay,hush:soloHush,owner:()=>solo.who,quietGuide:()=>{if(guide.on)stopGuide()},panel:()=>openVoice(vp.hidden)};
 gvSel.onchange=()=>{store.set("ribo-guide-voice",gvSel.value);restartChunk()};
 vp.addEventListener("click",e=>{const r=e.target.closest("[data-rate]");
   if(r){guide.rate=+r.dataset.rate;store.set("ribo-guide-rate",guide.rate);updVoicePanel();updBar();restartChunk();return}
   const g=e.target.closest("[data-gv]");if(!g)return;
   if(g.dataset.gv==="close")openVoice(false);
-  else if(g.dataset.gv==="test"){if(guide.on&&!guide.paused){restartChunk();return}synth.cancel();const u=new SpeechSynthesisUtterance("This is how I will read your lessons.");u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}synth.speak(u)}});
+  else if(g.dataset.gv==="test"){if(guide.on&&!guide.paused||solo.who){restartChunk();return}synth.cancel();const u=new SpeechSynthesisUtterance("This is how I will read your lessons.");u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}synth.speak(u)}});
 const fab=document.createElement("button");fab.type="button";fab.className="gfab";fab.setAttribute("aria-label","Read this page aloud");
 fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Read to me</span>';
 document.body.appendChild(fab);
@@ -193,7 +203,7 @@ if(!synth){fab.hidden=true}
 function updBar(){bar.querySelector(".gpos").textContent=(guide.stack&&guide.stack.length?"More · ":"")+`${Math.min(guide.i+1,guide.steps.length)} / ${guide.steps.length}`;
   bar.querySelector(".grate").textContent=(guide.rate===1?"1":String(guide.rate))+"×";updVoicePanel();
   const p=bar.querySelector('[data-g="play"]');p.innerHTML=svgI(guide.paused?"play":"pause");p.setAttribute("aria-label",guide.paused?"Resume":"Pause")}
-function startGuide(steps,from){if(!synth||!steps.length)return;synth.cancel();document.querySelectorAll("audio").forEach(a=>a.pause());
+function startGuide(steps,from){if(!synth||!steps.length)return;if(solo.who)solo.who.stop();synth.cancel();document.querySelectorAll("audio").forEach(a=>a.pause());
   guide.stack=[];guide.steps=steps;guide.i=Math.max(0,from||0);guide.on=true;guide.paused=false;bar.hidden=false;fab.hidden=true;document.body.classList.add("guiding");
   if(prep())speak()}
 /* "learn more" while reading: read the new thing, then return to the same spot */
@@ -221,7 +231,7 @@ document.addEventListener("click",e=>{if(!guide.on)return;const later=f=>setTime
     detour([{el:d,also:()=>[tc],text:()=>d.querySelector(".tt").textContent+". "+d.querySelector("p").textContent}])});return}
   const sm=e.target.closest("details.lesson > summary");if(sm){const dt=sm.parentElement;later(()=>{if(dt.open)detour(collect(dt.querySelector(".body")))})}},true);
 // tap any paragraph while reading to jump there
-document.addEventListener("click",e=>{if(!guide.on||e.target.closest(".gbar,.gvoice,button,a,summary,input,select"))return;
+document.addEventListener("click",e=>{if(!guide.on||e.target.closest(".gbar,.gvoice,button,a,summary,input,select,label"))return;
   const k=guide.steps.findIndex(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&el.contains(e.target)});if(k>=0&&k!==guide.i){guide.i=k-1;jump(1)}});
 
 // a play button at the top of every lesson, and a walkthrough for the big picture
