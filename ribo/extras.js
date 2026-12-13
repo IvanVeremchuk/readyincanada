@@ -182,7 +182,7 @@ if(synth&&"onvoiceschanged" in synth)synth.addEventListener("voiceschanged",()=>
 function restartChunk(){if(guide.on&&!guide.paused){guide.token++;synth.cancel();speak()}else if(solo.who)solo.who.again()}
 /* the same voice for the step-by-step explainers: one short text at a time */
 const solo={who:null,token:0};
-function soloSay(who,text,done){if(!synth)return false;if(guide.on)stopGuide();document.querySelectorAll("audio").forEach(a=>a.pause());
+function soloSay(who,text,done){if(!synth)return false;if(guide.on)stopGuide();document.querySelectorAll("audio,video").forEach(a=>a.pause());
   const tok=++solo.token,parts=chunksOf(speakable(text));synth.cancel();solo.who=who;let n=0;
   const one=()=>{if(tok!==solo.token)return;if(n>=parts.length){solo.who=null;done();return}
     const u=new SpeechSynthesisUtterance(parts[n++]);u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
@@ -203,7 +203,7 @@ if(!synth){fab.hidden=true}
 function updBar(){bar.querySelector(".gpos").textContent=(guide.stack&&guide.stack.length?"More · ":"")+`${Math.min(guide.i+1,guide.steps.length)} / ${guide.steps.length}`;
   bar.querySelector(".grate").textContent=(guide.rate===1?"1":String(guide.rate))+"×";updVoicePanel();
   const p=bar.querySelector('[data-g="play"]');p.innerHTML=svgI(guide.paused?"play":"pause");p.setAttribute("aria-label",guide.paused?"Resume":"Pause")}
-function startGuide(steps,from){if(!synth||!steps.length)return;if(solo.who)solo.who.stop();synth.cancel();document.querySelectorAll("audio").forEach(a=>a.pause());
+function startGuide(steps,from){if(!synth||!steps.length)return;if(solo.who)solo.who.stop();synth.cancel();document.querySelectorAll("audio,video").forEach(a=>a.pause());
   guide.stack=[];guide.steps=steps;guide.i=Math.max(0,from||0);guide.on=true;guide.paused=false;bar.hidden=false;fab.hidden=true;document.body.classList.add("guiding");
   if(prep())speak()}
 /* "learn more" while reading: read the new thing, then return to the same spot */

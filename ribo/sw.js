@@ -1,4 +1,4 @@
-// Offline support: keeps the app and question bank on the phone. Audio streams from the network.
+// Offline support: keeps the app and question bank on the phone. Audio and video stream from the network and are never stored.
 const CACHE = "ribo-prep-v18";
 const SHELL = ["./", "index.html", "questions.js", "tracks.js", "topics.js", "extras.js", "explainers.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
@@ -12,7 +12,7 @@ self.addEventListener("activate", e => {
 
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/audio/")) return;
+  if (e.request.method !== "GET" || url.origin !== location.origin || /\/(audio|video)\//.test(url.pathname)) return;
   // Network first so updates arrive quickly; fall back to the cached copy when offline.
   e.respondWith(
     fetch(e.request, { cache: "no-cache" }).then(res => {

@@ -5,6 +5,7 @@
    parts:  things that can be on the picture. kind: "car", "box" (w, h), "text" (size s | m | l), "brace" (w), "burst".
    steps:  say = the caption, also read aloud. on = which parts are visible: id:[x, y, text, tone]. Parts not listed fade out.
    The picture is 360 wide; x and y are the middle of each part. Tones: a, b, other, plain.
+   film:   optional short video (src, poster, t = heading, info). It loads only when someone taps play.
    quiz:   one question with its steps hidden until asked. Answers here are not saved in the learner's progress. */
 const EXPLAINERS=[
 {id:"two-policies",d:"auto",
@@ -52,6 +53,7 @@ const EXPLAINERS=[
   parts:{s1:{kind:"box",w:64,h:44,tone:"a"},s2:{kind:"box",w:64,h:44,tone:"b"},s3:{kind:"box",w:64,h:44,tone:"b"},s4:{kind:"box",w:64,h:44,tone:"b"},s5:{kind:"box",w:64,h:44,tone:"b"},
    brA:{kind:"brace",w:64,tone:"a"},brB:{kind:"brace",w:274,tone:"b"},numA:{kind:"text",size:"m",tone:"a"},numB:{kind:"text",size:"l",tone:"b"},capA:{kind:"text",size:"s"},capB:{kind:"text",size:"s"}},
   on:{s1:[40,30,"$80K"],s2:[110,30,"$80K"],s3:[180,30,"$80K"],s4:[250,30,"$80K"],s5:[320,30,"$80K"],brA:[40,60],brB:[215,60],numA:[42,98,"$80,000"],numB:[215,100,"$320,000"],capA:[42,124,"A"],capB:[215,124,"B"]}},
+ film:{src:"video/two-policies.mp4",poster:"video/two-policies.jpg",t:"Watch it as a short film",info:"70 seconds, with captions. AI voice."},
  note:"This example only shows how your own two policies share.",
  source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 section 2.3.2, printed pages 15 and 16",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}}
@@ -119,6 +121,7 @@ ${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer vo
   const det=host.closest("details");if(det)det.addEventListener("toggle",()=>{if(!det.open)stop()});
   draw();
   if(x.quiz)quiz(box,x.quiz);
+  if(x.film)film(box,x.film,det);
   const f=document.createElement("p");f.className="xsrc";f.textContent=(x.note?x.note+" ":"")+"Source: ";
   const a=document.createElement("a");a.href=x.source.u;a.target="_blank";a.rel="noopener";a.textContent=x.source.t;f.append(a,".");box.appendChild(f);
   // "Read this lesson to me" walks through the same steps
@@ -135,6 +138,19 @@ function quiz(box,z){
       if(ok)opts.querySelectorAll(".opt").forEach(q=>q.setAttribute("aria-disabled","true"));fb.className="xfb "+(ok?"ok":"no");fb.textContent=ok?z.yes:z.no};opts.appendChild(c)});
   if(z.parts){const p=picture(z.parts,z.height);p.show(z.on);sol.prepend(p.svg)}
   b.onclick=()=>{const open=sol.hidden;sol.hidden=!open;b.setAttribute("aria-expanded",String(open));b.textContent=open?"Hide the steps":"Show the steps"};
+  box.appendChild(d)}
+
+/* ---------- the same rule as a short film: a picture first, the video only after a tap ---------- */
+function film(box,f,det){
+  const d=document.createElement("div");d.className="xfilm";
+  d.innerHTML='<h4></h4><button type="button" class="xposter"><img alt="" loading="lazy" width="600" height="1067"><span class="xplay" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></span></button><p class="xinfo"></p>';
+  d.querySelector("h4").textContent=f.t;d.querySelector(".xinfo").textContent=f.info;d.querySelector("img").src=f.poster;
+  const b=d.querySelector("button");b.setAttribute("aria-label","Play the film. "+f.info);let v=null;
+  const me={stop(){if(v)v.pause()}};players.push(me);if(det)det.addEventListener("toggle",()=>{if(!det.open)me.stop()});
+  b.onclick=()=>{v=document.createElement("video");v.controls=true;v.playsInline=true;v.setAttribute("playsinline","");v.preload="auto";v.poster=f.poster;v.src=f.src;v.setAttribute("aria-label",f.t+". "+f.info);
+    v.addEventListener("play",()=>{if(V)V.quietGuide();players.forEach(p=>{if(p!==me)p.stop()});document.querySelectorAll("audio").forEach(a=>a.pause())});
+    v.addEventListener("error",()=>{d.querySelector(".xinfo").textContent="The film didn't load. Check your connection and try again.";v.replaceWith(b);v=null;b.focus()});
+    b.replaceWith(v);const p=v.play();if(p)p.catch(()=>{});v.focus({preventScroll:true})};
   box.appendChild(d)}
 
 /* ---------- where they appear ---------- */
