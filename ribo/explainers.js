@@ -2,7 +2,7 @@
    To add one: add an entry to EXPLAINERS, then put <div data-explainer="its-id"></div> in a lesson.
    It also shows up on the Practice page by itself; a topic in topics.js can point to it (6th value).
 
-   parts:  things that can be on the picture. kind: "car", "box" (w, h), "text" (size s | m | l), "brace" (w), "burst".
+   parts:  things that can be on the picture. kind: "car", "person", "box" (w, h), "text" (size s | m | l), "brace" (w), "burst".
    steps:  say = the caption, also read aloud. on = which parts are visible: id:[x, y, text, tone]. Parts not listed fade out.
    The picture is 360 wide; x and y are the middle of each part. Tones: a, b, other, plain.
    film:   optional short video (src, poster, t = heading, info). It loads only when someone taps play.
@@ -56,6 +56,40 @@ const EXPLAINERS=[
  film:{src:"video/two-policies.mp4",poster:"video/two-policies.jpg",t:"Watch it as a short film",info:"70 seconds, with captions. AI voice."},
  note:"This example only shows how your own two policies share.",
  source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 section 2.3.2, printed pages 15 and 16",
+  u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
+{id:"one-policy-two-names",d:"auto",
+ title:"One policy, two names: they sue each other",
+ sub:"OAP 1, section 3.3.4",
+ about:"More than one named insured: both are protected against each other's claims, but they share one limit.",
+ height:240,
+ parts:{
+  head:{kind:"text",size:"l"},sub:{kind:"text",size:"s"},foot:{kind:"text",size:"m"},low:{kind:"text",size:"s"},
+  p1:{kind:"box",w:64,h:34},p2:{kind:"box",w:64,h:34},p3:{kind:"box",w:64,h:34},p4:{kind:"box",w:64,h:34},p5:{kind:"box",w:64,h:34},
+  pA:{kind:"person",tone:"a"},pB:{kind:"person",tone:"b"},nA:{kind:"text",size:"s"},nB:{kind:"text",size:"s"},van:{kind:"car",tone:"other"},hit:{kind:"burst"},
+  shA:{kind:"box",w:150,h:44,tone:"a"},shB:{kind:"box",w:150,h:44,tone:"b"},
+  w1:{kind:"box",w:38,h:34,tone:"a"},w2:{kind:"box",w:38,h:34,tone:"a"},w3:{kind:"box",w:38,h:34,tone:"a"},
+  w4:{kind:"box",w:38,h:34,tone:"b"},w5:{kind:"box",w:38,h:34,tone:"b"},w6:{kind:"box",w:38,h:34,tone:"b"},w7:{kind:"box",w:38,h:34,tone:"b"},w8:{kind:"box",w:38,h:34,tone:"b"},
+  brA:{kind:"brace",w:120,tone:"a"},brB:{kind:"brace",w:204,tone:"b"},numA:{kind:"text",size:"l",tone:"a"},numB:{kind:"text",size:"l",tone:"b"},capA:{kind:"text",size:"s"},capB:{kind:"text",size:"s"}},
+ steps:[
+  {say:"Anna and Ben are in business together. Both are named on one policy for their van. The limit is $500,000. One block is $100,000, so that is 5 blocks.",
+   on:{head:[180,30,"One policy: $500,000"],p1:[40,78,"$100K"],p2:[110,78,"$100K"],p3:[180,78,"$100K"],p4:[250,78,"$100K"],p5:[320,78,"$100K"],pA:[60,170],nA:[60,220,"Anna"],pB:[300,170],nB:[300,220,"Ben"],van:[180,190]}},
+  {say:"They have an accident. One is driving, the other is a passenger. Both did something wrong, and both are badly hurt.",
+   on:{head:[180,30,"One policy: $500,000"],p1:[40,78,"$100K"],p2:[110,78,"$100K"],p3:[180,78,"$100K"],p4:[250,78,"$100K"],p5:[320,78,"$100K"],pA:[60,170],nA:[60,220,"Anna"],pB:[300,170],nB:[300,220,"Ben"],van:[180,190],hit:[232,172]}},
+  {say:"They sue each other. The insurer protects both of them, as if each one had a separate policy.",
+   on:{head:[180,30,"Both are protected"],sub:[180,56,"as if there were two policies"],shA:[92,104,"Protected"],shB:[268,104,"Protected"],pA:[92,170],nA:[92,220,"Ben sues Anna"],pB:[268,170],nB:[268,220,"Anna sues Ben"]}},
+  {say:"The court decides. Anna wins $300,000. Ben wins $500,000. Together that is 8 blocks, or $800,000.",
+   on:{head:[180,30,"Won in court: $800,000"],w1:[24,84,"1"],w2:[65,84,"1"],w3:[106,84,"1"],w4:[155,84,"1"],w5:[196,84,"1"],w6:[237,84,"1"],w7:[278,84,"1"],w8:[319,84,"1"],brA:[65,112],brB:[237,112],numA:[65,152,"$300,000"],numB:[237,152,"$500,000"],capA:[65,178,"Anna"],capB:[237,178,"Ben"]}},
+  {say:"But there is only one limit: 5 blocks for both together. So the insurer pays at most $500,000. The other $300,000 is not paid by this policy.",
+   on:{head:[180,30,"Won in court: $800,000"],w1:[24,68,"1"],w2:[65,68,"1"],w3:[106,68,"1"],w4:[155,68,"1"],w5:[196,68,"1"],w6:[237,68,"1"],w7:[278,68,"1"],w8:[319,68,"1"],sub:[180,114,"one policy pays for both together, at most:"],p1:[40,146,"$100K"],p2:[110,146,"$100K"],p3:[180,146,"$100K"],p4:[250,146,"$100K"],p5:[320,146,"$100K"],foot:[180,192,"$500,000"],low:[180,218,"$300,000 is over the limit"]}},
+  {say:"Two things can come on top of the $500,000: legal costs, and interest for the time after the court's decision.",
+   on:{head:[180,30,"At most $500,000"],sub:[180,56,"for both together"],p1:[40,92,"$100K"],p2:[110,92,"$100K"],p3:[180,92,"$100K"],p4:[250,92,"$100K"],p5:[320,92,"$100K"],foot:[180,150,"+ legal costs"],low:[180,178,"+ interest after the court's decision"]}}],
+ quiz:{
+  q:"Two sisters are both named on one policy with a limit of $1,000,000. They crash and sue each other. One wins $700,000, the other wins $600,000. How much does the insurer pay at most for both together, before legal costs and interest?",
+  o:["$600,000","$1,000,000","$1,300,000","$2,000,000"],a:1,
+  yes:"Right: at most $1,000,000 for both together.",no:"Not yet. Try again, or look at the steps.",
+  steps:["Both sisters are protected, as if each had a separate policy.","Together they won $700,000 + $600,000 = <b>$1,300,000</b>.","But there is only <b>one limit</b> for both: <b>$1,000,000</b>.","So <b>$300,000</b> is over the limit."]},
+ note:"The policy page gives only the total for both. It doesn't say how they split it.",
+ source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 section 3.3.4, printed page 20",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}}
 ];
 
@@ -70,6 +104,7 @@ function shape(p){
   if(p.kind==="car")return '<rect class="xf" x="-38" y="-12" width="76" height="17" rx="6"/><path class="xf" d="M-24 -10 L-16 -26 H12 L24 -10 Z"/><circle class="xw" cx="-21" cy="6" r="7.5"/><circle class="xw" cx="21" cy="6" r="7.5"/>';
   if(p.kind==="box")return `<rect class="xf" x="${-p.w/2}" y="${-p.h/2}" width="${p.w}" height="${p.h}" rx="5"/><text class="xbt" text-anchor="middle" dy=".35em"></text>`;
   if(p.kind==="brace")return `<path class="xbr" d="M${-p.w/2} -6 V4 H${p.w/2} V-6"/>`;
+  if(p.kind==="person")return '<circle class="xf" cx="0" cy="-12" r="10"/><path class="xf" d="M-18 24 V14 a12 12 0 0 1 12 -12 H6 a12 12 0 0 1 12 12 V24 Z"/>';
   if(p.kind==="burst")return '<path class="xh" d="M0 -13 L3.5 -4.5 L12 -7 L6.5 0 L12 7 L3.5 4.5 L0 13 L-3.5 4.5 L-12 7 L-6.5 0 L-12 -7 L-3.5 -4.5 Z"/>';
   return `<text class="xt x${p.size||"s"}" text-anchor="middle"></text>`}
 function picture(parts,height){

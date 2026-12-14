@@ -743,6 +743,9 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
     <h4 class="figt">Two policies, one accident: who pays what?</h4>
     <div data-explainer="two-policies"></div>
 
+    <h4 class="figt">One policy, two names: they sue each other</h4>
+    <div data-explainer="one-policy-two-names"></div>
+
     <h4 class="figt">Endorsements in four groups</h4>
 <div class="ogrid">
  <div class="o1"><b>Who drives</b><span><em>28</em> reduce for a named person</span><span><em>28A</em> exclude a driver</span></div>
@@ -1993,9 +1996,9 @@ $("#examDate").value=store.get("ribo-examdate","");$("#examDate").onchange=()=>{
 buildFilters();start();drawScores();route();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
-<script src="topics.js?v=3"></script>
+<script src="topics.js?v=4"></script>
 <script src="extras.js?v=4"></script>
-<script src="explainers.js?v=2"></script>
+<script src="explainers.js?v=3"></script>
 </body>
 </html>
 
