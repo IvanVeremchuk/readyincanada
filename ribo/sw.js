@@ -1,6 +1,6 @@
 // Offline support: keeps the app and question bank on the phone. Audio and video stream from the network and are never stored.
-const CACHE = "ribo-prep-v40";
-const SHELL = ["./", "index.html", "questions.js", "tracks.js", "topics.js", "extras.js", "explainers.js", "laws/laws.js", "laws/laws.css", "laws/ui.js", "laws/oap.js", "laws/rib.js", "laws/reg991.js", "laws/fsra.js", "laws/sabs.js", "laws/fdr.js", "laws/sabs-play.js", "laws/fsra-play.js", "laws/fdr-play.js", "mock/exam1.js", "mock/exam2.js", "mock/exam3.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "ribo-prep-v41";
+const SHELL = ["./", "index.html", "questions.js", "tracks.js", "topics.js", "extras.js", "side.js", "explainers.js", "laws/laws.js", "laws/laws.css", "laws/ui.js", "laws/oap.js", "laws/rib.js", "laws/reg991.js", "laws/fsra.js", "laws/sabs.js", "laws/fdr.js", "laws/sabs-play.js", "laws/fsra-play.js", "laws/fdr-play.js", "mock/exam1.js", "mock/exam2.js", "mock/exam3.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -1584,11 +1584,11 @@ function render(){
   const box=$("#quiz");$("#progress").style.width=(i/deck.length*100)+"%";
   if(i>=deck.length&&reveal){box.innerHTML=`<div class="qcard"><div class="eyebrow">Study set complete</div><div class="qtext">You read through all ${deck.length} questions with answers shown.</div><p>Turn off "Show answers right away" to test yourself and record a score.</p><div><button class="btn" type="button" id="again">Go through again</button></div></div>`;
     $("#again").onclick=start;$("#counter").textContent="";return}
-  if(i>=deck.length){const pct=Math.round(right/deck.length*100);
+  if(i>=deck.length){store.set("ribo-round-run",null);const pct=Math.round(right/deck.length*100);
     if(!best[topic]||pct>best[topic]){best[topic]=pct;store.set("ribo-best",best)}
     box.innerHTML=`<div class="qcard"><div class="eyebrow">Set complete</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${pct>=85?"Exam-ready on this topic. Keep it fresh with a mixed set.":pct>=75?"A pass, but too close. Aim for 85% in practice before exam day.":"Below the 75% pass mark. Re-read the matching lesson and the source document, then try again."}</p><div class="rowbtns"><button class="btn" type="button" id="again">Next round</button><a class="btn ghost" href="#plan">Back to Today</a></div></div>`;
     $("#again").onclick=start;$("#counter").textContent="";drawScores();buildFilters();return}
-  const q=deck[i];answered=false;
+  const q=deck[i];answered=false;saveRound(null);
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
   const order=shuffle([0,1,2,3]);
   box.innerHTML=`<div class="qcard"><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
@@ -1602,7 +1602,7 @@ function render(){
 }
 function pick(btn,q,opts){if(answered)return;answered=true;
   const ok=+btn.dataset.oi===q.a;if(ok)right++;
-  record(q,ok);
+  record(q,ok);saveRound(+btn.dataset.oi);
   showAnswer(q,opts,btn,ok);
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
   $("#next").focus();
@@ -1618,6 +1618,14 @@ function showAnswer(q,opts,btn,ok){
   addFigLink(fb,q,false);
   $("#next").onclick=()=>{i++;render()};
 }
+/* the round in progress is kept on this device, so leaving the page or reloading never loses it */
+function saveRound(p){if(!deck.length)return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p})}
+function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
+  const byId={};Q.forEach(q=>{byId[q.id]=q});const d=r.ids.map(id=>byId[id]);if(d.some(x=>!x))return false;
+  topic=r.topic||"smart";deck=d;i=r.i;right=r.right||0;buildFilters();render();
+  if(r.p!=null&&!reveal){const opts=$("#quiz .opts"),q=deck[i],b=opts&&opts.querySelector(`.opt[data-oi="${r.p}"]`);
+    if(b){answered=true;showAnswer(q,opts,b,+r.p===q.a);saveRound(+r.p)}}
+  return true}
 let reveal=!!store.get("ribo-reveal",false);
 $("#reveal").setAttribute("aria-pressed",reveal);
 $("#reveal").onclick=()=>{reveal=!reveal;store.set("ribo-reveal",reveal);$("#reveal").setAttribute("aria-pressed",reveal);start()};
@@ -1932,8 +1940,8 @@ function addFigLink(host,q,collapsed){const r=ruleFor(q);if(!r)return;const [,ti
   const t=document.createElement("h4");t.className="figt";t.textContent=title;box.appendChild(t);
   const fig=cloneFig(title);if(fig)box.appendChild(fig);
   const acts=document.createElement("div");acts.className="acts";
-  const b=document.createElement("button");b.type="button";b.className="figlink";b.textContent="Open in the big picture →";
-  b.onclick=()=>{location.hash="#map";setTimeout(()=>{bigSelect(node);$("#big").scrollIntoView({block:"start"})},80)};acts.appendChild(b);box.appendChild(acts);
+  const b=document.createElement("button");b.type="button";b.className="figlink";b.textContent="Open in the big picture (side panel) →";
+  b.onclick=()=>{if(window.SIDE){SIDE.big(node,b);return}location.hash="#map";setTimeout(()=>{bigSelect(node);$("#big").scrollIntoView({block:"start"})},80)};acts.appendChild(b);box.appendChild(acts);
   host.appendChild(box)}
 
 /* ---------- mock score chart ---------- */
@@ -2054,11 +2062,12 @@ function showCountdown(){const v=$("#examDate").value,out=$("#examLeft");if(!v){
   out.innerHTML=d>0?`<b>${d}</b> day${d===1?"":"s"} to go`:d===0?"<b>Today.</b> Good luck!":"Exam date has passed.";}
 $("#examDate").value=store.get("ribo-examdate","");$("#examDate").onchange=()=>{store.set("ribo-examdate",$("#examDate").value);showCountdown();renderRoad();renderToday()};showCountdown();renderReadiness();renderRoad();renderToday();
 
-buildFilters();start();drawScores();route();
+buildFilters();if(!restoreRound())start();drawScores();route();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 <script src="topics.js?v=8"></script>
 <script src="extras.js?v=4"></script>
+<script src="side.js?v=1"></script>
 <script src="explainers.js?v=11"></script>
 <script src="laws/laws.js?v=4"></script>
 <script src="laws/ui.js?v=1"></script>
