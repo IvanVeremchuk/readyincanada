@@ -107,7 +107,7 @@ const EXPLAINERS=[
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
 {id:"one-policy-two-names",d:"auto",
  title:"One policy, two names: they sue each other",
- sub:"OAP 1, section 3.3.4",
+ sub:"OAP 1, section 3.3.4",pace:1.6,
  about:"More than one named insured: both are protected against each other's claims, but they share one limit.",
  height:240,
  parts:{
@@ -125,7 +125,9 @@ const EXPLAINERS=[
    on:{head:[180,30,"One policy: $500,000"],p1:[40,78,"$100K"],p2:[110,78,"$100K"],p3:[180,78,"$100K"],p4:[250,78,"$100K"],p5:[320,78,"$100K"],pA:[60,170],nA:[60,220,"Anna"],pB:[300,170],nB:[300,220,"Ben"],van:[180,190],hit:[232,172]}},
   {say:"They sue each other. The insurer protects both of them, as if each one had a separate policy.",
    on:{head:[180,30,"Both are protected"],sub:[180,56,"as if there were two policies"],shA:[92,104,"Protected"],shB:[268,104,"Protected"],pA:[92,170],nA:[92,220,"Ben sues Anna"],pB:[268,170],nB:[268,220,"Anna sues Ben"]}},
-  {say:"The court decides. Anna wins $300,000. Ben wins $500,000. Together that is 8 blocks, or $800,000.",
+  {say:"The court decides. Anna wins $300,000: 3 blocks come to Anna. Ben wins $500,000: 5 blocks come to Ben.",
+   on:{head:[180,30,"The court decides"],w1:[50,96,"1"],w2:[90,96,"1"],w3:[70,134,"1"],w4:[230,96,"1"],w5:[270,96,"1"],w6:[310,96,"1"],w7:[250,134,"1"],w8:[290,134,"1"],pA:[70,190],nA:[70,232,"Anna wins $300,000"],pB:[270,190],nB:[270,232,"Ben wins $500,000"]}},
+  {say:"Put the blocks side by side: 3 for Anna and 5 for Ben. Together that is 8 blocks, or $800,000.",
    on:{head:[180,30,"Won in court: $800,000"],w1:[24,84,"1"],w2:[65,84,"1"],w3:[106,84,"1"],w4:[155,84,"1"],w5:[196,84,"1"],w6:[237,84,"1"],w7:[278,84,"1"],w8:[319,84,"1"],brA:[65,112],brB:[237,112],numA:[65,152,"$300,000"],numB:[237,152,"$500,000"],capA:[65,178,"Anna"],capB:[237,178,"Ben"]}},
   {say:"But there is only one limit: 5 blocks for both together. So the insurer pays at most $500,000. The other $300,000 is not paid by this policy.",
    on:{head:[180,30,"Won in court: $800,000"],w1:[24,68,"1"],w2:[65,68,"1"],w3:[106,68,"1"],w4:[155,68,"1"],w5:[196,68,"1"],w6:[237,68,"1"],w7:[278,68,"1"],w8:[319,68,"1"],sub:[180,114,"one policy pays for both together, at most:"],p1:[40,146,"$100K"],p2:[110,146,"$100K"],p3:[180,146,"$100K"],p4:[250,146,"$100K"],p5:[320,146,"$100K"],foot:[180,192,"$500,000"],low:[180,218,"$300,000 is over the limit"]}},
@@ -180,6 +182,7 @@ const EXPLAINERS=[
  parts:{
   head:{kind:"text",size:"l"},car:{kind:"car",tone:"a"},hit:{kind:"burst"},pA:{kind:"person",tone:"b"},pB:{kind:"person",tone:"b"},
   carL:{kind:"text",size:"s"},injL:{kind:"text",size:"s"},
+  insB:{kind:"box",w:120,h:44,tone:"a"},arrT:{kind:"text",size:"l"},drv:{kind:"person",tone:"other"},drvL:{kind:"text",size:"s"},
   tot:{kind:"box",w:300,h:40,tone:"plain"},bI:{kind:"box",w:285,h:40,tone:"a"},bC:{kind:"box",w:15,h:40,tone:"other"},
   capI:{kind:"text",size:"s",tone:"a"},capC:{kind:"text",size:"s"}},
  steps:[
@@ -194,7 +197,9 @@ const EXPLAINERS=[
   {say:"Damage to the car comes first on the other 5%: $10,000.",
    on:{head:[180,30,"The car first: 5%"],bI:[172.5,96,"$190,000"],bC:[322.5,96,""],capI:[180,150,"95% for injuries: $190,000"],capC:[180,176,"5% for the car: $10,000"]}},
   {say:"So injuries get $190,000 and the car gets $10,000. The other $170,000 is not paid: $200,000 is the most.",
-   on:{head:[180,30,"Paid: $200,000"],bI:[172.5,96,"$190,000"],bC:[322.5,96,""],capI:[180,150,"95% for injuries: $190,000"],capC:[180,176,"5% for the car: $10,000"]}}],
+   on:{head:[180,30,"Paid: $200,000"],bI:[172.5,96,"$190,000"],bC:[322.5,96,""],capI:[180,150,"95% for injuries: $190,000"],capC:[180,176,"5% for the car: $10,000"]}},
+  {say:"And the uninsured driver? He is still responsible. If you sue him and win in court but can't collect, your insurer pays (within these limits). Before it pays, it may ask you to assign the court award to it, so it can collect from him itself. If it collects more than it paid you, it gives you the difference, minus its costs.",
+   on:{head:[180,30,"He still owes it"],insB:[70,100,"Your insurer"],arrT:[170,108,"→"],drv:[262,104],drvL:[262,150,"Uninsured driver"],capC:[180,180,"Court award assigned to your insurer: 5.8.2, 5.8.3"]}}],
  tool:{type:"priority",limit:200000,inj:350000,car:20000,injMax:400000,carMax:40000,ded:300,cap:25000},
  quiz:{
   q:"Same rule, same $200,000. An identified driver with no insurance causes $300,000 in injuries and $40,000 of damage to your car. What is the most paid for the car?",
@@ -202,7 +207,7 @@ const EXPLAINERS=[
   yes:"Right: $10,000, the car's 5%.",no:"Not yet. Try again, or look at the steps.",
   steps:["The claims add up to more than $200,000, so the 95% / 5% rule decides.","The car comes first on 5% of $200,000: <b>$10,000</b>.","Injuries need more than their 95% ($190,000), so nothing is left over for the car.","The $25,000 cap and the $300 deductible (5.2.3) don't change it: $10,000 is lower."]},
  note:"$200,000 is the limit in the book's example. Section 5 pays for car damage only when the uninsured driver is identified (5.2.3).",
- source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 5.2.3 and 5.5, printed pages 30, 33 and 34",
+ source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 5.2.3, 5.5 and 5.8, printed pages 30, 33, 34 and 35",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
 {id:"who-pays-what",d:"auto",
  title:"Who pays what after an accident?",
@@ -334,6 +339,12 @@ const TOOLS={
   I.oninput=C.oninput=upd;upd();box.appendChild(d)},
  // Sections 3 to 7: which coverage answers for a chosen share of fault. Says yes / part / no with the reason; draws only percentages the text gives.
  fault(box){
+  const ic=b=>`<svg class="xic" viewBox="0 0 40 32" aria-hidden="true">${b}</svg>`,CARI=(x,c)=>`<g transform="translate(${x} 0)"><rect x="-9" y="14" width="18" height="7" rx="3" class="${c}"/><path d="M-6 14L-3 9H3L6 14Z" class="${c}"/><circle cx="-5" cy="22" r="2.4" class="xicw"/><circle cx="5" cy="22" r="2.4" class="xicw"/></g>`;
+  const ICON={"Liability":ic(`<circle cx="11" cy="10" r="4" class="xicb"/><path d="M4 26Q4 16 11 16Q18 16 18 26Z" class="xicb"/><path d="M24 8L36 12V18Q36 25 30 28Q24 25 24 18Z" class="xica"/>`),
+   "Accident Benefits":ic(`<rect x="8" y="4" width="24" height="24" rx="6" class="xica"/><path d="M20 9V23M13 16H27" class="xicl"/>`),
+   "DCPD":ic(CARI(14,"xica")+`<text x="31" y="14" class="xict">$</text>`),
+   "Collision":ic(CARI(11,"xica")+CARI(30,"xicb")+`<path d="M20 6L22 11L26 9L23 13" class="xicl"/>`),
+   "Uninsured Automobile":ic(CARI(14,"xicb")+`<text x="31" y="14" class="xict">?</text>`)};
   const d=document.createElement("div");d.className="xtool";const nm="xf"+Math.random().toString(36).slice(2,7);
   const seg=(name,legend,opts,on)=>`<fieldset class="xseg"><legend>${legend}</legend><div>${opts.map(([v,t])=>`<label><input type="radio" name="${nm+name}" value="${v}"${v===on?" checked":""}><span>${t}</span></label>`).join("")}</div></fieldset>`;
   d.innerHTML=`<h4>Try it: choose the accident</h4>
@@ -344,7 +355,7 @@ ${seg("o","The other car",[["ins","Insured"],["unins","No insurance, driver know
 <div class="xcar"><div class="xbar" aria-hidden="true"><i class="pd"></i><i class="py"></i></div><p class="xcap2"></p></div>
 <ul class="xrows" aria-live="polite"></ul>`;
   const q=s=>d.querySelector(s),col=q('[data-i="col"]'),out=q('[data-i="out"]');
-  const R=(name,v,cls,why,sec)=>`<li><span class="xv ${cls}">${v}</span><span class="xrt"><span class="xnm"><b>${name}</b> <span class="xsec">${sec}</span></span><span class="xwy">${why}</span></span></li>`;
+  const R=(name,v,cls,why,sec)=>`<li><span class="xvcol"><span class="xv ${cls}">${v}</span>${ICON[name]||""}</span><span class="xrt"><span class="xnm"><b>${name}</b> <span class="xsec">${sec}</span></span><span class="xwy">${why}</span></span></li>`;
   function upd(){
    const f=+q(`[name="${nm}f"]:checked`).value,o=q(`[name="${nm}o"]:checked`).value,bought=col.checked&&!out.checked,el=out.checked,nf=100-f;
    col.disabled=el;
@@ -385,17 +396,17 @@ function mount(host,x){
 <p class="xcap" aria-live="polite"><span class="xn"></span><span class="xsay"></span></p>
 <div class="xctl"><button type="button" class="btn" data-x="play"></button><button type="button" class="btn ghost" data-x="back">Back</button><button type="button" class="btn ghost" data-x="next">Next</button></div>
 ${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer voice</label><button type="button" class="xlink" data-x="panel">Voice and speed</button></div>`:""}`;
-  box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);
+  box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);if(x.pace)box.style.setProperty("--xdur",(0.9*x.pace).toFixed(2)+"s");
   const el=k=>box.querySelector(`[data-x="${k}"]`),say=box.querySelector(".xsay"),num=box.querySelector(".xn");
   let k=0,playing=false,timer=0,run=0;
   const voiceOn=()=>!!V&&store.get("ribo-xpl-voice",true);
   function draw(){pic.show(x.steps[k].on);const s=x.steps[k].say;if(say.textContent!==s){num.textContent=`Step ${k+1} of ${n}`;say.textContent=s}
-    el("play").textContent=playing?"Pause":k===n-1?"Play again":"Play";
+    el("play").textContent=playing?"Pause":k===n-1?"Play all steps again":"Play all steps";
     el("back").setAttribute("aria-disabled",String(k===0));el("next").setAttribute("aria-disabled",String(k===n-1));
     if(V)el("voice").checked=voiceOn()}
   function quiet(){run++;clearTimeout(timer);if(V)V.hush(me)}
   // show this step; when playing, go on after the voice ends (or after reading time without voice)
-  function go(){quiet();draw();const mine=run,s=x.steps[k].say,read=Math.max(4500,s.split(" ").length*370);
+  function go(){quiet();draw();const mine=run,s=x.steps[k].say,read=Math.max(4500,s.split(" ").length*370)*(x.pace||1);
     const done=()=>{if(mine!==run)return;clearTimeout(timer);if(!playing)return;
       timer=setTimeout(()=>{if(mine!==run)return;if(k<n-1){k++;go()}else{playing=false;draw()}},700)};
     if(voiceOn()&&V.say(me,s,done)){if(playing)timer=setTimeout(done,read*2.2+4000)}

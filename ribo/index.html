@@ -221,7 +221,7 @@ button .abx,.node .abx{font-size:.85em}
 .xpl .xbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .xstage{border-radius:10px}
 .xsvg{display:block;width:100%;max-width:540px;margin:0 auto;height:auto}
-.xp{transition:transform .9s ease,opacity .45s ease .2s} .xp.off{opacity:0;transition:opacity .2s ease} .xp .xf{transition:fill .5s ease}
+.xp{transition:transform var(--xdur,.9s) ease,opacity .45s ease .2s} .xp.off{opacity:0;transition:opacity .2s ease} .xp .xf{transition:fill .5s ease}
 .xp.t-a{--t:var(--c-com)} .xp.t-b{--t:var(--c-hab)} .xp.t-other{--t:var(--c-auto)} .xp.t-plain{--t:var(--line)}
 .xf{fill:var(--t)} .xw{fill:var(--ink);stroke:var(--card);stroke-width:2.5} .xh{fill:var(--bad)} .xbr{fill:none;stroke:var(--t);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .xbt{font:700 17px var(--display);fill:var(--card)} .t-plain .xbt{fill:var(--ink)}
@@ -250,7 +250,7 @@ button .abx,.node .abx{font-size:.85em}
 .xcap2{font-size:15px} .xcap2 .cd{color:var(--c-hab)} .xcap2 .cc{color:var(--c-com)} .xcap2 .cn{color:var(--muted)}
 .xrows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px} .xrows li{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px}
 .xv{flex:0 0 auto;min-width:5.6em;text-align:center;font:700 14px var(--display);padding:4px 6px;border-radius:6px} .xv.yes{background:var(--ok-soft);color:var(--ok)} .xv.no{background:var(--paper);color:var(--muted);border:1px solid var(--line)}
-.xpl .xrows{padding-left:0;margin-left:0} .xrt{display:block;min-width:0} .xrt .xnm,.xrt .xwy{display:block} .xrt .xwy{margin-top:2px} .xrt .xsec{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.xpl .xrows{padding-left:0;margin-left:0} .xvcol{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px} .xic{width:40px;height:32px} .xic .xica{fill:color-mix(in srgb,var(--accent) 30%,var(--card));stroke:var(--accent);stroke-width:1.6} .xic .xicb{fill:color-mix(in srgb,var(--c-auto,#c0392b) 30%,var(--card));stroke:var(--ink);stroke-width:1.2} .xic .xicw{fill:var(--ink)} .xic .xicl{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round} .xic .xict{font:800 12px var(--mono);fill:var(--accent);text-anchor:middle} .xrt{display:block;min-width:0} .xrt .xnm,.xrt .xwy{display:block} .xrt .xwy{margin-top:2px} .xrt .xsec{font-size:13px;color:var(--muted);font-family:var(--mono)}
 .omctl{display:flex;gap:8px} .omctl .btn{min-height:44px;min-width:44px;padding:0 14px} .omctl [data-m="in"],.omctl [data-m="out"]{font-size:22px;line-height:1}
 .omwrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)} .omsvg{display:block;width:100%;height:auto;aspect-ratio:1000/1410;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:zoom-in}
 .omap.zoomed .omsvg{touch-action:none;cursor:grab}
@@ -2074,7 +2074,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="side.js?v=1"></script>
 <script src="opcf.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
-<script src="explainers.js?v=11"></script>
+<script src="explainers.js?v=13"></script>
 <script src="laws/laws.js?v=4"></script>
 <script src="laws/ui.js?v=1"></script>
 <script src="laws/oap.js?v=2"></script>
