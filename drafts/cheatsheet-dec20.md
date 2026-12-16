@@ -1,5 +1,5 @@
 # RIBO Level 1: the night before (draft, Dec 20)
-Exam: 3 hours, pass 75%. The exam book (OAP 1, RIB Act, Reg. 991, By-Laws) is available during the exam: know where things are.
+Exam: 3 hours, 115 questions (100 scored + 15 unscored pilot), pass = 75 of the 100 scored (RIBO Level 1 exam page). The exam book (OAP 1, RIB Act, Reg. 991, By-Laws) is available during the exam: know where things are.
 
 ## Deadlines
 | What | Time | Book |
@@ -10,12 +10,12 @@ Exam: 3 hours, pass 75%. The exam book (OAP 1, RIB Act, Reg. 991, By-Laws) is av
 | Hit-and-run (unidentified) injury: police / statement to insurer | 24 hours / 30 days | OAP 1 s. 5.3.5 |
 | Statutory declaration (proof of loss), if asked | 90 days | Stat. Cond. 6 (1) (c); OAP 1 s. 5.4.2, 6.5, 7.5 |
 | Insurer pays after proof of loss / after appraisal | 60 days / 15 days | Stat. Cond. 9 (1); OAP 1 s. 1.6.1 |
-| Insurer repairs instead of paying: tells you in writing | 7 days | Stat. Cond. 6 (6); OAP 1 s. 6.6, 7.6 |
+| Insurer repairs instead of paying: tells you in writing | 7 days (Stat. Cond.: from proof of loss; OAP: from notice of claim) | Stat. Cond. 6 (6); OAP 1 s. 6.6, 7.6 |
 | Sue for car or contents / for injury or other property | 1 year / 2 years | Stat. Cond. 9 (4); OAP 1 s. 5.9 |
 | Newly acquired car: tell insurer | 14 days after delivery | OAP 1 s. 2.2.1 |
 | Cancel for non-payment: registered mail / in person, courier, e-mail | 30 days / 10 days | OAP 1 s. 1.7.3; Stat. Cond. 11 (1.2) |
 | Cancel for other reasons (or 3rd non-payment) | 15 days / 5 days | OAP 1 s. 1.7.4; Stat. Cond. 11 (1.1) |
-| Registered-mail clock starts the day after mailing; pay by noon the business day before | | Stat. Cond. 11 (1.3), (5) |
+| Registered-mail clock starts on the **second** day after mailing (courier/electronic: the day after); pay by noon the business day before | | OAP 1 s. 1.7.3, 1.7.4; Stat. Cond. 11 (1.3), (5) |
 | After 60 days in force, insurer may cancel only for: non-payment, false particulars, misrepresentation, material change | | OAP 1 s. 1.7.2 |
 | You cancel: short rate (includes handling costs). Insurer cancels: proportionate | | OAP 1 s. 1.7.1-1.7.2; Stat. Cond. 11 |
 | Broker: deposit trust money | 3 banking days | Reg. 991 s. 16 (4) |
@@ -35,7 +35,7 @@ Book example: 25% at fault, $5,000 damage, DC-PD ded. $300, Collision ded. $500.
 ## Fault Determination Rules (Reg. 668)
 - s. 17: parked car hit = 0%. But illegally parked/stopped **outside** a city, town or village = 100%.
 - s. 19: backing up, U-turn, or opening a car door = 100%.
-- s. 20: charged with impaired, over the limit, refusing a sample, an indictable driving offence, or speeding 16+ km/h over, and the other driver is partly at fault = fault by ordinary law, not the rules.
+- s. 20: charged with impaired, over the limit, refusing a sample, an indictable driving offence, or speeding 16+ km/h over, and the other driver is wholly or partly at fault = fault by ordinary law, not the rules.
 - Also: two rules giving 100 and 0 = 50% (s. 4 (2)); least fault wins (s. 4 (1)); weather and road don't count (s. 3).
 
 ## OPCF endorsements (FSRA form titles, ribo-audio/laws/fsra-opcf-list.txt)
@@ -48,5 +48,5 @@ Book example: 25% at fault, $5,000 damage, DC-PD ded. $300, Collision ded. $500.
 
 ## SABS changes, July 1, 2026 (SABS s. 2 (1.0.1)-(1.0.4); OAP 1 s. 4.1)
 - Still mandatory: medical, rehabilitation, attendant care (Part III): $3,500 minor injury, $65,000, $1M catastrophic (SABS s. 18).
-- Now optional (Parts II, IV, V, VI): income replacement, non-earner, caregiver, education, visitors, housekeeping, damaged clothing and glasses, death, funeral, and the add-ons: extra medical ($130,000, or $1M / $2M catastrophic), dependant care, indexation (SABS s. 28 (1)).
+- Now optional (Parts II, IV, V, VI): income replacement, non-earner, caregiver, education, visitors, housekeeping, damaged clothing and glasses, death, funeral, and the add-ons: extra medical ($130,000, or $1M non-catastrophic / $2M catastrophic), dependant care, indexation (SABS s. 28 (1)).
 - On renewal, old benefits continue unless the client declines **in writing**. Optional benefits apply only to the named insured, spouse, dependants, listed drivers.
