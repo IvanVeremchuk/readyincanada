@@ -16,39 +16,39 @@ const EXPLAINERS=[
  tool:{type:"oapmap",label:"zoomable map",
   // r = [x, y, w, h] on a picture 1000 wide; its height follows the lowest part. lines and ex: [text, section]. go: explainers to open.
   parts:[
-   {id:"liab",t:"Liability",s:"Section 3",tone:"a",r:[20,100,470,300],one:"Pays others you hurt, or whose property you damage",
+   {id:"liab",t:"Liability",s:"Section 3",tone:"a",r:[20,100,470,420],one:"Pays others you hurt, or whose property you damage",
     keys:["Others' injuries","Others' property","Up to your limit","Notice: 7 days"],
     lines:[["Pays what the law holds you or another insured person responsible for: other people's injury or death, and damage to their property, up to your limit.","3.3"],["Covers you, and anyone using your car with your consent.","3.2"],["Tell the insurer in writing within 7 days of any incident, with full details.","3.4"],["Your two cars on two policies, and an accident in a car you don't own: the policies share by their limits, and never pay more than the highest limit.","2.3.2"],["Two named insureds who sue each other share one limit.","3.3.4"],["Rented car: the renter's policy pays first, then the driver's, then the owner's.","3.3.5"]],
     ex:[["Van policy $500,000. The two owners win $300,000 and $500,000 against each other. The insurer pays at most $500,000, plus legal costs and post-judgment interest.","3.3.4"]],
     go:["two-policies","one-policy-two-names","rented-car","who-pays-what"]},
-   {id:"ab",t:"Accident Benefits",s:"Section 4",tone:"b",r:[510,100,470,300],one:"Your injuries, whoever caused the accident",
+   {id:"ab",t:"Accident Benefits",s:"Section 4",tone:"b",r:[510,100,470,420],one:"Your injuries, whoever caused the accident",
     keys:["Whoever caused it","Tell: 7 days","Form: 30 days after you get it"],
     lines:[["Benefits if you are injured, regardless of who caused the accident.","Section 4"],["The standard benefits are medical, rehabilitation and attendant care benefits.","4.1.1"],["You can buy optional benefits on top.","4.1.2"],["Tell the insurer within 7 days of the accident, or as soon as possible after that.","4.2.1"],["Send the completed application within 30 days of receiving it.","4.2.1"],["Missed a time limit for a good reason? You may still get benefits, but payment may be delayed.","4.2.1"]],
     go:["who-pays-what"]},
-   {id:"unins",t:"Uninsured Automobile",s:"Section 5",tone:"b",r:[20,420,470,300],one:"Injuries from a driver with no insurance, or a hit and run",
+   {id:"unins",t:"Uninsured Automobile",s:"Section 5",tone:"b",r:[20,540,470,420],one:"Injuries from a driver with no insurance, or a hit and run",
     keys:["Car: $25,000, $300 deductible","95% / 5%","Police: 24 hours"],
     lines:[["Injuries caused by an uninsured or an unidentified (hit-and-run) car.","5.2.1"],["Your car: only if the uninsured driver is identified, up to $25,000, after a $300 deductible.","5.2.3"],["Hit-and-run damage to your car is not covered here; Loss or Damage coverage may help.","5.2.3"],["Injuries and car in one claim: injuries come first on 95% of the money, the car on 5%.","5.5"],["Never more than the minimum liability limits.","5.7.1"],["Injury claim: written notice within 30 days, evidence within 90 days.","5.3.4"],["Hit and run: report to the police within 24 hours, and give a written statement within 30 days.","5.3.5"]],
     ex:[["Minimum liability limit $200,000. Injuries $350,000 and a $20,000 car: $190,000 for injuries, $10,000 for the car.","5.5"]],
     go:["uninsured-95-5","who-pays-what"]},
-   {id:"dcpd",t:"DCPD",s:"Section 6",tone:"other",r:[510,420,470,300],one:"Your car, for the part you did not cause",
+   {id:"dcpd",t:"DCPD",s:"Section 6",tone:"other",r:[510,540,470,420],one:"Your car, for the part you did not cause",
     keys:["Ontario only","Other car insured","% NOT at fault","Elect out in writing"],
     lines:[["Direct Compensation – Property Damage: your own insurer pays for your car, its contents and loss of use, when another person's car caused it, in Ontario.","6.1"],["At least one other car in the accident must be insured.","6.1"],["It pays the % you were not at fault. Fault comes from the Fault Determination Rules.","6.4.1"],["Deductible: the amount on your Certificate × the % you were not at fault. You can't sue anyone for it.","6.4.2"],["A separate claim and deductible for each accident, and for each car.","6.4.2"],["Elect out in writing: no DCPD at all, and the insurer can't offer you Collision or Upset.","6.1"],["Notify in writing within 7 days; statutory declaration within 90 days if asked.","6.5"]],
     ex:[["Other driver 100% at fault, $12,000 car, deductible $500: you get $11,500.","6.4.2"],["You 25% at fault, $12,000 car, deductible $300: $9,000 − $225 = $8,775.","6.4.2"]],
     go:["who-pays-what"]},
-   {id:"ld",t:"Loss or Damage",s:"Section 7",tone:"other",r:[20,740,470,650],one:"Optional cover for your own car. You choose one of four:",keys:[],
+   {id:"ld",t:"Loss or Damage",s:"Section 7",tone:"other",r:[20,980,470,790],one:"Optional cover for your own car. You choose one of four:",keys:[],
     lines:[["Optional cover for loss of or damage to your own car. Your choice shows on the Certificate.","7.1.2"],["It applies only to damage DCPD doesn't cover, or after you elected out of DCPD.","7.1.1"],["Loss or Damage: no deductible for fire or lightning, if you are insured for them.","7.3"],["Notify in writing within 7 days; statutory declaration within 90 days if asked.","7.5"]],
     go:["who-pays-what"]},
-   {id:"sp",t:"A. Specified Perils",s:"7.1.2",tone:"other",in:"ld",r:[44,890,205,205],one:"Only the perils on its list",keys:["Fire, theft","Hail, lightning"],
+   {id:"sp",t:"A. Specified Perils",s:"7.1.2",tone:"other",in:"ld",r:[44,1130,205,295],one:"Only the perils on its list",keys:["Fire, theft","Hail, lightning"],
     lines:[["Only these: fire; theft or attempted theft; lightning, windstorm, hail or rising water; earthquake; explosion; riot or civil disturbance; falling or forced landing of aircraft or parts of aircraft; a transport carrying the car that strands, sinks, burns, derails or collides.","7.1.2"],["Theft by someone in your household, or by an employee whose duties include driving, maintaining or repairing the car, is not covered.","7.2.3"]]},
-   {id:"comp",t:"B. Comprehensive",s:"7.1.2",tone:"other",in:"ld",r:[261,890,205,205],one:"All but collision or upset; 7.2 exclusions apply",keys:["Vandalism"],
+   {id:"comp",t:"B. Comprehensive",s:"7.1.2",tone:"other",in:"ld",r:[261,1130,205,295],one:"All but collision or upset; 7.2 exclusions apply",keys:["Vandalism"],
     lines:[["Losses other than those Collision or Upset covers.","7.1.2"],["The exclusions in 7.2 still apply: for example, no cover when someone in your household, or an employee whose duties include driving, maintaining or repairing the car, steals it.","7.2.3"],["Includes the specified perils, falling or flying objects, missiles and vandalism.","7.1.2"]]},
-   {id:"col",t:"C. Collision or Upset",s:"7.1.2",tone:"other",in:"ld",r:[44,1107,205,205],one:"Hits an object or tips over",keys:["Your at-fault %","Ground counts"],
+   {id:"col",t:"C. Collision or Upset",s:"7.1.2",tone:"other",in:"ld",r:[44,1437,205,295],one:"Hits an object or tips over",keys:["Your at-fault %","Ground counts"],
     lines:[["Your car collides with another object or tips over. Object includes the ground, things in or on it, and a car attached to yours.","7.1.2"],["Can't be issued or offered if you elected out of DCPD.","7.1.2"],["When DCPD also applies, it pays your at-fault %, minus that % of the Collision deductible.","7.3"]],
     ex:[["You 100% at fault, $12,000 car, Collision deductible $500: DCPD pays nothing, Collision pays $11,500.","7.3"]],
     go:["who-pays-what"]},
-   {id:"ap",t:"D. All Perils",s:"7.1.2",tone:"other",in:"ld",r:[261,1107,205,205],one:"Collision and Comprehensive together",keys:["Household theft"],
+   {id:"ap",t:"D. All Perils",s:"7.1.2",tone:"other",in:"ld",r:[261,1437,205,295],one:"Collision and Comprehensive together",keys:["Household theft"],
     lines:[["Collision or Upset and Comprehensive together.","7.1.2"],["Also covers theft by someone in your household, or by an employee who drives, uses, services or repairs the car.","7.1.2"]]},
-   {id:"ded",t:"Deductibles and your % of fault",s:"6.4, 7.3",tone:"a",r:[510,740,470,650],one:"Each cover pays its own share of the damage, minus the same share of its deductible",
+   {id:"ded",t:"Deductibles and your % of fault",s:"6.4, 7.3",tone:"a",r:[510,980,470,790],one:"Each cover pays its own share of the damage, minus the same share of its deductible",
     bar:true,keys:["$9,000 − $225 = $8,775","$450 − $375 = $75","$3,525 + $1,125 = $4,650"],
     lines:[["DCPD pays the % you were NOT at fault, minus that % of the DCPD deductible.","6.4.1, 6.4.2"],["Collision pays the % you WERE at fault, minus that % of the Collision deductible.","7.3"],["So at 25% at fault: DCPD pays 75% of the damage minus 75% of its deductible; Collision pays 25% minus 25% of its deductible.","6.4.2, 7.3"],["A deductible applies each time you claim, and to each car.","6.4.2, 7.3"],["Car and contents in one claim: the DCPD deductible comes off the car first.","6.4.2"],["Loss or Damage: no deductible for fire or lightning, if you are insured for them.","7.3"]],
     ex:[["$12,000 car, 25% at fault, DCPD deductible $300: $9,000 − $225 = $8,775.","6.4.2"],["Rented floor sander worth $600, 25% at fault, DCPD deductible $500: $450 − $375 = $75.","6.4.2"],["$5,000 damage, 25% at fault. DCPD (deductible $300 × 75% = $225): $3,750 − $225 = $3,525. Collision (deductible $500 × 25% = $125): $1,250 − $125 = $1,125. You get $4,650.","7.3"]],
@@ -255,6 +255,25 @@ const money=v=>"$"+Math.round(v).toLocaleString("en-CA");
 const TOOLS={
  // One zoomable picture of the whole policy. Tap a part to zoom to it; pinch, drag, trackpad pinch or + / − also work. The panel below repeats the part in plain text.
  oapmap(box,t){
+  /* a small scene per part, drawn in a 420 x 100 box and scaled into the tile */
+  const car=(x,y,c)=>`<g transform="translate(${x} ${y})"><rect x="-34" y="-12" width="68" height="20" rx="7" class="${c}"/><path d="M-22 -12L-13 -28H13L22 -12Z" class="${c}"/><circle cx="-19" cy="9" r="7" class="pw"/><circle cx="19" cy="9" r="7" class="pw"/></g>`;
+  const man=(x,y,c)=>`<g transform="translate(${x} ${y})"><circle cx="0" cy="-26" r="9" class="${c}"/><path d="M-15 12V-4a10 10 0 0 1 10-10H5a10 10 0 0 1 10 10V12Z" class="${c}"/></g>`;
+  const arr=(x1,x2,y)=>`<path d="M${x1} ${y}H${x2}M${x2-12} ${y-9}L${x2} ${y}L${x2-12} ${y+9}" class="pa"/>`;
+  const bst=(x,y)=>`<path transform="translate(${x} ${y})" d="M0 -16L4 -6L15 -9L8 0L15 9L4 6L0 16L-4 6L-15 9L-8 0L-15 -9L-4 -6Z" class="pb"/>`;
+  const txt=(x,y,t,c)=>`<text x="${x}" y="${y}" text-anchor="middle" class="pt ${c||""}">${t}</text>`;
+  const fire=(x,y)=>`<path transform="translate(${x} ${y})" d="M0 -30Q14 -12 11 2Q9 14 0 14Q-10 14 -11 2Q-12 -8 -4 -14Q-4 -4 1 -3Q5 -12 0 -30Z" class="pb"/>`;
+  const tree=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-4" y="-6" width="8" height="22" class="pw"/><circle cx="0" cy="-22" r="18" class="pg"/></g>`;
+  const pole=(x,y)=>`<rect x="${x-4}" y="${y-44}" width="8" height="56" rx="3" class="pw"/>`;
+  const S=(body)=>(x,y,w,h)=>{const k=Math.min(w/420,h/100),ox=x+(w-420*k)/2;return `<g class="ompic" transform="translate(${ox} ${y}) scale(${k})" aria-hidden="true">${body}</g>`};
+  const PICS={
+   liab:S(car(60,62,"py")+bst(118,50)+arr(140,220,52)+car(290,62,"po")+man(375,66,"po")+txt(290,96,"their car","pts")+txt(375,96,"them","pts")+txt(60,96,"you","pts")),
+   ab:S(man(150,70,"py")+`<rect x="196" y="18" width="40" height="40" rx="8" class="pg"/><path d="M216 26V50M204 38H228" class="pa"/>`+car(320,64,"po")+bst(270,52)+txt(150,98,"you, hurt","pts")),
+   unins:S(car(70,62,"po")+txt(70,24,"no insurance?","pts")+arr(120,190,52)+bst(212,50)+car(270,62,"py")+man(370,66,"py")+txt(320,96,"you","pts")),
+   dcpd:S(car(90,62,"py")+bst(140,46)+`<rect x="270" y="24" width="120" height="48" rx="10" class="pg"/>`+txt(330,55,"your insurer","ptb")+`<path d="M262 48H172M184 39L172 48L184 57" class="pa"/>`+txt(90,96,"your car","pts")),
+   sp:S(car(150,62,"py")+fire(250,60)+`<path d="M320 14L300 50H318L306 86" class="pa"/>`),
+   comp:S(car(150,62,"py")+tree(250,66)+`<g class="pa">${[0,1,2,3,4].map(i=>`<path d="M${300+i*18} ${12+(i%2)*14}v10"/>`).join("")}</g>`),
+   col:S(car(170,62,"py")+bst(222,46)+pole(250,70)+`<path d="M60 52H120" class="pa"/>`),
+   ap:S(car(130,62,"py")+bst(182,46)+pole(208,70)+fire(290,60)+tree(360,66))};
   const P=t.parts,W=1000,H=Math.max(...P.map(p=>p.r[1]+p.r[3]))+20,byP=id=>P.find(p=>p.id===id),esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
   const wrap=(s,n)=>{const out=[];let l="";s.split(" ").forEach(w=>{if(l&&(l+" "+w).length>n){out.push(l);l=w}else l=l?l+" "+w:w});if(l)out.push(l);return out};
   const d=document.createElement("div");d.className="xtool omap";
@@ -269,6 +288,7 @@ const TOOLS={
     g+=`<rect x="${px}" y="${yy}" width="${bw*(1-f)}" height="44" rx="8" class="ombar nf"/><rect x="${px+bw*(1-f)}" y="${yy}" width="${bw*f}" height="44" rx="8" class="ombar af"/>
 <text x="${px+bw*(1-f)/2}" y="${yy+29}" text-anchor="middle" class="ombt">DCPD 75%</text><text x="${px+bw*(1-f)+bw*f/2}" y="${yy+29}" text-anchor="middle" class="ombt">You 25%</text>`;yy+=44;
     [["nf","DCPD: the 75% not your fault, minus 75% of its deductible"],["af","Collision: your 25%, minus 25% of its deductible"]].forEach(([c,s])=>{wrap(s,40).forEach((l,i)=>{yy+=26;g+=`<text x="${px+(i?0:0)}" y="${yy}" class="omo omk ${c}" font-size="20">${esc(l)}</text>`})})}
+   if(PICS[p.id]){const pw=w-(sub?28:48),ph=sub?78:108;g+=PICS[p.id](px,yy+(sub?10:14),pw,ph);yy+=ph+(sub?6:10)}
    let cx=px,cy=yy+(sub?16:20);p.keys.forEach(k=>{const cw=k.length*cf*.52+(sub?18:26);if(cx+cw>x+w-(sub?14:24)){cx=px;cy+=ch+10}
     g+=`<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="${ch/2}" class="omchip"/><text x="${cx+cw/2}" y="${cy+ch*.66}" text-anchor="middle" class="omct" font-size="${cf}">${esc(k)}</text>`;cx+=cw+10});
    svg+=g+"</g>"});
