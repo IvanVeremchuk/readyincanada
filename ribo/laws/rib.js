@@ -311,22 +311,22 @@ const INCAP={id:"rib-incap",title:"Incapacity: from the Manager to a hearing",
 /* ---------- 4. tools: "allowed without registering?" and "who decides?" ---------- */
 // ok = allowed without being a registered broker under this Act
 const CASES=[
- {q:"For a commission, she helps an Ontario family choose and buy home insurance.",ok:false,why:"She is acting as an insurance broker: paid, dealing with the public, arranging insurance. Only a registered broker may do that.",sec:"s. 1, 2 (1)"},
- {q:"For a fee, he reviews a company's insurance program and advises on it, calling himself an insurance consultant.",ok:false,why:"Consulting, advising, and reviewing policies as a consultant are all in the definition of insurance broker.",sec:"s. 1, 2 (1)"},
- {q:"A lawyer advises a client about a policy, as part of legal work.",ok:true,why:"Lawyers, accountants and actuaries acting in their professional capacity are exempt.",sec:"s. 2 (2)(a)"},
- {q:"An insurance agent licensed under the Insurance Act sells within the licence.",ok:true,why:"A licensed agent acting within the licence is exempt.",sec:"s. 2 (2)(b)"},
- {q:"A licensed insurance adjuster works a claim, within the licence.",ok:true,why:"A licensed adjuster acting within the licence is exempt.",sec:"s. 2 (2)(c)"},
- {q:"A firm acts only as a reinsurance broker.",ok:true,why:"Someone who acts solely as a reinsurance broker is exempt.",sec:"s. 2 (2)(d)"},
- {q:"A travel agency registered under the Travel Industry Act, 2002 sells trip cancellation insurance.",ok:true,why:"Exempt for travel accident and sickness, baggage or trip cancellation insurance.",sec:"s. 2 (2)(e)"},
- {q:"A brokerage employee does only clerical and administrative work in the office.",ok:true,why:"An employee doing solely clerical or administrative duties for a registered employer is exempt.",sec:"s. 2 (2)(f)"},
- {q:"That same employee starts negotiating coverage with clients.",ok:false,why:"The exception covers only clerical or administrative duties. Negotiating insurance is acting as a broker.",sec:"s. 2 (2)(f)"},
- {q:"A salaried employee buys insurance for her employer and gets nothing from any agent, broker or insurer.",ok:true,why:"A regular salaried employee arranging the employer's own insurance is exempt, if paid nothing by an agent, broker or insurer.",sec:"s. 2 (2)(g)"},
- {q:"That same employee also takes a commission from the insurer.",ok:false,why:"The exception is lost once the employee gets compensation from an agent, broker or insurer.",sec:"s. 2 (2)(g)"},
- {q:"An insurer's employee works on claims and does not solicit, negotiate or arrange any insurance.",ok:true,why:"An insurer's employee, officer or director who does not solicit, negotiate or procure insurance is exempt.",sec:"s. 2 (2)(i)"},
- {q:"A trustee appointed under this Act carries on a broker's business.",ok:true,why:"A trustee appointed under this Act is exempt.",sec:"s. 2 (2)(h), 24 (2)"},
- {q:"He sells only life insurance, for commission.",ok:true,lab:"Not covered by this Act, but a life agent is licensed under the Insurance Act.",why:"In this Act, insurance does not include life insurance. A broker may also be licensed as a life insurance agent under the Insurance Act.",sec:"s. 1; Reg. 991, s. 15 (2)"},
- {q:"She is not registered, but she puts \"R.I.B. (Ont.)\" after her name.",ok:false,why:"Only someone with a certificate as a registered insurance broker may use that title or anything similar.",sec:"s. 3 (2)"},
- {q:"He has no certificate, but his website says he is an insurance broker.",ok:false,why:"No one may hold out as an insurance broker without a certificate under this Act.",sec:"s. 3 (1)"}
+ {q:"Priya isn't registered with RIBO. She helps an Ontario family choose and buy home insurance, and the insurer pays her a commission.",ok:false,why:"Being paid to arrange insurance for the public is acting as an insurance broker. Only a registered broker may do that.",sec:"s. 1, 2 (1)"},
+ {q:"Daniel calls himself an \"insurance consultant\". For a fee, he reviews a company's insurance policies and tells it what to change.",ok:false,why:"Reviewing policies and advising on insurance for pay is in the Act's definition of an insurance broker, whatever he calls himself.",sec:"s. 1, 2 (1)"},
+ {q:"Sofia is a lawyer. While handling a client's legal case, she explains what the client's insurance policy covers.",ok:true,why:"Lawyers, accountants and actuaries are exempt while acting in their professional capacity.",sec:"s. 2 (2)(a)"},
+ {q:"Maria is a licensed insurance AGENT (an agent represents an insurance company; her licence comes from the Insurance Act, through FSRA). She sells that company's policies, as her licence allows.",ok:true,why:"An agent licensed under the Insurance Act is exempt while acting within the licence.",sec:"s. 2 (2)(b)"},
+ {q:"Kevin is a licensed insurance ADJUSTER (an adjuster investigates and settles claims; his licence comes from the Insurance Act). He works on a client's claim, as his licence allows.",ok:true,why:"An adjuster licensed under the Insurance Act is exempt while acting within the licence.",sec:"s. 2 (2)(c)"},
+ {q:"Atlas Re is a REINSURANCE broker: it only places insurance for insurance companies, never for the public.",ok:true,why:"Anyone who acts solely as a reinsurance broker is exempt.",sec:"s. 2 (2)(d)"},
+ {q:"Sunway Travel is a travel agency registered under the Travel Industry Act, 2002. It sells a customer trip cancellation insurance with a holiday.",ok:true,why:"A registered travel seller is exempt for travel accident and sickness, baggage and trip cancellation insurance.",sec:"s. 2 (2)(e)"},
+ {q:"Emma works at a registered brokerage. She only files papers, answers the phone and books appointments: office work.",ok:true,why:"An employee of a registered broker doing only clerical or administrative work in the office is exempt.",sec:"s. 2 (2)(f)"},
+ {q:"Emma, still not registered, now starts talking clients through their coverage options and quoting prices.",ok:false,why:"The exemption covers office work only. Negotiating insurance with clients is acting as a broker.",sec:"s. 2 (2)(f)"},
+ {q:"Grace is on salary at a manufacturing company. Part of her job is buying the company's own insurance. No insurer, agent or broker pays her anything.",ok:true,why:"A regular salaried employee arranging the employer's own insurance is exempt if no agent, broker or insurer pays her.",sec:"s. 2 (2)(g)"},
+ {q:"Grace now also accepts a commission from the insurer for placing her company's insurance.",ok:false,why:"The exemption is lost once she takes compensation, a commission or anything of value from an agent, broker or insurer.",sec:"s. 2 (2)(g)"},
+ {q:"Tom works for an insurance company in its claims department. He never sells, negotiates or arranges insurance.",ok:true,why:"An insurer's employee, officer or director is exempt if not soliciting, negotiating or procuring insurance.",sec:"s. 2 (2)(i)"},
+ {q:"A trustee appointed under the RIB Act takes over a broker's business for a while.",ok:true,why:"A trustee appointed under this Act is exempt.",sec:"s. 2 (2)(h), 24 (2)"},
+ {q:"Ahmed sells only LIFE insurance, for commission.",ok:true,lab:"No, not under this Act. Life insurance is outside the RIB Act; a life agent is licensed under the Insurance Act instead.",why:"In this Act, insurance does not include life insurance. A broker may also be licensed as a life insurance agent under the Insurance Act.",sec:"s. 1; Reg. 991, s. 15 (2)"},
+ {q:"Rosa isn't registered, but she puts \"R.I.B. (Ont.)\" after her name on her business card.",ok:false,why:"Only someone with a certificate as a registered insurance broker may use that title, or anything like it.",sec:"s. 3 (2)"},
+ {q:"Leo has no certificate, but his website says \"Leo Insurance Broker\".",ok:false,why:"No one may hold out as an insurance broker without a certificate under this Act.",sec:"s. 3 (1)"}
 ];
 const BODIES=[
  {id:"M",n:"Manager",c:"var(--accent)",p:[["Issues or renews certificates for qualified applicants who passed the exams","s. 13 (1)"],["Sends every refusal the Manager proposes to the Q and R Committee","s. 13 (1)"],["Keeps the registers","s. 13 (5)"],["Receives written resignations; the registration is cancelled","s. 5 (2)"],["Can cancel for an unpaid fee after 1 month's written notice","s. 5 (3)"],["Receives written complaints","s. 16 (1)(a)"],["Inquires into a possible incapacity and reports to the Council","s. 20 (1)"],["Appoints investigators on reasonable and probable grounds","s. 25 (1)"],["Receives applications to restore a certificate, and sends them to the right committee","s. 22"]]},
@@ -462,8 +462,8 @@ function numsPart(s){
 
 function casesPart(s){
  const d=document.createElement("div");d.className="lw-rib-tool";
- d.innerHTML=`<p class="lw-rib-count" aria-live="polite"></p><p class="lw-rib-q"></p><p class="xhint">Can they do this without being registered under this Act?</p>
-<div class="lw-rib-two"><button type="button" class="btn ghost" data-v="1">Yes, allowed</button><button type="button" class="btn ghost" data-v="0">No, not allowed</button></div>
+ d.innerHTML=`<p class="lw-rib-count" aria-live="polite"></p><p class="lw-rib-q"></p><p class="xhint"><b>To do this, must they register as an insurance broker with RIBO?</b></p>
+<div class="lw-rib-two"><button type="button" class="btn ghost" data-v="0">Yes, must register</button><button type="button" class="btn ghost" data-v="1">No, no need</button></div>
 <div class="lw-rib-fb" role="status"></div>
 <div class="lw-rib-nav"><button type="button" class="btn ghost lw-rib-btn" data-go="-1">Back</button><button type="button" class="btn lw-rib-btn" data-go="1">Next</button><span class="lw-rib-score"></span></div>`;
  s.appendChild(d);const q=x=>d.querySelector(x),ans=new Array(CASES.length).fill(null);let k=0;
@@ -471,7 +471,7 @@ function casesPart(s){
   d.querySelectorAll("[data-v]").forEach(b=>{const v=b.dataset.v==="1";b.classList.remove("right","wrong");b.setAttribute("aria-disabled",String(a!==null));
    if(a!==null){if(v===c.ok)b.classList.add("right");else if(v===a)b.classList.add("wrong")}});
   const fb=q(".lw-rib-fb");if(a===null){fb.className="lw-rib-fb";fb.innerHTML=""}
-  else{const ok=a===c.ok;fb.className="lw-rib-fb "+(ok?"ok":"no");fb.innerHTML=`<b>${ok?"Right.":"Not quite."} ${c.lab||(c.ok?"Allowed.":"Not allowed without registering.")}</b>${esc(c.why)} <span class="xsec">${esc(c.sec)}</span>`}
+  else{const ok=a===c.ok;fb.className="lw-rib-fb "+(ok?"ok":"no");fb.innerHTML=`<b>${ok?"Right.":"Not quite."} ${c.lab||(c.ok?"No, no need to register.":"Yes, they must register first.")}</b>${esc(c.why)} <span class="xsec">${esc(c.sec)}</span>`}
   q('[data-go="-1"]').setAttribute("aria-disabled",String(k===0));const nx=q('[data-go="1"]');nx.textContent=k===CASES.length-1?"Start again":"Next";
   const done=ans.filter(v=>v!==null).length,right=ans.filter((v,i)=>v!==null&&v===CASES[i].ok).length;q(".lw-rib-score").textContent=done?`Right: ${right} of ${done}`:""}
  d.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.getAttribute("aria-disabled")==="true")return;
@@ -530,7 +530,7 @@ LAWS.add({id:"rib",n:"3",title:"Registered Insurance Brokers Act",sub:"R.S.O. 19
   css();
   mapPart(section(host,"lw-rib-map","The whole Act on one map","14 parts, in the Act's order. Tap a part to zoom in; the list under the map gives each rule with its section."));
   numsPart(section(host,"lw-rib-nums","Remember: every number","Each with its section. Tap \"Hide the numbers\" to test yourself."));
-  casesPart(section(host,"lw-rib-reg","Allowed without registering?","Section 2 (1): no one may act as an insurance broker unless registered. Section 2 (2) lists who is exempt. Try each situation."));
+  casesPart(section(host,"lw-rib-reg","Who must register?","Section 2 (1): no one may act as an insurance broker unless registered with RIBO. Section 2 (2) lists who is exempt (doesn't need to register). Read each person's story and decide."));
   whoPart(section(host,"lw-rib-who","Who decides what?","Explore what each body can do, or test yourself."));
   explainer(section(host,"lw-rib-x-seats","Step by step: who sits where"),SEATS);
   explainer(section(host,"lw-rib-x-complaint","Step by step: complaint to discipline"),COMPLAINT);
