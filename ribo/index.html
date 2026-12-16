@@ -425,6 +425,7 @@ td:first-child .abx{display:block;white-space:normal;font-family:var(--body);fon
 .tag.y{color:var(--warn)}
 .qtext{font-size:18px;font-weight:600}
 .opts{display:flex;flex-direction:column;gap:8px}
+.weakbtns{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1} .weakbtns .btn{min-height:44px} .weakbtns .btn[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
 .opt{display:grid;grid-template-columns:28px 1fr;gap:8px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
 .opt .k{font:600 14px var(--mono);color:var(--muted)}
 .opt:disabled{cursor:default}
@@ -1522,6 +1523,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
 <script src="laws/fdr-play.js?v=1"></script>
 <script src="laws/rib-play.js?v=1"></script>
 <script src="laws/reg991-play.js?v=2"></script>
+<script src="laws/drill-play.js?v=1"></script>
 <script src="mock/exam1.js?v=2"></script>
 <script src="mock/exam2.js?v=2"></script>
 <script src="mock/exam3.js?v=1"></script>
@@ -1569,19 +1571,36 @@ let roundSize=+store.get("ribo-round",20);
 function buildFilters(){const f=$("#filters");
   const nReview=Q.filter(needsReview).length,nUnseen=Q.filter(unseen).length;
   const opts=[["smart","Smart mix (weak topics first)"],["all","All topics ("+Q.length+")"],...Object.entries(DOMAINS).map(([k,v])=>[k,v+" ("+Q.filter(q=>q.d===k).length+")"]),
-   ["review","My mistakes ("+nReview+")"],["unseen","Not seen yet ("+nUnseen+")"]];
+   ["review","My mistakes ("+nReview+")"],["unseen","Not seen yet ("+nUnseen+")"],["weak","Weak-spot drill (20)"],["weak10","Weak-spot drill, morning (10)"]];
   f.className="practicebar";
   f.innerHTML=`<label class="sr" for="topicSel">Topic</label><select id="topicSel">${opts.map(([k,l])=>`<option value="${k}"${k===topic?" selected":""}>${l}</option>`).join("")}</select>
-    <label class="sr" for="roundSel">Questions per round</label><select id="roundSel">${[10,20,50,0].map(n=>`<option value="${n}"${n===roundSize?" selected":""}>${n?n+" Q":"All"}</option>`).join("")}</select>`;
+    <label class="sr" for="roundSel">Questions per round</label><select id="roundSel">${[10,20,50,0].map(n=>`<option value="${n}"${n===roundSize?" selected":""}>${n?n+" Q":"All"}</option>`).join("")}</select><span class="weakbtns"><button type="button" class="btn ghost" data-weak="weak">Weak-spot drill · 20</button><button type="button" class="btn ghost" data-weak="weak10">Morning drill · 10</button></span>`;
   $("#topicSel").onchange=e=>{topic=e.target.value;start()};
+  f.querySelectorAll("[data-weak]").forEach(b=>{b.setAttribute("aria-pressed",String(topic===b.dataset.weak));b.onclick=()=>{topic=b.dataset.weak;buildFilters();start()}});
   $("#roundSel").onchange=e=>{roundSize=+e.target.value;store.set("ribo-round",roundSize);start()};}
 function domainAcc(){const r={};Object.keys(DOMAINS).forEach(d=>r[d]={a:0,c:0});Q.forEach(q=>{const s=stats[q.id];if(s){r[q.d].a+=s.s;r[q.d].c+=s.c}});return r}
 function smartPool(){const acc=domainAcc(),W={gen:25,auto:25,hab:25,com:20,trv:5};
   return Q.map(q=>{const s=stats[q.id],a=acc[q.d],weak=a.a?1-a.c/a.a:.5;
     const score=(needsReview(q)?6:0)+(!s?2.5:0)+weak*4+W[q.d]/12+Math.random()*2.5-(s&&s.k>=2?3:0);return[score,q]})
     .sort((x,y)=>y[0]-x[0]).map(x=>x[1])}
-function pool(){if(topic==="smart")return smartPool();if(topic==="all")return shuffle(Q);if(topic==="review")return shuffle(Q.filter(needsReview));if(topic==="unseen")return shuffle(Q.filter(unseen));return shuffle(Q.filter(q=>q.d===topic))}
-function start(){deck=pool();if(roundSize)deck=deck.slice(0,roundSize);if(topic==="smart")deck=shuffle(deck);i=0;right=0;
+/* weak-spot drill: a fixed mix from four blocks Ivan found hard. Per block: his own misses first (up to 2),
+   then the new drill questions (up to half), then the rest. 20 questions (8/4/4/4), or 10 for the morning (4/2/2/2). */
+const WEAK=[
+ ["OPCFs",q=>/\bOPCF/.test(q.q+" "+q.o[q.a]),8,4],
+ ["Driving other cars",q=>q.d==="auto"&&/friend'?s car|borrow(s|ed)? (a|her|his|their|the)? ?(friend|neighbou?r)|neighbou?r's (car|vehicle)|employer'?s? (car|vehicle)|(her|his|their) employer owns|roommate|other automobiles?|drive[s]? (another|other) (car|automobile)|rents? a car|rented car|temporary substitute/i.test(q.q+" "+q.o.join(" ")),4,2],
+ ["Agent vs broker",q=>/\bcaptive\b|direct writer|insurance agent licensed|\bagent\b.{0,50}\bbroker\b|\bbroker\b.{0,50}\bagent\b/i.test(q.q+" "+q.o[q.a])&&!/Facility Association/.test(q.o[q.a]),4,2],
+ ["Deductible by fault",q=>q.d==="auto"&&/deductible/i.test(q.q+" "+q.o.join(" "))&&/%|\bat fault\b/i.test(q.q),4,2]];
+const opcfNums=q=>(q.q+" "+q.o[q.a]).match(/OPCF\s?\d{1,2}[A-Z]?/g)||[];
+function weakPool(n){const used=new Set(),out=[];
+  WEAK.forEach(([,test,c20,c10])=>{const c=n>=20?c20:c10,all=Q.filter(q=>!used.has(q)&&test(q));
+    const miss=shuffle(all.filter(needsReview)).slice(0,2),fresh=shuffle(all.filter(q=>q.t==="weak"&&!miss.includes(q))).slice(0,Math.ceil(c/2));
+    const rest=shuffle(all.filter(q=>!miss.includes(q)&&!fresh.includes(q)));let pick=[...miss,...fresh];
+    if(test===WEAK[0][1]){const seen=new Set(pick.flatMap(opcfNums));rest.forEach(q=>{const ns=opcfNums(q);if(pick.length<c&&ns.some(x=>!seen.has(x))){pick.push(q);ns.forEach(x=>seen.add(x))}})}   // OPCFs: as many different forms as possible
+    rest.forEach(q=>{if(pick.length<c&&!pick.includes(q))pick.push(q)});
+    pick.slice(0,c).forEach(q=>{used.add(q);out.push(q)})});
+  return shuffle(out)}
+function pool(){if(topic==="weak")return weakPool(20);if(topic==="weak10")return weakPool(10);if(topic==="smart")return smartPool();if(topic==="all")return shuffle(Q);if(topic==="review")return shuffle(Q.filter(needsReview));if(topic==="unseen")return shuffle(Q.filter(unseen));return shuffle(Q.filter(q=>q.d===topic))}
+function start(){deck=pool();if(roundSize&&!/^weak/.test(topic))deck=deck.slice(0,roundSize);if(topic==="smart")deck=shuffle(deck);i=0;right=0;
   if(!deck.length){$("#quiz").innerHTML=`<div class="qcard"><div class="qtext">${topic==="review"?"No mistakes to review right now.":"You've seen every question."}</div><p>${topic==="review"?"A question leaves this list once you answer it right twice in a row. Practise a topic to find new ones.":"Pick a topic or review your mistakes instead."}</p></div>`;$("#counter").textContent="";$("#progress").style.width="0";return}
   render()}
 function render(){
@@ -1634,7 +1653,7 @@ let reveal=!!store.get("ribo-reveal",false);
 $("#reveal").setAttribute("aria-pressed",reveal);
 $("#reveal").onclick=()=>{reveal=!reveal;store.set("ribo-reveal",reveal);$("#reveal").setAttribute("aria-pressed",reveal);start()};
 function drawScores(){const s=$("#scores");s.innerHTML="";
-  [["mock","Mock exam"],["all","All topics"],...Object.entries(DOMAINS)].forEach(([k,v])=>{const d=document.createElement("div");const p=best[k];
+  [["mock","Mock exam"],["all","All topics"],...Object.entries(DOMAINS),["weak","Weak spots"],["weak10","Weak spots (10)"]].forEach(([k,v])=>{const d=document.createElement("div");const p=best[k];
     d.innerHTML=`<b class="${p==null?"":p>=75?"pass":"fail"}">${p==null?"—":p+"%"}</b><span>${v}</span>`;s.appendChild(d)});}
 $("#restart").onclick=start;
 
