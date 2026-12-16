@@ -214,7 +214,8 @@ const TOOLS={
    const L=t.limit,sI=L*.95,sC=L*.05,inj=+I.value,car=+C.value,net=Math.min(Math.max(car-t.ded,0),t.cap);
    q('[data-o="inj"]').textContent=money(inj);q('[data-o="car"]').textContent=money(car);I.setAttribute("aria-valuetext",money(inj));C.setAttribute("aria-valuetext",money(car));
    let pI,pC,gap=0,why;
-   if(inj+net<=L){pI=inj;pC=net;why=`Together ${money(inj+net)}: not more than the ${money(L)} limit, so both are paid. The 95% / 5% rule matters only when the claims are more than the limit.`}
+   if(inj+net===0){pI=pC=0;why="No claim to pay yet. Move the amounts."}
+   else if(inj+net<=L){pI=inj;pC=net;why=`Together ${money(inj+net)}: not more than the ${money(L)} limit, so both are paid. The 95% / 5% rule matters only when the claims are more than the limit.`}
    else if(inj>=sI&&net>=sC){pI=sI;pC=sC;why=`Together ${money(inj+net)}: more than ${money(L)}. Injuries get their 95%: ${money(sI)}. The car gets its 5%: ${money(sC)}. Just like the book's example.`}
    else if(net<sC){pI=sI;pC=net;gap=L-sI-net;why=`More than the limit. The car needs only ${money(net)} of its 5%, so it is paid. Injuries get at least their 95%: ${money(sI)}. The policy text doesn't say who gets the other ${money(gap)}.`}
    else{pI=inj;pC=sC;gap=L-inj-sC;why=`More than the limit. Injuries need only ${money(inj)} of their 95%, so they are paid. The car gets at least its 5%: ${money(sC)}. The policy text doesn't say who gets the other ${money(gap)}.`}
@@ -230,12 +231,12 @@ const TOOLS={
   d.innerHTML=`<h4>Try it: choose the accident</h4>
 ${seg("f","How much of the accident was your fault?",[["0","0%"],["25","25%"],["50","50%"],["75","75%"],["100","100%"]],"25")}
 ${seg("o","The other car",[["ins","Insured"],["unins","No insurance, driver known"],["hit","Hit and run"]],"ins")}
-<div class="xchk"><label><input type="checkbox" data-i="col" checked> I bought Collision</label><label><input type="checkbox" data-i="out"> I elected out of DCPD in writing</label></div>
+<div class="xchk"><label><input type="checkbox" data-i="col" checked><span>I bought Collision</span></label><label><input type="checkbox" data-i="out"><span>I elected out of DCPD in writing</span></label></div>
 <p class="xhint">The accident is in Ontario.</p>
 <div class="xcar"><div class="xbar" aria-hidden="true"><i class="pd"></i><i class="py"></i></div><p class="xcap2"></p></div>
 <ul class="xrows" aria-live="polite"></ul>`;
   const q=s=>d.querySelector(s),col=q('[data-i="col"]'),out=q('[data-i="out"]');
-  const R=(name,v,cls,why,sec)=>`<li><span class="xv ${cls}">${v}</span><span class="xrt"><b>${name}</b> <span class="xsec">${sec}</span><span>${why}</span></span></li>`;
+  const R=(name,v,cls,why,sec)=>`<li><span class="xv ${cls}">${v}</span><span class="xrt"><span class="xnm"><b>${name}</b> <span class="xsec">${sec}</span></span><span class="xwy">${why}</span></span></li>`;
   function upd(){
    const f=+q(`[name="${nm}f"]:checked`).value,o=q(`[name="${nm}o"]:checked`).value,bought=col.checked&&!out.checked,el=out.checked,nf=100-f;
    col.disabled=el;
