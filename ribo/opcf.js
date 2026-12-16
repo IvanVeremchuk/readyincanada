@@ -23,7 +23,7 @@ const D=[
  ["23A","Lienholder Protection","Protect the lender",
   "Names the lender that financed the car and protects the lender's interest in payments for damage to the car.","The car is financed with a loan.","prot","bank"],
  ["27","Liability for Damage to Non-Owned Automobile(s) and Other Coverages When Insured Persons Drive, Rent or Lease Other Automobiles","Damage to cars you rent or borrow",
-  "Covers the insured's legal liability for damage to cars they don't own but drive, rent or lease, like rentals and borrowed cars.","A client often rents cars on trips, or borrows a friend's car.","use","rental2"],
+  "Pays for damage to a car you rent or borrow (a car you don't own), because you are responsible to its owner for that damage. Your own policy doesn't cover damage to that car without it.","A client often rents cars on trips, or borrows a friend's car.","use","rental2"],
  ["27B","Business Operations - Liability for Damage to Non-Owned Automobile(s) in Your Care, Custody or Control","Business version of 27",
   "The business version: liability for damage to non-owned vehicles in the business's care, custody or control, like vehicles it rents for work.","A business rents or uses vehicles it doesn't own.","use","brief"],
  ["28","Reducing Coverage for Named Persons","Less coverage for a named driver",
