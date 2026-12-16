@@ -105,7 +105,7 @@ const EXPLAINERS=[
  steps:[
   {say:"A rented car has three roles. The renter rented it. The driver drives it. The owner is the rental company.",
    on:{head:[180,30,"A rented car"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}},
-  {say:"There is an accident. People who were hurt make claims against the driver, the renter and the owner.",
+  {say:"There is an accident. People who had a loss make claims against the driver, the renter and the owner.",
    on:{head:[180,30,"Others make claims"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],hit:[334,118],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}},
   {say:"If the renter has insurance for this, the renter's policy pays first.",
    on:{head:[180,30,"Who pays first?"],n1:[70,74,"1st"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}},
@@ -118,7 +118,7 @@ const EXPLAINERS=[
   {say:"Remember: renter, driver, owner. Even if you are the one driving, the renter's policy comes first.",
    on:{mem:[180,30,"Renter → Driver → Owner"],n1:[70,74,"1st"],n2:[180,74,"2nd"],n3:[290,74,"3rd"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}}],
  quiz:{
-  q:"Your friend rents a car. You drive it and cause an accident in Ontario. Other people claim for their losses. Whose policy pays first?",
+  q:"Your friend rents a car. You both have car insurance. You drive it and cause an accident in Ontario. Other people claim for their losses. Whose policy pays first?",
   o:["Yours, because you were driving","Your friend's, because your friend rented it","The rental company's, because it owns the car","All three share equally"],a:1,
   yes:"Right: the renter's policy pays first.",no:"Not yet. Try again, or look at the steps.",
   steps:["Your friend rented the car, so your friend is the <b>renter</b>: that policy pays first.","If it is used up, <b>your</b> policy pays next: you are the driver.","If that is used up too, the <b>rental company's</b> policy pays last.","Each pays no more than its own limit. Who was driving doesn't change the order."]},
@@ -146,7 +146,7 @@ const EXPLAINERS=[
    on:{head:[180,30,"Injuries first: 95%"],bI:[172.5,96,"$190,000"],capI:[180,150,"95% for injuries: $190,000"]}},
   {say:"Damage to the car comes first on the other 5%: $10,000.",
    on:{head:[180,30,"The car first: 5%"],bI:[172.5,96,"$190,000"],bC:[322.5,96,""],capI:[180,150,"95% for injuries: $190,000"],capC:[180,176,"5% for the car: $10,000"]}},
-  {say:"So injuries get $190,000 and the car gets $10,000. The rest of the claims is over the limit.",
+  {say:"So injuries get $190,000 and the car gets $10,000. The other $170,000 is not paid: $200,000 is the most.",
    on:{head:[180,30,"Paid: $200,000"],bI:[172.5,96,"$190,000"],bC:[322.5,96,""],capI:[180,150,"95% for injuries: $190,000"],capC:[180,176,"5% for the car: $10,000"]}}],
  tool:{type:"priority",limit:200000,inj:350000,car:20000,injMax:400000,carMax:40000,ded:300,cap:25000},
  quiz:{
@@ -168,7 +168,7 @@ const EXPLAINERS=[
   yes:"Right: $6,000, the 75% you didn't cause.",no:"Not yet. Try again, or look at the steps.",
   steps:["You were 25% at fault, so 75% was not your fault.","DCPD pays for the part you didn't cause: 75% × $8,000 = <b>$6,000</b> (6.4.1).","Your own 25% ($2,000) is for Collision, if you bought it (7.1.1).","A deductible may come off each one (6.4.2, 7.3)."]},
  note:"This shows which coverage answers, not amounts. Fault comes from the Fault Determination Rules (6.4.1).",
- source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 1, 3.3, 4, 5.2, 6 and 7.1",
+ source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 1, 3.3, 4, 5.2, 6, 7.1 and 7.3",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}}
 ];
 
@@ -242,21 +242,22 @@ ${seg("o","The other car",[["ins","Insured"],["unins","No insurance, driver know
    col.disabled=el;
    const rows=[];
    rows.push(f===0?R("Liability","No","no","The law doesn't hold you responsible for the others' losses, so there is nothing to pay for you.","Section 3")
-     :R("Liability","Yes","yes","Pays other people's injuries and damage to their property, for what the law holds you responsible for, up to your limit.","3.3"));
+     :R("Liability","Yes","yes","Pays others' injuries and property you damaged, for what the law holds you responsible for, up to your limit."+(o==="ins"?" An insured car's damage is paid by its own DCPD.":""),o==="ins"?"3.3, 6.2":"3.3"));
    rows.push(R("Accident Benefits","Yes","yes","Your own injuries, regardless of who caused the accident.","Section 4"));
    rows.push(el?R("DCPD","No","no","You elected out in writing, so it pays nothing for your car.","6.4.3")
      :o!=="ins"?R("DCPD","No","no","It works only if at least one other car in the accident is insured.","6.1")
      :f===100?R("DCPD","No","no","It pays only for the part you didn't cause. Here you caused all of it.","6.4.1")
-     :R("DCPD",f===0?"Yes":"Part","yes",`Pays your car for the ${nf}% you didn't cause, minus that share of its deductible.`,"6.2, 6.4"));
-   rows.push(el?R("Collision","Not offered","no","After you elect out of DCPD, the insurer may not offer you Collision or Upset.","6.1, 7.1.2")
+     :f===0?R("DCPD","Yes","yes","Pays all of your car damage, minus its deductible.","6.2, 6.4")
+     :R("DCPD","Part","yes",`Pays your car for the ${nf}% you didn't cause, minus that share of its deductible.`,"6.2, 6.4"));
+   rows.push(el?R("Collision","Not offered","no","After you elect out of DCPD, the insurer is not allowed to offer you Collision or Upset.","6.1, 7.1.2")
      :!col.checked?R("Collision","No","no","It is optional, and you didn't buy it.","7.1.2")
      :o==="ins"&&f===0?R("Collision","Not needed","no","DCPD pays all of your car damage. Collision covers only what DCPD doesn't.","7.1.1")
-     :o==="ins"?R("Collision","Part","yes",`Pays your car for your own ${f}%, minus your deductible.`,"7.1.1, 7.3")
+     :o==="ins"?R("Collision","Part","yes",`Pays your car for your own ${f}%, minus your ${f}% share of the Collision deductible.`,"7.1.1, 7.3")
      :o==="unins"?R("Collision","Yes","yes","DCPD doesn't apply, so Collision covers your car, minus your deductible. The text doesn't say how it shares with Section 5.","7.1.1, 7.3")
      :R("Collision","Yes","yes","Section 5 doesn't pay for your car when the driver is unknown, so Collision is the cover here, minus your deductible.","5.2.3, 7.1.2"));
    rows.push(o==="ins"?R("Uninsured Automobile","No","no","Only for a driver with no insurance or an unknown (hit-and-run) driver.","Section 5")
      :f===100?R("Uninsured Automobile","No","no","It pays what you could legally recover from the other driver. All the fault is yours, so there is nothing.","5.2.1")
-     :o==="unins"?R("Uninsured Automobile","Yes","yes","Injuries: what you could legally recover from the other driver. Your car: up to $25,000, with a $300 deductible, because the driver is known.","5.2.1, 5.2.3")
+     :o==="unins"?R("Uninsured Automobile","Yes","yes","Injuries: what you could legally recover from the other driver. Your car: what you could legally recover, up to $25,000, after a $300 deductible, because the driver is known.","5.2.1, 5.2.3")
      :R("Uninsured Automobile","Part","yes","Injuries: yes. Your car: no, because the driver is unknown.","5.2.1, 5.2.3"));
    q(".xrows").innerHTML=rows.join("");
    const show=o==="ins"&&!el;q(".xcar").hidden=!show;
