@@ -19,7 +19,7 @@ const MAP=[
    ["Exceptions: lawyers, accountants and actuaries in their profession; licensed agents and adjusters within their licence; brokers who deal only in reinsurance; people registered under the Travel Industry Act, 2002, for travel accident and sickness, baggage or trip cancellation insurance.","s. 2 (2)(a)–(e)"],
    ["More exceptions: a broker's employee doing only clerical or office work; a salaried employee who buys insurance for the employer and gets nothing from any agent, broker or insurer; a trustee under this Act; insurers and their staff who don't solicit, negotiate or arrange insurance; others exempted by regulation.","s. 2 (2)(f)–(j)"],
    ["Only a certificate holder may hold out as an insurance broker or as a certificate holder.","s. 3 (1)"],
-   ["Only a registered broker's certificate holder may use \"registered insurance broker\", R.I.B. (Ont.), C.A.I. (Ont.) or anything similar.","s. 3 (2)"]]},
+   ["Only someone with a certificate as a registered insurance broker may use \"registered insurance broker\", R.I.B. (Ont.), C.A.I. (Ont.) or anything similar.","s. 3 (2)"]]},
  {id:"corp",t:"RIBO and members",s:"s. 4–5.1",tone:"b",one:"A corporation without shares; everyone it registers is a member",
   keys:["Resign in writing","Fee: 1 month"],
   lines:[["Registered Insurance Brokers of Ontario continues as a body corporate without share capital.","s. 4 (1)"],
@@ -105,7 +105,7 @@ const MAP=[
  {id:"invest",t:"Investigations",s:"s. 23–25",tone:"other",one:"Court orders, trustees, investigators and search warrants",
   keys:["Stop orders","Trustee","Warrants"],
   lines:[["If someone doesn't comply with the Act, RIBO can ask a Superior Court judge for an order to comply; appeal to the Divisional Court.","s. 23"],
-   ["Without notice, a judge can order that property a member holds not be paid out or dealt with.","s. 24 (1)"],
+   ["Without notice, if RIBO shows possible misconduct involving that property, a judge can order that property a member holds not be paid out or dealt with.","s. 24 (1)"],
    ["If a business is neglected, clients aren't protected, or trust funds were converted, a judge can appoint a trustee to preserve, carry on or wind up the business.","s. 24 (2)"],
    ["The Manager (or a designate), on reasonable and probable grounds, can appoint investigators of misconduct or incompetence.","s. 25 (1)"],
    ["If trust funds are involved, the investigators include 2 people representing the insurers.","s. 25 (2)"],
@@ -324,7 +324,7 @@ const CASES=[
  {q:"That same employee also takes a commission from the insurer.",ok:false,why:"The exception is lost once the employee gets compensation from an agent, broker or insurer.",sec:"s. 2 (2)(g)"},
  {q:"An insurer's employee works on claims and does not solicit, negotiate or arrange any insurance.",ok:true,why:"An insurer's employee, officer or director who does not solicit, negotiate or procure insurance is exempt.",sec:"s. 2 (2)(i)"},
  {q:"A trustee appointed under this Act carries on a broker's business.",ok:true,why:"A trustee appointed under this Act is exempt.",sec:"s. 2 (2)(h), 24 (2)"},
- {q:"He sells only life insurance, for commission.",ok:true,why:"In this Act, insurance does not include life insurance, so this Act does not apply. (This page does not cover other licensing rules.)",sec:"s. 1"},
+ {q:"He sells only life insurance, for commission.",ok:true,lab:"Not covered by this Act, but a life agent is licensed under the Insurance Act.",why:"In this Act, insurance does not include life insurance. A broker may also be licensed as a life insurance agent under the Insurance Act.",sec:"s. 1; Reg. 991, s. 15 (2)"},
  {q:"She is not registered, but she puts \"R.I.B. (Ont.)\" after her name.",ok:false,why:"Only someone with a certificate as a registered insurance broker may use that title or anything similar.",sec:"s. 3 (2)"},
  {q:"He has no certificate, but his website says he is an insurance broker.",ok:false,why:"No one may hold out as an insurance broker without a certificate under this Act.",sec:"s. 3 (1)"}
 ];
@@ -471,7 +471,7 @@ function casesPart(s){
   d.querySelectorAll("[data-v]").forEach(b=>{const v=b.dataset.v==="1";b.classList.remove("right","wrong");b.setAttribute("aria-disabled",String(a!==null));
    if(a!==null){if(v===c.ok)b.classList.add("right");else if(v===a)b.classList.add("wrong")}});
   const fb=q(".lw-rib-fb");if(a===null){fb.className="lw-rib-fb";fb.innerHTML=""}
-  else{const ok=a===c.ok;fb.className="lw-rib-fb "+(ok?"ok":"no");fb.innerHTML=`<b>${ok?"Right.":"Not quite."} ${c.ok?"Allowed.":"Not allowed without registering."}</b>${esc(c.why)} <span class="xsec">${esc(c.sec)}</span>`}
+  else{const ok=a===c.ok;fb.className="lw-rib-fb "+(ok?"ok":"no");fb.innerHTML=`<b>${ok?"Right.":"Not quite."} ${c.lab||(c.ok?"Allowed.":"Not allowed without registering.")}</b>${esc(c.why)} <span class="xsec">${esc(c.sec)}</span>`}
   q('[data-go="-1"]').setAttribute("aria-disabled",String(k===0));const nx=q('[data-go="1"]');nx.textContent=k===CASES.length-1?"Start again":"Next";
   const done=ans.filter(v=>v!==null).length,right=ans.filter((v,i)=>v!==null&&v===CASES[i].ok).length;q(".lw-rib-score").textContent=done?`Right: ${right} of ${done}`:""}
  d.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.getAttribute("aria-disabled")==="true")return;
