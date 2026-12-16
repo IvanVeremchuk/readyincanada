@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RIBO Level 1 Self-Study</title>
-<meta name="description" content="Free self-study for the RIBO Level 1 Ontario insurance broker exam: lessons, 490 original practice questions, a timed mock exam, audio lessons and progress tracking.">
+<meta name="description" content="Free self-study for the RIBO Level 1 Ontario insurance broker exam: lessons, 600+ original practice questions, timed mock exams, audio lessons and progress tracking.">
 <meta name="theme-color" content="#0d6b67">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -425,6 +425,8 @@ td:first-child .abx{display:block;white-space:normal;font-family:var(--body);fon
 .tag.y{color:var(--warn)}
 .qtext{font-size:18px;font-weight:600}
 .opts{display:flex;flex-direction:column;gap:8px}
+.mockback{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;margin:0 0 12px;border:2px solid var(--accent);border-radius:12px;background:var(--paper)} .mockback span{flex:1 1 220px}
+@media (max-width:760px){body.inmock .gfab{display:none}}
 .weakbtns{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1} .weakbtns .btn{min-height:44px} .weakbtns .btn[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
 .opt{display:grid;grid-template-columns:28px 1fr;gap:8px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
 .opt .k{font:600 14px var(--mono);color:var(--muted)}
@@ -1659,7 +1661,16 @@ $("#restart").onclick=start;
 
 /* mode switch */
 function setMode(m){$("#m-practice").setAttribute("aria-pressed",m==="practice");$("#m-mock").setAttribute("aria-pressed",m==="mock");
-  $("#practiceUI").hidden=m!=="practice";$("#mockUI").hidden=m!=="mock";if(m==="mock"&&!mock)mockIntro();}
+  $("#practiceUI").hidden=m!=="practice";$("#mockUI").hidden=m!=="mock";if(m==="mock"&&!mock)mockIntro();
+  document.body.classList.toggle("inmock",m==="mock"&&!!mock&&!mock.done);mockBanner();}
+/* a reload during a mock exam: offer to go straight back to it */
+function savedMock(){const s=store.get("ribo-mock-run",null);return s&&!s.done&&s.end>Date.now()?s:null}
+function mockBanner(){let b=$("#mockBack");const s=!mock&&savedMock();
+  if(!s){if(b)b.remove();return}
+  if(!b){b=document.createElement("div");b.id="mockBack";b.className="mockback";$("#m-practice").closest("div").before(b)}
+  const n=s.ans.filter(a=>a!==null).length;
+  b.innerHTML=`<span>You have an unfinished mock exam: ${n} of ${s.qs.length} answered, ${fmt(s.end-Date.now())} left.</span> <button class="btn" type="button">Resume mock exam</button>`;
+  b.querySelector("button").onclick=()=>{mock=savedMock();if(!mock){mockBanner();return}setMode("mock");runTimer();mockRender()}}
 $("#m-practice").onclick=()=>setMode("practice");
 $("#m-mock").onclick=()=>setMode("mock");
 
@@ -1683,14 +1694,14 @@ function mockIntro(){
   $("#mStart").onclick=()=>mockStart();
   Object.entries(SETS).forEach(([k,x])=>{const b=document.createElement("button");b.className="btn ghost";b.type="button";const last=(log.mocks||[]).filter(m=>m.set===k).pop();
     b.textContent=(x.title||k)+(last?` (last: ${last.pct}%)`:"");b.onclick=()=>mockStart(k);$("#mSets").appendChild(b)});
-  if(resume)$("#mResume").onclick=()=>{mock=saved;runTimer();mockRender()};
+  if(resume)$("#mResume").onclick=()=>{mock=saved;document.body.classList.add("inmock");mockBanner();runTimer();mockRender()};
 }
 function mockStart(set){
   let qs;
   if(set&&SETS[set])qs=SETS[set].q.map((q,k)=>k);
   else{const ids=[];Object.entries(MOCK_COUNTS).forEach(([d,n])=>{shuffle(Q.map((q,k)=>k).filter(k=>Q[k].d===d)).slice(0,n).forEach(k=>ids.push(k))});qs=shuffle(ids);set=null}
   mock={set,qs,orders:qs.map(()=>shuffle([0,1,2,3])),ans:qs.map(()=>null),flags:qs.map(()=>false),cur:0,end:Date.now()+MOCK_MS,done:false,armed:false};
-  saveMock();runTimer();mockRender();
+  saveMock();document.body.classList.add("inmock");mockBanner();runTimer();mockRender();
 }
 function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`}
 function runTimer(){clearInterval(tickId);tickId=setInterval(()=>{if(!mock||mock.done){clearInterval(tickId);return}
@@ -1747,6 +1758,7 @@ function mockFinish(){
     el.querySelector(".yours").textContent="Your answer: "+(a===null?"(no answer)":q.o[a]);
     el.querySelector(".corr").textContent="Correct: "+q.o[q.a];
     el.querySelector(".ex").textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(el,q,true);mm.appendChild(el)});
+  document.body.classList.remove("inmock");
   $("#mAgain").onclick=()=>{mock=null;mockIntro()};drawScores();
 }
 
@@ -2085,7 +2097,7 @@ function showCountdown(){const v=$("#examDate").value,out=$("#examLeft");if(!v){
   out.innerHTML=d>0?`<b>${d}</b> day${d===1?"":"s"} to go`:d===0?"<b>Today.</b> Good luck!":"Exam date has passed.";}
 $("#examDate").value=store.get("ribo-examdate","");$("#examDate").onchange=()=>{store.set("ribo-examdate",$("#examDate").value);showCountdown();renderRoad();renderToday()};showCountdown();renderReadiness();renderRoad();renderToday();
 
-buildFilters();if(!restoreRound())start();drawScores();route();
+buildFilters();if(!restoreRound())start();drawScores();mockBanner();route();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 <script src="topics.js?v=8"></script>
@@ -2093,7 +2105,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="side.js?v=1"></script>
 <script src="opcf.js?v=3"></script>
 <script src="cardpics.js?v=1"></script>
-<script src="explainers.js?v=14"></script>
+<script src="explainers.js?v=15"></script>
 <script src="laws/laws.js?v=4"></script>
 <script src="laws/ui.js?v=1"></script>
 <script src="laws/oap.js?v=2"></script>

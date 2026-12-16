@@ -107,7 +107,7 @@ const EXPLAINERS=[
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
 {id:"one-policy-two-names",d:"auto",
  title:"One policy, two names: they sue each other",
- sub:"OAP 1, section 3.3.4",pace:1.6,
+ sub:"OAP 1, section 3.3.4",pace:1.35,
  about:"More than one named insured: both are protected against each other's claims, but they share one limit.",
  height:240,
  parts:{
@@ -426,10 +426,10 @@ ${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer vo
     if(V)el("voice").checked=voiceOn()}
   function quiet(){run++;clearTimeout(timer);if(V)V.hush(me)}
   // show this step; when playing, go on after the voice ends (or after reading time without voice)
-  function go(){quiet();draw();const mine=run,s=x.steps[k].say,read=Math.max(4500,s.split(" ").length*370)*(x.pace||1);
+  function go(){quiet();draw();const mine=run,s=x.steps[k].say,base=Math.max(4500,s.split(" ").length*370),read=base*(x.pace||1);
     const done=()=>{if(mine!==run)return;clearTimeout(timer);if(!playing)return;
       timer=setTimeout(()=>{if(mine!==run)return;if(k<n-1){k++;go()}else{playing=false;draw()}},700)};
-    if(voiceOn()&&V.say(me,s,done)){if(playing)timer=setTimeout(done,read*2.2+4000)}
+    if(voiceOn()&&V.say(me,s,done)){if(playing)timer=setTimeout(done,base*1.8+3000)}   // safety net if the voice never says it has finished
     else if(playing)timer=setTimeout(done,read)}
   function stop(){if(!playing&&!(V&&V.owner()===me))return;playing=false;quiet();draw()}
   const me={stop,again:()=>go()};players.push(me);
