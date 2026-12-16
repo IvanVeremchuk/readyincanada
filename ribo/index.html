@@ -1518,6 +1518,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
 <script src="questions.js?v=6"></script>
 <script src="laws/sabs-play.js?v=1"></script>
 <script src="laws/fsra-play.js?v=1"></script>
+<script src="mock/exam1.js?v=1"></script>
 <script src="tracks.js?v=5"></script>
 <script>
 const DOMAINS={gen:"General",auto:"Auto",hab:"Habitational",com:"Commercial",trv:"Travel"};
@@ -1634,6 +1635,9 @@ const MOCK_COUNTS={gen:29,auto:29,hab:29,com:23,trv:5};
 const MOCK_MS=3*60*60*1000;
 let mock=null,tickId=null;
 function saveMock(){store.set("ribo-mock-run",mock)}
+/* fixed mock exams from mock/examN.js (window.RIBO_MOCKS); a run with mock.set uses that file's questions instead of a random draw from Q */
+const SETS=window.RIBO_MOCKS||{};Object.values(SETS).forEach(x=>(x.q||[]).forEach(q=>{q.id=qid(q.q)}));
+const mq=k=>mock.set&&SETS[mock.set]?SETS[mock.set].q[mock.qs[k]]:Q[mock.qs[k]];
 function mockIntro(){
   const saved=store.get("ribo-mock-run",null);
   const box=$("#mockUI");
@@ -1641,15 +1645,18 @@ function mockIntro(){
   box.innerHTML=`<div class="qcard"><div class="eyebrow">Timed mock exam</div>
     <div class="qtext">115 questions in exam proportions: 29 General, 29 Auto, 29 Habitational, 23 Commercial and 5 Travel.</div>
     <p>You get 3 hours, the same as the real exam. You won't see answers until you finish. You can flag questions and jump back to them. On the real exam 15 of the 115 questions are unscored pilots, but this mock scores all of them. Aim for 85% here before you book.</p>
-    <div class="rowbtns"><button class="btn" type="button" id="mStart">Start a new mock exam</button>${resume?'<button class="btn ghost" type="button" id="mResume">Resume your unfinished exam</button>':""}</div></div>`;
-  $("#mStart").onclick=mockStart;
+    <div class="rowbtns"><button class="btn" type="button" id="mStart">Start a random mock exam</button>${resume?'<button class="btn ghost" type="button" id="mResume">Resume your unfinished exam</button>':""}</div>
+    ${Object.keys(SETS).length?`<p>Or take a fixed mock exam: the same 115 questions every time, in exam proportions, each answer with its source. Their answers don't change your Practice stats.</p><div class="rowbtns" id="mSets"></div>`:""}</div>`;
+  $("#mStart").onclick=()=>mockStart();
+  Object.entries(SETS).forEach(([k,x])=>{const b=document.createElement("button");b.className="btn ghost";b.type="button";const last=(log.mocks||[]).filter(m=>m.set===k).pop();
+    b.textContent=(x.title||k)+(last?` (last: ${last.pct}%)`:"");b.onclick=()=>mockStart(k);$("#mSets").appendChild(b)});
   if(resume)$("#mResume").onclick=()=>{mock=saved;runTimer();mockRender()};
 }
-function mockStart(){
-  const ids=[];
-  Object.entries(MOCK_COUNTS).forEach(([d,n])=>{shuffle(Q.map((q,k)=>k).filter(k=>Q[k].d===d)).slice(0,n).forEach(k=>ids.push(k))});
-  const qs=shuffle(ids);
-  mock={qs,orders:qs.map(()=>shuffle([0,1,2,3])),ans:qs.map(()=>null),flags:qs.map(()=>false),cur:0,end:Date.now()+MOCK_MS,done:false,armed:false};
+function mockStart(set){
+  let qs;
+  if(set&&SETS[set])qs=SETS[set].q.map((q,k)=>k);
+  else{const ids=[];Object.entries(MOCK_COUNTS).forEach(([d,n])=>{shuffle(Q.map((q,k)=>k).filter(k=>Q[k].d===d)).slice(0,n).forEach(k=>ids.push(k))});qs=shuffle(ids);set=null}
+  mock={set,qs,orders:qs.map(()=>shuffle([0,1,2,3])),ans:qs.map(()=>null),flags:qs.map(()=>false),cur:0,end:Date.now()+MOCK_MS,done:false,armed:false};
   saveMock();runTimer();mockRender();
 }
 function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`}
@@ -1657,9 +1664,9 @@ function runTimer(){clearInterval(tickId);tickId=setInterval(()=>{if(!mock||mock
   const left=mock.end-Date.now();const t=$("#mTimer");if(t){t.textContent=fmt(left);t.classList.toggle("low",left<15*60*1000)}
   if(left<=0)mockFinish();},1000)}
 function mockRender(){
-  const box=$("#mockUI");const k=mock.cur;const q=Q[mock.qs[k]];const n=mock.qs.length;
+  const box=$("#mockUI");const k=mock.cur;const q=mq(k);const n=mock.qs.length;
   const answered=mock.ans.filter(a=>a!==null).length;
-  box.innerHTML=`<div class="mockhead"><span class="timer" id="mTimer">${fmt(mock.end-Date.now())}</span><span class="eyebrow">Question ${k+1} of ${n} · ${answered} answered</span></div>
+  box.innerHTML=`<div class="mockhead"><span class="timer" id="mTimer">${fmt(mock.end-Date.now())}</span><span class="eyebrow">${mock.set&&SETS[mock.set]?(SETS[mock.set].title||"")+" · ":""}Question ${k+1} of ${n} · ${answered} answered</span></div>
     <div class="qcard"><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
     <div class="qtext"></div><div class="opts"></div>
     <div class="rowbtns"><button class="btn ghost" type="button" id="mPrev" ${k===0?"disabled":""}>Previous</button>
@@ -1686,12 +1693,12 @@ function mockFinish(){
   clearInterval(tickId);mock.done=true;saveMock();
   const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});
   let right=0;const misses=[];
-  mock.qs.forEach((qi,k)=>{const q=Q[qi];by[q.d].t++;if(mock.ans[k]===q.a){right++;by[q.d].r++}else misses.push([q,mock.ans[k]]);
-    if(mock.ans[k]!==null)record(q,mock.ans[k]===q.a)});
+  mock.qs.forEach((qi,k)=>{const q=mq(k);by[q.d].t++;if(mock.ans[k]===q.a){right++;by[q.d].r++}else misses.push([q,mock.ans[k]]);
+    if(mock.ans[k]!==null&&!mock.set)record(q,mock.ans[k]===q.a)});
   const pct=Math.round(right/mock.qs.length*100);
   if(!best.mock||pct>best.mock){best.mock=pct;store.set("ribo-best",best)}
   const used=MOCK_MS-Math.max(0,mock.end-Date.now());
-  log.mocks.push({t:Date.now(),pct,used,by:Object.fromEntries(Object.entries(by).map(([d,v])=>[d,[v.r,v.t]]))});store.set("ribo-log",log);
+  log.mocks.push({t:Date.now(),pct,used,set:mock.set||undefined,by:Object.fromEntries(Object.entries(by).map(([d,v])=>[d,[v.r,v.t]]))});store.set("ribo-log",log);
   const box=$("#mockUI");
   box.innerHTML=`<div class="qcard"><div class="eyebrow">Mock exam result · time used ${fmt(used)}</div>
     <div class="qtext">${right} of ${mock.qs.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div>
@@ -1706,8 +1713,8 @@ function mockFinish(){
     el.querySelector(".mq").textContent=q.q;
     el.querySelector(".yours").textContent="Your answer: "+(a===null?"(no answer)":q.o[a]);
     el.querySelector(".corr").textContent="Correct: "+q.o[q.a];
-    el.querySelector(".ex").textContent=q.e;addFigLink(el,q,true);mm.appendChild(el)});
-  $("#mAgain").onclick=mockStart;drawScores();
+    el.querySelector(".ex").textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(el,q,true);mm.appendChild(el)});
+  $("#mAgain").onclick=()=>{mock=null;mockIntro()};drawScores();
 }
 
 /* ---------- my progress ---------- */
