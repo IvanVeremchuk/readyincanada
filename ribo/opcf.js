@@ -1,0 +1,114 @@
+/* OPCF reference: every endorsement in the exam scope as a card (number, FSRA title, plain name, what it does,
+   when you'd sell it, a small picture). Shown in the side panel (side.js), in answer explanations and on flashcards.
+   An OPCF (Ontario Policy Change Form) is an endorsement: a change form added to the OAP 1 auto policy.
+   Titles: FSRA "Forms - Auto Insurance" table, read Dec 16, 2026. OPCF 19 and OPCF 39 are not in that table. */
+(function(){
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+// [number, FSRA title (null if not in FSRA's current table), plain name, what it does, when you'd sell it, group, picture]
+const D=[
+ ["2","Providing Coverage When Named Persons Drive Other Automobiles or Rent or Lease Other Automobiles","Cover a named person in other cars",
+  "Extends the policy to the people it names when they drive, rent or lease other cars.","A named person often drives, rents or leases cars that aren't on this policy.","who","wheel"],
+ ["5","Permission to Rent or Lease Automobiles and Extending Coverage to the Specified Lessee(s)","Permission to rent or lease the car out",
+  "Gives permission to rent or lease the insured car to someone else, and extends coverage to the lessee it names. Without it, renting the car out is excluded.","The owner rents or leases the car to another person.","use","key"],
+ ["16","Suspension of Coverage","Pause coverage (car stored)",
+  "Suspends coverage while the car is stored and not driven, usually keeping comprehensive so it's still protected against things like theft or fire.","A client stores a car for months, like a convertible over the winter.","use","pause"],
+ ["17","Reinstatement of Coverage","Turn coverage back on",
+  "Reinstates the coverage that OPCF 16 suspended, so the car can be driven again.","The stored car goes back on the road.","use","play"],
+ ["19",null,"Limit payment to a stated value",
+  "Limits the amount paid for loss or damage to a stated amount. Often used for older or unusual vehicles.","An older or unusual car whose value is hard to set.","value","tag"],
+ ["19A","Agreed Value of Automobiles","Agreed value",
+  "The insurer and the client agree on the car's value ahead of time, usually from an appraisal.","A classic, antique or customised car with a value that depreciation tables don't reflect.","value","tagok"],
+ ["20","Coverage for Transportation Replacement","Rental car after a loss",
+  "Pays for a rental or other transport while the car can't be used after a covered loss, up to the form's limits. Cost above the limits is the client's.","Any client who relies on the car every day.","use","rental"],
+ ["23A","Lienholder Protection","Protect the lender",
+  "Names the lender that financed the car and protects the lender's interest in payments for damage to the car.","The car is financed with a loan.","prot","bank"],
+ ["27","Liability for Damage to Non-Owned Automobile(s) and Other Coverages When Insured Persons Drive, Rent or Lease Other Automobiles","Damage to cars you rent or borrow",
+  "Covers the insured's legal liability for damage to cars they don't own but drive, rent or lease, like rentals and borrowed cars.","A client often rents cars on trips, or borrows a friend's car.","use","rental2"],
+ ["27B","Business Operations - Liability for Damage to Non-Owned Automobile(s) in Your Care, Custody or Control","Business version of 27",
+  "The business version: liability for damage to non-owned vehicles in the business's care, custody or control, like vehicles it rents for work.","A business rents or uses vehicles it doesn't own.","use","brief"],
+ ["28","Reducing Coverage for Named Persons","Less coverage for a named driver",
+  "Reduces the coverage when the person it names drives the car.","A household member is a high risk, and the client agrees to reduced coverage when that person drives.","who","person-"],
+ ["28A","Excluded Driver","Exclude a named driver",
+  "Excludes the named driver. If that person drives the car anyway, there is no coverage for the loss. Explain this clearly and document it.","A high-risk household member must not drive the car, for example to make the policy affordable.","who","personx"],
+ ["39",null,"Accident waiver",
+  "Stops the client's first at-fault accident from affecting their premium.","A client with a clean record who wants to protect their rate.","prot","star"],
+ ["40","Fire Deductible","Fire deductible",
+  "Applies a deductible to fire losses, which lowers the premium.","A client who wants a lower premium and accepts paying the first part of a fire loss. (The course also calls it a fire and theft deductible; FSRA's title says Fire Deductible.)","value","fire"],
+ ["43","Removing Depreciation Deduction","No depreciation (new car)",
+  "For a new or nearly new car, a loss is paid without taking off depreciation, for a set period. OPCF 43A does the same for a leased car's specified lessee. Eligibility depends on the car's age and the time since purchase.","A client buys a new car, or one that's nearly new. A 6-year-old used car usually doesn't qualify.","value","sparkle"],
+ ["44R","Family Protection Coverage","Family protection",
+  "If the at-fault driver's liability limit is too low, this pays the gap for you and your family, up to your own liability limit.","Almost every client: it protects the family against drivers with low limits.","prot","shield"],
+ ["47R","Optional accident benefits coverage & priority of payment","Optional accident benefits",
+  "Adds optional accident benefits on top of the standard ones and deals with which insurer pays first (priority of payment). It's part of the July 1, 2026 changes.","A client who wants more than the standard accident benefits, such as higher limits or extra benefits.","prot","plus"],
+ ["49","Agreement Not to Recover for Loss or Damage from an Automobile Collision (for Ontario Automobile Policy OAP 1)","Agreement Not to Recover: no DCPD",
+  "Removes DCPD (Direct Compensation, Property Damage). The client then gets no payment for their own car damage under Section 6, even when not at fault.","A client who would rather save the premium than be paid for collision damage to their own car, often on an older car.","prot","nodcpd"]
+];
+const GROUPS={who:"Who drives",value:"Value of the car",use:"How it's used",prot:"Protection"};
+const BY={};D.forEach(r=>{BY[r[0]]={n:r[0],fsra:r[1],name:r[2],does:r[3],sell:r[4],g:r[5],pic:r[6]}});
+
+/* ---------- small pictures: a car with a symbol ---------- */
+const CAR=`<g class="oc-car"><path d="M14 50 L20 36 Q23 30 30 30 L62 30 Q69 30 73 36 L82 50 Q90 51 90 58 L90 62 L8 62 L8 58 Q8 51 14 50Z"/><rect x="26" y="35" width="18" height="12" rx="2" class="oc-win"/><rect x="48" y="35" width="20" height="12" rx="2" class="oc-win"/><circle cx="26" cy="63" r="7" class="oc-tyre"/><circle cx="72" cy="63" r="7" class="oc-tyre"/></g>`;
+const SYM={
+ wheel:`<circle cx="104" cy="24" r="14" class="oc-s"/><circle cx="104" cy="24" r="4" class="oc-sf"/><path d="M104 10V20M92 30l9-4M116 30l-9-4" class="oc-s"/>`,
+ key:`<circle cx="98" cy="22" r="7" class="oc-s"/><path d="M105 22H122M116 22V29M121 22V27" class="oc-s"/>`,
+ pause:`<rect x="94" y="10" width="7" height="26" rx="2" class="oc-sf"/><rect x="107" y="10" width="7" height="26" rx="2" class="oc-sf"/>`,
+ play:`<path d="M96 9L120 23L96 37Z" class="oc-sf"/>`,
+ tag:`<path d="M92 12H112L122 22L112 32H92Z" class="oc-s"/><text x="101" y="27" class="oc-t">$</text>`,
+ tagok:`<path d="M92 12H112L122 22L112 32H92Z" class="oc-s"/><path d="M96 22L101 27L110 17" class="oc-s"/>`,
+ rental:`<rect x="92" y="10" width="30" height="22" rx="4" class="oc-s"/><text x="98" y="26" class="oc-t">R</text><path d="M106 32V40" class="oc-s"/>`,
+ rental2:`<path d="M94 14H120M114 8L120 14L114 20M120 30H94M100 24L94 30L100 36" class="oc-s"/>`,
+ bank:`<path d="M92 18L107 8L122 18Z" class="oc-sf"/><path d="M96 20V32M103 20V32M111 20V32M118 20V32M92 34H122" class="oc-s"/>`,
+ brief:`<rect x="92" y="14" width="30" height="20" rx="3" class="oc-s"/><path d="M101 14V9H113V14M92 22H122" class="oc-s"/>`,
+ "person-":`<circle cx="102" cy="13" r="6" class="oc-s"/><path d="M92 36Q92 22 102 22Q112 22 112 36" class="oc-s"/><path d="M114 24H124" class="oc-s"/>`,
+ personx:`<circle cx="104" cy="13" r="6" class="oc-s"/><path d="M94 36Q94 22 104 22Q114 22 114 36" class="oc-s"/><path d="M91 8L117 38M117 8L91 38" class="oc-x"/>`,
+ star:`<path d="M107 6L111 17L123 17L113 24L117 36L107 28L97 36L101 24L91 17L103 17Z" class="oc-sf"/>`,
+ fire:`<path d="M107 6Q117 18 115 27Q113 37 105 37Q96 36 97 27Q98 21 103 17Q103 24 107 25Q111 19 107 6Z" class="oc-sf"/>`,
+ sparkle:`<path d="M106 6L109 19L122 22L109 25L106 38L103 25L90 22L103 19Z" class="oc-sf"/>`,
+ shield:`<path d="M107 6L122 12V22Q122 33 107 39Q92 33 92 22V12Z" class="oc-s"/><path d="M100 22L105 28L115 16" class="oc-s"/>`,
+ plus:`<rect x="92" y="8" width="30" height="30" rx="6" class="oc-s"/><path d="M107 14V32M98 23H116" class="oc-s"/>`,
+ nodcpd:`<circle cx="107" cy="22" r="14" class="oc-s"/><text x="98" y="27" class="oc-t oc-ts">$</text><path d="M97 12L117 32" class="oc-x"/>`
+};
+function pic(k,n){return `<svg class="ocpic" viewBox="0 0 130 74" role="img" aria-label="Picture for OPCF ${esc(n)}"><title>OPCF ${esc(n)}</title>${CAR}${SYM[k]||""}</svg>`}
+
+const css=`
+.occ{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr 96px;gap:4px 12px;align-items:start}
+.occ .ocn{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.occ .ocn b{font:800 18px var(--mono);color:var(--accent)} .occ .ocn span{font:700 17px var(--display)}
+.occ .ocbody{display:flex;flex-direction:column;gap:6px;min-width:0}
+.occ .ocdoes{font-size:16px;line-height:1.45;margin:0} .occ .ocsell{font-size:15px;margin:0} .occ .ocsell b{color:var(--muted);font-weight:700}
+.occ .ocfsra{font-size:13px;color:var(--muted);margin:0}
+.ocpic{width:96px;height:auto;display:block}
+.ocpic .oc-car path{fill:color-mix(in srgb,var(--accent) 22%,var(--card));stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.ocpic .oc-win{fill:var(--paper);stroke:var(--ink);stroke-width:1.5} .ocpic .oc-tyre{fill:var(--ink)}
+.ocpic .oc-s{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ocpic .oc-sf{fill:var(--accent);stroke:none} .ocpic .oc-x{stroke:var(--bad,#c0392b);stroke-width:3.5;stroke-linecap:round}
+.ocpic .oc-t{font:800 15px var(--mono);fill:var(--accent)}
+.ocmini{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
+.ocmini .ocpic{width:64px;flex:0 0 64px} .ocmini p{margin:0;font-size:15px;line-height:1.4} .ocmini b{font-family:var(--mono);color:var(--accent)}
+.ocmini button{margin-left:auto;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:600 14px var(--body,inherit);cursor:pointer;flex:0 0 auto}
+.ocjump{display:flex;flex-wrap:wrap;gap:6px} .ocjump button{min-height:40px;min-width:48px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:700 14px var(--mono);cursor:pointer}
+.ocgrp{font:700 15px var(--display);margin:6px 0 -4px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+@media (max-width:420px){.occ{grid-template-columns:1fr 72px}.occ .ocpic{width:72px}}
+`;
+const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+
+function card(n){const o=BY[String(n).toUpperCase()];if(!o)return null;
+  return `<div class="occ" id="oc-${esc(o.n)}" data-noabbr><div class="ocn"><b>OPCF ${esc(o.n)}</b><span>${esc(o.name)}</span></div>
+<div class="ocbody"><p class="ocdoes">${esc(o.does)}</p><p class="ocsell"><b>When you'd sell it:</b> ${esc(o.sell)}</p>
+<p class="ocfsra">${o.fsra?`FSRA form title: ${esc(o.fsra)}`:"Not in FSRA's current list of standard forms."}</p></div>${pic(o.pic,o.n)}</div>`}
+function mini(n){const o=BY[String(n).toUpperCase()];if(!o)return null;
+  return `<div class="ocmini" data-noabbr>${pic(o.pic,o.n)}<p><b>OPCF ${esc(o.n)}</b> ${esc(o.name)}: ${esc(o.does.split(". ")[0].replace(/\.$/,""))}.</p><button type="button" data-opcf="${esc(o.n)}">More</button></div>`}
+function list(){let h=`<p class="sidenote">An OPCF (Ontario Policy Change Form) is an endorsement: a change form added to the auto policy (OAP 1). It adds, removes or changes coverage. These are the ones the exam uses.</p>
+<div class="ocjump" aria-label="Jump to an OPCF">${D.map(r=>`<button type="button" data-ocjump="${r[0]}">${r[0]}</button>`).join("")}</div>`;
+  Object.entries(GROUPS).forEach(([g,t])=>{h+=`<h3 class="ocgrp">${esc(t)}</h3>`+D.filter(r=>r[5]===g).map(r=>card(r[0])).join("")});return h}
+const nums=t=>[...new Set((String(t).match(/OPCF\s?\d{1,2}[A-Z]?(?:\s?(?:\/|and|or|to|,)\s?\d{1,2}[A-Z]?)*/g)||[]).flatMap(m=>m.replace(/^OPCF\s?/,"").match(/\d{1,2}[A-Z]?/g)||[]))].filter(n=>BY[n]);
+
+document.addEventListener("click",e=>{const j=e.target.closest("[data-ocjump]");if(j){const c=document.getElementById("oc-"+j.dataset.ocjump);if(c){c.scrollIntoView({block:"start"});c.setAttribute("tabindex","-1");c.focus({preventScroll:true})}return}
+  const b=e.target.closest("[data-opcf]");if(b&&window.SIDE){SIDE.term("OPCF "+b.dataset.opcf,"Ontario Policy Change Form",b)}});
+
+/* every practice answer that mentions an OPCF shows a mini card for each one */
+if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){_sa.apply(this,arguments);try{
+  const fb=document.querySelector("#quiz .fb");if(!fb||fb.querySelector(".ocminis"))return;const ns=nums(q.q+" "+q.o.join(" ")+" "+q.e).slice(0,4);if(!ns.length)return;
+  const box=document.createElement("div");box.className="ocminis";box.innerHTML=ns.map(mini).join("");const ex=fb.querySelector(".explain");(ex||fb).after(box)}catch(e){}}}
+window.OPCFREF={card,mini,list,nums,pic:(n)=>{const o=BY[n];return o?pic(o.pic,o.n):""},get:n=>BY[n],all:D.map(r=>r[0])};
+})();
