@@ -238,6 +238,11 @@ button .abx,.node .abx{font-size:.85em}
 .xplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;background:rgba(15,22,28,.82);display:grid;place-items:center} .xplay svg{width:34px;height:34px;fill:#fff;margin-left:4px} .xposter:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .xsrc{margin:0;font-size:14px;color:var(--muted)}
 #xplList{display:flex;flex-direction:column;gap:8px} .xdet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;scroll-margin-top:calc(var(--navh,110px) + 10px)} .xdet summary{cursor:pointer;padding:12px 0;min-height:44px} .xdet .xtt{font-weight:700} .xdet .w{display:block;color:var(--muted);font-size:14px} .xdet[open]{padding-bottom:14px} .xdet .xbox{border:0;padding:0}
+.xtool{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px} .xtool h4{margin:0;font:700 16px var(--display)} .xtool p{margin:0} .xhint{color:var(--muted);font-size:15px}
+.xsl{display:flex;flex-direction:column;gap:2px} .xsl input{width:100%;min-height:36px;accent-color:var(--accent);margin:0}
+.xbar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--paper);border:1px solid var(--line)} .xbar i{display:block;height:100%;transition:width .3s ease} .xbar .pi{background:var(--c-com)} .xbar .pc{background:var(--c-auto);margin-left:auto} .xbar .gap{background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px)}
+.xpaid b{font:700 18px var(--display)} .xpaid span{display:block;font-size:15px;color:var(--muted);margin-top:2px}
+@media (prefers-reduced-motion:reduce){.xbar i{transition:none}}
 @media (prefers-reduced-motion:reduce){.xp,.xp.off,.xp .xf{transition:none}}
 body.guiding{padding-bottom:84px}
 .view:not([hidden]){padding-bottom:64px}
@@ -748,6 +753,9 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
 
     <h4 class="figt">A rented car: whose policy pays first?</h4>
     <div data-explainer="rented-car"></div>
+
+    <h4 class="figt">Uninsured driver: 95% for injuries, 5% for the car</h4>
+    <div data-explainer="uninsured-95-5"></div>
 
     <h4 class="figt">Endorsements in four groups</h4>
 <div class="ogrid">
@@ -1999,9 +2007,9 @@ $("#examDate").value=store.get("ribo-examdate","");$("#examDate").onchange=()=>{
 buildFilters();start();drawScores();route();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
-<script src="topics.js?v=5"></script>
+<script src="topics.js?v=6"></script>
 <script src="extras.js?v=4"></script>
-<script src="explainers.js?v=4"></script>
+<script src="explainers.js?v=5"></script>
 </body>
 </html>
 

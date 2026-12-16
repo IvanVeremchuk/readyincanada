@@ -6,6 +6,7 @@
    steps:  say = the caption, also read aloud. on = which parts are visible: id:[x, y, text, tone]. Parts not listed fade out.
    The picture is 360 wide; x and y are the middle of each part. Tones: a, b, other, plain.
    film:   optional short video (src, poster, t = heading, info). It loads only when someone taps play.
+   tool:   optional "try it yourself" part below the steps; type names a function in TOOLS (priority, fault). An explainer can be only a tool, with no steps.
    quiz:   one question with its steps hidden until asked. Answers here are not saved in the learner's progress. */
 const EXPLAINERS=[
 {id:"two-policies",d:"auto",
@@ -123,6 +124,38 @@ const EXPLAINERS=[
   steps:["Your friend rented the car, so your friend is the <b>renter</b>: that policy pays first.","If it is used up, <b>your</b> policy pays next: you are the driver.","If that is used up too, the <b>rental company's</b> policy pays last.","Each pays no more than its own limit. Who was driving doesn't change the order."]},
  note:"This order is for liability claims against the renter, driver or owner of a rented car. Each one counts only if that person has insurance for the claim. Rent also means lease here.",
  source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 section 3.3.5, printed pages 20 and 21",
+  u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
+{id:"uninsured-95-5",d:"auto",
+ title:"Uninsured driver: 95% for injuries, 5% for the car",
+ sub:"OAP 1, section 5.5",
+ about:"When an uninsured driver causes both injuries and car damage, injuries come first on 95% of the money and the car on 5%. Move the amounts and see what is paid.",
+ height:200,
+ parts:{
+  head:{kind:"text",size:"l"},car:{kind:"car",tone:"a"},hit:{kind:"burst"},pA:{kind:"person",tone:"b"},pB:{kind:"person",tone:"b"},
+  carL:{kind:"text",size:"s"},injL:{kind:"text",size:"s"},
+  tot:{kind:"box",w:300,h:40,tone:"plain"},bI:{kind:"box",w:285,h:40,tone:"a"},bC:{kind:"box",w:15,h:40,tone:"other"},
+  capI:{kind:"text",size:"s",tone:"a"},capC:{kind:"text",size:"s"}},
+ steps:[
+  {say:"A driver with no insurance causes an accident in Ontario. You know who the driver is. Your $20,000 car is destroyed, and you and your spouse are hurt: $350,000 in injuries.",
+   on:{head:[180,30,"Uninsured driver"],car:[90,112],hit:[134,96],pA:[238,106],pB:[288,106],carL:[90,162,"Your car: $20,000"],injL:[262,162,"Injuries: $350,000"]}},
+  {say:"Your own Uninsured Automobile coverage pays. In the book's example, it pays no more than $200,000.",
+   on:{head:[180,30,"At most $200,000"],tot:[180,96,"$200,000"],carL:[90,162,"Your car: $20,000"],injL:[262,162,"Injuries: $350,000"]}},
+  {say:"But the claims add up to $370,000. How is the $200,000 shared?",
+   on:{head:[180,30,"Claims: $370,000"],tot:[180,96,"$200,000"],carL:[90,162,"Your car: $20,000"],injL:[262,162,"Injuries: $350,000"]}},
+  {say:"Injuries come first on 95% of the money: $190,000.",
+   on:{head:[180,30,"Injuries first: 95%"],bI:[172.5,96,"$190,000"],capI:[180,150,"95% for injuries: $190,000"]}},
+  {say:"Damage to the car comes first on the other 5%: $10,000.",
+   on:{head:[180,30,"The car first: 5%"],bI:[172.5,96,"$190,000"],bC:[322.5,96,""],capI:[180,150,"95% for injuries: $190,000"],capC:[180,176,"5% for the car: $10,000"]}},
+  {say:"So injuries get $190,000 and the car gets $10,000. The rest of the claims is over the limit.",
+   on:{head:[180,30,"Paid: $200,000"],bI:[172.5,96,"$190,000"],bC:[322.5,96,""],capI:[180,150,"95% for injuries: $190,000"],capC:[180,176,"5% for the car: $10,000"]}}],
+ tool:{type:"priority",limit:200000,inj:350000,car:20000,injMax:400000,carMax:40000,ded:300,cap:25000},
+ quiz:{
+  q:"Same rule, same $200,000. An identified driver with no insurance causes $300,000 in injuries and $40,000 of damage to your car. What is the most paid for the car?",
+  o:["$10,000","$24,700","$25,000","$39,700"],a:0,
+  yes:"Right: $10,000, the car's 5%.",no:"Not yet. Try again, or look at the steps.",
+  steps:["The claims add up to more than $200,000, so the 95% / 5% rule decides.","The car comes first on 5% of $200,000: <b>$10,000</b>.","Injuries need more than their 95% ($190,000), so nothing is left over for the car.","The $25,000 cap and the $300 deductible (5.2.3) don't change it: $10,000 is lower."]},
+ note:"$200,000 is the limit in the book's example. Section 5 pays for car damage only when the uninsured driver is identified (5.2.3).",
+ source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 5.2.3 and 5.5, printed pages 30, 33 and 34",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}}
 ];
 
@@ -152,10 +185,39 @@ function picture(parts,height){
     if(s[3])g.dataset.tone=s[3];g.style.transform=`translate(${s[0]}px,${s[1]}px)`;
     const t=g.querySelector("text");if(t&&s[2]!=null)t.textContent=s[2]})}}}
 
+/* ---------- "try it yourself" parts: tool.type picks one ---------- */
+const money=v=>"$"+Math.round(v).toLocaleString("en-CA");
+const TOOLS={
+ // 5.5: injuries come first on 95% of the limit, the car on 5%. Only splits the text gives are drawn.
+ priority(box,t){
+  const d=document.createElement("div");d.className="xtool";
+  d.innerHTML=`<h4>Try it: move the amounts</h4><p class="xhint">An identified driver with no insurance caused the accident. The limit is ${money(t.limit)}, as in the book's example.</p>
+<label class="xsl"><span>Injuries: <b data-o="inj"></b></span><input type="range" data-i="inj" min="0" max="${t.injMax}" step="5000" value="${t.inj}"></label>
+<label class="xsl"><span>Damage to your car: <b data-o="car"></b></span><input type="range" data-i="car" min="0" max="${t.carMax}" step="500" value="${t.car}"></label>
+<div class="xbar" aria-hidden="true"><i class="pi"></i><i class="gap"></i><i class="pc"></i></div>
+<div class="xout" aria-live="polite"><p class="xpaid"></p><p class="xwhy"></p></div>`;
+  const q=s=>d.querySelector(s),I=q('[data-i="inj"]'),C=q('[data-i="car"]');
+  function upd(){
+   const L=t.limit,sI=L*.95,sC=L*.05,inj=+I.value,car=+C.value,net=Math.min(Math.max(car-t.ded,0),t.cap);
+   q('[data-o="inj"]').textContent=money(inj);q('[data-o="car"]').textContent=money(car);I.setAttribute("aria-valuetext",money(inj));C.setAttribute("aria-valuetext",money(car));
+   let pI,pC,gap=0,why;
+   if(inj+net<=L){pI=inj;pC=net;why=`Together ${money(inj+net)}: not more than the ${money(L)} limit, so both are paid. The 95% / 5% rule matters only when the claims are more than the limit.`}
+   else if(inj>=sI&&net>=sC){pI=sI;pC=sC;why=`Together ${money(inj+net)}: more than ${money(L)}. Injuries get their 95%: ${money(sI)}. The car gets its 5%: ${money(sC)}. Just like the book's example.`}
+   else if(net<sC){pI=sI;pC=net;gap=L-sI-net;why=`More than the limit. The car needs only ${money(net)} of its 5%, so it is paid. Injuries get at least their 95%: ${money(sI)}. The policy text doesn't say who gets the other ${money(gap)}.`}
+   else{pI=inj;pC=sC;gap=L-inj-sC;why=`More than the limit. Injuries need only ${money(inj)} of their 95%, so they are paid. The car gets at least its 5%: ${money(sC)}. The policy text doesn't say who gets the other ${money(gap)}.`}
+   const carTxt=car<=t.ded?"no car claim (under the $300 deductible)":`car ${money(car)} − $300 deductible = ${money(car-t.ded)}${car-t.ded>t.cap?", but Section 5 pays at most "+money(t.cap):""}`;
+   q(".xpaid").innerHTML=`<b>Injuries: ${money(pI)}${gap&&pI===sI?" or more":""}</b> · <b>Car: ${money(pC)}${gap&&pC===sC?" or more":""}</b><span>Claims: injuries ${money(inj)}, ${carTxt}.</span>`;
+   q(".xwhy").textContent=why;
+   const w=v=>(100*v/L).toFixed(2)+"%";q(".pi").style.width=w(pI);q(".gap").style.width=w(gap);q(".pc").style.width=w(pC)}
+  I.oninput=C.oninput=upd;upd();box.appendChild(d)}
+};
+
 /* ---------- one player ---------- */
 function mount(host,x){
   if(!x||host.dataset.ready)return;host.dataset.ready="1";host.classList.add("xpl");
   const box=document.createElement("div");box.className="xbox";box.setAttribute("data-noread","");box.setAttribute("role","group");box.setAttribute("aria-label","Step-by-step explainer: "+x.title);
+  if(!x.steps){box.setAttribute("aria-label","Try it yourself: "+x.title);host.appendChild(box);TOOLS[x.tool.type](box,x.tool);if(x.quiz)quiz(box,x.quiz);foot(box,x);
+    host.xplSteps=()=>[{el:()=>box,text:x.about}];return}
   const pic=picture(x.parts,x.height),n=x.steps.length;
   box.innerHTML=`<div class="xstage"></div>
 <p class="xcap" aria-live="polite"><span class="xn"></span><span class="xsay"></span></p>
@@ -188,13 +250,17 @@ ${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer vo
     if(e.key==="ArrowRight"){e.preventDefault();move(1)}else if(e.key==="ArrowLeft"){e.preventDefault();move(-1)}});
   const det=host.closest("details");if(det)det.addEventListener("toggle",()=>{if(!det.open)stop()});
   draw();
+  if(x.tool)TOOLS[x.tool.type](box,x.tool);
   if(x.quiz)quiz(box,x.quiz);
   if(x.film)film(box,x.film,det);
-  const f=document.createElement("p");f.className="xsrc";f.textContent=(x.note?x.note+" ":"")+"Source: ";
-  const a=document.createElement("a");a.href=x.source.u;a.target="_blank";a.rel="noopener";a.textContent=x.source.t;f.append(a,".");box.appendChild(f);
+  foot(box,x);
   // "Read this lesson to me" walks through the same steps
   host.xplSteps=()=>x.steps.map((s,i)=>({el:()=>box.querySelector(".xstage"),also:()=>[box.querySelector(".xcap")],before:()=>{playing=false;quiet();k=i;draw()},text:s.say}));
 }
+
+function foot(box,x){
+  const f=document.createElement("p");f.className="xsrc";f.textContent=(x.note?x.note+" ":"")+"Source: ";
+  const a=document.createElement("a");a.href=x.source.u;a.target="_blank";a.rel="noopener";a.textContent=x.source.t;f.append(a,".");box.appendChild(f)}
 
 /* ---------- the question under it ---------- */
 function quiz(box,z){
@@ -225,7 +291,7 @@ function film(box,f,det){
 document.querySelectorAll("[data-explainer]").forEach(h=>mount(h,byId(h.dataset.explainer)));
 const list=document.querySelector("#xplList");
 if(list)EXPLAINERS.forEach(x=>{const d=document.createElement("details");d.className="xdet";d.dataset.xid=x.id;
-  d.innerHTML='<summary><span class="xtt"></span><span class="w"></span></summary><div></div>';d.querySelector(".xtt").textContent=x.title;d.querySelector(".w").textContent=`${x.sub} · ${x.steps.length} short steps`;
+  d.innerHTML='<summary><span class="xtt"></span><span class="w"></span></summary><div></div>';d.querySelector(".xtt").textContent=x.title;d.querySelector(".w").textContent=[x.sub,x.steps&&x.steps.length+" short steps",x.tool&&"try it yourself"].filter(Boolean).join(" · ");
   d.addEventListener("toggle",()=>{if(d.open)mount(d.lastElementChild,x)});list.appendChild(d)});
 function openExplainer(id){location.hash="#practice";setTimeout(()=>{const d=document.querySelector(`#xplList [data-xid="${id}"]`);if(!d)return;d.open=true;
   const s=d.querySelector("summary");d.scrollIntoView({block:"start",behavior:reducedMotion.matches?"auto":"smooth"});s.focus({preventScroll:true})},90)}
