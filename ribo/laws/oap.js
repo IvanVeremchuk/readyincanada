@@ -130,7 +130,7 @@ const DATA=[
  terms:{"Statutory Accident Benefits Schedule":"The rules under the Insurance Act (Ontario) that set out the accident benefits. Section 4 of the policy outlines them (s. 4.1)."}},
 {num:"1.3",title:"Definitions",exam:"med",
  plain:"Some words have a special meaning in the policy. The big one: a <b>described automobile</b> is a car shown on your Certificate, but <b>the automobile</b> is wider. It can also be a newly acquired car, a temporary substitute, other cars you or your live-in spouse drive, and trailers in certain cases. A motorized snow vehicle counts as an automobile. <b>You</b> means the named insured; others the policy covers are <b>insured persons</b>.",
- remember:[["3 years","living together in a conjugal relationship = spouse","1.3"],["Parents","of a child, in a relationship of some permanence = spouse","1.3"],["You","= the named insured on the Certificate","1.3"]],
+ remember:[["3 years","living together in a conjugal relationship continuously for at least 3 years = spouse","1.3"],["Parents","of a child, in a relationship of some permanence = spouse","1.3"],["You","= the named insured on the Certificate","1.3"]],
  quote:["When we refer to an automobile as described, we mean any automobile specifically shown on the Certificate of Automobile Insurance.","1.3"],
  fig:FIG.autos,figcap:"“The automobile” (s. 1.3), explained more in Section 2.",
  more:"<ul class=\"lw-oap-ul\">"+[
@@ -142,7 +142,7 @@ const DATA=[
   ["<b>Named insured</b>: the person or organization the Certificate is issued to.","1.3"],
   ["<b>Occupant</b>: a person in or on a car, or getting into, on, out of or off it. The driver is an occupant too.","1.3"],
   ["<b>Proof of loss form</b>: the formal statement about a loss you claim for. It gives the insurer what it needs to decide if the claim is reasonable and how much it owes.","1.3"],
-  ["<b>Spouse</b>: two people who are married; or who entered a void or voidable marriage in good faith (on the part of the person claiming); or who have lived together in a conjugal relationship outside marriage for at least three years, or in a relationship of some permanence as the natural or adoptive parents of a child.","1.3"],
+  ["<b>Spouse</b>: two people who are married; or who entered a void or voidable marriage in good faith (on the part of the person claiming); or who have lived together in a conjugal relationship outside marriage continuously for at least three years, or in a relationship of some permanence as the natural or adoptive parents of a child.","1.3"],
   ["<b>You</b> and <b>your</b>: the named insured. <b>We</b>, <b>our</b>, <b>us</b>: the insurance company.","1.3"]].map(li).join("")+"</ul>",
  terms:{"motorized snow vehicle":"A snow vehicle with a motor. The policy counts it as an automobile (s. 1.3).","named insured":"The person or organization the Certificate is issued to (s. 1.3)."}},
 {num:"1.4",title:"Your Responsibilities",exam:"high",
@@ -560,7 +560,7 @@ const plainText=h=>String(h||"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim
 const firstSentence=h=>{const t=plainText(h),m=t.match(/^.{20,160}?[.:](\s|$)/);return m?m[0].trim():t.slice(0,150)};
 if(window.LAWS)LAWS.add({id:"oap",n:"1",title:"OAP 1, the Ontario Automobile Policy",sub:"Owner's Policy, read section by section",
  about:"The standard Ontario car policy in its own order: plain words, the exact wording a tap away, pictures, remember hooks and exam favourites.",
- source:{t:"OAP 1, Ontario Automobile Policy, in RIBO's Consolidated Examinee Resource",u:SRC},
+ source:{t:"OAP 1, Ontario Automobile Policy, in RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF)",u:SRC},
  search:OAPR.sections.map(e=>({t:e.num.includes(".")?"OAP "+e.num+" "+e.title:"OAP Section "+e.num+": "+e.title,a:firstSentence(e.plain),at:"#"+idOf(e.num)})),
  render});
 })();

@@ -427,7 +427,7 @@ const MAPH=mapLayout();
 /* ================= remember strip ================= */
 const REM=[
  ["0 / 100","The usual split: one driver 0%, the other 100%","ss. 6 to 19","b"],
- ["50 / 50","Can't tell where they were, or who was first","10 (3), 12 (3), 13 (4), 14 (4), 14 (7), 15 (3)","a"],
+ ["50 / 50","Can't tell where they were, who was first, or who ignored the sign or signal","10 (3), 12 (3), 13 (4), 14 (4), 14 (7), 15 (3)","a"],
  ["50 / 50","Both on the centre line, or both ran stop signs","10 (2), 12 (2), 14 (3)","a"],
  ["25 / 75","Only once: A turns left at an intersection, B overtakes","10 (5)","o"],
  ["50 / 50","A turns left into a driveway, B overtakes","10 (6)","a"],

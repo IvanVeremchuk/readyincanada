@@ -163,7 +163,7 @@ const LIMITS43=["knew, or should have known, they drove without insurance","drov
 const MEM=[
  ["Deadlines",[["7 days","tell the insurer","s. 32 (1)"],["30 days","send the application, after you get the forms","s. 32 (5)"],["10 business days","insurer says what's missing","s. 32 (6)"],["15 business days","give a disability certificate (education)","s. 21"],["30 days","choose IRB, non-earner or caregiver","OAP 1, 4.2.2"],["2 years","to start a dispute after a refusal","s. 56"]]],
  ["Weeks",[["1 week","IRB: not paid","s. 6 (2)(a)"],["4 weeks","non-earner: not paid","s. 12 (3)(a)"],["104 weeks","IRB, non-earner, caregiver, visitors, housekeeping","ss. 6, 12, 13, 22, 23"],["180 days","death benefit window","s. 26 (1)(a)"],["156 weeks","death, if continuously disabled","s. 26 (1)(b)"],["260 weeks","medical, rehab, attendant care (adult)","s. 20 (1)(a)"],["Age 28","same, for a child under 18","s. 20 (1)(b)"],["Age 18","non-earner can start","s. 12 (3)(b)"]]],
- ["Dollars and %",[["70%","of gross weekly income (IRB)","s. 7 (2)"],["$185","a week, IRB floor after 104 weeks","s. 7 (2) 1 ii"],["$3,500","minor injury, plus HST","s. 18 (1)"],["$65,000","not catastrophic, plus HST","s. 18 (3)(a)"],["$1,000,000","catastrophic, plus HST","s. 18 (3)(b)"],["$130,000","optional para 3, plus HST","s. 28 (1) 3"],["$2,000,000","catastrophic with para 4 or 5, plus HST","s. 28 (1) 4, 5"],["$3,000 / $6,000","attendant care a month, plus HST","s. 19 (3); s. 28 (7)"],["$2,500","accountant's reports, in total","s. 7 (5)"]]],
+ ["Dollars and %",[["70%","of gross weekly income (IRB)","s. 7 (2)"],["$185","a week, IRB floor after 104 weeks","s. 7 (2) 1 ii"],["$3,500","minor injury, plus HST","s. 18 (1)"],["$65,000","not catastrophic, plus HST","s. 18 (3)(a)"],["$1,000,000","catastrophic, plus HST","s. 18 (3)(b)"],["$130,000","optional para 3, plus HST","s. 28 (1) 3"],["$2,000,000","catastrophic with para 4, plus HST (with para 5: our reading)","s. 28 (1) 4, 5"],["$3,000 / $6,000","attendant care a month, plus HST","s. 19 (3); s. 28 (7)"],["$2,500","accountant's reports, in total","s. 7 (5)"]]],
  ["Dates",[["July 1, 2026","Parts II, IV, V, VI become optional","s. 2 (1.0.1)"]]]];
 
 /* ---------- step-by-step animations (XPL.mount) ---------- */
@@ -385,7 +385,7 @@ ${seg("o","Optional benefit bought (s. 28 (1))",[["0","None"],["3","Para 3"],["4
  <li data-l="65000"><span>Not catastrophic ${sec("s. 18 (3)(a)")}</span><b>$65,000</b></li>
  <li data-l="130000"><span>Not catastrophic + para 3 ${sec("s. 28 (1) 3")}</span><b>$130,000</b></li>
  <li data-l="1000000"><span>Catastrophic, or not catastrophic + para 4 ${sec("s. 18 (3)(b); 28 (1) 4 i")}</span><b>$1,000,000</b></li>
- <li data-l="2000000"><span>Catastrophic + para 4, or + para 5 on top of $1,000,000 ${sec("s. 28 (1) 4 ii, 5")}</span><b>$2,000,000</b></li></ol>
+ <li data-l="2000000"><span>Catastrophic + para 4, or + para 5 on top of $1,000,000 (para 5 total: our reading) ${sec("s. 28 (1) 4 ii, 5")}</span><b>$2,000,000</b></li></ol>
 <ul class="${P}why" aria-live="polite"></ul>`;
  const q=s=>d.querySelector(s),kid=q('[data-i="kid"]'),pre=q('[data-i="pre"]');
  function upd(){
@@ -522,7 +522,7 @@ function render(host){
 
  // 8. Part VI
  S=head("p6","VI","Additional optional benefits","Part VI, ss. 28-30","opt");root.appendChild(S);
- S.insertAdjacentHTML("beforeend",`<p class="${P}lead">Every insurer must offer these ${sec("s. 28 (1)")}. OAP 1 lists them as "supplementary medical, rehabilitation and attendant care benefits" ${sec("OAP 1, 4.1.2")}.</p>
+ S.insertAdjacentHTML("beforeend",`<p class="${P}lead">Every insurer must offer these ${sec("s. 28 (1)")}. OAP 1 lists paras 3 to 5 as "supplementary medical, rehabilitation and attendant care benefits" ${sec("OAP 1, 4.1.2")}.</p>
 <div class="${P}paras">${PARA.map(([p,b,t,s])=>`<div class="${P}para"><small>${esc(p)}</small><b>${esc(b)}</b><span>${esc(t)}</span>${sec(s)}</div>`).join("")}</div>
 <ul class="${P}more">${PARA_RULES.map(([t,s])=>`<li>${esc(t)} ${sec(s)}</li>`).join("")}</ul>
 <p class="${P}note">Try them in the limit picker under Part III.</p>`);
