@@ -7,7 +7,7 @@ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"
 // [number, FSRA title (null if not in FSRA's current table), plain name, what it does, when you'd sell it, group, picture]
 const D=[
  ["2","Providing Coverage When Named Persons Drive Other Automobiles or Rent or Lease Other Automobiles","Cover a named person in other cars",
-  "Extends the policy to the people it names when they drive, rent or lease other cars.","A named person often drives, rents or leases cars that aren't on this policy.","who","wheel"],
+  "Extends the policy to the people it names when they drive, rent or lease other cars.","A policy names specific people (for example, a business wants its owner or key staff covered) when they drive, rent or lease other cars.","who","wheel"],
  ["5","Permission to Rent or Lease Automobiles and Extending Coverage to the Specified Lessee(s)","Permission to rent or lease the car out",
   "Gives permission to rent or lease the insured car to someone else, and extends coverage to the lessee it names. Without it, renting the car out is excluded.","The owner rents or leases the car to another person.","use","key"],
  ["16","Suspension of Coverage","Pause coverage (car stored)",
@@ -31,7 +31,7 @@ const D=[
  ["28A","Excluded Driver","Exclude a named driver",
   "Excludes the named driver. If that person drives the car anyway, there is no coverage for the loss. Explain this clearly and document it.","A high-risk household member must not drive the car, for example to make the policy affordable.","who","personx"],
  ["39",null,"Accident waiver",
-  "Stops the client's first at-fault accident from affecting their premium.","A client with a clean record who wants to protect their rate.","prot","star"],
+  "Under the insurer's rules, the client's first at-fault accident doesn't raise their premium.","A client with a clean record who wants to protect their rate.","prot","star"],
  ["40","Fire Deductible","Fire deductible",
   "Applies a deductible to fire losses, which lowers the premium.","A client who wants a lower premium and accepts paying the first part of a fire loss. (The course also calls it a fire and theft deductible; FSRA's title says Fire Deductible.)","value","fire"],
  ["43","Removing Depreciation Deduction","No depreciation (new car)",
@@ -113,8 +113,8 @@ const WHY=[
 <rect x="6" y="20" width="92" height="52" rx="10" class="wbox"/><text x="52" y="42" class="wt">Your</text><text x="52" y="60" class="wt">policy</text>
 <path d="M104 46H170" class="warr"/><path d="M162 38L172 46L162 54" class="warr"/>
 <g transform="translate(176 14)">${CAR.replace('class="oc-car"','class="oc-car wcar"')}</g><text x="226" y="94" class="ws">friend's car</text></svg>
-<figcaption><b>Yes, some coverage.</b> When you drive another car, your own policy goes with you for (OAP 1, 2.2.3):
-<ul><li>${ok} Liability</li><li>${ok} Accident Benefits</li><li>${ok} Uninsured Automobile</li><li>${ok} Direct Compensation - Property Damage</li><li>${no} Damage to the friend's car itself (Loss or Damage is not on the list; OPCF 27 adds it)</li></ul>
+<figcaption><b>Yes, some coverage.</b> When you drive another car, your own policy goes with you for these, but only if a premium is shown for them on your Certificate (OAP 1, 2.2.3):
+<ul><li>${ok} Liability</li><li>${ok} Accident Benefits</li><li>${ok} Uninsured Automobile</li><li>${no} Direct Compensation - Property Damage: not for a friend's insured car. That car is described in the friend's own policy, so the friend claims under their own DCPD (2.2.3, 6.2)</li><li>${no} Damage to the friend's car itself (Loss or Damage is not on the list; OPCF 27 adds it)</li></ul>
 Only for occasional use: a car you or anyone in your home owns or regularly uses doesn't count (except for Accident Benefits).</figcaption></figure>`],
  [/OPCF 43 applies to a 6-year-old/i,`<figure class="whyfig"><svg viewBox="0 0 300 92" role="img" aria-label="OPCF 43 is for new or nearly new cars, not a 6-year-old car"><title>Car age and OPCF 43</title>
 <path d="M14 60H286" class="wline"/><circle cx="20" cy="60" r="6" class="wdot"/><circle cx="84" cy="60" r="6" class="wdot"/><circle cx="262" cy="60" r="6" class="wdotn"/>
