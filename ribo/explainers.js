@@ -456,4 +456,6 @@ function openExplainer(id){location.hash="#practice";setTimeout(()=>{const d=doc
 document.addEventListener("click",e=>{const b=e.target.closest("[data-open-explainer]");if(b)openExplainer(b.dataset.openExplainer)});
 EXPLAINERS.forEach(x=>SEARCH.push({k:"Step by step",t:x.title,a:x.sub+". "+x.about,go:()=>openExplainer(x.id)}));
 addEventListener("hashchange",()=>players.forEach(p=>p.stop()));
+// for the Laws page (laws/*.js): the same players, tools and question box
+window.XPL={mount,TOOLS,picture,quiz,foot,money,openExplainer,reducedMotion,stopAll:()=>players.forEach(p=>p.stop())};
 })();
