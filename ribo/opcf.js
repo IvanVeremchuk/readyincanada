@@ -29,7 +29,7 @@ const D=[
  ["28","Reducing Coverage for Named Persons","Less coverage for a named driver",
   "Reduces the coverage when the person it names drives the car.","A household member is a high risk, and the client agrees to reduced coverage when that person drives.","who","person-"],
  ["28A","Excluded Driver","Exclude a named driver",
-  "Excludes the named driver. If that person drives the car anyway, there is no coverage for the loss. Explain this clearly and document it.","A high-risk household member must not drive the car, for example to make the policy affordable.","who","personx"],
+  "Excludes the named driver. If that person drives the car anyway, the policy gives no coverage, not even for passengers, except the Accident Benefits the law requires (OAP 1, 1.8.2). Explain this clearly and document it.","A high-risk household member must not drive the car, for example to make the policy affordable.","who","personx"],
  ["39",null,"Accident waiver",
   "Under the insurer's rules, the client's first at-fault accident doesn't raise their premium.","A client with a clean record who wants to protect their rate.","prot","star"],
  ["40","Fire Deductible","Fire deductible",

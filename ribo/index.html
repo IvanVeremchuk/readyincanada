@@ -409,6 +409,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:700;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
 td:first-child{font-family:var(--mono);font-size:14px;white-space:nowrap}
+table.wrap1 td:first-child{white-space:normal;font-family:var(--body);font-size:14px;width:34%}
 td:first-child .abx{display:block;white-space:normal;font-family:var(--body);font-size:12.5px;line-height:1.3;min-width:9ch;max-width:16ch}
 .formula{font-family:var(--mono);background:var(--accent-soft);padding:10px 12px;border-radius:8px;font-size:14.5px;overflow-x:auto}
 /* practice */
@@ -631,8 +632,8 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
  <div class="vs2"><b>Hazard</b><span>A <em>condition</em> that makes a loss likelier or worse.</span><small><b>Physical:</b> oily rags, old wiring<br><b>Moral:</b> owner in debt over-insures stock</small></div>
 </div><h4 class="figt">Three ways insurance is sold</h4>
 <div class="chan">
- <div><b>Broker</b><span class="nd you">Client</span><i>↓</i><span class="nd">Broker <small>works for client</small></span><i>↓</i><span class="nd many">Insurer · Insurer · Insurer</span></div>
- <div><b>Captive agent</b><span class="nd you">Client</span><i>↓</i><span class="nd">Agent <small>works for insurer</small></span><i>↓</i><span class="nd">One insurer</span></div>
+ <div><b>Broker</b><span class="nd you">Client</span><i>↓</i><span class="nd">Broker <small>works for client · registered with RIBO</small></span><i>↓</i><span class="nd many">Insurer · Insurer · Insurer</span></div>
+ <div><b>Captive agent</b><span class="nd you">Client</span><i>↓</i><span class="nd">Agent <small>works for insurer · licensed under the Insurance Act</small></span><i>↓</i><span class="nd">One insurer</span></div>
  <div><b>Direct writer</b><span class="nd you">Client</span><i>↓</i><span class="nd">Insurer's own staff</span><i>&nbsp;</i><span class="nd ghostnd">no middle person</span></div>
 </div>
 <div class="formula">Loss ratio = claims incurred ÷ premiums earned · e.g. 14M ÷ 20M = <b>70%</b></div>
@@ -682,7 +683,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
  <div class="vs1"><b>About a broker</b><span>conduct, honesty, advice</span><small>→ <b>RIBO</b></small></div>
  <div class="vs2"><b>About an insurer's claim decision</b><span>denied or low payment</span><small>→ insurer's own process → <b>General Insurance OmbudService</b></small></div>
 </div>
-<div class="traps"><h4>Exam traps</h4><ul><li>IBAO is a trade association, <b>not</b> a regulator.</li><li>Complaint about a <b>broker</b> → RIBO; about an insurer's claim → OmbudService.</li><li>Changing brokerages must be <b>reported to RIBO</b>.</li><li>CASL needs consent before marketing emails, even to clients.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="gen">Practise General questions</button></div><h4 class="figt details-h">The details</h4>
+<div class="traps"><h4>Exam traps</h4><ul><li>Acting as a broker without RIBO registration is against the law (RIB Act s. 2 (1)). No registration needed for: an <b>agent</b> licensed under the Insurance Act, acting within that licence (s. 2 (2)(b)); lawyers, accountants and actuaries in their professional work (s. 2 (2)(a)); a brokerage employee doing only clerical or office work (s. 2 (2)(f)).</li><li>IBAO is a trade association, <b>not</b> a regulator.</li><li>Complaint about a <b>broker</b> → RIBO; about an insurer's claim → OmbudService.</li><li>Changing brokerages must be <b>reported to RIBO</b>.</li><li>CASL needs consent before marketing emails, even to clients.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="gen">Practise General questions</button></div><h4 class="figt details-h">The details</h4>
 
       <div class="tbl"><table>
         <thead><tr><th>Body</th><th>Role</th></tr></thead>
@@ -774,16 +775,30 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
         <figcaption><b>Parked car</b> A hits legally parked P: <b>P 0%</b>, A 100%.</figcaption></figure>
     </div>
 
+    <h4 class="figt">Driving a car that isn't yours</h4>
+    <div class="tbl"><table class="wrap1">
+      <thead><tr><th>The car</th><th>What your own policy gives you</th></tr></thead>
+      <tbody>
+        <tr><td>A friend's car you borrow now and then</td><td>Liability, Accident Benefits and Uninsured Automobile go with you, if your Certificate shows a premium for them. <b>Not DCPD:</b> the friend's car is on the friend's own policy, so the friend claims under their own DCPD. <b>Not</b> damage to the friend's car itself (Loss or Damage isn't on the list).</td></tr>
+        <tr><td>A car you, or anyone living with you, owns or uses regularly (your spouse's car, the roommate's car you drive every day)</td><td><b>Only Accident Benefits.</b></td></tr>
+        <tr><td>A car owned, hired or leased by your employer (or by the employer of someone you live with)</td><td><b>Only Accident Benefits.</b></td></tr>
+        <tr><td>A car you rent for 30 days or less</td><td>Renting for 30 days or less isn't "regular use", so the coverages in the first row go with you. Your Liability also covers you as the renter, for the driver's negligence. Damage to the rental car itself isn't covered.</td></tr>
+      </tbody></table></div>
+    <p class="cap">One exception for the two "only Accident Benefits" rows: if you are named as an excluded driver on that car's own policy, your policy gives Liability and Uninsured Automobile. All of this only if both cars are 4,500 kg or less, the car isn't used in a car business (selling, repairing, parking...), and it isn't carrying paying passengers or making commercial deliveries. (OAP 1, 2.2.3 and 2.2.4; DCPD: 2.2.3 and the 6.2 example)</p>
+
     <h4 class="figt">Two policies, one accident: who pays what?</h4>
+    <p class="cap"><b>Rule:</b> you drive a car you don't own, and two of your own policies cover you. Each policy pays its share of the loss (its limit ÷ all the limits added up), but never more than that share of the highest limit. Limits $200,000 and $300,000: A pays 2/5, at most $120,000; B pays 3/5, at most $180,000. (OAP 1, 2.3.2)</p>
     <div data-explainer="two-policies"></div>
 
     <h4 class="figt">One policy, two names: they sue each other</h4>
     <div data-explainer="one-policy-two-names"></div>
 
     <h4 class="figt">A rented car: whose policy pays first?</h4>
+    <p class="cap"><b>Rule:</b> for a claim against the renter, driver or owner of a rented car, the renter's policy pays first, then the driver's, then the rental company's (the owner's). (OAP 1, 3.3.5)</p>
     <div data-explainer="rented-car"></div>
 
     <h4 class="figt">Uninsured driver: 95% for injuries, 5% for the car</h4>
+    <p class="cap"><b>Rule:</b> when one claim has both injuries and car damage, injuries come first on 95% of the money and the car on 5%. Example: $200,000 in all gives $190,000 for injuries and $10,000 for the car. Car damage is paid only for an identified uninsured driver: up to $25,000, after a $300 deductible. (OAP 1, 5.5 and 5.2.3)</p>
     <div data-explainer="uninsured-95-5"></div>
 
     <h4 class="figt">Who pays what after an accident?</h4>
@@ -800,8 +815,10 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
 <div class="nums">
  <div><b>$200,000</b><span>minimum liability</span></div>
  <div><b>5 / 15 days</b><span>insurer cancels: in person / registered mail</span></div>
- <div><b>90 days</b><span>proof of loss for the car</span></div>
- <div><b>7 days</b><span>tell insurer you'll claim accident benefits</span></div>
+ <div><b>7 days</b><span>tell your broker or insurer about ANY accident, whoever was at fault</span></div>
+ <div><b>7 + 30 days</b><span>accident benefits: tell the insurer in 7 days; send the application back within 30 days of getting it</span></div>
+ <div><b>24 hours</b><span>hit and run with an injury: report to the police</span></div>
+ <div><b>90 days</b><span>statutory declaration for car damage, if the insurer asks</span></div>
  <div><b>&gt; $2,000</b><span>or any injury: report to police</span></div>
  <div><b>$65K / $1M</b><span>medical, rehab, attendant care: non-cat / catastrophic</span></div>
 </div>
@@ -828,7 +845,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
           <tr><td>20</td><td>Loss of use / transportation replacement (rental car after a covered loss)</td></tr>
           <tr><td>23A</td><td>Lienholder (mortgage) clause, protecting the lender's interest</td></tr>
           <tr><td>27</td><td>Liability for damage to non-owned automobiles (rentals, borrowed cars)</td></tr>
-          <tr><td>28 / 28A</td><td>Reduce coverage for a named person / exclude a named driver completely</td></tr>
+          <tr><td>28 / 28A</td><td>Reduce coverage for a named person / exclude a named driver: if that driver drives anyway, no coverage at all (not even for passengers), except the Accident Benefits the law requires</td></tr>
           <tr><td>39</td><td>Accident waiver (first at-fault accident doesn't raise the rate)</td></tr>
           <tr><td>40</td><td>Fire and theft deductible</td></tr>
           <tr><td>43 / 43A</td><td>Removing depreciation deduction (new car replaced or paid at new value)</td></tr>
@@ -1848,9 +1865,9 @@ $("#fwd30").onclick=()=>{audio.currentTime+=30};
 /* ---------- flashcards ---------- */
 const DECKS={
  abbr:{n:"Abbreviations",c:[["RIBO","Registered Insurance Brokers of Ontario: licenses and disciplines brokers"],["FSRA","Financial Services Regulatory Authority of Ontario: insurers, agents, auto rates"],["CCIR","Canadian Council of Insurance Regulators: Fair Treatment of Customers"],["CISRO","Canadian Insurance Services Regulatory Organizations: intermediary code of conduct"],["IBAO","Insurance Brokers Association of Ontario: trade association, not a regulator"],["OAP 1","Ontario Automobile Policy, owner's form"],["OAP 4","Ontario Automobile Policy, garage form"],["OPCF","Ontario Policy Change Form: a numbered auto endorsement"],["SPF 6","Standard Policy Form 6: non-owned automobile policy"],["SABS","Statutory Accident Benefits Schedule"],["DCPD","Direct Compensation, Property Damage: your insurer pays your car for the part you didn't cause"],["MIG","Minor Injury Guideline: $3,500 cap for sprains, strains, whiplash"],["FA","Facility Association: auto insurer of last resort"],["MVACF","Motor Vehicle Accident Claims Fund: pays victims when no insurance applies"],["CAIA","Compulsory Automobile Insurance Act"],["CVOR","Commercial Vehicle Operator's Registration: trucks over 4,500 kg, buses"],["MGA","Managing General Agent: underwrites and binds for insurers"],["CGL","Commercial General Liability"],["BI","Business Interruption: lost profit and continuing expenses"],["E&O","Errors and Omissions: professional liability"],["D&O","Directors and Officers liability"],["ACV","Actual Cash Value: replacement cost minus depreciation"],["ALE","Additional Living Expense (home Coverage D)"],["OHIP","Ontario Health Insurance Plan: 212 days away limit"],["PIPEDA","Personal Information Protection and Electronic Documents Act: privacy"],["CASL","Canada's Anti-Spam Legislation: consent before commercial emails"],["CE","Continuing Education: required every licence year"],["WETT","Wood Energy Technology Transfer: wood stove inspection"],["GIO","General Insurance OmbudService: disputes with an insurer"]]},
- opcf:{n:"Endorsements (OPCF)",c:[["OPCF 5","Permission to rent or lease the car to others"],["OPCF 16","Suspend coverage (car stored)"],["OPCF 17","Reinstate coverage after 16"],["OPCF 19","Limit payment to a stated value"],["OPCF 19A","Agreed value (classic cars, appraisal)"],["OPCF 20","Loss of use: rental car after a covered loss"],["OPCF 23A","Lienholder clause: protects the lender"],["OPCF 27","Damage to non-owned cars you drive (rentals)"],["OPCF 27B","Business version of 27"],["OPCF 28","Reduce coverage for a named person"],["OPCF 28A","Exclude a named driver completely"],["OPCF 39","Accident waiver: first at-fault accident"],["OPCF 40","Fire and theft deductible"],["OPCF 43","Remove depreciation deduction (new car)"],["OPCF 44R","Family protection: at-fault driver's limit too low"],["OPCF 47R","Optional accident benefits (2026 reform)"],["OPCF 49","Agreement Not to Recover: removes DCPD"]]},
+ opcf:{n:"Endorsements (OPCF)",c:[["OPCF 5","Permission to rent or lease the car to others"],["OPCF 16","Suspend coverage (car stored)"],["OPCF 17","Reinstate coverage after 16"],["OPCF 19","Limit payment to a stated value"],["OPCF 19A","Agreed value (classic cars, appraisal)"],["OPCF 20","Loss of use: rental car after a covered loss"],["OPCF 23A","Lienholder clause: protects the lender"],["OPCF 27","Damage to non-owned cars you drive (rentals)"],["OPCF 27B","Business version of 27"],["OPCF 28","Reduce coverage for a named person"],["OPCF 28A","Excluded driver: if they drive, no coverage except required Accident Benefits"],["OPCF 39","Accident waiver: first at-fault accident"],["OPCF 40","Fire and theft deductible"],["OPCF 43","Remove depreciation deduction (new car)"],["OPCF 44R","Family protection: at-fault driver's limit too low"],["OPCF 47R","Optional accident benefits (2026 reform)"],["OPCF 49","Agreement Not to Recover: removes DCPD"]]},
  cov:{n:"Coverages and sections",c:[["Home A","Dwelling: house and anything attached"],["Home B","Detached private structures: garage, shed, fence"],["Home C","Personal property (contents)"],["Home D","Additional living expense / fair rental value"],["Home E","Legal liability"],["Home F","Voluntary medical payments to others"],["Home G","Voluntary payment for damage to others' property"],["Home H","Voluntary compensation for residence employees"],["CGL A","Bodily injury and property damage to others"],["CGL B","Personal and advertising injury (false arrest, libel)"],["CGL C","Medical payments, regardless of fault"],["CGL D","Tenants' legal liability"],["OAP Section 3","Third party liability"],["OAP Section 4","Accident benefits (your injuries, no-fault)"],["OAP Section 5","Uninsured automobile"],["OAP Section 6","DCPD"],["OAP Section 7","Loss or damage to your car"]]},
- num:{n:"Numbers",c:[["Minimum auto liability","$200,000"],["Non-catastrophic medical, rehab, attendant care","$65,000 combined"],["Catastrophic limit","$1,000,000 combined"],["Minor Injury Guideline cap","$3,500"],["Standard income replacement","70% of gross, up to $400 a week (optional since July 2026)"],["Insurer cancels: notice","5 days in person · 15 days registered mail"],["Proof of loss for the car","90 days"],["Tell insurer you'll claim accident benefits","Within 7 days"],["Report a collision to police","Any injury or damage over $2,000"],["Driving uninsured, first offence","$5,000 to $25,000 fine"],["CVOR needed above","4,500 kg"],["OHIP limit outside Canada","212 days in 12 months"],["Home vacancy limit (common)","30 consecutive days"],["Exam questions","115: 100 scored + 15 pilot"],["Exam time and pass mark","3 hours · 75%"],["Free exam transfer or refund","More than 15 days before the exam"]]},
+ num:{n:"Numbers",c:[["Minimum auto liability","$200,000"],["Non-catastrophic medical, rehab, attendant care","$65,000 combined"],["Catastrophic limit","$1,000,000 combined"],["Minor Injury Guideline cap","$3,500"],["Standard income replacement","70% of gross, up to $400 a week (optional since July 2026)"],["Insurer cancels: notice","5 days in person · 15 days registered mail"],["Tell your broker or insurer about any accident","Within 7 days, whoever was at fault"],["Accident benefits","Tell in 7 days; application back within 30 days of getting it"],["Hit and run with an injury: police","Within 24 hours"],["Car damage: statutory declaration","Within 90 days, if asked"],["Report a collision to police","Any injury or damage over $2,000"],["Driving uninsured, first offence","$5,000 to $25,000 fine"],["CVOR needed above","4,500 kg"],["OHIP limit outside Canada","212 days in 12 months"],["Home vacancy limit (common)","30 consecutive days"],["Exam questions","115: 100 scored + 15 pilot"],["Exam time and pass mark","3 hours · 75%"],["Free exam transfer or refund","More than 15 days before the exam"]]},
  term:{n:"Principles and terms",c:[["Indemnity","Back to where you were before the loss, no profit"],["Contribution","Two policies share the same loss"],["Insurable interest","You must lose money; for property, at the time of loss"],["Utmost good faith","Both sides must disclose material facts"],["Subrogation","After paying, the insurer recovers from whoever caused the loss"],["Proximate cause","The dominant, effective cause of the loss"],["Peril","A cause of loss: fire, theft, hail"],["Physical hazard","A tangible condition: old wiring, oily rags"],["Moral hazard","A person's dishonesty or motives"],["Co-insurance formula","Carried ÷ required × loss"],["DCPD formula","Damage × % not at fault"],["Loss ratio","Claims incurred ÷ premiums earned"],["Occurrence policy","Covers injury that happens during the policy"],["Claims-made policy","Covers claims made during the policy, after the retro date"],["Tail","Extended reporting period after a claims-made policy ends"],["3-D policy (3-D bond)","Dishonesty, Disappearance, Destruction: employee dishonesty + money and securities"],["Surety bond parties","Principal, obligee, surety"],["Performance bond","Guarantees the work will be finished"],["Tied selling","Forcing one product to get another: prohibited"],["Negative option billing","Charging unless the client says no: prohibited"]]}
 };
 if((window.LAWCARDS||[]).length)DECKS.laws={n:"Laws",c:window.LAWCARDS.map(c=>[c[0],c[1]])};
@@ -2103,7 +2120,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="topics.js?v=8"></script>
 <script src="extras.js?v=4"></script>
 <script src="side.js?v=1"></script>
-<script src="opcf.js?v=3"></script>
+<script src="opcf.js?v=4"></script>
 <script src="cardpics.js?v=1"></script>
 <script src="explainers.js?v=15"></script>
 <script src="laws/laws.js?v=4"></script>
