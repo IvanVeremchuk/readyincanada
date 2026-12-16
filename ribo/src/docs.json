@@ -1,0 +1,34 @@
+{
+ "oap1": {
+  "title": "OAP 1: Ontario Automobile Policy (Owner's Policy)",
+  "short": "OAP 1",
+  "file": "docs/OAP1-EN.pdf",
+  "credit": "© King's Printer for Ontario, 2026. Reproduced unchanged for free, non-commercial study. Not the official version; official source:",
+  "official": "https://www.fsrao.ca/oap-1-ontario-automobile-policy-owners-policy",
+  "officialName": "FSRA"
+ },
+ "sabs": {
+  "title": "Statutory Accident Benefits Schedule, O. Reg. 34/10",
+  "short": "SABS",
+  "file": null,
+  "pending": true
+ },
+ "reg668": {
+  "title": "Fault Determination Rules, R.R.O. 1990, Reg. 668",
+  "short": "Reg. 668",
+  "file": null,
+  "pending": true
+ },
+ "ribact": {
+  "title": "Registered Insurance Brokers Act, R.S.O. 1990, c. R.19",
+  "short": "RIB Act",
+  "file": null,
+  "pending": true
+ },
+ "reg991": {
+  "title": "R.R.O. 1990, Reg. 991 (RIB Act)",
+  "short": "Reg. 991",
+  "file": null,
+  "pending": true
+ }
+}

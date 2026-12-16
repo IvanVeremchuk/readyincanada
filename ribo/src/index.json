@@ -1,0 +1,22 @@
+{
+ "files": [
+  "map-lesson1.json",
+  "map-lesson2.json",
+  "map-lesson3.json",
+  "map-lesson4.json",
+  "map-lesson7.json",
+  "map-explainers.json",
+  "map-laws-oap.json",
+  "map-cards.json",
+  "map-practice-auto.json",
+  "map-practice-oap.json",
+  "map-practice-sabs.json",
+  "map-practice-fdr.json",
+  "map-practice-general.json",
+  "map-practice-rib.json",
+  "map-practice-reg991.json",
+  "map-mock-exam1.json",
+  "map-mock-exam2.json",
+  "map-mock-exam3.json"
+ ]
+}
