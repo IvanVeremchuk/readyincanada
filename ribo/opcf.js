@@ -106,9 +106,38 @@ const nums=t=>[...new Set((String(t).match(/OPCF\s?\d{1,2}[A-Z]?(?:\s?(?:\/|and|
 document.addEventListener("click",e=>{const j=e.target.closest("[data-ocjump]");if(j){const c=document.getElementById("oc-"+j.dataset.ocjump);if(c){c.scrollIntoView({block:"start"});c.setAttribute("tabindex","-1");c.focus({preventScroll:true})}return}
   const b=e.target.closest("[data-opcf]");if(b&&window.SIDE){SIDE.term("OPCF "+b.dataset.opcf,"Ontario Policy Change Form",b)}});
 
+/* direct-answer pictures for questions that need one (shown right under the explanation) */
+const ok='<span class="wy">✓</span>',no='<span class="wn">✗</span>';
+const WHY=[
+ [/drives a friend's car occasionally/i,`<figure class="whyfig"><svg viewBox="0 0 300 96" role="img" aria-label="Your policy goes with you into a friend's car"><title>Your policy goes with you</title>
+<rect x="6" y="20" width="92" height="52" rx="10" class="wbox"/><text x="52" y="42" class="wt">Your</text><text x="52" y="60" class="wt">policy</text>
+<path d="M104 46H170" class="warr"/><path d="M162 38L172 46L162 54" class="warr"/>
+<g transform="translate(176 14)">${CAR.replace('class="oc-car"','class="oc-car wcar"')}</g><text x="226" y="94" class="ws">friend's car</text></svg>
+<figcaption><b>Yes, some coverage.</b> When you drive another car, your own policy goes with you for (OAP 1, 2.2.3):
+<ul><li>${ok} Liability</li><li>${ok} Accident Benefits</li><li>${ok} Uninsured Automobile</li><li>${ok} Direct Compensation - Property Damage</li><li>${no} Damage to the friend's car itself (Loss or Damage is not on the list; OPCF 27 adds it)</li></ul>
+Only for occasional use: a car you or anyone in your home owns or regularly uses doesn't count (except for Accident Benefits).</figcaption></figure>`],
+ [/OPCF 43 applies to a 6-year-old/i,`<figure class="whyfig"><svg viewBox="0 0 300 92" role="img" aria-label="OPCF 43 is for new or nearly new cars, not a 6-year-old car"><title>Car age and OPCF 43</title>
+<path d="M14 60H286" class="wline"/><circle cx="20" cy="60" r="6" class="wdot"/><circle cx="84" cy="60" r="6" class="wdot"/><circle cx="262" cy="60" r="6" class="wdotn"/>
+<rect x="10" y="66" width="86" height="8" rx="4" class="wok"/>
+<text x="20" y="86" class="ws">new</text><text x="84" y="86" class="ws">nearly new</text><text x="262" y="86" class="ws">6 years old</text>
+<text x="52" y="44" class="wt wtk">✓ OPCF 43</text><text x="262" y="44" class="wt wtn">✗ usually not</text></svg>
+<figcaption><b>Usually no.</b> OPCF 43 (no depreciation) is for a new or nearly new car. Its eligibility depends on the car's age and the time since purchase, so a 6-year-old used car usually doesn't qualify. A loss on it is paid at actual cash value, minus depreciation.</figcaption></figure>`]
+];
+const whyCss=`.whyfig{margin:10px 0 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.whyfig svg{width:100%;max-width:420px;height:auto;display:block}
+.whyfig figcaption{font-size:15px;line-height:1.45;margin-top:6px} .whyfig ul{margin:6px 0;padding-left:4px;list-style:none} .whyfig li{margin:2px 0}
+.whyfig .wy{color:var(--ok);font-weight:800;margin-right:6px} .whyfig .wn{color:var(--bad);font-weight:800;margin-right:6px}
+.whyfig .wbox{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2} .whyfig .wt{font:700 14px var(--body,sans-serif);fill:var(--ink);text-anchor:middle}
+.whyfig .ws{font:600 12px var(--body,sans-serif);fill:var(--muted);text-anchor:middle} .whyfig .warr{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.whyfig .wcar path{fill:color-mix(in srgb,var(--accent) 22%,var(--card));stroke:var(--ink);stroke-width:2} .whyfig .oc-win{fill:var(--paper);stroke:var(--ink)} .whyfig .oc-tyre{fill:var(--ink)}
+.whyfig .wline{stroke:var(--line);stroke-width:4;stroke-linecap:round} .whyfig .wdot{fill:var(--ok)} .whyfig .wdotn{fill:var(--bad)} .whyfig .wok{fill:color-mix(in srgb,var(--ok) 35%,transparent)}
+.whyfig .wtk{fill:var(--ok)} .whyfig .wtn{fill:var(--bad)}`;
+const st2=document.createElement("style");st2.textContent=whyCss;document.head.appendChild(st2);
+function whyFor(q){const r=WHY.find(w=>w[0].test(q.q));return r?r[1]:""}
+
 /* every practice answer that mentions an OPCF shows a mini card for each one */
 if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){_sa.apply(this,arguments);try{
-  const fb=document.querySelector("#quiz .fb");if(!fb||fb.querySelector(".ocminis"))return;const ns=nums(q.q+" "+q.o.join(" ")+" "+q.e).slice(0,4);if(!ns.length)return;
-  const box=document.createElement("div");box.className="ocminis";box.innerHTML=ns.map(mini).join("");const ex=fb.querySelector(".explain");(ex||fb).after(box)}catch(e){}}}
+  const fb=document.querySelector("#quiz .fb");if(!fb||fb.querySelector(".ocminis"))return;const ns=nums(q.q+" "+q.o.join(" ")+" "+q.e).slice(0,4),w=whyFor(q);if(!ns.length&&!w)return;
+  const box=document.createElement("div");box.className="ocminis";box.innerHTML=w+ns.map(mini).join("");const ex=fb.querySelector(".explain");(ex||fb).after(box)}catch(e){}}}
 window.OPCFREF={card,mini,list,nums,pic:(n)=>{const o=BY[n];return o?pic(o.pic,o.n):""},get:n=>BY[n],all:D.map(r=>r[0])};
 })();
