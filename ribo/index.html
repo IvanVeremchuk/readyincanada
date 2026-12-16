@@ -366,7 +366,8 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .diagram .badge circle{fill:var(--accent)} .diagram .badge text{fill:var(--card);font:700 15px var(--display);text-anchor:middle}
 .diagram .lbl{fill:var(--ink);font:700 14px var(--body)} .diagram .sub{fill:var(--muted);font:500 13px var(--body)}
 .legend{display:flex;flex-direction:column;gap:6px}
-.legend div{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:baseline;font-size:15.5px}
+.legend div{display:block;position:relative;padding-left:38px;min-height:26px;font-size:15.5px}   /* block, not grid: an abbreviation inside the text was becoming its own grid cell */
+.legend div>.bdg:first-child{position:absolute;left:0;top:0}
 .bdg{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--card);font:700 13px var(--display)}
 .cgl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .cgl div{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c-com);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
@@ -402,6 +403,7 @@ details.lesson{background:var(--card);border:1px solid var(--line);border-radius
 details.lesson summary{cursor:pointer;padding:14px 0;display:flex;gap:12px;align-items:baseline;list-style:none}
 details.lesson summary::-webkit-details-marker{display:none}
 details.lesson summary .w{margin-left:auto;font:500 12px var(--mono);color:var(--muted);white-space:nowrap}
+@media (max-width:480px){details.lesson summary{flex-wrap:wrap;row-gap:2px} details.lesson summary .w{margin-left:0;flex-basis:100%;white-space:normal}}
 details.lesson[open] summary{border-bottom:1px solid var(--line)}
 .lesson .body{padding:12px 0 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .tbl{overflow-x:auto}
@@ -470,7 +472,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
   <p class="lede">A study plan, a short course and original practice questions for the RIBO Level 1 Entry-Level Broker exam. It works on its own or alongside a course, and pairs with RIBO's free official documents. Plan on about four weeks.</p>
 
   <div class="facts" aria-label="Exam facts">
-    <div class="fact"><b>100 + 15</b><span>scored + unscored pilot questions</span></div>
+    <div class="fact"><b>100 + 15</b><span>100 questions count, plus 15 test questions that don't count (RIBO is trying them out)</span></div>
     <div class="fact"><b>3 hours</b><span>multiple choice only</span></div>
     <div class="fact"><b>75%</b><span>to pass (75 of 100)</span></div>
     <div class="fact"><b>$325</b><span>per attempt, paid to IIO or IBAO</span></div>
@@ -616,13 +618,13 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       </table></div>
     </div></details>
 
-    <details class="lesson" open><summary><h3>1. How insurance works</h3><span class="w">General · 25%</span></summary><div class="body">
-<div class="onemin"><h4>In one minute</h4><ul><li>Insurance pools many premiums to pay the few losses.</li><li>Six principles: indemnity, contribution, insurable interest, utmost good faith, subrogation, proximate cause.</li><li>Peril = cause; hazard = condition (physical or moral).</li><li>Brokers work for the client and shop many insurers.</li></ul></div>
+    <details class="lesson" open><summary><h3>1. How insurance works</h3><span class="w">General · 25% of the exam</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>Insurance pools many premiums to pay the few losses.</li><li>Six principles (basic rules) that every policy follows. Each one has its own card below.</li><li>Peril = cause; hazard = condition (physical or moral).</li><li>Brokers work for the client and shop many insurers.</li></ul></div>
 <h4 class="figt">Six principles to know by name</h4>
 <div class="pgrid">
  <div><b>Indemnity</b><span>Back to where you were. No profit.</span></div>
  <div><b>Contribution</b><span>Two policies share one loss.</span></div>
- <div><b>Insurable interest</b><span>You must lose money. Property: at time of loss.</span></div>
+ <div><b>Insurable interest</b><span>You would lose money if it's damaged. For property, this must be true at the time of the loss.</span></div>
  <div><b>Utmost good faith</b><span>Both sides disclose material facts.</span></div>
  <div><b>Subrogation</b><span>Insurer pays, then sues who caused it.</span></div>
  <div><b>Proximate cause</b><span>The dominant cause decides coverage.</span></div>
@@ -636,7 +638,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
  <div><b>Captive agent</b><span class="nd you">Client</span><i>↓</i><span class="nd">Agent <small>works for insurer · licensed under the Insurance Act</small></span><i>↓</i><span class="nd">One insurer</span></div>
  <div><b>Direct writer</b><span class="nd you">Client</span><i>↓</i><span class="nd">Insurer's own staff</span><i>&nbsp;</i><span class="nd ghostnd">no middle person</span></div>
 </div>
-<div class="formula">Loss ratio = claims incurred ÷ premiums earned · e.g. 14M ÷ 20M = <b>70%</b></div>
+<div class="formula">Loss ratio = claims ÷ premiums. Example: $14 million of claims ÷ $20 million of premiums = <b>70%</b>. So the insurer paid 70¢ in claims for each $1 of premium.</div>
 <div class="traps"><h4>Exam traps</h4><ul><li>Moral hazard is about a <b>person</b>, physical hazard about a <b>thing</b>.</li><li>Insurable interest for property: at the <b>time of loss</b>.</li><li>Lloyd's is a <b>marketplace</b>, not one insurer.</li><li>Loss ratio: claims on <b>top</b>, premiums on the bottom.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="gen">Practise General questions</button></div><h4 class="figt details-h">The details</h4>
 
       <ul>
@@ -645,7 +647,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
         <li><b>Utmost good faith</b>: both sides must disclose material facts. <b>Material misrepresentation</b> or non-disclosure can void the policy or defeat a claim.</li>
         <li><b>Subrogation</b>: after paying, the insurer takes over the insured's right to sue whoever caused the loss. <b>Contribution</b>: two policies covering the same loss share it.</li>
         <li><b>Peril</b> = cause of loss (fire, theft). <b>Hazard</b> = condition that makes a loss more likely or worse. <b>Physical hazard</b> is tangible (oily rags, old wiring). <b>Moral hazard</b> is about the person's honesty or motives (over-insuring a failing business).</li>
-        <li><b>Distribution</b>: <b>brokers</b> represent the client and place business with many insurers; <b>agents</b> represent the insurer (captive agents only one); <b>direct writers</b> sell to the public with their own employees.</li>
+        <li><b>Distribution</b>: <b>brokers</b> work for the client and can place insurance with many insurers.</li><li><b>Agents</b> work for an insurer. A captive agent sells for one insurer only.</li><li><b>Direct writers</b> are insurers that sell straight to the public through their own staff.</li>
         <li><b>Insurer types</b>: stock companies (owned by shareholders), mutuals (owned by policyholders), <b>Lloyd's</b> (a marketplace where syndicates underwrite, not one company), <b>MGAs</b> (given authority by insurers to underwrite and bind, often for specialty risks).</li>
         <li><b>Facility Association</b>: the auto market of last resort, funded by all auto insurers in the province, for drivers who can't get coverage in the regular market.</li>
         <li><b>Binding authority</b>: the broker's power, granted by contract with each insurer, to put coverage in force immediately within set limits.</li>
@@ -654,8 +656,8 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       </ul>
     </div></details>
 
-    <details class="lesson"><summary><h3>2. Rules for brokers</h3><span class="w">General · 25%</span></summary><div class="body">
-<div class="onemin"><h4>In one minute</h4><ul><li>RIBO licenses and disciplines brokers; FSRA regulates insurers, agents and auto rates.</li><li>Level 1 = acting under supervision of a Principal Broker.</li><li>Premiums are trust money.</li><li>Disclose conflicts first; no tied selling; no negative option billing.</li></ul></div>
+    <details class="lesson"><summary><h3>2. Rules for brokers</h3><span class="w">General · 25% of the exam</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>RIBO licenses and disciplines brokers; FSRA regulates insurers, agents and auto rates.</li><li>Level 1 = acting under supervision of a Principal Broker.</li><li>Premiums are trust money: the brokerage only holds them for the client and the insurer. They go in a separate trust account (Reg 991 s. 16).</li><li>Tell the client about any conflict of interest, in writing, before you recommend (Reg 991 s. 14, para 7.1).</li><li>No tied selling: you can't make a client buy one product to get another.</li><li>No negative option billing: you can't charge for something the client didn't agree to.</li></ul></div>
 <h4 class="figt">Who regulates what</h4><div class="regs">
       <div class="reg r1"><b>RIBO</b><span>Licenses and disciplines <b>brokers</b> (you). Complaints about brokers.</span></div>
       <div class="reg r2"><b>FSRA</b><span>Regulates <b>insurers and agents</b>. Approves auto rates and the OAP 1.</span></div>
@@ -683,7 +685,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
  <div class="vs1"><b>About a broker</b><span>conduct, honesty, advice</span><small>→ <b>RIBO</b></small></div>
  <div class="vs2"><b>About an insurer's claim decision</b><span>denied or low payment</span><small>→ insurer's own process → <b>General Insurance OmbudService</b></small></div>
 </div>
-<div class="traps"><h4>Exam traps</h4><ul><li>Acting as a broker without RIBO registration is against the law (RIB Act s. 2 (1)). No registration needed for: an <b>agent</b> licensed under the Insurance Act, acting within that licence (s. 2 (2)(b)); lawyers, accountants and actuaries in their professional work (s. 2 (2)(a)); a brokerage employee doing only clerical or office work (s. 2 (2)(f)).</li><li>IBAO is a trade association, <b>not</b> a regulator.</li><li>Complaint about a <b>broker</b> → RIBO; about an insurer's claim → OmbudService.</li><li>Changing brokerages must be <b>reported to RIBO</b>.</li><li>CASL needs consent before marketing emails, even to clients.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="gen">Practise General questions</button></div><h4 class="figt details-h">The details</h4>
+<div class="traps"><h4>Exam traps</h4><ul><li><b>Who must register with RIBO?</b> Anyone who works as a broker. Doing broker work without registering is against the law (RIB Act s. 2 (1)).</li><li><b>Who doesn't need to register?</b> An <b>agent</b> licensed under the Insurance Act, working within that licence. Lawyers, accountants and actuaries (people who calculate risk) doing their own work. Brokerage staff who only do office paperwork. (RIB Act s. 2 (2) (a), (b), (f))</li><li>IBAO is a trade association, <b>not</b> a regulator.</li><li>Complaint about a <b>broker</b> → RIBO; about an insurer's claim → OmbudService.</li><li>Changing brokerages must be <b>reported to RIBO</b>.</li><li>CASL needs consent before marketing emails, even to clients.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="gen">Practise General questions</button></div><h4 class="figt details-h">The details</h4>
 
       <div class="tbl"><table>
         <thead><tr><th>Body</th><th>Role</th></tr></thead>
@@ -707,10 +709,10 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       </ul>
     </div></details>
 
-    <details class="lesson"><summary><h3>3. Personal auto (OAP 1)</h3><span class="w">Auto · 25%</span></summary><div class="body">
+    <details class="lesson"><summary><h3>3. Personal auto (OAP 1)</h3><span class="w">Auto · 25% of the exam</span></summary><div class="body">
 <h4 class="figt">OAP 1 on one page: zoom in to any part</h4>
 <div data-explainer="oap-map"></div>
-<div class="onemin"><h4>In one minute</h4><ul><li>Same OAP 1 policy for every Ontario car: Sections 3 to 7.</li><li>DCPD pays your car for the part you didn't cause.</li><li>Fault comes from the Fault Determination Rules, not police.</li><li>Since July 1, 2026 only medical, rehab and attendant care benefits are mandatory.</li></ul></div>
+<div class="onemin"><h4>In one minute</h4><ul><li>The OAP 1 is the same policy for every Ontario car. It is split into numbered Sections. Sections 3 to 7 are the coverages: 3 Liability, 4 Accident Benefits, 5 Uninsured Automobile, 6 DCPD, 7 your own car.</li><li>DCPD pays your car for the part you didn't cause.</li><li>Fault (who caused it, in %) comes from the Fault Determination Rules: pictures of common crashes, set in a regulation. Example: the car that rear-ends another is 100% at fault.</li><li>Since July 1, 2026 only medical, rehab and attendant care (paying someone to look after you) benefits are mandatory (every policy must have them).</li></ul></div>
 <h4 class="figt">Which section pays for what</h4>
     <div class="diagram">
       <svg viewBox="0 0 400 230" role="img" xmlns="http://www.w3.org/2000/svg">
@@ -742,47 +744,49 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       <div><span class="bdg">6</span>DCPD: your own insurer pays your car damage for the part you didn't cause (Ontario collisions with another insured car).</div>
       <div><span class="bdg">7</span>Loss or damage to your car: collision, comprehensive, all perils or specified perils.</div>
     </div>
+    <p class="cap">3 is on the other car and on the hurt person: Section 3 pays for other people and their things.</p>
 
     <h4 class="figt">DCPD: who pays for your car</h4>
-    <p class="cap">Example: $8,000 of damage, you're 25% at fault.</p>
+    <p class="cap">Example: $8,000 of damage. The Fault Determination Rules say you're 25% at fault, so DCPD pays the other 75%.</p>
     <div class="split" role="img" aria-label="75 percent, 6,000 dollars, paid by DCPD; 25 percent, 2,000 dollars, paid by collision coverage">
-      <span class="s-ok" style="flex:75">DCPD pays 75% · $6,000</span><span class="s-warn" style="flex:25">25% · $2,000</span>
+      <span class="s-ok" style="flex:75" data-noabbr>Your insurer pays 75% · $6,000 (DCPD)</span><span class="s-warn" style="flex:25">Your 25% · $2,000</span>
     </div>
-    <div class="splitkey"><span><i class="s-ok"></i>Part you didn't cause → <b>DCPD</b> (Section 6)</span><span><i class="s-warn"></i>Your at-fault part → <b>Collision or All Perils</b>, minus that % of its deductible. No collision coverage = you pay it.</span></div>
+    <div class="splitkey"><span><i class="s-ok"></i>Part you didn't cause → <b>DCPD</b> (Section 6)</span><span><i class="s-warn"></i>Your at-fault part → only <b>Collision or All Perils</b> pays it (optional cover for your own car), minus that % of its deductible (the part you pay yourself). If you don't have either one, you pay it.</span></div>
 
     <h4 class="figt">Fault Determination Rules at a glance</h4>
     <div class="faults">
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Rear-end: the following car is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
         <rect x="92" y="62" width="40" height="20" rx="4" class="carB"/><rect x="38" y="62" width="40" height="20" rx="4" class="carA"/>
-        <path d="M14 72 L32 72" class="arr"/><text x="58" y="77" class="ctxt" text-anchor="middle">A</text><text x="112" y="77" class="ctxt" text-anchor="middle">B</text></svg>
-        <figcaption><b>Rear-end</b> A hits B from behind, same lane: <b>A 100%</b>.</figcaption></figure>
+        <path d="M14 72 L32 72" class="arr"/><text x="58" y="77" class="ctxt" text-anchor="middle">B</text><text x="112" y="77" class="ctxt" text-anchor="middle">A</text></svg>
+        <figcaption><b>Rear-end</b> B hits A from behind, same lane: <b>B 100%</b>, A 0% (Reg. 668, s. 6).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Lane change: the car changing lanes is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
         <rect x="96" y="62" width="40" height="20" rx="4" class="carB"/><rect x="50" y="34" width="40" height="20" rx="4" class="carA" transform="rotate(14 70 44)"/>
-        <path d="M70 50 Q92 60 100 64" class="arr"/><text x="66" y="49" class="ctxt" text-anchor="middle">A</text><text x="116" y="77" class="ctxt" text-anchor="middle">B</text></svg>
-        <figcaption><b>Lane change</b> A moves into B's lane: <b>A 100%</b>.</figcaption></figure>
+        <path d="M70 50 Q92 60 100 64" class="arr"/><text x="66" y="49" class="ctxt" text-anchor="middle">B</text><text x="116" y="77" class="ctxt" text-anchor="middle">A</text></svg>
+        <figcaption><b>Lane change</b> B moves into A's lane: <b>B 100%</b>, A 0% (s. 10 (4)).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Left turn: the car turning left across oncoming traffic is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="58" y="0" width="44" height="110" class="road"/><rect x="0" y="34" width="160" height="42" class="road"/>
         <rect x="62" y="74" width="16" height="28" rx="3" class="carA"/><path d="M70 72 Q70 52 50 50" class="arr"/>
         <rect x="82" y="10" width="16" height="28" rx="3" class="carB"/><path d="M90 40 L90 60" class="arr"/>
-        <text x="70" y="93" class="ctxt" text-anchor="middle">A</text><text x="90" y="28" class="ctxt" text-anchor="middle">B</text></svg>
-        <figcaption><b>Left turn</b> A turns left across oncoming B: <b>A 100%</b>.</figcaption></figure>
+        <text x="70" y="93" class="ctxt" text-anchor="middle">B</text><text x="90" y="28" class="ctxt" text-anchor="middle">A</text></svg>
+        <figcaption><b>Left turn</b> B turns left in front of A, who is coming straight toward B: <b>B 100%</b>, A 0% (s. 12 (5)).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Parked car hit: the parked car is 0 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><rect x="0" y="82" width="160" height="10" class="curb"/>
         <rect x="92" y="60" width="40" height="20" rx="4" class="carB"/><rect x="34" y="40" width="40" height="20" rx="4" class="carA"/>
-        <path d="M76 52 L92 62" class="arr"/><text x="54" y="55" class="ctxt" text-anchor="middle">A</text><text x="112" y="75" class="ctxt" text-anchor="middle">P</text></svg>
-        <figcaption><b>Parked car</b> A hits legally parked P: <b>P 0%</b>, A 100%.</figcaption></figure>
+        <path d="M76 52 L92 62" class="arr"/><text x="54" y="55" class="ctxt" text-anchor="middle">B</text><text x="112" y="75" class="ctxt" text-anchor="middle">A</text></svg>
+        <figcaption><b>Parked car</b> B hits A, which is parked: <b>B 100%</b>, A 0% (s. 17 (1)).</figcaption></figure>
     </div>
 
     <h4 class="figt">Driving a car that isn't yours</h4>
+    <p class="cap">Your policy is mainly for your own car. When you drive a car you don't own, some of your coverages still protect you. Which ones depends on whose car it is.</p>
     <div class="tbl"><table class="wrap1">
-      <thead><tr><th>The car</th><th>What your own policy gives you</th></tr></thead>
+      <thead><tr><th>The car</th><th>What YOUR policy still pays</th></tr></thead>
       <tbody>
-        <tr><td>A friend's car you borrow now and then</td><td>Liability, Accident Benefits and Uninsured Automobile go with you, if your Certificate shows a premium for them. <b>Not DCPD:</b> the friend's car is on the friend's own policy, so the friend claims under their own DCPD. <b>Not</b> damage to the friend's car itself (Loss or Damage isn't on the list).</td></tr>
+        <tr><td>A friend's car you borrow now and then</td><td>Your Liability, Accident Benefits and Uninsured Automobile still cover you, if your Certificate shows a premium for them. <b>Not DCPD:</b> the friend's car is on the friend's own policy, so the friend claims under their own DCPD. <b>Not</b> damage to the friend's car itself (Loss or Damage isn't on the list).</td></tr>
         <tr><td>A car you, or anyone living with you, owns or uses regularly (your spouse's car, the roommate's car you drive every day)</td><td><b>Only Accident Benefits.</b></td></tr>
         <tr><td>A car owned, hired or leased by your employer (or by the employer of someone you live with)</td><td><b>Only Accident Benefits.</b></td></tr>
-        <tr><td>A car you rent for 30 days or less</td><td>Renting for 30 days or less isn't "regular use", so the coverages in the first row go with you. Your Liability also covers you as the renter, for the driver's negligence. Damage to the rental car itself isn't covered.</td></tr>
+        <tr><td>A car you rent for 30 days or less</td><td>Renting for 30 days or less isn't "regular use", so the coverages in the first row still cover you. Your Liability also covers you as the renter, for the driver's negligence. Damage to the rental car itself isn't covered.</td></tr>
       </tbody></table></div>
     <p class="cap">One exception for the two "only Accident Benefits" rows: if you are named as an excluded driver on that car's own policy, your policy gives Liability and Uninsured Automobile. All of this only if both cars are 4,500 kg or less, the car isn't used in a car business (selling, repairing, parking...), and it isn't carrying paying passengers or making commercial deliveries. (OAP 1, 2.2.3 and 2.2.4; DCPD: 2.2.3 and the 6.2 example)</p>
 
@@ -865,8 +869,8 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       </ul>
     </div></details>
 
-    <details class="lesson"><summary><h3>4. Home, condo and tenant policies</h3><span class="w">Habitational · 25%</span></summary><div class="body">
-<div class="onemin"><h4>In one minute</h4><ul><li>Coverages A–D are property, E–H are liability.</li><li>Basic, broad, comprehensive = how many perils are covered.</li><li>Sewer, overland and ground water need endorsements.</li><li>Co-insurance: carried ÷ required × loss.</li></ul></div>
+    <details class="lesson"><summary><h3>4. Home, condo and tenant policies</h3><span class="w">Home (habitational) · 25% of the exam</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>Coverages A–D are property, E–H are liability.</li><li>Basic, broad, comprehensive = how many perils are covered.</li><li>Sewer, overland and ground water need endorsements (add-ons that change the policy).</li><li>Co-insurance: insure your home for too little and the insurer pays only part of a loss (example below).</li></ul></div>
 <h4 class="figt">Coverages A to H: who pays for what</h4>
     <div class="diagram">
       <svg viewBox="0 0 400 250" role="img" xmlns="http://www.w3.org/2000/svg">
@@ -906,7 +910,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       <div><span class="bdg">G</span>Voluntary payment for damage to others' property.</div>
       <div><span class="bdg">H</span>Voluntary compensation for residence employees (nanny, housekeeper).</div>
     </div>
-    <p class="note"><b>Deductible:</b> applies to A to D (property), not E to H (liability). <b>Tenants</b> have no A. <b>Condo owners</b> insure upgrades (betterments) and loss assessment; the corporation insures the building.</p>
+    <ul class="note"><li><b>Deductible</b> (the part you pay yourself): only on A to D (property), not on E to H (liability).</li><li><b>Tenants</b> have no A: the building isn't theirs.</li><li><b>Condo owners</b> insure their upgrades (betterments, like new floors) and loss assessment (their share of a bill the condo corporation charges all owners).</li><li>The <b>condo corporation</b> insures the building.</li></ul>
 
     <h4 class="figt">Policy forms: how wide is the coverage?</h4>
     <div class="forms">
@@ -951,7 +955,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       <div class="bar-row"><span class="bl">Required (80%)</span><span class="bt"><i class="req" style="width:80%"></i><em>$320,000</em></span></div>
       <div class="bar-row"><span class="bl">Carried</span><span class="bt"><i class="car" style="width:60%"></i><em>$240,000</em></span></div>
     </div>
-    <div class="formula">Paid = carried ÷ required × loss = 240 ÷ 320 × $100,000 = <b>$75,000</b></div>
+    <div class="formula">1. Required = 80% × $400,000 = $320,000.<br>2. You carried $240,000, which is 3/4 of $320,000.<br>3. So the insurer pays 3/4 of the $100,000 loss: <b>$75,000</b>. You pay the other $25,000.</div>
     <div class="split" role="img" aria-label="Of the 100,000 dollar loss, the insurer pays 75,000 and the owner pays 25,000">
       <span class="s-ok" style="flex:75">Insurer $75,000</span><span class="s-bad" style="flex:25">You $25,000</span>
     </div>
@@ -1002,8 +1006,8 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       <p>Example: home worth $500,000, 80% clause, so $400,000 required. Insured for $300,000. Loss of $40,000. Payment = 300 ÷ 400 × 40,000 = <b>$30,000</b>.</p>
     </div></details>
 
-    <details class="lesson"><summary><h3>5. Commercial insurance</h3><span class="w">Commercial · 20%</span></summary><div class="body">
-<div class="onemin"><h4>In one minute</h4><ul><li>Package = property, business interruption, crime, CGL liability.</li><li>CGL: A injury/damage, B personal/advertising, C medical, D tenants' liability.</li><li>Occurrence: when it happened. Claims-made: when the claim is made.</li><li>Bonds have three parties: principal, obligee, surety.</li></ul></div>
+    <details class="lesson"><summary><h3>5. Commercial insurance</h3><span class="w">Commercial · 20% of the exam</span></summary><div class="body">
+<div class="onemin"><h4>In one minute</h4><ul><li>Package = property, business interruption, crime, CGL liability.</li><li>CGL (business liability) has its own Coverages A to D, not the home letters: A injury or damage to others, B personal and advertising injury, C medical payments, D tenants' legal liability.</li><li>Occurrence: when it happened. Claims-made: when the claim is made.</li><li>Bonds have three parties: principal, obligee, surety.</li></ul></div>
 <h4 class="figt">A commercial package: four rooms and the neighbours</h4>
 <div class="pkg">
  <div class="pkgin">
@@ -1085,7 +1089,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       </ul>
     </div></details>
 
-    <details class="lesson"><summary><h3>6. Travel health</h3><span class="w">Travel · 5%</span></summary><div class="body">
+    <details class="lesson"><summary><h3>6. Travel health</h3><span class="w">Travel · 5% of the exam</span></summary><div class="body">
 <div class="onemin"><h4>In one minute</h4><ul><li>OHIP pays little outside Canada.</li><li>Pre-existing conditions must be stable for the set period.</li><li>Call the assistance company first.</li><li>Cancellation = before you leave; interruption = after.</li></ul></div>
 <h4 class="figt">A trip, start to finish</h4>
 <ol class="vtime">
@@ -1111,7 +1115,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       </ul>
     </div></details>
 
-    <details class="lesson"><summary><h3>7. Working with clients and claims</h3><span class="w">All domains</span></summary><div class="body">
+    <details class="lesson"><summary><h3>7. Working with clients and claims</h3><span class="w">All topics</span></summary><div class="body">
 <div class="onemin"><h4>In one minute</h4><ul><li>Needs analysis before recommending.</li><li>Disclose, document, confirm in writing.</li><li>Report first notice of loss quickly; never promise coverage.</li></ul></div>
 <h4 class="figt">The client journey</h4>
 <ol class="steps">
@@ -1141,7 +1145,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       </ul>
     </div></details>
 
-    <details class="lesson"><summary><h3>8. Exam technique</h3><span class="w">Exam day</span></summary><div class="body">
+    <details class="lesson"><summary><h3>8. Exam technique</h3><span class="w">Exam day tips</span></summary><div class="body">
 <div class="onemin"><h4>In one minute</h4><ul><li>About 90 seconds per question.</li><li>Read the last line first; watch the capital-letter words.</li><li>Use the on-screen reference PDF to confirm, not to search from scratch.</li></ul></div>
 <h4 class="figt">Exam day</h4>
 <ol class="vtime">
@@ -1151,7 +1155,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
  <li><b>12:00 pm</b>Finish. Informal grade in 1–2 business days, formal result within about 2 weeks.</li>
 </ol>
 <div class="pace" role="img" aria-label="Pacing: about 38 questions per hour"><span>1 h · ~38 Q</span><span>2 h · ~77 Q</span><span>3 h · 115 Q</span></div>
-<div class="traps"><h4>Exam traps</h4><ul><li>Fifteen questions are unscored pilots. Don't panic over a strange one.</li><li>Never leave an answer blank.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="all">Practise mixed questions</button></div><h4 class="figt details-h">The details</h4>
+<div class="traps"><h4>Exam traps</h4><ul><li>15 questions are test questions that don't count (RIBO is trying them out). Don't panic over a strange one.</li><li>Never leave an answer blank.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="all">Practise mixed questions</button></div><h4 class="figt details-h">The details</h4>
 
       <ul>
         <li>You get 3 hours for 115 questions, about 1.5 minutes each. Flag hard questions and move on.</li>
@@ -1236,37 +1240,38 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       <div><span class="bdg">6</span>DCPD: your own insurer pays your car damage for the part you didn't cause (Ontario collisions with another insured car).</div>
       <div><span class="bdg">7</span>Loss or damage to your car: collision, comprehensive, all perils or specified perils.</div>
     </div>
+    <p class="cap">3 is on the other car and on the hurt person: Section 3 pays for other people and their things.</p>
 
     <h3 id="fig-dcpd">DCPD: who pays for your car</h3>
-    <p class="cap">Example: $8,000 of damage, you're 25% at fault.</p>
+    <p class="cap">Example: $8,000 of damage. The Fault Determination Rules say you're 25% at fault, so DCPD pays the other 75%.</p>
     <div class="split" role="img" aria-label="75 percent, 6,000 dollars, paid by DCPD; 25 percent, 2,000 dollars, paid by collision coverage">
-      <span class="s-ok" style="flex:75">DCPD pays 75% · $6,000</span><span class="s-warn" style="flex:25">25% · $2,000</span>
+      <span class="s-ok" style="flex:75" data-noabbr>Your insurer pays 75% · $6,000 (DCPD)</span><span class="s-warn" style="flex:25">Your 25% · $2,000</span>
     </div>
-    <div class="splitkey"><span><i class="s-ok"></i>Part you didn't cause → <b>DCPD</b> (Section 6)</span><span><i class="s-warn"></i>Your at-fault part → <b>Collision or All Perils</b>, minus that % of its deductible. No collision coverage = you pay it.</span></div>
+    <div class="splitkey"><span><i class="s-ok"></i>Part you didn't cause → <b>DCPD</b> (Section 6)</span><span><i class="s-warn"></i>Your at-fault part → only <b>Collision or All Perils</b> pays it (optional cover for your own car), minus that % of its deductible (the part you pay yourself). If you don't have either one, you pay it.</span></div>
 
     <h3 id="fig-fault">Fault Determination Rules at a glance</h3>
     <div class="faults">
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Rear-end: the following car is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
         <rect x="92" y="62" width="40" height="20" rx="4" class="carB"/><rect x="38" y="62" width="40" height="20" rx="4" class="carA"/>
-        <path d="M14 72 L32 72" class="arr"/><text x="58" y="77" class="ctxt" text-anchor="middle">A</text><text x="112" y="77" class="ctxt" text-anchor="middle">B</text></svg>
-        <figcaption><b>Rear-end</b> A hits B from behind, same lane: <b>A 100%</b>.</figcaption></figure>
+        <path d="M14 72 L32 72" class="arr"/><text x="58" y="77" class="ctxt" text-anchor="middle">B</text><text x="112" y="77" class="ctxt" text-anchor="middle">A</text></svg>
+        <figcaption><b>Rear-end</b> B hits A from behind, same lane: <b>B 100%</b>, A 0% (Reg. 668, s. 6).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Lane change: the car changing lanes is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
         <rect x="96" y="62" width="40" height="20" rx="4" class="carB"/><rect x="50" y="34" width="40" height="20" rx="4" class="carA" transform="rotate(14 70 44)"/>
-        <path d="M70 50 Q92 60 100 64" class="arr"/><text x="66" y="49" class="ctxt" text-anchor="middle">A</text><text x="116" y="77" class="ctxt" text-anchor="middle">B</text></svg>
-        <figcaption><b>Lane change</b> A moves into B's lane: <b>A 100%</b>.</figcaption></figure>
+        <path d="M70 50 Q92 60 100 64" class="arr"/><text x="66" y="49" class="ctxt" text-anchor="middle">B</text><text x="116" y="77" class="ctxt" text-anchor="middle">A</text></svg>
+        <figcaption><b>Lane change</b> B moves into A's lane: <b>B 100%</b>, A 0% (s. 10 (4)).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Left turn: the car turning left across oncoming traffic is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="58" y="0" width="44" height="110" class="road"/><rect x="0" y="34" width="160" height="42" class="road"/>
         <rect x="62" y="74" width="16" height="28" rx="3" class="carA"/><path d="M70 72 Q70 52 50 50" class="arr"/>
         <rect x="82" y="10" width="16" height="28" rx="3" class="carB"/><path d="M90 40 L90 60" class="arr"/>
-        <text x="70" y="93" class="ctxt" text-anchor="middle">A</text><text x="90" y="28" class="ctxt" text-anchor="middle">B</text></svg>
-        <figcaption><b>Left turn</b> A turns left across oncoming B: <b>A 100%</b>.</figcaption></figure>
+        <text x="70" y="93" class="ctxt" text-anchor="middle">B</text><text x="90" y="28" class="ctxt" text-anchor="middle">A</text></svg>
+        <figcaption><b>Left turn</b> B turns left in front of A, who is coming straight toward B: <b>B 100%</b>, A 0% (s. 12 (5)).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Parked car hit: the parked car is 0 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><rect x="0" y="82" width="160" height="10" class="curb"/>
         <rect x="92" y="60" width="40" height="20" rx="4" class="carB"/><rect x="34" y="40" width="40" height="20" rx="4" class="carA"/>
-        <path d="M76 52 L92 62" class="arr"/><text x="54" y="55" class="ctxt" text-anchor="middle">A</text><text x="112" y="75" class="ctxt" text-anchor="middle">P</text></svg>
-        <figcaption><b>Parked car</b> A hits legally parked P: <b>P 0%</b>, A 100%.</figcaption></figure>
+        <path d="M76 52 L92 62" class="arr"/><text x="54" y="55" class="ctxt" text-anchor="middle">B</text><text x="112" y="75" class="ctxt" text-anchor="middle">A</text></svg>
+        <figcaption><b>Parked car</b> B hits A, which is parked: <b>B 100%</b>, A 0% (s. 17 (1)).</figcaption></figure>
     </div>
 
     <h2 class="mh">Home insurance</h2>
@@ -1310,7 +1315,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       <div><span class="bdg">G</span>Voluntary payment for damage to others' property.</div>
       <div><span class="bdg">H</span>Voluntary compensation for residence employees (nanny, housekeeper).</div>
     </div>
-    <p class="note"><b>Deductible:</b> applies to A to D (property), not E to H (liability). <b>Tenants</b> have no A. <b>Condo owners</b> insure upgrades (betterments) and loss assessment; the corporation insures the building.</p>
+    <ul class="note"><li><b>Deductible</b> (the part you pay yourself): only on A to D (property), not on E to H (liability).</li><li><b>Tenants</b> have no A: the building isn't theirs.</li><li><b>Condo owners</b> insure their upgrades (betterments, like new floors) and loss assessment (their share of a bill the condo corporation charges all owners).</li><li>The <b>condo corporation</b> insures the building.</li></ul>
 
     <h3 id="fig-forms">Policy forms: how wide is the coverage?</h3>
     <div class="forms">
@@ -1355,7 +1360,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       <div class="bar-row"><span class="bl">Required (80%)</span><span class="bt"><i class="req" style="width:80%"></i><em>$320,000</em></span></div>
       <div class="bar-row"><span class="bl">Carried</span><span class="bt"><i class="car" style="width:60%"></i><em>$240,000</em></span></div>
     </div>
-    <div class="formula">Paid = carried ÷ required × loss = 240 ÷ 320 × $100,000 = <b>$75,000</b></div>
+    <div class="formula">1. Required = 80% × $400,000 = $320,000.<br>2. You carried $240,000, which is 3/4 of $320,000.<br>3. So the insurer pays 3/4 of the $100,000 loss: <b>$75,000</b>. You pay the other $25,000.</div>
     <div class="split" role="img" aria-label="Of the 100,000 dollar loss, the insurer pays 75,000 and the owner pays 25,000">
       <span class="s-ok" style="flex:75">Insurer $75,000</span><span class="s-bad" style="flex:25">You $25,000</span>
     </div>
@@ -1589,11 +1594,11 @@ function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor
 let roundSize=+store.get("ribo-round",20);
 function buildFilters(){const f=$("#filters");
   const nReview=Q.filter(needsReview).length,nUnseen=Q.filter(unseen).length;
-  const opts=[["smart","Smart mix (weak topics first)"],["all","All topics ("+Q.length+")"],...Object.entries(DOMAINS).map(([k,v])=>[k,v+" ("+Q.filter(q=>q.d===k).length+")"]),
+  const opts=[["smart","Mixed topics (your weak topics first, after your first round)"],["all","All topics ("+Q.length+")"],...Object.entries(DOMAINS).map(([k,v])=>[k,v+" ("+Q.filter(q=>q.d===k).length+")"]),
    ["review","My mistakes ("+nReview+")"],["unseen","Not seen yet ("+nUnseen+")"],["weak","Weak-spot drill (20)"],["weak10","Weak-spot drill, morning (10)"]];
   f.className="practicebar";
   f.innerHTML=`<label class="sr" for="topicSel">Topic</label><select id="topicSel">${opts.map(([k,l])=>`<option value="${k}"${k===topic?" selected":""}>${l}</option>`).join("")}</select>
-    <label class="sr" for="roundSel">Questions per round</label><select id="roundSel">${[10,20,50,0].map(n=>`<option value="${n}"${n===roundSize?" selected":""}>${n?n+" Q":"All"}</option>`).join("")}</select><span class="weakbtns"><button type="button" class="btn ghost" data-weak="weak">Weak-spot drill · 20</button><button type="button" class="btn ghost" data-weak="weak10">Morning drill · 10</button></span>`;
+    <label class="sr" for="roundSel">Questions per round</label><select id="roundSel">${[10,20,50,0].map(n=>`<option value="${n}"${n===roundSize?" selected":""}>${n?n+" questions":"All"}</option>`).join("")}</select><span class="weakbtns"><button type="button" class="btn ghost" data-weak="weak">Hard-topics drill · 20</button><button type="button" class="btn ghost" data-weak="weak10">Quick 10</button></span>`;
   $("#topicSel").onchange=e=>{topic=e.target.value;start()};
   f.querySelectorAll("[data-weak]").forEach(b=>{b.setAttribute("aria-pressed",String(topic===b.dataset.weak));b.onclick=()=>{topic=b.dataset.weak;buildFilters();start()}});
   $("#roundSel").onchange=e=>{roundSize=+e.target.value;store.set("ribo-round",roundSize);start()};}
@@ -2061,7 +2066,7 @@ function renderToday(){const box=$("#today");if(!box)return;
   const d=log.days[today()]||{a:0,c:0,m:0},cardsToday=(d.k||0);
   const ed=$("#examDate").value,left=ed?Math.ceil((new Date(ed+"T09:00")-new Date())/864e5):null;
   let next;
-  if(!seen)next=["Start with Lesson 1, then a 20-question round","About 15 minutes. The Smart mix picks questions for you.","course","Open Lesson 1"];
+  if(!seen)next=["Start with Lesson 1, then a 20-question round","About 15 minutes. Mixed topics picks questions for you.","course","Open Lesson 1"];
   else if(mist>=10)next=[`Review your ${mist} mistakes`,"They leave the list once you get each right twice in a row.","review","Review mistakes"];
   else if(seen>=120&&daysSinceMock>4)next=["Take a timed mock exam","115 questions in exam proportions. It shows you where you stand.","mock","Start a mock exam"];
   else next=["Do a 20-question Smart round","Mixes your mistakes, unseen questions and your weakest topic.","smart","Start Smart round"];
@@ -2122,7 +2127,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="side.js?v=1"></script>
 <script src="opcf.js?v=5"></script>
 <script src="cardpics.js?v=1"></script>
-<script src="explainers.js?v=16"></script>
+<script src="explainers.js?v=17"></script>
 <script src="laws/laws.js?v=4"></script>
 <script src="laws/ui.js?v=1"></script>
 <script src="laws/oap.js?v=2"></script>

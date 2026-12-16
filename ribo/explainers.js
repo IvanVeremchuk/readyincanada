@@ -53,7 +53,7 @@ const EXPLAINERS=[
     lines:[["DCPD pays the % you were NOT at fault, minus that % of the DCPD deductible.","6.4.1, 6.4.2"],["Collision pays the % you WERE at fault, minus that % of the Collision deductible.","7.3"],["So at 25% at fault: DCPD pays 75% of the damage minus 75% of its deductible; Collision pays 25% minus 25% of its deductible.","6.4.2, 7.3"],["A deductible applies each time you claim, and to each car.","6.4.2, 7.3"],["Car and contents in one claim: the DCPD deductible comes off the car first.","6.4.2"],["Loss or Damage: no deductible for fire or lightning, if you are insured for them.","7.3"]],
     ex:[["$12,000 car, 25% at fault, DCPD deductible $300: $9,000 − $225 = $8,775.","6.4.2"],["Rented floor sander worth $600, 25% at fault, DCPD deductible $500: $450 − $375 = $75.","6.4.2"],["$5,000 damage, 25% at fault. DCPD (deductible $300 × 75% = $225): $3,750 − $225 = $3,525. Collision (deductible $500 × 25% = $125): $1,250 − $125 = $1,125. You get $4,650.","7.3"]],
     go:["who-pays-what"]}]},
- note:"Every line is a short version of the policy text, with its section. Your own limits and deductibles are on your Certificate.",
+ note:"Every line is a short version of the policy text, with its section. Your own limits (the most the insurer will pay) and deductibles (the part you pay yourself) are on your Certificate of Automobile Insurance: the page that lists your car, your coverages and your premiums.",
  source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 2.3.2 to 7.5",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
 {id:"two-policies",d:"auto",
