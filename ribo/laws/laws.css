@@ -1,0 +1,160 @@
+/* Laws pages: one look for every law (the Laws list cards, the shared section markup, term popovers, contents).
+   Page variables only, so light and dark come free. Load after the main <style> in index.html.
+   Markup contract: article.lwsec > h3 (span.lwsn + title + span.lwexam) · p.lwplain · div.lwrem > span.lwchip ·
+   figure.lwfig · blockquote.lwquote > cite · details.lwmore · button.lwterm · nav.lwtoc. ui.js builds and drives these. */
+
+/* ---------- 1. the Laws list: one card per law ---------- */
+.lwintro{color:var(--muted);max-width:70ch}
+#lawsList{display:flex;flex-direction:column;gap:12px}
+.lwdet{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;scroll-margin-top:calc(var(--navh,110px) + 10px);min-width:0}
+.lwdet > summary{cursor:pointer;display:flex;gap:12px;align-items:flex-start;padding:14px 0;min-height:44px;list-style:none;border-radius:10px}
+.lwdet > summary::-webkit-details-marker{display:none}
+.lwdet > summary::after{content:"";flex:0 0 auto;align-self:center;width:10px;height:10px;margin:0 4px 0 auto;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s ease}
+.lwdet[open] > summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.lwdet > summary:hover .lwt b{color:var(--accent)}
+.lwdet > summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lwdet[open] > summary{border-bottom:1px solid var(--line);margin-bottom:16px;border-radius:10px 10px 0 0}
+.lwn{flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--card);display:grid;place-items:center;font:800 17px var(--display)}
+.lwt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+.lwt b{font:700 19px/1.2 var(--display);overflow-wrap:anywhere}
+.lws{font:600 13px var(--mono);color:var(--muted)}
+.lwa{color:var(--muted);font-size:15px;line-height:1.4}
+.lwbody{display:flex;flex-direction:column;gap:18px;padding:0 0 16px;min-width:0}
+.lwbody > .xsrc{border-top:1px solid var(--line);padding-top:12px}
+
+/* ---------- 2. one section of a law ---------- */
+.lwsec{display:flex;flex-direction:column;gap:12px;min-width:0;padding-top:18px;border-top:1px solid var(--line)}
+/* jump targets land under the tabs and the "you are here" bar; --lwtop is the tabs' height, measured by ui.js */
+#v-laws article.lwsec,#v-laws nav.lwtoc{scroll-margin-top:calc(env(safe-area-inset-top,0px) + var(--lwtop,var(--navh,110px)) + 56px)}
+#v-laws nav.lwtoc{scroll-margin-top:calc(env(safe-area-inset-top,0px) + var(--lwtop,var(--navh,110px)) + 10px)}
+.lwsec > h3{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;font:800 21px/1.2 var(--display);color:var(--ink);overflow-wrap:anywhere}
+.lwsec > h3:focus{outline:none} .lwsec > h3:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.lwsn{display:inline-grid;place-items:center;min-width:2.6em;min-height:32px;padding:2px 9px;border-radius:9px;background:var(--accent);color:var(--card);
+  font:700 15px/1 var(--mono);letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lwexam{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font:700 12.5px/1.3 var(--body);letter-spacing:.02em;white-space:nowrap;
+  background:var(--accent-soft);color:var(--accent);border:1px solid currentColor}
+.lwexam::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.lwexam[data-l="high"]{background:var(--warn-soft);color:var(--warn)}
+.lwplain{margin:0;font-size:18px;line-height:1.55;max-width:62ch}
+.lwplain b,.lwplain strong{font-weight:700}
+
+/* remember hooks: big number on top, a few words, the section at the bottom */
+.lwrem{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.lwchip{--c:var(--accent);display:flex;flex-direction:column;gap:3px;min-width:0;background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--c);
+  border-radius:10px;padding:8px 10px 9px;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}
+.lwchip > b{font:800 23px/1.12 var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+.lwchip > i{font:600 12px/1.3 var(--mono);font-style:normal;color:var(--muted);margin-top:auto;padding-top:2px}
+.lwchip[data-c="a"]{--c:var(--c-com)} .lwchip[data-c="b"]{--c:var(--c-hab)} .lwchip[data-c="c"]{--c:var(--c-auto)}
+.lwchip[data-c="ok"]{--c:var(--ok)} .lwchip[data-c="bad"]{--c:var(--bad)} .lwchip[data-c="warn"]{--c:var(--warn)}
+
+/* the law's own words */
+.lwquote{margin:0;padding:10px 14px 10px 16px;border-left:4px solid var(--muted);background:var(--paper);border-radius:0 10px 10px 0;font-size:16px;line-height:1.5;max-width:66ch}
+.lwquote::before{content:"\201C";font:800 22px/0 var(--display);color:var(--muted);margin-right:2px;vertical-align:-6px}
+.lwquote cite{display:block;margin-top:6px;font:600 12.5px var(--mono);font-style:normal;color:var(--muted)}
+
+/* pictures: full width on a phone, at most 720 px on a desktop */
+.lwfig{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0;width:100%;max-width:720px;align-self:center;
+  background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px}
+.lwfig > svg,.lwfig > img,.lwfig > canvas{display:block;width:100%;max-width:100%;height:auto;margin:0 auto}
+.lwfig figcaption{font-size:14.5px;line-height:1.4;color:var(--muted)}
+.lwfig figcaption i,.lwfig figcaption .xsec{font:600 12.5px var(--mono);font-style:normal}
+
+/* deeper detail, folded */
+.lwmore{border:1px solid var(--line);border-radius:10px;background:var(--card);min-width:0}
+.lwmore > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px;font:700 15px var(--body);color:var(--accent);border-radius:10px}
+.lwmore > summary::-webkit-details-marker{display:none}
+.lwmore > summary::before{content:"";width:8px;height:8px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);transition:transform .2s ease;flex:0 0 auto}
+.lwmore[open] > summary::before{transform:rotate(45deg)}
+.lwmore > summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lwmore[open] > summary{border-bottom:1px solid var(--line);border-radius:10px 10px 0 0}
+.lwmore > :not(summary){margin:10px 12px}
+.lwmore > :not(summary):last-child{margin-bottom:12px}
+.lwmore ul,.lwmore ol{padding-left:20px} .lwmore li{margin:4px 0}
+
+/* ---------- 3. hard words: tap, hover or focus for a plain explanation ---------- */
+.lwterm{position:relative;display:inline;vertical-align:baseline;min-height:0;height:auto;margin:0;padding:0 1px;border:0;border-bottom:2px dotted var(--accent);border-radius:2px;background:none;
+  color:inherit;font:inherit;line-height:inherit;text-align:inherit;cursor:help;-webkit-tap-highlight-color:transparent}
+.lwterm::after{content:"";position:absolute;left:-2px;right:-2px;top:-10px;bottom:-10px} /* a taller tap area without moving the text */
+.lwterm:hover{background:var(--accent-soft)}
+.lwterm[aria-expanded="true"]{background:var(--accent-soft);border-bottom-style:solid}
+.lwterm:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lwpop{position:fixed;left:8px;top:8px;z-index:60;box-sizing:border-box;width:max-content;max-width:min(320px,calc(100vw - 16px));
+  padding:10px 13px;border-radius:10px;background:var(--ink);color:var(--paper);font:500 15.5px/1.45 var(--body);text-align:left;
+  box-shadow:0 8px 28px rgba(0,0,0,.28);pointer-events:auto;overflow-wrap:anywhere}
+.lwpop[hidden]{display:none}
+.lwpop b{color:inherit;font-weight:700}
+.lwpop::before{content:"";position:absolute;left:var(--ax,50%);top:-6px;width:12px;height:12px;margin-left:-6px;background:inherit;transform:rotate(45deg);border-radius:2px}
+.lwpop[data-side="top"]::before{top:auto;bottom:-6px}
+@media (prefers-reduced-motion:no-preference){.lwpop{animation:lwpop-in .14s ease}}
+@keyframes lwpop-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+/* ---------- 4. contents ---------- */
+.lwtoc{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:2px 12px;min-width:0}
+.lwtoc:focus{outline:none}
+.lwtoc > details > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;font:700 16px var(--display);border-radius:8px}
+.lwtoc > details > summary::-webkit-details-marker{display:none}
+.lwtoc > details > summary::after{content:"";width:8px;height:8px;margin:0 6px 0 auto;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);transition:transform .2s ease}
+.lwtoc > details[open] > summary::after{transform:rotate(225deg)}
+.lwtoc > details > summary small{font:600 12.5px var(--mono);color:var(--muted)}
+.lwtoc > details > summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lwtoc ol{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:2px 14px}
+.lwtoc a{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 6px;border-radius:8px;color:var(--ink);text-decoration:none;line-height:1.3}
+.lwtoc a .lwsn{min-width:3em;min-height:26px;font-size:13px;background:var(--accent-soft);color:var(--accent)}
+.lwtoc a:hover,.lwtoc a[aria-current="true"]{background:var(--accent-soft)}
+.lwtoc a:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+/* "you are here" bar: sticks under the tabs once the contents scroll away; it has no height of its own, so nothing jumps */
+.lwtocbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--lwtop,var(--navh,0px)));z-index:7;height:0;margin:0 -14px}
+.lwtocbar > div{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 8px 0 14px;
+  background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 4px 10px rgba(0,0,0,.06)}
+.lwtocbar > div[hidden]{display:none}
+.lwtocbar .lwnow{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 15px var(--body);color:var(--ink)}
+.lwtocbar .lwnow .lwsn{min-width:0;min-height:24px;font-size:12.5px;padding:1px 7px;margin-right:6px;vertical-align:1px}
+.lwtocbar button{flex:0 0 auto;min-height:44px;padding:0 12px;border:1px solid var(--accent);border-radius:999px;background:transparent;color:var(--accent);font:700 14px var(--body);cursor:pointer}
+.lwtocbar button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* ---------- 5. phone ---------- */
+@media (max-width:560px){
+  .lwdet{padding:0 12px}
+  .lwtocbar{margin:0 -12px}
+  .lwt b{font-size:18px}
+  .lwsec > h3{font-size:19.5px}
+  .lwplain{font-size:17px}
+  .lwfig{padding:6px;border-radius:10px}
+  .lwchip > b{font-size:21px}
+}
+@media (prefers-reduced-motion:reduce){.lwdet > summary::after,.lwmore > summary::before,.lwtoc > details > summary::after{transition:none}}
+
+/* ---------- 6. the law pages built before this file: same headings, spacing, chips (scoped to the Laws page) ---------- */
+/* section headings */
+#v-laws :is(.lw-rib-h,.lw-reg991-h,.lw-fdr-h,.lw-fsra-h){margin:0;font:800 21px/1.2 var(--display);color:var(--ink)}
+#v-laws .lw-sabs-ht b{font:800 21px/1.2 var(--display)}
+#v-laws .lw-reg991-h4{font:700 18px/1.25 var(--display)}
+/* sections: a thin rule and the same space between them */
+#v-laws :is(.lw-rib-sec,.lw-fdr-sec,.lw-fsra-sec,.lw-sabs-sec,.lw-reg991-root > .lw-reg991-sec){gap:12px;padding-top:18px;border-top:1px solid var(--line)}
+#v-laws :is(.lw-rib-sec,.lw-fdr-sec,.lw-fsra-sec,.lw-sabs-sec,.lw-reg991-root > .lw-reg991-sec):first-child{border-top:0;padding-top:0}
+#v-laws :is(.lw-reg991-root,.lw-sabs-root,.lw-fdr-wrap,.lw-fsra){gap:18px}
+#v-laws :is(.lw-rib-sec,.lw-reg991-sec,.lw-fdr-sec,.lw-fsra-sec,.lw-fsra-h,.lw-sabs-sec,.lw-sabs-card){scroll-margin-top:calc(var(--navh,110px) + 10px)}
+/* intros and leads: one reading width */
+#v-laws :is(.lw-reg991-intro,.lw-fsra-intro,.lw-fdr-lead,.lw-reg991-lead,.lw-sabs-lead){max-width:66ch;line-height:1.5}
+/* remember chips: same tile, same number and section type; each file keeps its own colour edge */
+#v-laws :is(.lw-rib-strip,.lw-reg991-rem,.lw-fdr-rem,.lw-sabs-chips,.lw-fsra-rem){grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+#v-laws :is(.lw-rib-chip,.lw-reg991-rem li,.lw-fdr-chip,.lw-sabs-chip,.lw-fsra-rem li){border-radius:10px;padding:8px 10px 9px;gap:3px;min-width:0;overflow-wrap:anywhere}
+#v-laws :is(.lw-rib-chip,.lw-fdr-chip,.lw-sabs-chip){background:var(--paper)}
+#v-laws .lw-sabs-chip{border:1px solid var(--line);border-top:5px solid var(--accent)}
+#v-laws .lw-fsra-rem li{background:var(--paper);border-top:5px solid var(--accent)}
+#v-laws :is(.lw-rib-n,.lw-reg991-big,.lw-fdr-chip b,.lw-sabs-chip b,.lw-fsra-rem b){font:800 23px/1.12 var(--display);font-variant-numeric:tabular-nums}
+#v-laws :is(.lw-rib-chip span:not(.xsec),.lw-reg991-what,.lw-fdr-chip span:not(.xsec),.lw-sabs-chip span,.lw-fsra-rem span){font-size:14.5px;line-height:1.35}
+#v-laws :is(.lw-rib-chip .xsec,.lw-reg991-s,.lw-fdr-chip .xsec,.lw-sabs-chip i,.lw-fsra-rem small){font:600 12px/1.3 var(--mono);font-style:normal;color:var(--muted)}
+/* tools and boxes: one radius, one padding */
+#v-laws :is(.lw-rib-tool,.lw-reg991-card,.lw-fdr-box,.lw-fsra-card,.lw-sabs-tool){border-radius:12px;padding:14px}
+/* every button in a law page: 44 px and a visible focus ring */
+#v-laws .lwbody :is(button,.btn):not(.lwterm){min-height:44px}
+#v-laws .lwbody :is(button,a,summary,input,select,[tabindex]):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#v-laws .lwbody .omj{min-height:44px}
+/* section labels everywhere in a law page */
+#v-laws .lwbody .xsec{font-family:var(--mono)}
+@media (max-width:560px){
+  #v-laws :is(.lw-rib-h,.lw-reg991-h,.lw-fdr-h,.lw-fsra-h){font-size:19.5px}
+  #v-laws .lw-sabs-ht b{font-size:19.5px}
+  #v-laws :is(.lw-rib-n,.lw-reg991-big,.lw-fdr-chip b,.lw-sabs-chip b,.lw-fsra-rem b){font-size:21px}
+}

@@ -66,7 +66,7 @@ const arc=(cx,cy,r,a0,a1,n=10)=>{const o=[];for(let i=0;i<=n;i++){const a=(a0+(a
 const cat=(...l)=>[].concat(...l);
 // car("A", points, {t:[start,end] share of the film, segs:[[t0,t1,points],...], h: heading if it never moves, rev: backing up,
 //   b:[dx,dy] where its fault badge sits, bl: badge lines, door:[t0,t1] a door opens})
-function car(id,pts,o={}){const c={id,col:COL[id[0]],lab:id[0]==="X"?"":id,rev:!!o.rev,h:o.h||0,b:o.b||[0,-34],bl:o.bl,door:o.door};
+function car(id,pts,o={}){const c={id,col:COL[id[0]],lab:id[0]==="X"?"":id,rev:!!o.rev,h:o.h||0,b:o.b||[0,-34],bl:o.bl,door:o.door,s:o.s||1};
   const segs=o.segs||(pts.length>1?[[...(o.t||[0,1]),pts]]:[]);c.segs=segs.map(([t0,t1,p])=>({t0,t1,P:prep(p)}));c.at=pts[0];return c}
 function pose(c,t){if(!c.segs.length)return{x:c.at[0],y:c.at[1],a:c.h};let q=null;
   for(const s of c.segs){if(t<s.t0){if(!q)q=at(s.P,0);break}if(t<=s.t1){q=at(s.P,s.t1>s.t0?(t-s.t0)/(s.t1-s.t0):1);break}q=at(s.P,1)}
@@ -81,9 +81,40 @@ function arrow(pts,col){const n=pts.length,[x2,y2]=pts[n-1];let j=n-2;while(j>0&
   return `<polyline points="${pts.map(p=>f(p[0])+","+f(p[1])).join(" ")}" class="${P}arr" stroke="${col}"/><polygon points="${f(x2+u*7)},${f(y2+v*7)} ${f(x2-u*4-v*6)},${f(y2-v*4+u*6)} ${f(x2-u*4+v*6)},${f(y2-v*4-u*6)}" fill="${col}" class="${P}arrh"/>`}
 const STAR="M0 -13L3.6 -4.6L12.5 -6.8L6.4 0L12.5 6.8L3.6 4.6L0 13L-3.6 4.6L-12.5 6.8L-6.4 0L-12.5 -6.8L-3.6 -4.6Z";
 const BW=16*.6; // badge font 16px: width per character
-function badgeBox(c,f){const lines=c.bl||(f&&f[c.id]!=null?[`${c.id} ${f[c.id]}%`]:null);if(!lines)return null;const p=pose(c,1);
-  const w=Math.max(...lines.map(l=>l.length))*BW+18,h=lines.length*20+8;
-  const x=Math.min(Math.max(p.x+c.b[0],w/2+2),358-w/2),y=Math.min(Math.max(p.y+c.b[1],h/2+2),238-h/2);return{lines,w,h,x,y,c}}
+// What a badge must not cover, read from the picture's own markup: hard = signs, words, houses; soft = road lines, trees.
+function obstacles(svg){const o=[];let m;const num=a=>a.map(Number);
+  const re=/<line x1="([\d.-]+)" y1="([\d.-]+)" x2="([\d.-]+)" y2="([\d.-]+)" class="lw-fdr-(edge|dash|cl|stall|sl|vl)"/g;
+  while((m=re.exec(svg))){const [x1,y1,x2,y2]=num(m.slice(1,5));o.push({h:0,x1:Math.min(x1,x2)-1,x2:Math.max(x1,x2)+1,y1:Math.min(y1,y2)-1,y2:Math.max(y1,y2)+1})}
+  const tr=/<text x="([\d.-]+)" y="([\d.-]+)" class="lw-fdr-(lab|q)[^"]*"(?: font-size="([\d.]+)")? text-anchor="(\w+)"([^>]*)>([^<]*)<\/text>/g;
+  while((m=tr.exec(svg))){if(/rotate/.test(m[6]))continue;const x=+m[1],y=+m[2],z=m[3]==="q"?30:+(m[4]||11),w=m[7].length*z*.56,x1=m[5]==="start"?x:m[5]==="end"?x-w:x-w/2;o.push({h:1,x1,x2:x1+w,y1:y-z*.8,y2:y+z*.25})}
+  const cr=/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.]+)" class="lw-fdr-(ring|stop|tree|cop)"/g;
+  while((m=cr.exec(svg))){const [x,y,r]=num(m.slice(1,4));o.push({h:m[4]==="tree"?0:1,x1:x-r,x2:x+r,y1:y-r-(m[4]==="cop"?16:0),y2:y+r})}
+  const pg=/<polygon points="([^"]+)" class="lw-fdr-stop"/g;
+  while((m=pg.exec(svg))){const p=m[1].split(" ").map(v=>v.split(",").map(Number)),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);o.push({h:1,x1:Math.min(...xs),x2:Math.max(...xs),y1:Math.min(...ys),y2:Math.max(...ys)})}
+  const rr=/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" class="lw-fdr-(sign|lh|plate)"/g;
+  while((m=rr.exec(svg))){const [x,y,w,h]=num(m.slice(1,5));o.push({h:1,x1:x,x2:x+w,y1:y,y2:y+h})}
+  const hp=/<path d="M([\d.-]+) ([\d.-]+)V[^"]*" class="lw-fdr-house"/g;
+  while((m=hp.exec(svg))){const x=+m[1]+15,y=+m[2]-11;o.push({h:1,x1:x-15,x2:x+15,y1:y-15,y2:y+11})}
+  return o}
+function carBox(c){const p=pose(c,1),a=p.a*Math.PI/180,hw=16*c.s,hh=8.5*c.s,ex=Math.abs(hw*Math.cos(a))+Math.abs(hh*Math.sin(a)),ey=Math.abs(hw*Math.sin(a))+Math.abs(hh*Math.cos(a));
+  return{id:c.id,x:p.x,y:p.y,x1:p.x-ex,x2:p.x+ex,y1:p.y-ey,y2:p.y+ey}}
+const gapOf=(a,b)=>Math.hypot(Math.max(0,a.x1-b.x2,b.x1-a.x2),Math.max(0,a.y1-b.y2,b.y1-a.y2));
+const over=(a,b,pad)=>a.x1<b.x2+pad&&b.x1<a.x2+pad&&a.y1<b.y2+pad&&b.y1<a.y2+pad;
+// Each car's fault badge goes where it covers no car, crash mark, sign or word, crosses as few road lines as it can,
+// and sits next to its own car (closer to it than to any other car). The car's own b offset is tried first.
+function badges(d,f){const cars=d.cars,boxes=cars.map(carBox),obs=obstacles(d.bg+(d.top||"")),hits=(d.hits||[]).map(h=>({x1:h[0]-13,x2:h[0]+13,y1:h[1]-13,y2:h[1]+13})),out=[];
+  cars.map((c,i)=>({c,i,lines:c.bl||(f&&f[c.id]!=null?[`${c.id} ${f[c.id]}%`]:null)})).filter(o=>o.lines).sort((a,b)=>b.lines.length-a.lines.length||a.i-b.i).forEach(({c,i,lines})=>{
+    const me=boxes[i],w=Math.max(...lines.map(l=>l.length))*BW+18,h=lines.length*20+8,cand=[[me.x+c.b[0],me.y+c.b[1],-4]];
+    [4,8,12,16,22,28,36,46,58].forEach(g=>{[0,-.25,.25,-.5,.5].forEach(k=>{cand.push([me.x+k*w,me.y1-g-h/2,g],[me.x+k*w,me.y2+g+h/2,g])});
+      [-.3,0,.3].forEach(k=>{cand.push([me.x1-g-w/2,me.y+k*h,g],[me.x2+g+w/2,me.y+k*h,g])})});
+    let best=null;cand.forEach(([x,y,g])=>{x=Math.min(Math.max(x,w/2+2),358-w/2);y=Math.min(Math.max(y,h/2+2),238-h/2);
+      const b={x1:x-w/2,x2:x+w/2,y1:y-h/2,y2:y+h/2};let cost=g*.6+Math.abs(x-me.x)*.03;
+      boxes.forEach(o=>{if(over(b,o,3))cost+=200});hits.forEach(o=>{if(over(b,o,1))cost+=120});out.forEach(o=>{if(over(b,o,4))cost+=300});
+      obs.forEach(o=>{if(over(b,o,2))cost+=o.h?120:25});
+      const mine=gapOf(b,me);if(boxes.some((o,j)=>j!==i&&gapOf(b,o)<mine-1))cost+=40;
+      if(!best||cost<best.cost)best={cost,x,y}});
+    out.push({lines,w,h,x:best.x,y:best.y,c,x1:best.x-w/2,x2:best.x+w/2,y1:best.y-h/2,y2:best.y+h/2})});
+  return out}
 
 /* one picture that plays: stage(item,{badges}) -> {svg, play(), end(), reset(), reveal()} */
 function stage(it,o={}){
@@ -94,11 +125,11 @@ function stage(it,o={}){
   cars.forEach(c=>{s+=`<g class="${P}car"><g>${body(c)}</g>${c.lab?`<text class="${P}ct" text-anchor="middle">${c.lab}</text>`:""}</g>`});
   s+=d.top||"";
   (d.hits||[]).forEach(h=>{s+=`<g transform="translate(${h[0]} ${h[1]})"><path class="${P}hit" d="${STAR}"/></g>`});
-  cars.map(c=>badgeBox(c,it.f)).filter(Boolean).forEach(b=>{s+=`<g transform="translate(${r1(b.x)} ${r1(b.y)})"><g class="${P}bd"><rect x="${r1(-b.w/2)}" y="${-b.h/2}" width="${r1(b.w)}" height="${b.h}" rx="9" fill="${b.c.col}" class="${P}bdr"/>${b.lines.map((l,i)=>`<text y="${-b.h/2+19+20*i}" text-anchor="middle" class="${P}bdt">${esc(l)}</text>`).join("")}</g></g>`});
+  badges(d,it.f).forEach(b=>{s+=`<g transform="translate(${r1(b.x)} ${r1(b.y)})"><g class="${P}bd"><rect x="${r1(-b.w/2)}" y="${-b.h/2}" width="${r1(b.w)}" height="${b.h}" rx="9" fill="${b.c.col}" class="${P}bdr"/>${b.lines.map((l,i)=>`<text y="${-b.h/2+19+20*i}" text-anchor="middle" class="${P}bdt">${esc(l)}</text>`).join("")}</g></g>`});
   svg.innerHTML=s;
   const gs=[...svg.querySelectorAll("."+P+"car")].map((g,i)=>({c:cars[i],g,rot:g.firstChild,t:g.querySelector("text"),door:g.querySelector("."+P+"door")}));
   const hs=[...svg.querySelectorAll("."+P+"hit")];
-  function frame(t){gs.forEach(e=>{const p=pose(e.c,t),a=p.a*Math.PI/180;e.g.setAttribute("transform",`translate(${r1(p.x)} ${r1(p.y)})`);e.rot.setAttribute("transform",`rotate(${r1(p.a)})`);
+  function frame(t){gs.forEach(e=>{const p=pose(e.c,t),a=p.a*Math.PI/180;e.g.setAttribute("transform",`translate(${r1(p.x)} ${r1(p.y)})`+(e.c.s!==1?` scale(${e.c.s})`:""));e.rot.setAttribute("transform",`rotate(${r1(p.a)})`);
       if(e.t){e.t.setAttribute("x",r1(-4*Math.cos(a)));e.t.setAttribute("y",r1(-4*Math.sin(a)+4.3))}
       if(e.door){const k=Math.min(1,Math.max(0,(t-e.c.door[0])/(e.c.door[1]-e.c.door[0])));e.door.setAttribute("transform",`translate(5 -8.5) rotate(${r1(60*k)})`)}});
     hs.forEach((h,i)=>h.classList.toggle("on",t>=((d.hits[i][2]==null?1:d.hits[i][2])-1e-6)))}
@@ -199,14 +230,19 @@ add({k:"c92",card:1,g:"same",s:"9 (2)",t:"Each pair on its own",
  svg:()=>G+R2()+still("C",196,138)+still("B",230,138)+still("A",264,138)+
   `<path d="M216 74V64H280V74" class="${P}brA"/><path d="M182 188V198H246V188" class="${P}brC"/>`+lab(248,54,"A and B: judged alone",{z:12})+lab(214,216,"B and C: judged alone",{z:12})+
   ln(247,92,247,128,"ldr")+ln(213,184,213,148,"ldr")});
+// chain scenes: one wide lane, cars drawn 1.5 times bigger; after each hit the cars roll apart so each badge sits by its own car
+const LANE1=rc(0,96,360,48)+eH(96)+eH(144),S15={s:1.5};
 add({k:"9-3",g:"same",s:"9 (3)",t:"Chain reaction, all moving",f:{A:0,B:50,C:100},sp:"A–B: A 0%, B 50% · B–C: B 0%, C 100%",
  cap:"Three cars in one lane, all moving. A leads, B is second, C is third.",why:"All three were moving: in A–B, B is 50%; in B–C, C is 100%.",
- d:()=>({bg:G+R2(),cars:[car("A",[[240,138],[280,138]],{b:[6,-34]}),car("B",[[170,138],[247,138]],{b:[0,44],bl:["B 50% vs A","B 0% vs C"]}),car("C",[[60,138],[214,138]],{b:[-20,-34]})],
-  hits:[[263.5,138],[230.5,138]]})});
+ d:()=>({bg:G+LANE1,cars:[car("A",[[205,120]],{...S15,segs:[[0,.6,[[205,120],[262,120]]],[.6,1,[[262,120],[322,120]]]],b:[0,-44]}),
+   car("B",[[80,120]],{...S15,segs:[[0,.6,[[80,120],[214,120]]],[.6,.8,[[214,120],[234,120]]],[.8,1,[[234,120],[252,120]]]],b:[0,54],bl:["B 50% vs A","B 0% vs C"]}),
+   car("C",[[10,120]],{...S15,segs:[[0,.8,[[10,120],[186,120]]]],b:[0,-44]})],
+  hits:[[287,120],[219,120]]})});
 add({k:"9-4",g:"same",s:"9 (4)",t:"Chain reaction, only C moving",f:{A:0,B:0,C:100},sp:"A–B: no one at fault · B–C: B 0%, C 100%",
  cap:"The same chain, but only C is moving. C hits B, and B hits A.",why:"Only C was moving: no one is at fault for A–B; C is 100% for B–C.",
- d:()=>({bg:G+R2(),cars:[car("A",[[285,138]],{b:[6,-34]}),car("B",[[240,138]],{segs:[[.55,1,[[240,138],[252,138]]]],b:[0,44],bl:["B 0% vs A","B 0% vs C"]}),
-   car("C",[[40,138]],{segs:[[0,.55,[[40,138],[207,138]]],[.55,1,[[207,138],[219,138]]]],b:[-20,-34]})],hits:[[229,138,.55],[268.5,138]]})});
+ d:()=>({bg:G+LANE1,cars:[car("A",[[308,120]],{...S15,segs:[[.85,1,[[308,120],[322,120]]]],b:[0,-44]}),
+   car("B",[[220,120]],{...S15,segs:[[.55,.85,[[220,120],[260,120]]]],b:[0,54],bl:["B 0% vs A","B 0% vs C"]}),
+   car("C",[[10,120]],{...S15,segs:[[0,.55,[[10,120],[172,120]]],[.55,.75,[[172,120],[190,120]]]],b:[0,-44]})],hits:[[225,120],[291,120]]})});
 
 /* ---------- 10 and 11: same direction, adjacent lanes ---------- */
 const lineLab=lab(352,116,"centre line",{a:"end",z:10});
@@ -251,7 +287,7 @@ add({k:"12-5",g:"opp",s:"12 (5)",t:"B turns left in front of A",f:F0,game:1,
  d:()=>({bg:G+R2({bot:[[234,306]],mid:[[234,306]]})+sideDown(234),cars:[car("A",[[20,138],[232,138]],{b:[-40,36]}),car("B",cat([[350,102]],arc(288,138,36,270,215)),{b:[10,-42]})],hits:[[250,131]]})});
 add({k:"12-6",g:"opp",s:"12 (6)",t:"A overtaking, B pulls out",f:F0,game:1,
  cap:"B is leaving a parking place or coming out of a private road or driveway. A is overtaking to pass another car.",why:"B was pulling out while A overtook another car.",
- d:()=>({bg:G+R2({top:[[200,236]]})+drive(200,30,84)+house(218,16)+lab(194,58,"driveway",{a:"end"}),
+ d:()=>({bg:G+R2({top:[[200,236]]})+drive(200,30,84)+house(218,16)+lab(242,42,"driveway",{a:"start"}),
   cars:[car("X1",[[110,138],[180,138]]),car("A",[[20,138],[60,138],[95,104],[194,102]],{b:[-40,-36]}),car("B",[[218,46],[218,92]],{t:[.3,1],b:[58,-26]})],hits:[[211,104]]})});
 
 /* ---------- 13 to 15: intersections ---------- */
@@ -398,6 +434,8 @@ const REM=[
  ["0 / 50","Chain, all moving: A–B (and B–C is 0 / 100)","9 (3)","o"],
  ["0 / 0","Chain, only C moving: no one at fault for A–B","9 (4)","o"],
  ["A 100%","A is the one at fault: out of a feeder lane or space, illegal stop outside town, ignored officer or sign, backing up, U-turn, door","16 (3), 16 (4), 17 (2), 18, 19","o"],
+ ["Parked: 0%","A parked car that is hit: A 0%, the car that hits it (B) 100%","17 (1)","b"],
+ ["Out of town: 100%","Illegally parked, stopped or standing outside a city, town or village and hit: that car (A) 100%, B 0%","17 (2)","o"],
  ["Right side","Same time: the car on the right is 0%","13 (3), 14 (6)","b"],
  ["Least","Two rules fit: the least fault wins","4 (1)","b"],
  ["100 + 0 → 50","Two cars, rules say 100% and 0%: deemed 50%","4 (2)","a"],
@@ -430,7 +468,10 @@ const QUIZ=[
   steps:["No traffic signals or signs: <b>s. 13 (1)</b>.","Same time, A to the right of B: A 0%, B 100%: <b>s. 13 (3)</b>.","If no one can tell who entered first, it would be 50 / 50: s. 13 (4)."]},
  {q:"Outside any city, town or village, A is illegally stopped on the road. B hits it. How is the fault split?",o:["A 0%, B 100%","A 50%, B 50%","A 100%, B 0%","A 25%, B 75%"],a:2,
   yes:"Right: A 100%.",no:"Not yet. Look at the steps.",
-  steps:["Other circumstances: <b>s. 17</b>.","A illegally parked, stopped or standing <b>outside a city, town or village</b>, hit by B: A 100%, B 0%: <b>s. 17 (2)</b>.","Compare: a car that is simply parked when hit is A 0%, B 100%: s. 17 (1)."]}];
+  steps:["Other circumstances: <b>s. 17</b>.","A illegally parked, stopped or standing <b>outside a city, town or village</b>, hit by B: A 100%, B 0%: <b>s. 17 (2)</b>.","Compare: a car that is simply parked when hit is A 0%, B 100%: s. 17 (1)."]},
+ {q:"Under s. 19, in which of these is the driver of car A 100% at fault and B not at fault, whatever B was doing?",o:["Only when A is backing up","Only when A is making a U-turn","Only when the driver or a passenger of A opens a door or leaves it open","In all three"],a:3,
+  yes:"Right: all three.",no:"Not yet. Look at the steps.",
+  steps:["<b>s. 19</b> lists three situations where A is 100% at fault and B 0%.","(a) A is backing up; (b) A is making a U-turn; (c) the driver of, or a passenger in, A opens the door or leaves it open: <b>s. 19 (a) to (c)</b>.","If another rule also applies and makes A 0%, s. 4 (2) can make it 50%: <b>s. 4 (2)</b>."]}];
 
 /* ================= two short step-by-step explainers (XPL.mount) ================= */
 const XS=[
@@ -635,5 +676,5 @@ LAWS.add({id:"fdr",n:"1",title:"Fault Determination Rules",sub:"R.R.O. 1990, Reg
   {t:"Two rules apply: least fault, 100 vs 0 = 50% (FDR s. 4)",a:"Least fault wins; 100% and 0% make 50%",at:"#"+P+"steps"},
   {t:"Parking lot fault (FDR s. 16)",a:"Thoroughfare = road; leaving a feeder lane or space without yielding: A 100%",at:"#"+P+"rules"}],
  render,
- _data:{I,MAP,MAPH,QUIZ,XS,REM,GROUPS,CSS,stagePose:pose,badgeBox}});
+ _data:{I,MAP,MAPH,QUIZ,XS,REM,GROUPS,CSS,stagePose:pose,badges,carBox,obstacles,stage}});
 })();
