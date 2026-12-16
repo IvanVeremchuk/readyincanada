@@ -1,5 +1,5 @@
 // Offline support: keeps the app and question bank on the phone. Audio and video stream from the network and are never stored.
-const CACHE = "ribo-prep-v21";
+const CACHE = "ribo-prep-v22";
 const SHELL = ["./", "index.html", "questions.js", "tracks.js", "topics.js", "extras.js", "explainers.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
