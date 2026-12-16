@@ -282,7 +282,11 @@ const TOOLS={
    d.querySelectorAll(".omj").forEach(b=>b.setAttribute("aria-pressed",String(!!p&&b.dataset.j===p.id)));
    if(!p){panel.innerHTML=`<p class="xhint">Tap a part of the picture, or a name above, to zoom in. Pinch or use + and − to zoom; drag to move around.</p>`;return}
    const par=p.in?byP(p.in):null,li=a=>`<li>${esc(a[0])} <span class="xsec">${esc(a[1])}</span></li>`;
-   panel.innerHTML=`<h4>${esc(p.t)} <span class="xsec">${esc(p.s)}</span></h4><ul>${p.lines.map(li).join("")}</ul>${par?`<p class="ompar">${esc(par.t)} (${esc(par.s)}):</p><ul>${par.lines.map(li).join("")}</ul>`:""}${p.ex?`<div class="omex"><b>Examples from the policy</b><ul>${p.ex.map(li).join("")}</ul></div>`:""}${(p.go||(par&&par.go)||[]).length?`<div class="omgo">${(p.go||par.go).map(id=>{const x=byId(id);return x?`<button type="button" class="btn ghost" data-open-explainer="${id}">Step by step: ${esc(x.title)}</button>`:""}).join("")}</div>`:""}`}
+   panel.innerHTML=`<h4>${esc(p.t)} <span class="xsec">${esc(p.s)}</span></h4><ul>${p.lines.map(li).join("")}</ul>${par?`<p class="ompar">${esc(par.t)} (${esc(par.s)}):</p><ul>${par.lines.map(li).join("")}</ul>`:""}${p.ex?`<div class="omex"><b>Examples from the policy</b><ul>${p.ex.map(li).join("")}</ul></div>`:""}${(p.go||(par&&par.go)||[]).length?`<div class="omgo">${(p.go||par.go).map(id=>{const x=byId(id);return x?`<button type="button" class="btn ghost" data-open-explainer="${id}">Step by step: ${esc(x.title)}</button>`:""}).join("")}</div>`:""}${readerLink(p.s)}`}
+  /* on the OAP 1 map only: jump to the same section in the OAP 1 reader on the Laws page */
+  function readerLink(sec){if(!d.closest('[data-explainer="oap-map"],[data-xid="oap-map"]')||!window.LAWS||!LAWS.items.oap)return"";const m=String(sec||"").match(/(\d+(?:\.\d+)*)/);if(!m)return"";
+    const parts=m[1].split("."),at=parts.map((x,i)=>"lw-oap-"+parts.slice(0,parts.length-i).join("-")).join("|");
+    return `<p class="omread" data-noabbr><a href="#laws" data-open-law="oap" data-at="${at}">Read section ${esc(m[1])} in the OAP 1 reader</a></p>`}
   const zoomTo=id=>{const p=byP(id);go(clamp(fit(p.r,p.in?14:20)));show(p)};
   const whole=()=>{go(fit([0,0,W,H],0));show(null)};
   function zoomBy(k,cx,cy){const full=fit([0,0,W,H],0),nw=Math.max(170,Math.min(full.w,vb.w*k)),r=nw/vb.w;if(cx==null){cx=vb.x+vb.w/2;cy=vb.y+vb.h/2}

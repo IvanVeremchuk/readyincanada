@@ -16,7 +16,7 @@ window.LAWS=(function(){
     const c=card(l),i=ORDER.indexOf(l.id),after=[...L.children].find(x=>ORDER.indexOf(x.dataset.law)>i);L.insertBefore(c,after||null);
     if(typeof SEARCH!=="undefined"){SEARCH.push({k:"Law",t:l.title,a:l.sub+". "+l.about,go:()=>open(l.id)});(l.search||[]).forEach(s=>SEARCH.push({k:"Law",t:s.t,a:s.a,go:()=>open(l.id,s.at)}))}}
   function open(id,at){location.hash="#laws";setTimeout(()=>{const d=document.getElementById("law-"+id);if(!d)return;build(d,items[id]);d.open=true;
-    const sel=at&&(/^[#.\[]/.test(at)?at:"#"+at),t=(sel&&d.querySelector(sel))||d;
+    const t=(at||"").split("|").filter(Boolean).map(x=>d.querySelector(/^[#.\[]/.test(x)?x:"#"+x)).find(Boolean)||d;  /* "a|b": first target that exists */
     t.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});if(t===d)d.querySelector("summary").focus({preventScroll:true});
     /* pictures above the target can still grow after the first scroll, and the view switch scrolls to the top: land again once it settles */
     setTimeout(()=>{const y=t.getBoundingClientRect().top;if(y<0||y>innerHeight*.3)t.scrollIntoView({block:"start"})},800)},150)}
