@@ -235,7 +235,7 @@ const X_WEEKS={id:"lw-sabs-weeks",title:"The weeks that matter",height:210,
  st("Income replacement: the first week of the disability is not paid. Section 6 (2)(a).","IRB: week 1 unpaid","s. 6 (2)(a)",{wk1:[bx(0,1),100,""],la:[90,132,"week 1: no IRB"]});
  st("Then it is paid for up to 104 weeks. After that, only for a complete inability to do any job suited to the person. Section 6 (2)(b).","IRB: 104 weeks","then only complete inability · s. 6 (2)",{wk1:[bx(0,1),100,""],irb:[bx(1,104),100,"IRB"],irb2:[bx(104,260),100,"complete inability"]});
  st("Non-earner: nothing for the first 4 weeks after the complete inability starts, and nothing more than 104 weeks after the accident. Section 12 (3).","Non-earner","4-week wait, 104 weeks · s. 12 (3)",{new4:[bx(0,4),100,""],neb:[bx(4,104),100,"non-earner"],la:[90,132,"first 4 weeks: not paid"]});
- st("Caregiver, visitors, and housekeeping also stop at 104 weeks, unless the impairment is catastrophic, or for caregiver, a complete inability to carry on a normal life. Sections 13 (4), 22 and 23 (2).","104 weeks","caregiver · visitors · housekeeping",{c104:[bx(0,104),100,"104 weeks"],la:[90,132,"longer if catastrophic"]});
+ st("Visitors and housekeeping stop at 104 weeks unless the impairment is catastrophic (sections 22 (2) and 23 (2)). Caregiver stops at 104 weeks unless there is a complete inability to carry on a normal life (section 13 (4)).","104 weeks","caregiver · visitors · housekeeping",{c104:[bx(0,104),100,"104 weeks"],la:[90,132,"longer: see each rule"]});
  st("Death benefit: the person dies within 180 days of the accident, or within 156 weeks if continuously disabled until then. Section 26 (1).","Death benefit","s. 26 (1)",{d180:[bx(0,180/7),84,""],la:[120,84,"180 days"],d156:[bx(0,156),116,"156 weeks"],lb:[290,116,"if disabled"]});
  st("Medical, rehabilitation and attendant care: expenses up to 260 weeks after the accident, for someone 18 or older at the accident. Section 20 (1)(a).","260 weeks","medical, rehab, care · s. 20 (1)",{m260:[bx(0,260),100,"260 weeks"]});
  st("Under 18 at the accident: until the 28th birthday instead. And no time limit at all if catastrophic, or with the optional para 4 or 5 benefit. Section 20.","Child: to age 28","s. 20 (1)(b), (2)",{m260:[bx(0,260),100,"no limit if catastrophic"],la:[180,132,"child: to the 28th birthday"]})})();
@@ -385,7 +385,7 @@ ${seg("o","Optional benefit bought (s. 28 (1))",[["0","None"],["3","Para 3"],["4
  <li data-l="65000"><span>Not catastrophic ${sec("s. 18 (3)(a)")}</span><b>$65,000</b></li>
  <li data-l="130000"><span>Not catastrophic + para 3 ${sec("s. 28 (1) 3")}</span><b>$130,000</b></li>
  <li data-l="1000000"><span>Catastrophic, or not catastrophic + para 4 ${sec("s. 18 (3)(b); 28 (1) 4 i")}</span><b>$1,000,000</b></li>
- <li data-l="2000000"><span>Catastrophic + para 4 or 5 ${sec("s. 28 (1) 4 ii, 5")}</span><b>$2,000,000</b></li></ol>
+ <li data-l="2000000"><span>Catastrophic + para 4, or + para 5 on top of $1,000,000 ${sec("s. 28 (1) 4 ii, 5")}</span><b>$2,000,000</b></li></ol>
 <ul class="${P}why" aria-live="polite"></ul>`;
  const q=s=>d.querySelector(s),kid=q('[data-i="kid"]'),pre=q('[data-i="pre"]');
  function upd(){
@@ -408,7 +408,7 @@ ${seg("o","Optional benefit bought (s. 28 (1))",[["0","None"],["3","Para 3"],["4
    else{ac=3000;acs="not catastrophic";why.push(`Attendant care: up to $3,000 a month plus HST ${sec(o==="3"?"s. 19 (3) 2":"s. 19 (3) 1 i")}`)}}
   else{
    if(o==="4"){tot=2e6;tots="para 4, no time limit";why.push(`Para 4 replaces the s. 18 (3) limit: $2,000,000 plus HST if catastrophic ${sec("s. 28 (1) 4 ii")}`)}
-   else if(o==="5"){tot=2e6;tots="$1,000,000 + para 5's $1,000,000";why.push(`Catastrophic: $1,000,000 plus HST ${sec("s. 18 (3)(b)")}, and para 5 adds up to $1,000,000 plus HST ${sec("s. 28 (1) 5")}`)}
+   else if(o==="5"){tot=2e6;tots="$1,000,000 + para 5's $1,000,000";why.push(`Catastrophic: $1,000,000 plus HST ${sec("s. 18 (3)(b)")}, and para 5 adds up to $1,000,000 plus HST: unlike paras 3 and 4, it does not say "instead of" the s. 18 (3) limit ${sec("s. 28 (1) 5; s. 18 (4)")}`)}
    else{tot=1e6;tots="medical, rehabilitation and attendant care together";why.push(`Catastrophic: at most $1,000,000 plus HST ${sec("s. 18 (3)(b)")}`);
     if(o==="3")why.push(`Para 3 is only for a non-catastrophic impairment, so it doesn't change this ${sec("s. 28 (1) 3")}`)}
    lvl=tot;ac=6000;acs="catastrophic";why.push(`Attendant care: up to $6,000 a month plus HST ${sec(o==="4"||o==="5"?"s. 19 (3) 3; s. 28 (7)(a)":"s. 19 (3) 1 ii")}`);
@@ -522,7 +522,7 @@ function render(host){
 
  // 8. Part VI
  S=head("p6","VI","Additional optional benefits","Part VI, ss. 28-30","opt");root.appendChild(S);
- S.insertAdjacentHTML("beforeend",`<p class="${P}lead">Every insurer must offer these ${sec("s. 28 (1)")}. OAP 1 calls the first three "supplementary medical, rehabilitation and attendant care benefits" ${sec("OAP 1, 4.1.2")}.</p>
+ S.insertAdjacentHTML("beforeend",`<p class="${P}lead">Every insurer must offer these ${sec("s. 28 (1)")}. OAP 1 lists them as "supplementary medical, rehabilitation and attendant care benefits" ${sec("OAP 1, 4.1.2")}.</p>
 <div class="${P}paras">${PARA.map(([p,b,t,s])=>`<div class="${P}para"><small>${esc(p)}</small><b>${esc(b)}</b><span>${esc(t)}</span>${sec(s)}</div>`).join("")}</div>
 <ul class="${P}more">${PARA_RULES.map(([t,s])=>`<li>${esc(t)} ${sec(s)}</li>`).join("")}</ul>
 <p class="${P}note">Try them in the limit picker under Part III.</p>`);

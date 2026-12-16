@@ -165,7 +165,7 @@ const MAP=[
  {id:"mail",col:0,t:"Mailing address",s:"s. 24",tone:"other",one:"Where the business is, not a box",
   keys:["Business address","No P.O. box"],
   lines:[["A broker, or a partner or employee of a broker business, keeps a mailing address (for s. 28 of the Act) where the business is carried on, not a post office box number.","24 (1)"],
-   ["That doesn't apply to an individual whose certificate is suspended; A suspended individual can't use a home address that is a P.O. box number.","24 (2), (3)"]]}
+   ["That doesn't apply to an individual whose certificate is suspended. A suspended individual can't keep a mailing address that is a home address and a P.O. box number.","24 (2), (3)"]]}
 ];
 // the same sizes oapmap draws with, so every box is tall enough for its words and chips
 function wrapN(s,n){const out=[];let l="";s.split(" ").forEach(w=>{if(l&&(l+" "+w).length>n){out.push(l);l=w}else l=l?l+" "+w:w});if(l)out.push(l);return out}

@@ -101,7 +101,7 @@ const MAP=[
  {id:"cost",t:"Costing analysis",s:"FSRA Q&A",tone:"other",r:[510,1080,470,140],one:"The total premium is what counts",keys:[],
   lines:[["The costing analysis was released to the industry in May.",CO],
    ["Insurers don't have to use the Oliver Wyman costing analysis; they explain any assumptions that differ.",CO],
-   ["No minimum premium for small coverages: a rise on one is offset by cuts on others.",CO],
+   ["FSRA sets no minimum-premium benchmark for small coverages; a rise on one is offset by cuts on others.",CO],
    ["FSRA checks whether the total premium across all optional coverages is reasonable and fits the benchmark.",CO],
    ["Losses spread differently from the benchmark? Consider the non-accelerated path, with actuarial justification.",CO]]},
  {id:"fil",t:"Filing processes",s:"FSRA Q&A",tone:"other",r:[510,1240,470,140],one:"Two paths: accelerated or regular",keys:[],
@@ -403,7 +403,7 @@ function sorter(s){const c=el("div","lw-fsra-card lw-fsra-sort");
 function insurer(s){const c=el("div","lw-fsra-card lw-fsra-ins");
  c.innerHTML=`<p class="xhint">Insurer-side topics, in short. A broker mostly needs to know they exist.</p><ul></ul>`;
  const ul=c.querySelector("ul");
- [["Costing: FSRA looks at the total premium across all optional coverages; there is no minimum premium per coverage.",CO],
+ [["Costing: FSRA looks at the total premium across all optional coverages. It sets no minimum-premium benchmark for small coverages; a rise on one is offset by cuts on others.",CO],
   ["Filing: an accelerated path (decision in 30 business days, file anytime) or the regular path (August to September window).",FP],
   ["A communication plan, including broker and agent training, is filed with the reform filing.",FP]].forEach(([t,ct])=>{const li=el("li");li.textContent=t+" ";const x=el("span","xsec");x.textContent=ct;li.appendChild(x);ul.appendChild(li)});
  s.appendChild(c)}
