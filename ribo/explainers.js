@@ -6,9 +6,56 @@
    steps:  say = the caption, also read aloud. on = which parts are visible: id:[x, y, text, tone]. Parts not listed fade out.
    The picture is 360 wide; x and y are the middle of each part. Tones: a, b, other, plain.
    film:   optional short video (src, poster, t = heading, info). It loads only when someone taps play.
-   tool:   optional "try it yourself" part below the steps; type names a function in TOOLS (priority, fault). An explainer can be only a tool, with no steps.
+   tool:   optional "try it yourself" part below the steps; type names a function in TOOLS (oapmap, priority, fault). An explainer can be only a tool, with no steps.
    quiz:   one question with its steps hidden until asked. Answers here are not saved in the learner's progress. */
 const EXPLAINERS=[
+{id:"oap-map",d:"auto",
+ title:"OAP 1 on one page: zoom in to any part",
+ sub:"OAP 1, sections 3 to 7",
+ about:"The whole Ontario auto policy as one picture: liability, accident benefits, uninsured automobile, DCPD, the four Loss or Damage coverages, and how deductibles follow your % of fault. Tap or pinch to zoom in.",
+ tool:{type:"oapmap",label:"zoomable map",
+  // r = [x, y, w, h] on a picture 1000 wide; its height follows the lowest part. lines and ex: [text, section]. go: explainers to open.
+  parts:[
+   {id:"liab",t:"Liability",s:"Section 3",tone:"a",r:[20,100,470,300],one:"Pays others you hurt, or whose property you damage",
+    keys:["Others' injuries","Others' property","Up to your limit","Notice: 7 days"],
+    lines:[["Pays what the law holds you or another insured person responsible for: other people's injury or death, and damage to their property, up to your limit.","3.3"],["Covers you, and anyone using your car with your consent.","3.2"],["Tell the insurer in writing within 7 days of any incident, with full details.","3.4"],["Two policies on one accident share by their limits, and never pay more than the highest limit.","2.3.2"],["Two named insureds who sue each other share one limit.","3.3.4"],["Rented car: the renter's policy pays first, then the driver's, then the owner's.","3.3.5"]],
+    ex:[["Van policy $500,000. The two owners win $300,000 and $500,000 against each other. The insurer pays at most $500,000, plus legal costs and post-judgment interest.","3.3.4"]],
+    go:["two-policies","one-policy-two-names","rented-car","who-pays-what"]},
+   {id:"ab",t:"Accident Benefits",s:"Section 4",tone:"b",r:[510,100,470,300],one:"Your injuries, whoever caused the accident",
+    keys:["Whoever caused it","Tell: 7 days","Apply: 30 days"],
+    lines:[["Benefits if you are injured, regardless of who caused the accident.","Section 4"],["Standard benefits include medical, rehabilitation and attendant care benefits.","4.1.1"],["You can buy optional benefits on top.","4.1.2"],["Tell the insurer within 7 days of the accident, or as soon as possible after that.","4.2.1"],["Send the completed application within 30 days of receiving it.","4.2.1"],["Missed a time limit for a good reason? You may still get benefits, but payment may be delayed.","4.2.1"]],
+    go:["who-pays-what"]},
+   {id:"unins",t:"Uninsured Automobile",s:"Section 5",tone:"b",r:[20,420,470,300],one:"Injuries from a driver with no insurance, or a hit and run",
+    keys:["Car: $25,000, $300 deductible","95% / 5%","Police: 24 hours"],
+    lines:[["Injuries caused by an uninsured or an unidentified (hit-and-run) car.","5.2.1"],["Your car: only if the uninsured driver is identified, up to $25,000, after a $300 deductible.","5.2.3"],["Hit-and-run damage to your car is not covered here; Loss or Damage coverage may help.","5.2.3"],["Injuries and car in one claim: injuries come first on 95% of the money, the car on 5%.","5.5"],["Never more than the minimum liability limits.","5.7.1"],["Injury claim: written notice within 30 days, evidence within 90 days.","5.3.4"],["Hit and run: report to the police within 24 hours, and give a written statement within 30 days.","5.3.5"]],
+    ex:[["Limit $200,000. Injuries $350,000 and a $20,000 car: $190,000 for injuries, $10,000 for the car.","5.5"]],
+    go:["uninsured-95-5","who-pays-what"]},
+   {id:"dcpd",t:"DCPD",s:"Section 6",tone:"other",r:[510,420,470,300],one:"Your car, for the part you did not cause",
+    keys:["Ontario only","Other car insured","% NOT at fault","Elect out in writing"],
+    lines:[["Direct Compensation – Property Damage: your own insurer pays for your car, its contents and loss of use, when another person's car caused it, in Ontario.","6.1"],["At least one other car in the accident must be insured.","6.1"],["It pays the % you were not at fault. Fault comes from the Fault Determination Rules.","6.4.1"],["Deductible: the amount on your Certificate × the % you were not at fault. You can't sue anyone for it.","6.4.2"],["A separate claim and deductible for each accident, and for each car.","6.4.2"],["Elect out in writing: no DCPD at all, and the insurer can't offer you Collision or Upset.","6.1"],["Notify in writing within 7 days; statutory declaration within 90 days if asked.","6.5"]],
+    ex:[["Other driver 100% at fault, $12,000 car, deductible $500: you get $11,500.","6.4.2"],["You 25% at fault, $12,000 car, deductible $300: $9,000 − $225 = $8,775.","6.4.2"]],
+    go:["who-pays-what"]},
+   {id:"ld",t:"Loss or Damage",s:"Section 7",tone:"other",r:[20,740,470,650],one:"Optional cover for your own car. You choose one of four:",keys:[],
+    lines:[["Optional cover for loss of or damage to your own car. Your choice shows on the Certificate.","7.1.2"],["It applies only to damage DCPD doesn't cover, or after you elected out of DCPD.","7.1.1"],["Notify in writing within 7 days; statutory declaration within 90 days if asked.","7.5"]],
+    go:["who-pays-what"]},
+   {id:"sp",t:"A. Specified Perils",s:"7.1.2",tone:"other",in:"ld",r:[44,890,205,205],one:"Only the perils on its list",keys:["Fire, theft","Hail, lightning"],
+    lines:[["Only these: fire; theft or attempted theft; lightning, windstorm, hail or rising water; earthquake; explosion; riot or civil disturbance; falling aircraft or parts of aircraft; a transport carrying the car that strands, sinks, burns, derails or collides.","7.1.2"]]},
+   {id:"comp",t:"B. Comprehensive",s:"7.1.2",tone:"other",in:"ld",r:[261,890,205,205],one:"Everything except collision or upset",keys:["Vandalism","Falling objects"],
+    lines:[["Losses other than those Collision or Upset covers.","7.1.2"],["Includes the specified perils, falling or flying objects, missiles and vandalism.","7.1.2"]]},
+   {id:"col",t:"C. Collision or Upset",s:"7.1.2",tone:"other",in:"ld",r:[44,1107,205,205],one:"Hits an object or tips over",keys:["Your at-fault %","Ground counts"],
+    lines:[["Your car collides with another object or tips over. Object includes the ground, things in or on it, and a car attached to yours.","7.1.2"],["Can't be issued or offered if you elected out of DCPD.","7.1.2"],["When DCPD also applies, it pays your at-fault %, minus that % of the Collision deductible.","7.3"]],
+    ex:[["You 100% at fault, $12,000 car, Collision deductible $500: DCPD pays nothing, Collision pays $11,500.","7.3"]],
+    go:["who-pays-what"]},
+   {id:"ap",t:"D. All Perils",s:"7.1.2",tone:"other",in:"ld",r:[261,1107,205,205],one:"Collision and Comprehensive together",keys:["Household theft"],
+    lines:[["Collision or Upset and Comprehensive together.","7.1.2"],["Also covers theft by someone in your household, or by an employee who drives, uses, services or repairs the car.","7.1.2"]]},
+   {id:"ded",t:"Deductibles and your % of fault",s:"6.4, 7.3",tone:"a",r:[510,740,470,650],one:"Each cover pays its own share of the damage, minus the same share of its deductible",
+    bar:true,keys:["$9,000 − $225 = $8,775","$450 − $375 = $75","$3,525 + $1,125 = $4,650","Fire or lightning: no deductible"],
+    lines:[["DCPD pays the % you were NOT at fault, minus that % of the DCPD deductible.","6.4.1, 6.4.2"],["Collision pays the % you WERE at fault, minus that % of the Collision deductible.","7.3"],["So at 75% at fault: Collision pays 75% of the damage minus 75% of its deductible; DCPD pays 25% minus 25% of its deductible.","6.4.2, 7.3"],["A deductible applies each time you claim, and to each car.","6.4.2, 7.3"],["Car and contents in one claim: the DCPD deductible comes off the car first.","6.4.2"],["Fire or lightning: no deductible.","7.3"]],
+    ex:[["$12,000 car, 25% at fault, DCPD deductible $300: $9,000 − $225 = $8,775.","6.4.2"],["Rented floor sander worth $600, 25% at fault, DCPD deductible $500: $450 − $375 = $75.","6.4.2"],["$5,000 damage, 25% at fault. DCPD: $3,750 − $225 = $3,525. Collision (deductible $500): $1,250 − $125 = $1,125. You get $4,650.","7.3"]],
+    go:["who-pays-what"]}]},
+ note:"Every line is a short version of the policy text, with its section. Your own limits and deductibles are on your Certificate.",
+ source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 2.3.2 to 7.5",
+  u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
 {id:"two-policies",d:"auto",
  title:"Two policies, one accident: who pays what?",
  sub:"OAP 1, section 2.3.2",
@@ -201,6 +248,63 @@ function picture(parts,height){
 /* ---------- "try it yourself" parts: tool.type picks one ---------- */
 const money=v=>"$"+Math.round(v).toLocaleString("en-CA");
 const TOOLS={
+ // One zoomable picture of the whole policy. Tap a part to zoom to it; pinch, drag, trackpad pinch or + / − also work. The panel below repeats the part in plain text.
+ oapmap(box,t){
+  const P=t.parts,W=1000,H=Math.max(...P.map(p=>p.r[1]+p.r[3]))+20,byP=id=>P.find(p=>p.id===id),esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  const wrap=(s,n)=>{const out=[];let l="";s.split(" ").forEach(w=>{if(l&&(l+" "+w).length>n){out.push(l);l=w}else l=l?l+" "+w:w});if(l)out.push(l);return out};
+  const d=document.createElement("div");d.className="xtool omap";
+  let svg=`<svg viewBox="0 0 ${W} ${H}" class="omsvg" role="group" aria-label="Map of OAP 1. Choose a part to zoom in."><text x="500" y="62" text-anchor="middle" class="omtitle">OAP 1: your whole auto policy</text>`;
+  P.forEach(p=>{const [x,y,w,h]=p.r,sub=!!p.in,hf=sub?22:34,of=sub?17:24,cf=sub?15:21,ch=sub?28:40,n=Math.floor((w-(sub?28:48))/(of*.5));
+   let g=`<g class="ompart t-${p.tone}${sub?" sub":""}" data-part="${p.id}" tabindex="0" role="button" aria-label="${esc(p.t)}, ${esc(p.s)}: ${esc(p.one)}"><rect class="omtile" x="${x}" y="${y}" width="${w}" height="${h}" rx="${sub?14:20}"/>`;
+   const px=x+(sub?14:24);let yy=y+(sub?38:52);
+   wrap(p.t,Math.floor((w-(sub?28:48))/(hf*.6))).forEach((l,i)=>{if(i)yy+=hf*1.1;g+=`<text x="${px}" y="${yy}" class="omh" font-size="${hf}">${esc(l)}</text>`});
+   if(!sub)g+=`<text x="${x+w-20}" y="${y+h-16}" text-anchor="end" class="oms">${esc(p.s)}</text>`;
+   yy+=sub?10:14;wrap(p.one,n).forEach(l=>{yy+=of*1.25;g+=`<text x="${px}" y="${yy}" class="omo" font-size="${of}">${esc(l)}</text>`});
+   if(p.bar){yy+=22;const bw=w-48,f=.25;g+=`<text x="${px}" y="${yy+6}" class="omo" font-size="20">Example: you are 25% at fault</text>`;yy+=18;
+    g+=`<rect x="${px}" y="${yy}" width="${bw*(1-f)}" height="44" rx="8" class="ombar nf"/><rect x="${px+bw*(1-f)}" y="${yy}" width="${bw*f}" height="44" rx="8" class="ombar af"/>
+<text x="${px+bw*(1-f)/2}" y="${yy+29}" text-anchor="middle" class="ombt">DCPD 75%</text><text x="${px+bw*(1-f)+bw*f/2}" y="${yy+29}" text-anchor="middle" class="ombt">You 25%</text>`;yy+=44;
+    [["nf","DCPD: the 75% not your fault, minus 75% of its deductible"],["af","Collision: your 25%, minus 25% of its deductible"]].forEach(([c,s])=>{wrap(s,40).forEach((l,i)=>{yy+=26;g+=`<text x="${px+(i?0:0)}" y="${yy}" class="omo omk ${c}" font-size="20">${esc(l)}</text>`})})}
+   let cx=px,cy=yy+(sub?16:20);p.keys.forEach(k=>{const cw=k.length*cf*.52+(sub?18:26);if(cx+cw>x+w-(sub?14:24)){cx=px;cy+=ch+10}
+    g+=`<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="${ch/2}" class="omchip"/><text x="${cx+cw/2}" y="${cy+ch*.66}" text-anchor="middle" class="omct" font-size="${cf}">${esc(k)}</text>`;cx+=cw+10});
+   svg+=g+"</g>"});
+  svg+="</svg>";
+  d.innerHTML=`<div class="omctl"><button type="button" class="btn ghost" data-m="all">Whole policy</button><button type="button" class="btn ghost" data-m="in" aria-label="Zoom in">+</button><button type="button" class="btn ghost" data-m="out" aria-label="Zoom out">−</button></div>
+<div class="omwrap">${svg}</div>
+<div class="omjump" aria-label="Go to a part">${P.map(p=>`<button type="button" class="omj" data-j="${p.id}">${esc(p.t.replace(/^[A-D]\. /,""))}</button>`).join("")}</div>
+<div class="ompanel" aria-live="polite"></div>`;
+  const s=d.querySelector("svg"),panel=d.querySelector(".ompanel");let vb={x:0,y:0,w:W,h:H},anim=0,cur=null;
+  const asp=()=>s.clientHeight/s.clientWidth||H/W;
+  const fit=([x,y,w,h],pad)=>{x-=pad;y-=pad;w+=2*pad;h+=2*pad;const A=asp();if(h/w<A){const nh=w*A;y-=(nh-h)/2;h=nh}else{const nw=h/A;x-=(nw-w)/2;w=nw}return{x,y,w,h}};
+  const set=v=>{vb=v;s.setAttribute("viewBox",`${v.x} ${v.y} ${v.w} ${v.h}`);d.classList.toggle("zoomed",v.w<fit([0,0,W,H],0).w*.98)};
+  function go(to){cancelAnimationFrame(anim);if(reducedMotion.matches){set(to);return}const from={...vb},t0=performance.now();
+   const step=n=>{const k=Math.min(1,(n-t0)/450),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;set({x:from.x+(to.x-from.x)*e,y:from.y+(to.y-from.y)*e,w:from.w+(to.w-from.w)*e,h:from.h+(to.h-from.h)*e});if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+  function show(p){cur=p;d.querySelectorAll(".ompart").forEach(g=>g.classList.toggle("on",!!p&&g.dataset.part===p.id));
+   d.querySelectorAll(".omj").forEach(b=>b.setAttribute("aria-pressed",String(!!p&&b.dataset.j===p.id)));
+   if(!p){panel.innerHTML=`<p class="xhint">Tap a part of the picture, or a name above, to zoom in. Pinch or use + and − to zoom; drag to move around.</p>`;return}
+   const par=p.in?byP(p.in):null,li=a=>`<li>${esc(a[0])} <span class="xsec">${esc(a[1])}</span></li>`;
+   panel.innerHTML=`<h4>${esc(p.t)} <span class="xsec">${esc(p.s)}</span></h4><ul>${p.lines.map(li).join("")}</ul>${par?`<p class="ompar">${esc(par.t)} (${esc(par.s)}):</p><ul>${par.lines.map(li).join("")}</ul>`:""}${p.ex?`<div class="omex"><b>Examples from the policy</b><ul>${p.ex.map(li).join("")}</ul></div>`:""}${(p.go||(par&&par.go)||[]).length?`<div class="omgo">${(p.go||par.go).map(id=>{const x=byId(id);return x?`<button type="button" class="btn ghost" data-open-explainer="${id}">Step by step: ${esc(x.title)}</button>`:""}).join("")}</div>`:""}`}
+  const zoomTo=id=>{const p=byP(id);go(clamp(fit(p.r,p.in?14:20)));show(p)};
+  const whole=()=>{go(fit([0,0,W,H],0));show(null)};
+  function zoomBy(k,cx,cy){const full=fit([0,0,W,H],0),nw=Math.max(170,Math.min(full.w,vb.w*k)),r=nw/vb.w;if(cx==null){cx=vb.x+vb.w/2;cy=vb.y+vb.h/2}
+   set(clamp({x:cx-(cx-vb.x)*r,y:cy-(cy-vb.y)*r,w:nw,h:vb.h*r}))}
+  function clamp(v){const full=fit([0,0,W,H],0);if(v.w>=full.w)return full;v.x=Math.min(Math.max(v.x,full.x),full.x+full.w-v.w);v.y=Math.min(Math.max(v.y,full.y),full.y+full.h-v.h);return v}
+  d.querySelector(".omctl").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;cancelAnimationFrame(anim);const m=b.dataset.m;if(m==="all")whole();else zoomBy(m==="in"?.6:1/.6)};
+  d.querySelector(".omjump").onclick=e=>{const b=e.target.closest("[data-j]");if(b)zoomTo(b.dataset.j)};
+  s.addEventListener("keydown",e=>{const g=e.target.closest(".ompart");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();zoomTo(g.dataset.part)}else if(e.key==="Escape")whole()});
+  // touch, pen and mouse: tap = zoom to the part; one finger drags when zoomed; two fingers pinch
+  const pts=new Map();let moved=0,pinch=null;
+  const toSvg=(cx,cy)=>{const b=s.getBoundingClientRect();return{x:vb.x+(cx-b.left)*vb.w/b.width,y:vb.y+(cy-b.top)*vb.h/b.height}};
+  s.addEventListener("pointerdown",e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}}});
+  s.addEventListener("pointermove",e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);
+   if(pts.size===2&&pinch){p.x=e.clientX;p.y=e.clientY;const [a,b]=[...pts.values()],nd=Math.hypot(a.x-b.x,a.y-b.y);if(nd>0){cancelAnimationFrame(anim);const m=toSvg((a.x+b.x)/2,(a.y+b.y)/2);zoomBy(pinch.d/nd,m.x,m.y);pinch.d=nd}return}
+   if(pts.size===1&&(d.classList.contains("zoomed"))&&(e.pointerType!=="mouse"||e.buttons===1)){cancelAnimationFrame(anim);if(moved>6)s.setPointerCapture?.(e.pointerId);const b=s.getBoundingClientRect();set(clamp({...vb,x:vb.x-dx*vb.w/b.width,y:vb.y-dy*vb.h/b.height}))}
+   p.x=e.clientX;p.y=e.clientY});
+  const end=e=>{const was=pts.size;pts.delete(e.pointerId);if(pts.size<2)pinch=null;
+   if(e.type==="pointerup"&&was===1&&moved<8){const g=e.target.closest&&e.target.closest(".ompart");if(g)zoomTo(g.dataset.part)}};
+  s.addEventListener("pointerup",end);s.addEventListener("pointercancel",end);
+  s.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();cancelAnimationFrame(anim);const m=toSvg(e.clientX,e.clientY);zoomBy(Math.exp(e.deltaY*.01),m.x,m.y)},{passive:false});
+  box.appendChild(d);set(fit([0,0,W,H],0));show(null);
+  addEventListener("resize",()=>{if(!cur)set(fit([0,0,W,H],0))})},
  // 5.5: injuries come first on 95% of the limit, the car on 5%. Only splits the text gives are drawn.
  priority(box,t){
   const d=document.createElement("div");d.className="xtool";
@@ -345,7 +449,7 @@ function film(box,f,det){
 document.querySelectorAll("[data-explainer]").forEach(h=>mount(h,byId(h.dataset.explainer)));
 const list=document.querySelector("#xplList");
 if(list)EXPLAINERS.forEach(x=>{const d=document.createElement("details");d.className="xdet";d.dataset.xid=x.id;
-  d.innerHTML='<summary><span class="xtt"></span><span class="w"></span></summary><div></div>';d.querySelector(".xtt").textContent=x.title;d.querySelector(".w").textContent=[x.sub,x.steps&&x.steps.length+" short steps",x.tool&&"try it yourself"].filter(Boolean).join(" · ");
+  d.innerHTML='<summary><span class="xtt"></span><span class="w"></span></summary><div></div>';d.querySelector(".xtt").textContent=x.title;d.querySelector(".w").textContent=[x.sub,x.steps&&x.steps.length+" short steps",x.tool&&(x.tool.label||"try it yourself")].filter(Boolean).join(" · ");
   d.addEventListener("toggle",()=>{if(d.open)mount(d.lastElementChild,x)});list.appendChild(d)});
 function openExplainer(id){location.hash="#practice";setTimeout(()=>{const d=document.querySelector(`#xplList [data-xid="${id}"]`);if(!d)return;d.open=true;
   const s=d.querySelector("summary");d.scrollIntoView({block:"start",behavior:reducedMotion.matches?"auto":"smooth"});s.focus({preventScroll:true})},90)}

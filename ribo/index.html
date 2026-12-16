@@ -251,6 +251,16 @@ button .abx,.node .abx{font-size:.85em}
 .xrows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px} .xrows li{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px}
 .xv{flex:0 0 auto;min-width:5.6em;text-align:center;font:700 14px var(--display);padding:4px 6px;border-radius:6px} .xv.yes{background:var(--ok-soft);color:var(--ok)} .xv.no{background:var(--paper);color:var(--muted);border:1px solid var(--line)}
 .xpl .xrows{padding-left:0;margin-left:0} .xrt{display:block;min-width:0} .xrt .xnm,.xrt .xwy{display:block} .xrt .xwy{margin-top:2px} .xrt .xsec{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.omctl{display:flex;gap:8px} .omctl .btn{min-height:44px;min-width:44px;padding:0 14px} .omctl [data-m="in"],.omctl [data-m="out"]{font-size:22px;line-height:1}
+.omwrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)} .omsvg{display:block;width:100%;height:auto;aspect-ratio:1000/1410;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:zoom-in}
+.omap.zoomed .omsvg{touch-action:none;cursor:grab}
+@media (min-width:900px){.omap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 20px;align-items:start} .omctl{grid-column:1/-1} .omwrap{grid-row:2} .omsvg{width:auto;height:min(78vh,900px);max-width:52vw} .ompanel{grid-column:2;grid-row:2;max-height:min(78vh,900px);overflow:auto} .omjump{grid-column:1/-1;grid-row:3}}
+.omtitle{font:800 40px var(--display);fill:var(--ink)} .omtile{fill:var(--card);stroke:var(--t);stroke-width:3} .ompart{--t:var(--line);cursor:pointer;outline:none} .ompart.t-a{--t:var(--c-com)} .ompart.t-b{--t:var(--c-hab)} .ompart.t-other{--t:var(--c-auto)}
+.ompart.on .omtile,.ompart:focus-visible .omtile{stroke-width:7} .omh{font-family:var(--display);font-weight:800;fill:var(--t)} .oms{font:600 20px var(--mono);fill:var(--muted)} .omo{fill:var(--ink);font-family:var(--body);font-weight:600}
+.omchip{fill:var(--paper);stroke:var(--t);stroke-width:2} .omct{fill:var(--ink);font-family:var(--body);font-weight:700} .ombar.nf{fill:var(--c-hab)} .ombar.af{fill:var(--c-com)} .ombt{fill:#fff;font:700 20px var(--body)} .omk.nf{fill:var(--c-hab)} .omk.af{fill:var(--c-com)}
+.omjump{display:flex;flex-wrap:wrap;gap:6px} .omj{min-height:40px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 15px var(--body);cursor:pointer} .omj[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.ompanel h4{margin:0 0 6px;font:700 18px var(--display)} .ompanel ul{margin:0 0 8px;padding-left:20px;display:flex;flex-direction:column;gap:4px} .ompanel .xsec{font-size:13px;color:var(--muted);font-family:var(--mono);white-space:nowrap} .ompar{margin:8px 0 4px!important;font-weight:700}
+.omex{background:var(--accent-soft);border-radius:10px;padding:10px 12px;margin-top:6px} .omex ul{margin:6px 0 0} .omgo{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px} .omgo .btn{min-height:44px;text-align:left}
 @media (prefers-reduced-motion:reduce){.xbar i{transition:none}}
 @media (prefers-reduced-motion:reduce){.xp,.xp.off,.xp .xf{transition:none}}
 body.guiding{padding-bottom:84px}
@@ -689,6 +699,8 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
     </div></details>
 
     <details class="lesson"><summary><h3>3. Personal auto (OAP 1)</h3><span class="w">Auto · 25%</span></summary><div class="body">
+<h4 class="figt">OAP 1 on one page: zoom in to any part</h4>
+<div data-explainer="oap-map"></div>
 <div class="onemin"><h4>In one minute</h4><ul><li>Same OAP 1 policy for every Ontario car: Sections 3 to 7.</li><li>DCPD pays your car for the part you didn't cause.</li><li>Fault comes from the Fault Determination Rules, not police.</li><li>Since July 1, 2026 only medical, rehab and attendant care benefits are mandatory.</li></ul></div>
 <h4 class="figt">Which section pays for what</h4>
     <div class="diagram">
@@ -2019,9 +2031,9 @@ $("#examDate").value=store.get("ribo-examdate","");$("#examDate").onchange=()=>{
 buildFilters();start();drawScores();route();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
-<script src="topics.js?v=7"></script>
+<script src="topics.js?v=8"></script>
 <script src="extras.js?v=4"></script>
-<script src="explainers.js?v=8"></script>
+<script src="explainers.js?v=9"></script>
 </body>
 </html>
 
