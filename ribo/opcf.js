@@ -35,7 +35,7 @@ const D=[
  ["40","Fire Deductible","Fire deductible",
   "Applies a deductible to fire losses, which lowers the premium.","A client who wants a lower premium and accepts paying the first part of a fire loss. (The course also calls it a fire and theft deductible; FSRA's title says Fire Deductible.)","value","fire"],
  ["43","Removing Depreciation Deduction","No depreciation (new car)",
-  "For a new or nearly new car, a loss is paid without taking off depreciation, for a set period. OPCF 43A does the same for a leased car's specified lessee. Eligibility depends on the car's age and the time since purchase.","A client buys a new car, or one that's nearly new. A 6-year-old used car usually doesn't qualify.","value","sparkle"],
+  "For a new or nearly new car, a loss is paid without taking off depreciation (value lost with age), for a set time. OPCF 43A does the same for a leased car.","A client buys a new car, or one that's nearly new. Who can get it depends on the car's age and the time since purchase: a 6-year-old used car usually doesn't qualify.","value","sparkle"],
  ["44R","Family Protection Coverage","Family protection",
   "If the at-fault driver's liability limit is too low, this pays the gap for you and your family, up to your own liability limit.","Almost every client: it protects the family against drivers with low limits.","prot","shield"],
  ["47R","Optional accident benefits coverage & priority of payment","Optional accident benefits",
