@@ -5,6 +5,7 @@
 //   base URL defaults to http://127.0.0.1:8791/ribo/ (serve the repo root, e.g. `python3 -m http.server 8791`)
 //   REGRESS_LOCK=<folder path>: optional; taken with mkdir before the browser starts and removed at the end,
 //   so only one browser job runs at a time when several tools share a machine.
+//   REGRESS_ONLY=<text>: optional; run only the features whose name contains it (e.g. REGRESS_ONLY=practice).
 //
 // Every feature, on both screens, also checks: no page errors, no sideways scroll, and no element inside an answer,
 // explanation or attached picture taller than 3,000 px (this is how the folded-lesson picture bug would have shown).
@@ -48,6 +49,14 @@ const FEATURES = {
       const top = await p.evaluate(() => Math.round(document.querySelector("#quiz .qcard").getBoundingClientRect().top));
       if (top > 600) bad(`question starts at ${top}px on the phone`);
       await tap(p, s, "#quiz .opts .opt");
+      // tapping an answer must not scroll the verdict off the screen (round 3, #1): 8 answers in a row
+      for (let k = 0; k < 8; k++) {
+        if (k) { await p.evaluate(() => { const n = document.getElementById("next"); if (n) n.click(); }); await W(400);
+          await tap(p, s, "#quiz .opts .opt:not([disabled])"); }
+        await W(400);
+        const v = await p.evaluate(() => { const b = document.querySelector("#quiz .explain b").getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; });
+        if (v.top < 0 || v.bottom > 844) { bad(`answer ${k + 1}: the verdict is off the screen (top ${v.top}px)`); break; }
+      }
     } else {
       await p.mouse.click(5, 300); await p.keyboard.press("b"); await W(250);
       if (!(await p.evaluate(() => answered))) bad("key B did not answer");
@@ -208,7 +217,9 @@ async function shared(p) {
 
 const browser = await chromium.launch({ args: ["--mute-audio"] });
 const results = [];
+const ONLY = (process.env.REGRESS_ONLY || "").toLowerCase();   // optional: run only features whose name contains this
 for (const [name, fn] of Object.entries(FEATURES)) {
+  if (ONLY && !name.toLowerCase().includes(ONLY)) continue;
   for (const s of Object.keys(SCREENS)) {
     const ctx = await browser.newContext({ ...SCREENS[s], serviceWorkers: "block" });
     const p = await ctx.newPage(), errs = [], fails = [];

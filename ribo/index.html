@@ -1734,7 +1734,10 @@ function pick(btn,q,opts){if(answered)return;answered=true;
   record(q,ok);saveRound(+btn.dataset.oi);
   showAnswer(q,opts,btn,ok);
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
-  $("#next").focus();
+  $("#next").focus({preventScroll:true});   // the answer grew: never scroll the verdict off the screen
+  // if the verdict lands below the screen (options low on a phone), bring it up to mid-screen; the options stay in view above it
+  const v=document.querySelector("#quiz .explain b");if(v){const r=v.getBoundingClientRect();
+    if(r.bottom>innerHeight-16)scrollBy({top:r.top-innerHeight*0.5,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
 }
 /* 'Why not the others: “option”: reason; “option”: reason…' becomes one line per wrong option.
    null when the text doesn't split into exactly the wrong options: then the paragraph is shown as before. */
