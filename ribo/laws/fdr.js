@@ -568,7 +568,7 @@ window.FDR_RULE=sec=>{const i=fdrRule(sec);return i<0?null:I[i].s};   // for the
 // a still of one rule's crash (its last frame, each car's % shown), for pictures elsewhere (pics.js: the "?" picture and cite popups).
 // Exact subsection only ("10 (5)", "10(5)" or "s. 10 (5)"), and only rules drawn as a crash: null otherwise.
 window.FDR_SKETCH=sec=>{const n=nsec(sec),it=I.find(x=>!x.card&&x.d&&nsec(x.s)===n);if(!it)return null;addCss();   // the sketch's styles, even before the Laws page is built
-  const st=stage(it);st.end();st.svg.classList.add("on");return {svg:st.svg.outerHTML,s:it.s,t:it.t,f:Object.assign({},it.f)}};
+  const st=stage(it);st.end();st.svg.classList.add("on");return {svg:st.svg.outerHTML,s:it.s,t:it.t,f:Object.assign({},it.f),ill:it.ill||null}};
 
 function section(host,id,title){const s=el("section",P+"sec");s.id=id;const h=el("h3",P+"h");h.textContent=title;s.appendChild(h);host.appendChild(s);return s}
 

@@ -40,7 +40,7 @@
  ["Standard medical, rehab and attendant care total","$65,000 plus HST; catastrophic $1,000,000 plus HST. s. 18 (3)","sabs"],
  ["Attendant care per month","$3,000 plus HST not catastrophic; $6,000 plus HST catastrophic or with para. 4 or 5 option. s. 19 (3), s. 28 (7)","sabs"],
  ["Medical and rehab time limit","260 weeks for adults; under 18 at the accident: until the 28th birthday. None if catastrophic or para. 4 or 5. s. 20","sabs"],
- ["Optional medical boosts","Para. 3: $130,000 not catastrophic. Para. 4: $1M not catastrophic, $2M catastrophic, no time limit. Para. 5: extra $1M catastrophic. s. 28 (1)","sabs"],
+ ["Optional medical boosts","Para. 3: $130,000 not catastrophic. Para. 4: $1M not catastrophic, $2M catastrophic, no time limit. Para. 5: an optional catastrophic benefit of up to $1M (s. 28 (1)). s. 28 (1)","sabs"],
  ["Visitors and housekeeping","Both stop at 104 weeks unless the impairment is catastrophic. s. 22, s. 23 (2)","sabs"],
  ["Death benefit window","Death within 180 days, or within 156 weeks if continuously disabled. s. 26 (1)","sabs"],
  ["Claim clock","Notify in 7 days; send the application within 30 days of getting it; insurer flags gaps within 10 business days. s. 32","sabs"],

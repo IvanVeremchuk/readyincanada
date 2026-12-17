@@ -78,7 +78,7 @@ function burden(q){const t=q.q+" "+q.o[q.a];if(!/named perils?/i.test(t)||!/all 
 const SKETCH=sec=>typeof window.FDR_SKETCH==="function"?window.FDR_SKETCH(sec):null;
 const PAIR={"10 (5)":"10 (6)","10 (6)":"10 (5)"};   // the same overtaking crash at an intersection (25/75) and at a driveway (50/50)
 function fdrq(q){const src=(q.s||"")+" "+(q.e||"");if(!/\b668\b|Fault Determination/i.test(src+" "+q.q))return null;
-  let sk=null;for(const m of src.matchAll(/ss?\.\s*(\d{1,2})\s*\((\d+)\)/g)){if(+m[1]<6||+m[1]>19)continue;sk=SKETCH(m[1]+" ("+m[2]+")");break}   // the first rule the source names
+  let sk=null;for(const m of src.matchAll(/ss?\.\s*(\d{1,2})\s*\((\d+)\)/g)){if(+m[1]<6||+m[1]>19)continue;const k=SKETCH(m[1]+" ("+m[2]+")");if(k&&!k.ill){sk=k;break}}   /* a rule that gives no split of its own (an ill note) is skipped: the next rule named draws it */   // the first rule the source names
   if(!sk)return null;const ans=q.o[q.a],f=sk.f,even=Object.values(f).every(v=>v===Object.values(f)[0]);let ok=false,bar=null;
   const said=[...ans.matchAll(/\b([AB]) (\d+)%/g)].map(m=>[m[1],+m[2]]).concat([...ans.matchAll(/\b([AB])(?:'s driver)? (?:is )?not at fault/g)].map(m=>[m[1],0]));
   if(said.length)ok=said.every(([k,v])=>f[k]===v);
@@ -220,7 +220,7 @@ function stepsEl(q,pick){const S=window.STEPS;if(!S||!q||!q.q)return null;
   const ch=S.chainParse&&S.chainParse(q);if(ch){const e=S.typed(ch,q,null);if(e)return ["chain",e]}
   const k=S.concept&&S.concept(q);if(k)return k;   // concepts.js: a principle with no numbers (E&O, ACV, claims-made…)
   return null}
-CAP.steps="Each step uses this question's own numbers.";CAP.chain="The chain is this question's own words.";["eo","eo-pro","acv","occ","agent","neg","hazard","perils","faith","material","interest","indemnity","subro"].forEach(k=>CAP[k]="From the site's glossary and this question's explanation.");CAP.process="Each step comes from this question's explanation and its source.";CAP.cal="The days are counted from this question's own facts.";
+CAP.steps="Each step uses this question's own numbers.";CAP.chain="The chain is this question's own words.";["eo","eo-pro","acv","occ","agent","neg","hazard","perils","faith","material","interest","indemnity","subro","rate","vicarious","reins","binder"].forEach(k=>CAP[k]="From the site's glossary and this question's explanation.");CAP.process="Each step comes from this question's explanation and its source.";CAP.cal="The days are counted from this question's own facts.";
 function figure(q,pick){const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)return null;const kind=sp?sp[0]:d.kind,pd=d||parse(q);
   const f=document.createElement("figure");f.className="qpic";f.dataset.kind=kind;f.setAttribute("data-noabbr","");
   const cap=kind in CAP?CAP[kind]+(pd&&pd.bar?" The bar uses this question's numbers.":""):"The picture uses this question's numbers.";
@@ -264,7 +264,7 @@ b.setAttribute("aria-label","Show a picture for this question");b.setAttribute("
 
 if(window.XPL&&XPL.qlink){const orig=XPL.qlink;XPL.qlink=function(host,q){const r=orig.apply(this,arguments);try{place(host,q)}catch(e){}try{helpBtn(host,q)}catch(e){}return r}}
 // a rule's crash for cite popups and the law pane (cites.js): picForCite("reg668","10 (5)") gives an SVG string, or null
-function forCite(doc,sec){if(doc!=="reg668")return null;const sk=SKETCH(String(sec||""));return sk?sk.svg:null}
+function forCite(doc,sec){if(doc!=="reg668")return null;const sk=SKETCH(String(sec||""));if(!sk)return null;return sk.ill?sk.svg+`<p class="citeill">${sk.ill.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</p>`:sk.svg}
 window.picForCite=forCite;
 window.PICS={parse,picture,place,figure,steps:stepsEl,forCite,help:helpNode};
 })();

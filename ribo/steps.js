@@ -179,7 +179,9 @@ function calParse(q){const t=q.q,a=q.o[q.a];
   if(n==null||n<1||n>31||/;|,| and /.test(a.replace(/^within /i,"").replace(/ after .*$/,"")))return null;
   const wd=t.match(/\bon (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/);
   if((kind==="banking"||kind==="business")&&!wd)return null;
-  return {kind:"cal",type:"count",n,unit:kind,wd:wd?wd[1]:null}}
+  /* OAP 1 1.7.3 / 1.7.4: a registered-mail notice period starts on the second day after mailing */
+  const mail=!kind&&/registered mail/i.test(t)&&/cancel/i.test(t)&&(n===30||n===15);
+  return {kind:"cal",type:"count",n,unit:kind,wd:wd?wd[1]:null,mail}}
 const WK=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 T.cal=function(d){
   if(d.type==="quarter"){const inQ=k=>k>=d.qs&&k<=d.qe;return {steps:[
@@ -194,8 +196,13 @@ T.cal=function(d){
   // a count
   const skip=d.unit==="banking"||d.unit==="business",cells=[];
   if(skip){let w=WK.indexOf(d.wd.slice(0,3)),c=0;cells.push({t:`${WK[w]} 0`,k:0});while(c<d.n){w=(w+1)%7;if(w>=5)cells.push({t:WK[w],k:-1});else{c++;cells.push({t:`${WK[w]} ${c}`,k:c})}}}
+  else if(d.mail){cells.push({t:"mailed",k:0},{t:"next day",k:-1});for(let k=1;k<=d.n;k++)cells.push({t:String(k),k})}
   else for(let k=0;k<=d.n;k++)cells.push({t:k?String(k):"day 0",k});
   const g=f=>grid(cells.map(c=>({t:c.t,who:c.k<0?"none":f(c.k)})));const u=d.unit?d.unit+" days":"days";
+  if(d.mail){const sec=d.n===30?"1.7.3":"1.7.4";return {steps:[
+    {cap:"Day 0: the insurer mails the registered letter",html:g(k=>k===0?"b":"none")},
+    {cap:`The ${d.n} days start on the second day after mailing (OAP 1 ${sec})`,html:g(k=>k===0?"b":"pot")},
+    {cap:`Day ${d.n} is the last day`,html:g(k=>k===0?"b":k===d.n?"a":"pot")}]}}
   return {steps:[
     {cap:skip?`Day 0: ${d.wd}, the day it happens`:"Day 0 is the day it happens",html:g(k=>k===0?"b":"none")},
     {cap:skip?`Count ${d.n} ${u}, skipping Saturday and Sunday`:`Count ${d.n} ${u}, starting the next day`,html:g(k=>k===0?"b":"pot")},

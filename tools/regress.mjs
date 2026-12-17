@@ -1352,7 +1352,7 @@ const FEATURES = {
   "Practice: concept pictures": async (p, s, bad) => {
     await go(p, "#practice");
     const r = await p.evaluate(() => { const all = Q.concat(MQ), fb = document.querySelector("#quiz"), kinds = {}, wide = [], untitled = [];
-      all.forEach(q => { const k = PICS.steps(q); if (!k || !/^(chain|eo|eo-pro|acv|occ|agent|neg|hazard|perils|faith|material|interest|indemnity|subro)$/.test(k[0])) return; kinds[k[0]] = (kinds[k[0]] || 0) + 1;
+      all.forEach(q => { const k = PICS.steps(q); if (!k || !/^(chain|eo|eo-pro|acv|occ|agent|neg|hazard|perils|faith|material|interest|indemnity|subro|rate|vicarious|reins|binder)$/.test(k[0])) return; kinds[k[0]] = (kinds[k[0]] || 0) + 1;
         const h = document.createElement("div"); fb.appendChild(h); h.appendChild(k[1]);
         const t = k[1].querySelector(".spt").textContent; if (!/[A-Z&]{3,}/.test(t)) untitled.push(k[0] + ": " + t);
         const right = Math.max(...[...h.querySelectorAll("*")].map(e => e.getBoundingClientRect().right)); if (right > 391) wide.push(`${Math.round(right)}px ${k[0]}: ${q.q.slice(0, 40)}`); h.remove(); });
@@ -1360,13 +1360,69 @@ const FEATURES = {
       let chain = null; if (e) { const sp = e.querySelector(".sp"); sp.STEP.go(0); const t0 = sp.querySelector(".spt").textContent; sp.STEP.go(sp.STEP.n - 1);
         chain = { kind: e.dataset.kind, t0, n: sp.STEP.n, first: (sp.querySelector(".sps:last-child .spdom.first, .sps .spchain.row .spdom.first") || {}).textContent || "", links: [...sp.querySelectorAll(".spchain.row .spdom")].map(d => d.textContent) }; }
       return { kinds, wide, untitled, chain, plain: plain ? (PICS.steps(plain) || [null])[0] : "none" }; });
-    for (const k of ["chain", "eo", "eo-pro", "acv", "occ", "agent", "neg", "hazard", "perils", "faith", "material", "interest", "indemnity", "subro"]) if (!r.kinds[k]) bad(`no ${k} concept picture anywhere`);
+    for (const k of ["chain", "eo", "eo-pro", "acv", "occ", "agent", "neg", "hazard", "perils", "faith", "material", "interest", "indemnity", "subro", "rate", "vicarious", "reins", "binder"]) if (!r.kinds[k]) bad(`no ${k} concept picture anywhere`);
     if (!r.chain || r.chain.kind !== "chain" || !/^PROXIMATE CAUSE/.test(r.chain.t0) || r.chain.n !== 5 || !/PROXIMATE CAUSE/.test(r.chain.first) || !/Lightning strikes a tree/.test(r.chain.first) || r.chain.links.length !== 4) bad(`cause chain: ${JSON.stringify(r.chain)}`);
     if (r.plain === "chain") bad("a proximate cause question with no chain in its stem got dominoes");
     r.untitled.slice(0, 3).forEach(u => bad(`concept picture without the principle's name as its title: ${u}`));
     if (isPhone(s)) r.wide.slice(0, 5).forEach(w => bad(`concept picture runs off a phone screen: ${w}`));
     // process-scene answers: short ones in CAPS, long ones readable (the key's own words, else sentence case)
     const at = await p.evaluate(() => [STEPS.answerText("15 days"), STEPS.answerText("FAILING TO REPORT IS ITSELF MISCONDUCT"), STEPS.answerText("RIBO MUST BE TOLD WITHIN 10 DAYS")]);
+    // task 193 (second check): the picture audit's off list counts for concepts too; its false matches get none, its misses get theirs;
+    // the match list per concept is printed.
+    const ml = await p.evaluate(() => { const all = Q.concat(MQ), seen = new Set(), by = {}, off = [];
+      all.forEach(q => { const id = qid(q.q); if (seen.has(id)) return; seen.add(id); const r = STEPS.concept(q); if (!r) return; (by[r[0]] = by[r[0]] || []).push(id); if (FIGOFF.has(id)) off.push(id); });
+      const k = id => { const q = all.find(q => qid(q.q) === id), r = q && STEPS.concept(q); return r ? r[0] : null; };
+      return { by, off, no: ["1g9xb1z", "17fzea4", "12vy9cm", "1jaef9l", "1y7g7pc", "8o7gkp", "12ux7ws"].map(i => [i, k(i)]).filter(x => x[1]),
+        yes: [["170wzlu", "hazard"], ["lvwalo", "hazard"], ["in83un", "neg"], ["1q8htux", "subro"], ["1m94h04", "occ"]].filter(([i, w]) => k(i) !== w) }; });
+    console.log("      concept matches: " + Object.entries(ml.by).map(([k, l]) => `${k} ${l.length}`).join(", "));
+    if (ml.off.length) bad(`concept pictures on questions the picture audit turned off: ${ml.off.slice(0, 5)}`);
+    if (ml.no.length) bad(`concept pictures the second check called false: ${JSON.stringify(ml.no)}`);
+    if (ml.yes.length) bad(`concept pictures the second check found missing: ${JSON.stringify(ml.yes)}`);
+    // task 193 (process second check): one line per fix
+    const pf = await p.evaluate(() => { const P = window.PROCSTEPS, all = Q.concat(MQ), byId = id => all.find(q => qid(q.q) === id),
+        st = id => P[id].steps, has = (id, f, t) => st(id).some(s => s.from === f && s.to === t), out = [], ck = (ok, msg) => { if (!ok) out.push(msg); };
+      const QRC = "Qualification and Registration Committee";
+      for (const id of ["17u148s", "3o1pgv"]) ck(has(id, "Manager", "Applicant") && !st(id).some(s => s.from === QRC && s.item === "notice"), `${id}: the Manager serves the notice (RIB Act s. 14 (1))`);
+      ck(st("1e0mdjk")[0].from === "Manager", "1e0mdjk: the Manager serves the notice");
+      ck(st("1ywog14")[1].from === null, "1ywog14: no sender for the deemed address");
+      ck(st("qlfs31")[1].to === "RIBO's CEO", "qlfs31: she shows the employing firm to RIBO's CEO");
+      ck(new Set(st("jnstrr").map(s => s.cap.replace(/^\d+\. /, ""))).size === st("jnstrr").length && st("jnstrr")[1].from === "RIBO Council" && st("jnstrr")[2].from === "Complaints Committee", "jnstrr: Council, then Complaints Committee, no repeat");
+      for (const id of ["21erby", "1r4hbti"]) ck(has(id, "Manager", "RIBO Council") && has(id, "RIBO Council", "Board of inquiry") && !st(id).some(s => s.item === "complaint"), `${id}: the s. 20 (1) steps`);
+      for (const id of ["18x2zyt", "1dgvi8d"]) ck(!has(id, "Manager", "Insurers"), `${id}: no Manager → Insurers arrow`);
+      for (const id of ["1xgdwhv", "d6x689"]) ck(st(id).filter(s => s.item === "report").every(s => s.to === "Manager"), `${id}: reports go to the Manager`);
+      for (const id of ["9shia4", "1ecdpey"]) ck(/fine is not one of these orders/.test(st(id).slice(-1)[0].cap), `${id}: says no fine`);
+      ck(/makes Ben 100% at fault/.test(window.MATHSTEPS["15mc974"].steps[0].cap), "15mc974: names Ben");
+      for (const id of ["75p010", "8r1mgy", "vvxqtf", "wf4rlf"]) { const e = PICS.figure(byId(id)), t = e ? e.textContent : ""; ck(/mailed/.test(t) && /next day/.test(t) && /second day after mailing \(OAP 1 1\.7\.[34]\)/.test(t), `${id}: registered mail counts from the 2nd day after mailing`); }
+      for (const id of ["hf5w1a", "1b54h5d"]) { const e = PICS.figure(byId(id)), t = e ? e.textContent : ""; ck(!/mailed/.test(t), `${id}: no mail start for e-mail or in person`); }
+      return out; });
+    pf.forEach(m => bad(m));
+    // FDR + Map second check: a rule with no split of its own is never the drawn rule; its popup shows the note
+    const fm = await p.evaluate(() => { const out = [], q = Q.concat(MQ).find(q => qid(q.q) === "1j7gpna"), e = q && PICS.figure(q), t = e ? e.textContent : "";
+      if (!/14 \(5\)/.test(t) || /15 \(4\)/.test(t)) out.push("1j7gpna should draw s. 14 (5): " + t.slice(0, 120));
+      for (const s of ["15 (4)", "16 (2)"]) if (!/citeill/.test(picForCite("reg668", s) || "")) out.push(`popup for ${s} lacks its note`);
+      if (/citeill/.test(picForCite("reg668", "10 (5)") || "")) out.push("10 (5) got a note");
+      const h = document.documentElement.innerHTML;
+      if (/A to D \(property\)|A 0% \(Reg\. 668, s\. 6\)\./.test(h)) out.push("old deductible or s. 6 caption");
+      if (!/y="212" class="sub" text-anchor="middle">claim</.test(h)) out.push("claims-made dot has no label");
+      return out; });
+    fm.forEach(m => bad(m));
+    // OPCF titles (HQ cards check): every "OPCF n: title" in the glossary and every "OPCF n (title)" in Practice equals the FSRA
+    // title in opcf.js; with FSRA_OPCF_LIST set (a local copy of FSRA's table), opcf.js itself is checked against it too.
+    const ot = await p.evaluate(() => { const out = [], T = n => (OPCFREF.get(n) || {}).fsra;
+      const groups = [].concat(...TOPICS.map(d => d.groups || [])), items = [].concat(...groups.map(g => g.items || []));
+      for (const it of items) { const m = /^OPCF (\d{1,2}[A-Z]?R?)(?: and (\d{1,2}[A-Z]?R?))?: (.+)$/.exec(it[1] || ""); if (!m) continue;
+        const nums = [m[1], m[2]].filter(Boolean), got = m[3].split("; "), want = nums.map(T);   // 19 and 39 have no FSRA title: skipped
+        if (nums.some((n, k) => want[k] && got[k] !== want[k])) out.push(`glossary OPCF ${m[1]}${m[2] ? " and " + m[2] : ""}: "${m[3]}" ≠ FSRA "${want.join("; ")}"`); }
+      for (const q of Q) for (const m of JSON.stringify(q).matchAll(/OPCF (\d{1,2}[A-Z]?R?) \(([A-Z][^)]*)\)/g)) { const w = T(m[1]); if (w && m[2] !== w) out.push(`Practice OPCF ${m[1]}: "${m[2]}" ≠ FSRA "${w}"`); }
+      if (/"OPCF 20","Loss of use|"OPCF 23A","Lienholder clause/.test(document.documentElement.innerHTML)) out.push("old OPCF title on a flashcard");
+      return out; });
+    ot.forEach(m => bad(m));
+    if (process.env.FSRA_OPCF_LIST) { const fs = await import("node:fs"), txt = fs.readFileSync(process.env.FSRA_OPCF_LIST, "utf8"), src = fs.readFileSync(new URL("../ribo/opcf.js", import.meta.url), "utf8");
+      for (const m of src.matchAll(/\["(\d{1,2}[A-Z]?R?)","([^"]+)"/g)) { const row = new RegExp(`^OPCF ${m[1]}[: -]+ ?(.+?) \\| AF-`, "m").exec(txt); if (row && row[1].trim() !== m[2]) bad(`opcf.js OPCF ${m[1]} title ≠ FSRA list: "${m[2]}" vs "${row[1].trim()}"`); } }
+    // course-lessons check (HQ): exam format, OPCF table titles, CAIA fines, unsourced subsections, 95/5 example
+    const cc = await p.evaluate(() => document.documentElement.innerHTML + JSON.stringify(TOPICS));
+    for (const s of ["Virtual exam", "5-minute break", "Fire and theft deductible", "O. Reg. 668", "s. 238 (1)", "s. 47 (2.1)", "CAIA s. 7", "injuries, totaling $350,000", "pays only what the law requires"]) if (cc.includes(s)) bad(`course text still has "${s}"`);
+    for (const s of ["approved exam centre (Exam Rules 2.2)", "$10,000 to $50,000", "R.R.O. 1990, Reg. 668", "<td>40</td><td>Fire Deductible</td>", "$350,000 of injuries"]) if (!cc.includes(s)) bad(`course text is missing "${s}"`);
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 };

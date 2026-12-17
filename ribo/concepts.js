@@ -15,14 +15,14 @@ const C=[
 {id:"occ",title:"OCCURRENCE: when it happens · CLAIMS-MADE: when it's claimed",
  test:q=>/claims[- ]made|occurrence[- ](form|basis|based|policy|wording|trigger)/i.test(txt(q)),
  steps:()=>[
-  {cap:"Occurrence: covers injury that HAPPENS during the policy, whenever the claim comes",html:row([["Before","none"],["Policy period: the injury happens ✓","a"],["Claim comes later: still covered","pot"]])},
-  {cap:"Claims-made: covers claims MADE during the policy, for work after the retroactive date",html:row([["Retroactive date → work","pot"],["Policy period: the claim is made ✓","b"],["Claim made after: not this policy","none"]])}]},
+  {cap:"Occurrence: covers injury or damage that HAPPENS during the policy, whenever the claim comes",html:row([["Before","none"],["Policy period: the injury or damage happens ✓","a"],["Claim comes later: still covered","pot"]])},
+  {cap:"Claims-made: covers claims MADE during the policy, for work after the retroactive date",html:row([["Retroactive date → work","pot"],["Policy period: the claim is made ✓","b"],["Claim made after: not covered, unless an extended reporting period was bought","none"]])}]},
 
 /* 1. E&O: topics.js "E&O" entries: professional liability for a broker's own mistakes, such as forgetting an endorsement the
    client asked for; and for mistakes in advice or services (brokers, accountants, consultants). Q#236: clients can hold brokers
    liable for errors. Not on the questions about the E&O a brokerage must carry (By-Law No. 3, Reg. 991). */
 {id:"eo",title:"E&O = insurance for the broker's own mistakes",
- test:q=>/\bbroker(age)?\s+(forgets|forgot|makes a mistake|made a mistake|placed the wrong|failed to)/i.test(q.q)&&!/By-Law|Reg\. 991|deductible|equity|minimum/i.test(q.q),
+ test:q=>/\bbroker(age)?\s+(forgets|forgot|makes a mistake|made a mistake|placed the wrong|failed to)/i.test(q.q)&&!/supervis/i.test(txt(q))&&!/By-Law|Reg\. 991|deductible|equity|minimum/i.test(q.q),
  steps:()=>[
   {cap:"The broker makes a mistake, such as forgetting an endorsement the client asked for",html:row([["Broker","b"],["Mistake: the cover is missing","none"]],true)},
   {cap:"The client's loss is not covered, and the client can hold the broker liable for the error",html:row([["Client's loss","pot"],["Broker liable","b"]],true)},
@@ -37,7 +37,7 @@ const C=[
 /* 2. ACV: topics.js "RC vs ACV": replacement cost pays to replace with new items of like kind and quality; actual cash value is
    replacement cost minus depreciation. */
 {id:"acv",title:"ACV = replacement cost − depreciation",
- test:q=>/actual cash value|\bACV\b|replacement cost|depreciat/i.test(txt(q))&&!/DC-PD|at fault|collision|overtak/i.test(q.q),
+ test:q=>/actual cash value|\bACV\b|replacement cost|depreciat/i.test(txt(q))&&!/DC-PD|at fault|collision|overtak|guaranteed replacement|deductible|aftermarket|not factory|\bowes?\b|\bloan\b|\bgap\b/i.test(q.q)&&!/abandon|salvage/i.test(q.e||""),
  steps:()=>[
   {cap:"Replacement cost: the price to replace with new items of like kind and quality",html:row([["Replacement cost (new)","a"]])},
   {cap:"Depreciation: the part of that value already used up",html:`<div class="sprow"><div class="spx wa" style="flex:.7 1 0">Still there</div><div class="spx wb" style="flex:.3 1 0">Depreciation</div></div>`},
@@ -45,7 +45,7 @@ const C=[
 
 /* 5. Broker vs agent vs direct writer: topics.js. */
 {id:"agent",title:"BROKER works for the client · AGENT works for the insurer",
- test:q=>/captive|direct writer|exclusive agent|between a broker and an? (agent|captive)/i.test(q.q),
+ test:q=>/captive|direct writer|exclusive agent|between a broker and an? (agent|captive)/i.test(q.q)&&!/Reg\. 991|misconduct/i.test(q.q+" "+(q.e||"")),
  steps:()=>[
   {cap:"A broker works for the client and places business with many insurers (licensed by RIBO)",html:row([["Client","b"],["Broker","b"]],true)+gap+row([["Insurer 1","a"],["Insurer 2","a"],["Insurer 3","a"]])},
   {cap:"An agent works for the insurer; a captive agent sells only one company (licensed by FSRA)",html:row([["One insurer","a"],["Agent","a"],["Client","pot"]],true)},
@@ -54,18 +54,18 @@ const C=[
 /* 6. Negligence: Q#92's explanation lists the four: a duty of care, a breach, causation and actual damage. For "not negligent"
    stems: liability coverage pays only when the insured is legally liable (exam1#47, exam3#44, exam3#66 explanations). */
 {id:"neg",title:"NEGLIGENCE = duty + breach + causation + damage",
- test:q=>/duty of care|\bcausation\b/i.test(txt(q))&&/negligen/i.test(txt(q))||/\b(was not|wasn't|no one was) negligent\b|without negligence/i.test(q.q),
+ test:q=>/duty of care|\bcausation\b/i.test(txt(q))&&/negligen/i.test(txt(q))||/\b(was not|wasn't|no one was) negligent\b|without negligence/i.test(txt(q)),
  steps:q=>{const four=w=>row([["Duty of care",w],["Breach of it",w],["Causation",w],["Actual damage",w]]);
   const st=[{cap:"Negligence needs all four: a duty of care, a breach of that duty, causation and actual damage",html:four("a")}];
-  if(/\b(was not|wasn't|no one was) negligent\b|without negligence/i.test(q.q)){
-   st.push({cap:"Here the question says: not negligent. So there is no legal liability",html:four("none")});
+  if(/\b(was not|wasn't|no one was) negligent\b|without negligence/i.test(txt(q))){
+   st.push({cap:"Here: not negligent. So there is no legal liability",html:four("none")});
    st.push({cap:"Liability coverage pays only when the insured is legally liable, so look for cover that pays without it",html:row([["Liability: needs legal liability","none"],["The answer: "+q.o[q.a],"a"]])})}
   return st}},
 
 /* 7. Peril vs hazard: topics.js "Peril vs hazard"; morale hazard (carelessness or indifference because insurance exists) from
    exam3#49's explanation, shown only when the question names morale. Not where the explanation groups carelessness with moral. */
 {id:"hazard",title:"PERIL causes the loss · HAZARD makes it likelier",
- test:q=>(/\b(physical|moral|morale) hazard\b/i.test(q.o[q.a])||/^which is an? (MORAL|PHYSICAL|MORALE) hazard\b/i.test(q.q)||/\bperil rather than a hazard\b|\bhazard rather than a peril\b/i.test(q.q))&&!/grouped with moral/i.test(q.e||""),
+ test:q=>(/\b(physical|moral|morale) hazard\b/i.test(q.o[q.a])||/^which is an? (MORAL|PHYSICAL|MORALE) hazard\b|example of an? (physical|moral|morale) hazard|which of these is an? .?peril/i.test(q.q)||/\bperil rather than a hazard\b|\bhazard rather than a peril\b/i.test(q.q))&&!/grouped with moral/i.test(q.e||""),
  steps:q=>{const k=(/\b(physical|moral|morale) hazard\b/i.test(q.o[q.a])?q.o[q.a]:q.q).toLowerCase(),mor=/morale/i.test(q.q+" "+q.o.join(" ")),hit=x=>k.includes(x);
   const boxes=w=>row([["Physical hazard: a thing (oily rags, bad wiring)",w("physical hazard")],["Moral hazard: a person's dishonesty",w("moral hazard")]].concat(mor?[["Morale hazard: carelessness because insurance exists",w("morale hazard")]]:[]));
   return [
@@ -76,22 +76,22 @@ const C=[
 /* Batch B. 4. Named perils vs all risks: topics.js "Basic form: named perils" (covers only the perils listed, such as fire, wind and
    theft; narrowest) and "Comprehensive form: all risks" (everything is covered unless the policy excludes it; widest). */
 {id:"perils",title:"NAMED PERILS = only the list · ALL RISKS = all but the exclusions",
- test:q=>/named perils?|all[- ]risks?|basic form|comprehensive form|broad form/i.test(txt(q)),
+ test:q=>/named perils?|all[- ]risks?|basic form|comprehensive form|broad form/i.test(txt(q))&&!/floater|vanish/i.test(txt(q)),
  steps:q=>[
   {cap:"Named perils (basic form): only the perils listed in the policy, such as fire, wind and theft. Narrowest",html:row([["Fire ✓","a"],["Wind ✓","a"],["Theft ✓","a"],["Not on the list ✗","none"]])},
-  {cap:"All risks (comprehensive form): everything is covered unless the policy excludes it. Widest",html:row([["Everything ✓","b"],["Exclusions ✗","none"]])}].concat(/broad/i.test(txt(q))?[
+  {cap:"All risks (comprehensive form): everything is covered unless the policy excludes it. Widest",html:row([["Everything not excluded ✓","b"],["Exclusions ✗","none"]])}].concat(/broad/i.test(txt(q))?[
   {cap:"Broad form, the middle option: all risks on the building, named perils on the contents",html:row([["Building: all risks","b"],["Contents: named perils","a"]])}]:[])},
 
 /* 12. Utmost good faith and 8. material fact: topics.js "Utmost good faith": both sides must be honest; the client must disclose
    every material fact (anything that would change the insurer's decision or price); hiding one can void the policy. */
 {id:"faith",title:"UTMOST GOOD FAITH = both sides must be honest",
- test:q=>/utmost good faith|uberrimae/i.test(txt(q)),
+ test:q=>/utmost good faith|uberrimae/i.test(txt(q))&&!/accident benefits|OAP 1/i.test(txt(q)+" "+(q.e||"")),
  steps:()=>[
   {cap:"Both sides must be honest: the client and the insurer",html:row([["Client: honest","b"],["Insurer: honest","a"]],true)},
   {cap:"The client must disclose every material fact: anything that would change the insurer's decision or price",html:row([["Client","b"],["Every material fact","pot"],["Insurer","a"]],true)},
   {cap:"Hiding one can void the policy",html:row([["Fact hidden","none"],["Policy can be void","b"]],true)}]},
 {id:"material",title:"MATERIAL FACT = it would change the insurer's decision or price",
- test:q=>/material fact|misrepresent|non-?disclos|conceal/i.test(txt(q))&&!/material change|RIBO|misconduct/i.test(q.q),
+ test:q=>/material fact|misrepresent|non-?disclos|conceal/i.test(txt(q))&&!/material change|RIBO|misconduct/i.test(q.q)&&!/accident benefits|OAP 1/i.test(txt(q)+" "+(q.e||"")),
  steps:()=>[
   {cap:"The client knows a fact about the risk",html:row([["Client","b"],["A fact","pot"]],true)},
   {cap:"Would it change the insurer's decision or price? Then it is material, and the client must disclose it",html:row([["Changes the decision or price?","pot"],["Yes: MATERIAL, disclose it","a"]],true)},
@@ -118,14 +118,50 @@ const C=[
 /* 11. Subrogation: topics.js: after paying a claim, the insurer steps into the client's shoes and can sue whoever caused the loss to
    get its money back; the client must not give that right away. */
 {id:"subro",title:"SUBROGATION = the insurer steps into the client's shoes",
- test:q=>/subrogat/i.test(txt(q)),
- steps:()=>[
+ test:q=>/subrogat/i.test(txt(q))||/\binsurer recovers?\b.*\bat-fault\b/i.test(txt(q)),
+ steps:q=>[
   {cap:"Someone else causes the client's loss",html:row([["Person who caused it","none"],["Client's loss","b"]],true)},
   {cap:"The insurer pays the client's claim",html:row([["Insurer","a"],["Client paid","b"]],true)},
   {cap:"Then the insurer steps into the client's shoes and can sue whoever caused the loss, to get its money back",html:row([["Insurer (in the client's shoes)","a"],["Person who caused it","none"]],true)},
-  {cap:"The client must not give that right away",html:row([["The client must not give the right away","b"]])}]}
+  {cap:"The client must not give that right away, unless the policy allows it",html:row([["Don't give the right away without the insurer's OK","b"]])}].concat(/waiver of subrogation/i.test(txt(q))?[
+  {cap:"A waiver of subrogation gives up the insurer's right to sue the other party. The insured should check the policy allows it before signing",html:row([["Waiver signed","b"],["Insurer can't sue the other party","none"]],true)}]:[])},
+
+/* Batch C. Short rate vs pro rata: Q#289 and exam1#56 explanations: when the insured cancels, the refund is short rate, which includes the
+   insurer's handling costs (OAP 1, 1.7.1); when the insurer cancels, it is pro rata, proportionate (OAP 1, 1.7.2). Halfway, as in exam1#56;
+   the size of the handling-cost piece is only a sketch. */
+{id:"rate",title:"PRO RATA = insurer cancels · SHORT RATE = insured cancels",
+ test:q=>/short[- ]rate|pro[- ]?rata/i.test(txt(q))&&/\bcancel/i.test(q.q),
+ steps:()=>{const P=k=>S.pieces(12,k,()=>"");return [
+  {cap:"A year of premium as 12 equal pieces; the policy is cancelled halfway",html:P(k=>k<6?"b":"pot")+S.note("coral: the months already used")},
+  {cap:"The insurer cancels: PRO RATA, proportionate. Every unused piece comes back (OAP 1, 1.7.2)",html:P(k=>k<6?"b":"a")+S.note("purple: back to the client")},
+  {cap:"The insured cancels: SHORT RATE, the earned premium plus the insurer's handling costs (OAP 1, 1.7.1). Less comes back",html:P(k=>k<6?"b":k===6?"pot":"a")+S.note("grey: handling costs (a sketch, not a rate) · purple: back to the client")}]}},
+
+/* Vicarious liability: Q#93 explanation: it makes an employer responsible for employees' acts in the course of employment. */
+{id:"vicarious",title:"VICARIOUS LIABILITY = the employer answers for the employee",
+ test:q=>/vicarious/i.test(txt(q)),
+ steps:()=>[
+  {cap:"An employee, at work, injures someone",html:row([["Employee, at work","b"],["Injured person","none"]],true)},
+  {cap:"The employer did nothing wrong itself",html:row([["Employer","a"],["No fault of its own","pot"]])},
+  {cap:"Vicarious liability: the employer is responsible for its employees' acts in the course of employment",html:row([["Injured person","none"],["Employer liable","a"]],true)}]},
+
+/* Reinsurance: topics.js: insurance for insurers; an insurer passes part of a large risk, or many risks, to a reinsurer so one disaster
+   can't sink it. */
+{id:"reins",title:"REINSURANCE = insurance for insurers",
+ test:q=>/reinsur/i.test(txt(q))&&!/Lloyd|managing general/i.test(q.q),
+ steps:()=>[
+  {cap:"An insurer writes a large risk",html:`<div class="sprow"><div class="spx wa" style="flex:1 1 0">The whole risk: insurer</div></div>`},
+  {cap:"It passes part of the risk to a reinsurer",html:`<div class="sprow"><div class="spx wa" style="flex:.5 1 0">Kept by the insurer</div><div class="spx wb" style="flex:.5 1 0">Passed to the reinsurer</div></div>`},
+  {cap:"So one disaster can't sink the insurer",html:row([["Disaster","none"],["Part of the risk is with the reinsurer","b"]],true)}]},
+
+/* Binder: Q#208 explanation: a binder confirms temporary coverage, within binding authority, until the formal policy is issued. */
+{id:"binder",title:"BINDER = temporary cover until the policy is issued",
+ test:q=>/\bbinders?\b/i.test(txt(q)),
+ steps:()=>[
+  {cap:"A binder confirms temporary coverage, within binding authority",html:row([["Binder: covered now","a"],["Policy not issued yet","none"]])},
+  {cap:"The binder is temporary: it lasts until the formal policy is issued",html:row([["Binder","a"],["Formal policy issued","b"]],true)}]}
 ];
-function concept(q){if(!q||!q.q||!q.o)return null;for(const c of C){let ok=false;try{ok=c.test(q)}catch(e){}if(!ok)continue;
+function concept(q){if(!q||!q.q||!q.o)return null;
+  if(typeof FIGOFF!=="undefined"&&typeof qid==="function"&&FIGOFF.has(qid(q.q)))return null;   /* the picture audit's off list counts here too */for(const c of C){let ok=false;try{ok=c.test(q)}catch(e){}if(!ok)continue;
   const st=c.steps(q);if(!st||!st.length)continue;
   const el=S.render({title:c.title,steps:st,answer:`Answer: ${q.o[q.a]}`,why:null});el.classList.add("spcon");return [c.id,el]}return null}
 S.concept=concept;S.CONCEPTS=C;
