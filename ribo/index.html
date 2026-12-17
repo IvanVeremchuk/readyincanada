@@ -205,7 +205,9 @@ abbr.ab{text-decoration:underline dotted color-mix(in srgb,currentColor 45%,tran
 button .abx,.node .abx{font-size:.85em}
 .btn .abx,.node.sel .abx,.chip[aria-pressed="true"] .abx{color:inherit;opacity:.8}
 #quiz .qcard:not(.done) :is(.qtext,.opts) .abx,#mockUI :is(.qtext,.opts) .abx{display:none}
-.abx.rep{display:none!important} .abxset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;font-size:14px;color:var(--muted)}
+.abx.rep{display:none!important}
+.wkl{display:flex;flex-direction:column;gap:10px} .wkrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(80px,1fr) auto auto;align-items:center;gap:10px} .wkrow .wkn small{color:var(--muted)} .wkrow .track{height:10px;background:var(--line);border-radius:5px;overflow:hidden} .wkrow .track i{display:block;height:100%;background:var(--accent)} .wkrow .track i.low{background:var(--bad)} .wkrow .btn{min-height:40px;padding:6px 12px;font-size:14px}
+@media (max-width:640px){.wkrow{grid-template-columns:1fr auto;gap:6px 10px} .wkrow .track{grid-column:1/-1;grid-row:2} .wkrow .btn{grid-column:1/-1}} .abxset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;font-size:14px;color:var(--muted)}
 .abtip{position:absolute;z-index:60;max-width:min(320px,calc(100vw - 16px));background:var(--ink);color:var(--paper);font-size:14px;line-height:1.35;padding:7px 10px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 /* read-aloud guide */
 .gfab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--accent);color:var(--paper);font:700 15px var(--body);padding:11px 16px 11px 13px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
@@ -2390,7 +2392,7 @@ buildFilters();if(!restoreRound())start();drawScores();mockBanner();route();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 <script src="topics.js?v=11"></script>
-<script src="extras.js?v=7"></script>
+<script src="extras.js?v=8"></script>
 <script src="side.js?v=6"></script>
 <script src="opcf.js?v=8"></script>
 <script src="source.js?v=13"></script>
