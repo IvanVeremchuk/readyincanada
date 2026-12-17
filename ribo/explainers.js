@@ -426,7 +426,10 @@ ${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer vo
     if(V)el("voice").checked=voiceOn()}
   function quiet(){run++;clearTimeout(timer);if(V)V.hush(me)}
   // show this step; when playing, go on after the voice ends (or after reading time without voice)
-  function go(){quiet();draw();const mine=run,s=x.steps[k].say,base=Math.max(4500,s.split(" ").length*370),read=base*(x.pace||1);
+  // on a small screen the caption changes length, so bring the picture back under the tabs if it slid up (only while the player is on screen)
+  function keep(){const st=box.querySelector(".xstage");if(!st||box.closest("#side"))return;const nav=document.querySelector("nav.tabs"),nb=nav?nav.getBoundingClientRect().bottom:0,b=box.getBoundingClientRect(),r=st.getBoundingClientRect();
+    if(b.bottom<nb||b.top>innerHeight)return;if(r.top<nb-4)scrollBy({top:r.top-nb-6})}
+  function go(){quiet();draw();keep();const mine=run,s=x.steps[k].say,base=Math.max(4500,s.split(" ").length*370),read=base*(x.pace||1);
     const done=()=>{if(mine!==run)return;clearTimeout(timer);if(!playing)return;
       timer=setTimeout(()=>{if(mine!==run)return;if(k<n-1){k++;go()}else{playing=false;draw()}},700)};
     if(voiceOn()&&V.say(me,s,done)){if(playing)timer=setTimeout(done,base*1.8+3000)}   // safety net if the voice never says it has finished

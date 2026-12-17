@@ -204,6 +204,10 @@ button .abx,.node .abx{font-size:.85em}
 /* read-aloud guide */
 .gfab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--accent);color:var(--paper);font:700 15px var(--body);padding:11px 16px 11px 13px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
 .gfab svg{width:22px;height:22px;fill:currentColor}
+.ltoc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px;font-size:14px}
+.ltoc b{flex-basis:100%;font-size:13px;color:var(--muted);font-weight:600}
+.ltoc button{border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:13.5px;padding:5px 11px;min-height:34px;cursor:pointer;text-align:left}
+details.lesson h4.figt{scroll-margin-top:calc(var(--navh,110px) + 10px)}
 @media (max-width:600px){.gfab span{display:none}.gfab{width:52px;height:52px;padding:0;border-radius:50%;justify-content:center}body{padding-bottom:96px}}
 .gbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:55;display:flex;align-items:center;gap:4px;background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 8px;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:calc(100vw - 20px)}
 .gbar button{border:0;background:transparent;color:inherit;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font:700 14px var(--body)}
@@ -2140,6 +2144,12 @@ function showCountdown(){const v=$("#examDate").value,out=$("#examLeft");if(!v){
   out.innerHTML=d>0?`<b>${d}</b> day${d===1?"":"s"} to go`:d===0?"<b>Today.</b> Good luck!":"Exam date has passed.";}
 $("#examDate").value=store.get("ribo-examdate","");$("#examDate").onchange=()=>{store.set("ribo-examdate",$("#examDate").value);showCountdown();renderRoad();renderToday()};showCountdown();renderReadiness();renderRoad();renderToday();
 
+/* long lessons (5+ parts) start with a row of jump links to their parts */
+document.querySelectorAll("details.lesson").forEach((d,li)=>{const body=d.querySelector(".body"),hs=body?[...body.querySelectorAll(":scope > h4.figt")]:[];if(hs.length<5||body.querySelector(".ltoc"))return;
+  const nav=document.createElement("nav");nav.className="ltoc";nav.setAttribute("aria-label","In this lesson");nav.setAttribute("data-noread","");nav.innerHTML=`<b>In this lesson (${hs.length} parts):</b>`;
+  hs.forEach((h,k)=>{h.id=h.id||`lp-${li}-${k+1}`;const c=h.cloneNode(true);c.querySelectorAll(".abx,.srcbtn").forEach(x=>x.remove());
+    const b=document.createElement("button");b.type="button";b.textContent=c.textContent.trim();b.onclick=()=>h.scrollIntoView({block:"start"});nav.appendChild(b)});
+  body.prepend(nav)});
 buildFilters();if(!restoreRound())start();drawScores();mockBanner();route();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
@@ -2151,7 +2161,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="cites.js?v=2"></script>
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
-<script src="explainers.js?v=18"></script>
+<script src="explainers.js?v=19"></script>
 <script src="laws/laws.js?v=4"></script>
 <script src="laws/ui.js?v=1"></script>
 <script src="laws/oap.js?v=3"></script>
