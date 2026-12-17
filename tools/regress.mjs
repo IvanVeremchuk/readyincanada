@@ -892,6 +892,60 @@ const FEATURES = {
         if (pages !== 1) bad(`the sheet prints on ${pages} ${format} pages`); }
     }
   },
+
+  // task 171: after the exam, one short question card; good luck the day before. Asked once per state, "Not now" works,
+  // the email field shows only when its box is ticked, nothing is sent from a test address.
+  "Today: good luck card, then one feedback ask after the exam": async (p, s, bad) => {
+    if (isPhone(s)) return;
+    const setDate = (off) => p.evaluate((off) => { const d = new Date(); d.setDate(d.getDate() + off);
+      const v = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      const i = document.getElementById("examDate"); i.value = v; i.dispatchEvent(new Event("change")); return v; }, off);
+    const card = () => p.evaluate(() => { const b = document.getElementById("fbCard"); return { text: b ? b.innerText : "", form: !!(b && b.querySelector("form")), later: !!document.querySelector(".countdown .fblater") }; });
+    const reload = async () => { await p.reload(); await W(1200); };
+    await go(p, "#plan");
+    await p.evaluate(() => localStorage.removeItem("ribo-feedback"));
+    if (await p.evaluate(() => RIBOFB.canSend())) bad("feedback would be sent from a test address");
+    // the day before
+    await setDate(1); let c = await card();
+    if (!/Good luck tomorrow/.test(c.text)) bad("no good-luck card the day before");
+    await p.click("#fbCard [data-fb='luck']"); await reload();
+    if (/Good luck/.test((await card()).text)) bad("the good-luck card came back after 'Thanks'");
+    // after the exam: the form; the email field only with its box; no answer = an error
+    await setDate(-1); c = await card();
+    if (!c.form || !/How did your exam go/.test(c.text)) return bad("no feedback form the day after the exam");
+    const f = await p.evaluate(() => ({ mailHidden: document.querySelector("#fbCard .fbmail").hidden, boxes: [...document.querySelectorAll("#fbCard input[type=checkbox]")].map(x => x.checked), priv: /What we keep/.test(document.getElementById("fbCard").innerText), name: !!document.querySelector("#fbCard [name*=name]") }));
+    if (!f.mailHidden || f.boxes.length !== 2 || f.boxes.some(Boolean) || !f.priv || f.name) bad(`form: ${JSON.stringify(f)}`);
+    await p.click("#fbCard input[name=mail]");
+    if (await p.evaluate(() => document.querySelector("#fbCard .fbmail").hidden)) bad("the email field stays hidden after ticking 'Email me'");
+    await p.click("#fbCard input[name=mail]");
+    await p.click("#fbCard .fbsend");
+    if (!(await p.evaluate(() => !document.querySelector("#fbCard .fberr").hidden))) bad("sent with no answer to 'Did you pass?'");
+    // "Not now": gone after a reload, a quiet link stays and opens it again
+    await p.click("#fbCard [data-fb='later']"); await reload(); c = await card();
+    if (c.form || !c.later) bad(`after 'Not now': form ${c.form}, link ${c.later}`);
+    await p.click(".countdown .fblater"); c = await card();
+    if (!c.form) bad("the 'Tell us how your exam went' link doesn't open the form");
+    // answer "waiting", ask to be emailed, and the send fails: it waits on the device, with the consent wording
+    await p.evaluate(() => { RIBOFB.transport = () => Promise.reject(new Error("offline")); });
+    await p.click("#fbCard input[value=waiting]"); await p.click("#fbCard input[name=rating][value='5']");
+    await p.click("#fbCard input[name=mail]"); await p.fill("#fbEmail", "student@example.com"); await p.click("#fbCard .fbsend"); await W(300);
+    const q = await p.evaluate(() => { const f = JSON.parse(localStorage.getItem("ribo-feedback")); return { q: f.queue, text: document.getElementById("fbCard").innerText }; });
+    const one = q.q && q.q[0];
+    if (!one || one.pass !== "waiting" || one.rating !== 5 || one.email !== "student@example.com" || !/unsubscribe/.test(one.consent || "") || one.quote !== false) bad(`queued answer: ${JSON.stringify(one)}`);
+    if (one && Object.keys(one).some(k => /name|date|ua|agent/i.test(k))) bad(`the answer carries extra fields: ${Object.keys(one)}`);
+    if (!/couldn't send it just now/.test(q.text)) bad("no honest message when sending fails");
+    // no second ask right away; one more ask 3+ days later ("final"), sent fine, then nothing more
+    await reload(); if ((await card()).form) bad("asked again right after answering");
+    await p.evaluate(() => { const f = JSON.parse(localStorage.getItem("ribo-feedback")); const d = Object.keys(f.asked)[0]; f.asked[d].at = new Date(Date.now() - 4 * 864e5).toISOString(); localStorage.setItem("ribo-feedback", JSON.stringify(f)); });
+    await reload(); c = await card();
+    if (!/Have you got your result/.test(c.text)) return bad(`no follow-up ask after a 'waiting' answer (${JSON.stringify(c)} ${await p.evaluate(() => localStorage.getItem("ribo-feedback"))})`);
+    const sent = await p.evaluate(async () => { let got = null; RIBOFB.transport = (x) => { got = x; return Promise.resolve(); };
+      document.querySelector("#fbCard input[value=yes]").click(); document.querySelector("#fbCard .fbsend").click(); await new Promise(r => setTimeout(r, 300)); return got; });
+    if (!sent || sent.ask !== "final" || sent.pass !== "yes" || "email" in sent) bad(`follow-up answer: ${JSON.stringify(sent)}`);
+    await reload(); c = await card();
+    if (c.form || c.later) bad("still asking after the final answer");
+    await p.evaluate(() => { localStorage.removeItem("ribo-feedback"); const i = document.getElementById("examDate"); i.value = ""; i.dispatchEvent(new Event("change")); });
+  },
 };
 
 /* ---------- helpers and the shared checks ---------- */
