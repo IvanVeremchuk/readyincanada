@@ -85,7 +85,7 @@ const panelOpen=()=>{const s=$("#side");return !!(s&&!s.hidden&&s.querySelector(
 function reasonFor(id){   // why an item has no document link, when we can tell
   if(!id||!id.startsWith("q:")||typeof Q==="undefined")return "";
   const q=Q.find(x=>x.id===id.slice(2));if(!q)return "";
-  const k=NOSRC[id];if(k)return {general:"it rests on a general insurance principle, which no law or policy text states",bylaw:"it comes from a RIBO By-law or RIBO guidance, which can't be shown here",other:"it comes from another law or body (privacy, consumer or federal rules), not hosted here"}[k]||"";
+  const k=NOSRC[id];if(k)return {general:"it rests on a general insurance principle, and none of the documents hosted here states it",bylaw:"it comes from a RIBO By-law or RIBO guidance, which can't be shown here",other:"it comes from another law or body, not hosted here"}[k]||"";
   const m=(q.q+" "+(q.o||[]).join(" ")).match(/OPCF\s?(\d+[A-Z]?)/i);
   if(m)return `OPCF ${m[1].toUpperCase()} is a separate form, not part of OAP 1`;
   if(["hab","com","trv"].includes(q.d))return "home, commercial and travel wordings belong to each insurer, so they aren't hosted here";

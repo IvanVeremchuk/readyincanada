@@ -1991,15 +1991,15 @@ const FIGRULES=[
  [{d:["auto"],re:/\bDCPD\b|\bDirect Compensation\b/i},"DCPD: who pays for your car","Auto › OAP 1 Section 6 › Fault Determination Rules","fdr"],
  [{d:["auto"],law:["fdr"],re:/\bFault Determination\b|\brear-end|\bchanges? lanes?\b|\bleft turn\b|\bstop sign\b|\bred light\b|\bchain reaction\b|\bbacking\b|\bparked\b[^?]*\bfault\b/i},"Fault Determination Rules at a glance","Auto › Fault Determination Rules › DCPD","fdr"],
  [{d:["auto"],re:/\b(5|15|90|7) days\b|\$200,000|\$65,000|\$1,000,000|\bproof of loss\b/i},"Deadlines and numbers","Auto › OAP 1 and SABS › key numbers","oap1"],
- [{d:["trv"],re:/\bOHIP\b|\b212 days\b|\bsnowbird\b|\bprovincial health\b/i},"OHIP limit outside Canada","Travel › OHIP limits","travel"],
+ [{d:["trv"],re:/(?<!\bno )\bOHIP\b|\b212 days\b|\bsnowbird\b/i},"OHIP limit outside Canada","Travel › OHIP limits","travel"],
  [{d:["gen"],re:/\bindemnity\b|\bsubrogation\b|\bcontribution\b|\binsurable interest\b|\bgood faith\b|\bproximate cause\b|\bsalvage\b|\blaw of large numbers\b/i},"Six principles to know by name","General › Principles of insurance","client"],
  [{d:["gen"],re:/\bhazards?\b|\bperils?\b/i},"Peril or hazard?","General › Perils and hazards","client"],
  [{d:["gen"],law:["rib"],re:/\bcomplain(t|ts|s|ed)?\b|\bOmbudService\b/i},"Where complaints go","What happens › Complaints","complain"],
  [{d:["gen"],law:["reg991"],re:/\btrust (account|money|funds?)\b|\bpremium trust\b/i},"Where a client's premium goes","Rules › RIB Act and Reg 991 › trust money","ribact"],
  [{d:["gen"],re:/\bLevel 1\b|\bPrincipal Broker\b|\bregister with RIBO\b|\bbroker'?s? licen[cs]e\b|\bcontinuing education\b|\bCAIB\b|\bCIP\b/i},"Your Level 1 licence","What happens › Licence and CE","licence"],
  [{d:["gen"],re:/\b(FSRA|CCIR|CISRO|IBAO|PACICC)\b|\bwho regulates\b/i},"Who regulates what","Who enforces them › regulators","ribo"],
- [{d:["gen"],re:/\bcaptive\b|\bdirect writer\b|\bMGA\b|\bLloyd's\b|\breinsur|\bmutual insurance\b|\bloss ratio\b|\bcombined ratio\b/i},"Three ways insurance is sold","Who's involved › brokers, agents, insurers","broker"],
- [{d:["gen","hab"],re:/\badjusters?\b|\bfirst notice of loss\b|\bpublic adjuster\b/i},"When a claim happens","What happens › Claims","claims"]
+ [{d:["gen"],re:/\bcaptive\b|\bdirect writer\b|\bMGA\b|\bLloyd's\b|\breinsur|\bmutual insurance\b/i},"Three ways insurance is sold","Who's involved › brokers, agents, insurers","broker"],
+ [{d:["gen","hab"],re:/\badjusters?\b[^?]*\bclaim|\bclaim\b[^?]*\badjusters?\b|\bfirst notice of loss\b|\bpublic adjuster\b/i},"When a claim happens","What happens › Claims","claims"]
 ];
 function ruleFor(q){const t=q.q+" "+q.o[q.a];   // the question and its right answer: explanations name other topics
   for(const r of FIGRULES){const m=r[0];if(q.law?!(m.law||[]).includes(q.law):!m.d.includes(q.d))continue;if(m.re.test(t))return r}return null}
@@ -2159,7 +2159,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="extras.js?v=5"></script>
 <script src="side.js?v=4"></script>
 <script src="opcf.js?v=8"></script>
-<script src="source.js?v=6"></script>
+<script src="source.js?v=7"></script>
 <script src="cites.js?v=3"></script>
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
