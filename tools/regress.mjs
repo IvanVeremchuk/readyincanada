@@ -333,6 +333,24 @@ const FEATURES = {
     const back = await p.evaluate(() => ["#xplHead", "#scores"].every(q => document.querySelector(q).getClientRects().length));
     if (!back) bad("the explainers and best scores did not come back after leaving the mock");
   },
+
+  // task 123: a running mock gives no meaning for abbreviations (no underline, tip, spell-out or Term panel); the result screen does
+  "Mocks: no abbreviation help while the mock runs": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => { setMode("mock"); mockStart("gaps"); mock.cur = 12; mockRender(); }); await W(700);
+    const q = await p.evaluate(() => ({ txt: document.querySelector("#mockUI .qtext").textContent, ab: document.querySelectorAll("#mockUI .qcard abbr, #mockUI .qcard .abx").length }));
+    if (!/\bOAP\b/.test(q.txt)) bad(`Gaps question 13 no longer mentions the OAP (check needs a new question): ${q.txt.slice(0, 60)}`);
+    if (q.ab) bad(`${q.ab} abbreviation mark(s) in the running mock's question card`);
+    await tap(p, s, "#mockUI .qtext"); await W(300);
+    if (await p.evaluate(() => !document.getElementById("side").hidden)) bad("tapping the mock question opened the side panel");
+    await p.evaluate(() => { mock.ans = mock.qs.map((x, k) => { const a = mq(k).a; return k === 12 ? (a + 1) % 4 : a; }); mockFinish(); }); await W(800);
+    const n = await p.evaluate(() => document.querySelectorAll("#mMiss abbr.ab").length);
+    if (!n) return bad("the mock result shows no abbreviation underlines");
+    await tap(p, s, "#mMiss abbr.ab"); await W(500);
+    const t = await p.evaluate(() => !document.getElementById("side").hidden && document.getElementById("sideT").textContent);
+    if (!t) bad("tapping an abbreviation on the result screen did not open the Term panel");
+    await p.evaluate(() => SIDE.close());
+  },
 };
 
 /* ---------- helpers and the shared checks ---------- */
