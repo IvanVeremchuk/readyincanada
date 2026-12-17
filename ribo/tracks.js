@@ -163,5 +163,41 @@ const TRACKS=[
 "n": "More travel questions (20)",
 "g": "More practice questions",
 "s": 1321
+},
+{
+"f": "27-listen-rib-act.mp3",
+"n": "Laws: the RIB Act in plain words",
+"g": "Laws and weak spots",
+"s": 184
+},
+{
+"f": "28-listen-reg-991.mp3",
+"n": "Laws: Regulation 991 in plain words",
+"g": "Laws and weak spots",
+"s": 218
+},
+{
+"f": "29-listen-fault-rules.mp3",
+"n": "Laws: the Fault Determination Rules",
+"g": "Laws and weak spots",
+"s": 180
+},
+{
+"f": "30-listen-accident-benefits-2026.mp3",
+"n": "Laws: accident benefits since July 1, 2026",
+"g": "Laws and weak spots",
+"s": 175
+},
+{
+"f": "31-listen-opcfs.mp3",
+"n": "The OPCFs in plain words",
+"g": "Laws and weak spots",
+"s": 230
+},
+{
+"f": "32-listen-weak-spots.mp3",
+"n": "Weak spots: DCPD vs Collision, other cars, agent vs broker, cancellation",
+"g": "Laws and weak spots",
+"s": 183
 }
 ];
