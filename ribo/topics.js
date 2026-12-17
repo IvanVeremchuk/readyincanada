@@ -17,7 +17,7 @@ const TOPICS=[
   ["Lloyd's","Lloyd's","A marketplace, not one insurance company. Groups of members (syndicates) take on risks, often unusual or very large ones, usually reached through a broker.",/lloyd/i,1],
   ["MGA","MGA: Managing General Agent","A firm that insurers authorize to underwrite and bind policies (and sometimes settle claims), often for specialty risks. Brokers place business through it.",/\bMGA\b|managing general/i,1],
   ["Reinsurance","Reinsurance","Insurance for insurers. An insurer passes part of a large risk, or many risks, to a reinsurer so one disaster can't sink it.",/reinsur/i,1],
-  ["Facility Association","Facility Association","The auto insurer of last resort, for drivers no regular insurer will take. All auto insurers share its results.",/facility association|last resort|residual market/i,1],
+  ["Facility Association","Facility Association","The auto insurer of last resort, for drivers who couldn't otherwise get auto insurance. Every insurer is a member (CAIA s. 7 (2), (3)).",/facility association|last resort|residual market/i,1],
   ["Loss ratio","Loss ratio","Claims divided by premiums. A 70% loss ratio means 70 cents of every premium dollar went to claims. Claims on top, premiums on the bottom.",/loss ratio/i,1]]},
  {h:"Regulators",note:"Who makes and enforces the rules.",items:[
   ["RIBO","RIBO: Registered Insurance Brokers of Ontario","Licenses, regulates and disciplines general insurance brokers in Ontario. Complaints about a broker go here.",{d:"gen",re:/\bRIBO\b/},2],
@@ -57,7 +57,7 @@ const TOPICS=[
   ["27 · Cars you rent or borrow","OPCF 27: Liability for Damage to Non-owned Automobiles","Covers damage to a car you rent or borrow for personal use.",/(OPCF|form) ?27(?!B)\b|non-owned/i,3],
   ["27B · Business renting cars","OPCF 27B: business version of 27","Covers a business for damage to cars it or its employees rent for business.",/27B/i,5],
   ["23A · Lender's clause","OPCF 23A: Lienholder (Mortgage) Clause","Protects the bank or finance company that holds a loan on the car: it gets paid on a loss.",/23A|lienholder|lien/i,3],
-  ["39 · Accident waiver","OPCF 39: Accident Rating Waiver","The client's first at-fault accident doesn't raise their rate.",/(OPCF|form) ?39\b|accident (rating )?waiver|forgiveness/i,3],
+  ["39 · Accident waiver","OPCF 39: Accident Waiver","Under the insurer's rules, the client's first at-fault accident doesn't raise their rate. OPCF 39 isn't in FSRA's current form list.",/(OPCF|form) ?39\b|accident (rating )?waiver|forgiveness/i,3],
   ["44R · Family Protection","OPCF 44R: Family Protection","If the at-fault driver has too little liability insurance, your own policy tops it up, to your own liability limit.",/44R|family protection|underinsured/i,3],
   ["47R · Optional benefits","OPCF 47R: Optional accident benefits","Buys back accident benefits that stopped being mandatory in July 2026, such as income replacement.",/47R|optional (accident )?benefit/i,3],
   ["49 · DCPD opt-out","OPCF 49: Agreement Not to Recover","The client gives up DCPD (Section 6) for a lower premium, so nothing is paid for car damage they didn't cause.",/(OPCF|form) ?49\b|not to recover|opt.out/i,3]]},
@@ -74,9 +74,9 @@ const TOPICS=[
  {h:"Laws and 2026 changes",note:"The laws behind the auto policy, including the July 2026 reform.",items:[
   ["$200,000 minimum","$200,000 minimum liability","The lowest third-party liability limit allowed in Ontario. Most people buy $1 million or $2 million.",/\$200,000|minimum (liability|limit)/i,3],
   ["Mandatory benefits (2026)","Mandatory accident benefits since July 2026","Only medical, rehabilitation and attendant care are mandatory: $65,000 for most injuries, $1,000,000 for catastrophic ones. Other benefits are optional.",/mandatory|\$65,000|catastrophic|2026/i,3],
-  ["CAIA","CAIA: Compulsory Automobile Insurance Act","Every car on Ontario roads must be insured. Driving without insurance: a $5,000 to $25,000 fine.",/CAIA|compulsory|without insurance/i,3],
+  ["CAIA","CAIA: Compulsory Automobile Insurance Act","Every car on Ontario roads must be insured. Driving without insurance: a $5,000 to $25,000 fine on a first conviction (CAIA s. 2 (3)).",/CAIA|compulsory|without insurance/i,3],
   ["MVACF","MVACF: Motor Vehicle Accident Claims Fund","Pays victims when no insurance applies at all, for example a hit by an uninsured driver when the victim has no policy either.",/MVACF|claims fund/i,3],
-  ["Take All Comers","Take All Comers","An insurer must offer auto coverage to anyone who meets its FSRA-approved underwriting rules.",/take all comers/i,3]]}]},
+  ["Take All Comers","Take All Comers","An auto insurer may refuse, cancel or not renew only on grounds it has filed with FSRA (Insurance Act s. 238 (1)).",/take all comers/i,3]]}]},
 
 {d:"hab",name:"Habitational",w:25,groups:[
  {h:"Forms",note:"How wide the coverage is: which perils (causes of loss) are covered.",items:[

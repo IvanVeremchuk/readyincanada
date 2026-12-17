@@ -43,7 +43,7 @@ const MAP=[
  {id:"cat",t:"Catastrophic",s:"s. 18 (3)(b)",tone:"b",in:"p3",r:[44,787,205,205],one:"Medical, rehab and care",keys:["$1,000,000 + HST","Care $6,000/month"],
   lines:[["Medical, rehabilitation and attendant care together: at most $1,000,000 plus HST for one accident.","s. 18 (3)(b)"],
    ["Attendant care: at most $6,000 a month plus HST.","s. 19 (3) 1 ii"],
-   ["Optional para 4: $2,000,000 plus HST. Optional para 5: another $1,000,000 plus HST.","s. 28 (1) 4, 5"],
+   ["Optional para 4: $2,000,000 plus HST. Optional para 5: another $1,000,000 plus HST (our reading, not stated in the regulation).","s. 28 (1) 4, 5"],
    ["No time limit.","s. 20 (2)(a)"]]},
  {id:"tl",t:"Time limit",s:"s. 20",tone:"b",in:"p3",r:[261,787,205,205],one:"Then nothing more",keys:["260 weeks","Child: to age 28","None if catastrophic"],
   lines:[["18 or older at the accident: nothing for expenses more than 260 weeks after the accident.","s. 20 (1)(a)"],

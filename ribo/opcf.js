@@ -33,7 +33,7 @@ const D=[
  ["39",null,"Accident waiver",
   "Under the insurer's rules, the client's first at-fault accident doesn't raise their premium.","A client with a clean record who wants to protect their rate.","prot","star"],
  ["40","Fire Deductible","Fire deductible",
-  "Applies a deductible to fire losses, which lowers the premium.","A client who wants a lower premium and accepts paying the first part of a fire loss.","value","fire"],
+  "Applies a deductible to fire losses, which may lower the premium.","A client who wants a lower premium and accepts paying the first part of a fire loss.","value","fire"],
  ["43","Removing Depreciation Deduction","No depreciation (new car)",
   "For a new or nearly new car, a loss is paid without taking off depreciation (value lost with age), for a set time. OPCF 43A does the same for a leased car.","A client buys a new car, or one that's nearly new. Who can get it depends on the car's age and the time since purchase: a 6-year-old used car usually doesn't qualify.","value","sparkle"],
  ["44R","Family Protection Coverage","Family protection",
