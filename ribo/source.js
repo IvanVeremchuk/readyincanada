@@ -90,6 +90,29 @@ async function locate(m){if(m.at)return m.at;if(found[m.id+"|"+m.quote])return f
   return found[m.id+"|"+m.quote]={page:0,items:[]}}
 async function onPage(doc,n){const out=[];for(const [id,list] of Object.entries(BY))for(const m of list)if(m.doc===doc&&(!id.startsWith("cite:")||id===cur)){const f=await locate(m);if(f.page===n)out.push({id,m,f})}return out}
 
+/* ---------- reading memory: per document, on this device ----------
+   Saved only after the reader scrolls through 3 or more pages by hand (wheel, touch, keys, the scroll bar).
+   A jump from a link, a cite, "Go to" or Practice following a question never saves, so a short look elsewhere keeps the place.
+   Opening the pane without a target (its tab, the document picker, a reload) goes back to the saved place. */
+const RKEY="ribo-src-read",READ_PAGES=3;
+const readAll=()=>{try{return JSON.parse(localStorage.getItem(RKEY)||"{}")}catch(e){return{}}};
+const readPlace=doc=>{const r=readAll()[doc];return r&&r.p>=1?r:null};
+function saveRead(doc,p,f){const all=readAll();all[doc]={p,f:Math.round(f*1000)/1000,t:Date.now()};try{localStorage.setItem(RKEY,JSON.stringify(all))}catch(e){}}
+let userAt=0,walk=null;   // userAt: last time the reader scrolled by hand; walk: pages passed by hand since the last jump
+function inView(){const S=shown;if(!S||!body||!body.contains(S.pages[0]))return null;const top=body.getBoundingClientRect().top+8;
+  const el=S.pages.find(e=>e.getBoundingClientRect().bottom>top);if(!el)return null;const r=el.getBoundingClientRect();return {n:+el.dataset.n,f:Math.max(0,Math.min(1,(top-r.top)/r.height))}}
+function jumped(){userAt=0;const v=inView();walk={doc:shown&&shown.doc,pages:new Set(v?[v.n]:[])}}   // after any jump the app makes
+function tracked(){const now=Date.now();if(now-userAt>1200)return;userAt=now;const S=shown,v=inView();if(!S||!v)return;   // a scroll the reader made (or its glide)
+  if(!walk||walk.doc!==S.doc)walk={doc:S.doc,pages:new Set()};walk.pages.add(v.n);
+  if(walk.pages.size>=READ_PAGES)saveRead(S.doc,v.n,v.f)}
+function hands(b){const mark=()=>{userAt=Date.now()};
+  b.addEventListener("wheel",mark,{passive:true});b.addEventListener("touchmove",mark,{passive:true});
+  b.addEventListener("keydown",e=>{if(/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key)&&!e.target.closest("select,input,button"))mark()});
+  b.addEventListener("pointerdown",e=>{if(e.target===b)mark()})}   // the scroll bar itself
+async function goRead(r){const S=shown;if(!S)return false;const el=S.pages[r.p-1];if(!el)return false;
+  body.scrollTop+=el.getBoundingClientRect().top-body.getBoundingClientRect().top+(r.f||0)*el.getBoundingClientRect().height;
+  await paint(r.p);body.scrollTop+=el.getBoundingClientRect().top-body.getBoundingClientRect().top+(r.f||0)*el.getBoundingClientRect().height;jumped();return true}
+
 /* ---------- view: the whole document; pages are drawn when they scroll near and dropped when far ---------- */
 let cur=null,body=null,headEl=null,shown=null,want=null;   // shown: {doc, d, pages:[div], io, pre}
 const panelOpen=()=>{const s=$("#side");return !!(s&&!s.hidden&&s.querySelector('[data-stab="src"][aria-selected="true"]')&&body)};
@@ -104,6 +127,7 @@ function reasonFor(id){   // why an item has no document link, when we can tell
   if(law&&DOCS[law]&&!DOCS[law].file)return `${DOCS[law].short||law}: PDF coming`;
   return ""}
 async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
+  const reopen=ref===undefined&&!opt.pre;   // the Source tab, or the pane opened again with no target
   if(typeof ref==="string")cur=ref;else if(ref&&ref.id)cur=ref.id;
   const book=document.body.classList.contains("inmock");if(book)cur=null;   // during a mock: the exam book, with no item, highlights or jump
   const link=cur&&has(cur)?BY[cur].find(x=>DOCS[x.doc]&&DOCS[x.doc].file):null,pre=!!opt.pre;
@@ -113,8 +137,9 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   if(!doc){head.textContent="Source";b.innerHTML="<p>No document is available yet.</p>";return}
   const D=DOCS[doc];head.textContent=link&&!pre?`${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}`:(D.short||doc);
   headLink=link&&!pre?{text:head.textContent,page:0}:null;
-  if(!shown||shown.doc!==doc||!b.contains(shown.pages[0]))await build(b,doc);
+  const fresh=!shown||shown.doc!==doc||!b.contains(shown.pages[0]);if(fresh)await build(b,doc);
   shown.pre=pre;
+  const back=!book&&(fresh||reopen)&&(reopen||!(link&&!pre))?readPlace(doc):null;   // go back to where the reader last read
   const n=b.querySelector(".srcnote");
   if(pre&&NOSRC[cur])n.textContent=`No document for this question: ${reasonFor(cur)}. The OAP 1 is below.`;
   else if(pre)n.textContent=link?"This question has a link to the document. Answer it first; then the matching part is highlighted here.":`No document link for this question yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
@@ -133,11 +158,17 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   b.querySelectorAll(".srcquote").forEach(x=>x.remove());let qc=null;
   if(link&&!pre&&link.quote){qc=document.createElement("div");qc.className="srcquote";const lb=document.createElement("b"),bq=document.createElement("blockquote"),sc=document.createElement("span");
     lb.textContent=`The ${D.short||doc} says:`;bq.textContent=`“${link.quote}”`;sc.className="srcqsec";sc.textContent=`${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}`;qc.append(lb,bq,sc);n.after(qc)}
-  await refresh();if(book&&bookTop){bookTop=false;b.scrollTop=0}
-  if(link&&!pre){const f=await locate(link);if(f.page){if(headLink)headLink.page=f.page;
+  await refresh();if(book&&bookTop){bookTop=false;b.scrollTop=0;jumped()}
+  if(back){if(qc)qc.remove();n.append(` Back where you were reading: page ${back.p}.`);
+    if(link&&!pre){const g=document.createElement("button");g.type="button";g.className="srcopen srchere";g.textContent="Show the highlighted part";
+      g.onclick=async()=>{const f=await locate(link);if(f.page)await goPage(f.page,true)};n.append(" ",g)}
+    await goRead(back)}
+  else if(link&&!pre){const f=await locate(link);if(f.page){if(headLink)headLink.page=f.page;
     if(qc){qc.querySelector(".srcqsec").textContent+=` · page ${f.page} of the PDF`;const g=document.createElement("button");g.type="button";g.className="srcqgo";g.textContent="Show it on the page ↓";g.onclick=()=>goPage(f.page,true);qc.appendChild(g)}
-    if(qc&&innerWidth<=640){b.scrollTop=0;paint(f.page)}else await goPage(f.page,true)}}   // phones open at the readable quote; the page is one tap away
-  if(!b._srcScroll){b._srcScroll=true;let q=false;b.addEventListener("scroll",()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;followHead()})},{passive:true})}}
+    const r=readPlace(doc);if(r&&Math.abs(r.p-f.page)>1){const g=document.createElement("button");g.type="button";g.className="srcopen srcback";g.textContent=`Back to where you were reading (page ${r.p})`;
+      g.onclick=()=>goRead(readPlace(doc)||r);n.append(" ",g)}   // a link is a short look: the saved place stays one tap away
+    if(qc&&innerWidth<=640){b.scrollTop=0;jumped();paint(f.page)}else await goPage(f.page,true)}}   // phones open at the readable quote; the page is one tap away
+  if(!b._srcScroll){b._srcScroll=true;hands(b);let q=false;b.addEventListener("scroll",()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;followHead();tracked()})},{passive:true})}}
 
 /* the header names the section shown: the item's own while its page is in view, otherwise the section of the page in view */
 let headLink=null;
@@ -182,7 +213,7 @@ function setZoom(b,z){const w=b.querySelector(".srcwrap"),S=shown;if(!w||!S)retu
   S.pages.forEach(el=>{el._gen=(el._gen||0)+1;el.innerHTML="";el._done=null;el._vp=null;el._marks=null});goPage(n).then(()=>{for(let k=n-2;k<=n+2;k++)if(k>=1&&k<=S.pages.length&&k!==n)paint(k)})}
 async function goPage(n,toMark){const S=shown;if(!S)return;const el=S.pages[n-1];if(!el)return;
   const jump=y=>{body.scrollTop+=el.getBoundingClientRect().top-body.getBoundingClientRect().top+y-70};
-  jump(0);const y=await paint(n);if(toMark&&y!==null)jump(y)}
+  jump(0);jumped();const y=await paint(n);if(toMark&&y!==null)jump(y);jumped()}
 
 async function paint(n){const S=shown;if(!S)return null;const el=S.pages[n-1];if(!el)return null;
   if(!el._done)el._done=(async()=>{const g=el._gen||0,L=await pdfjs(),p=await S.d.getPage(n);
@@ -276,5 +307,5 @@ async function cite(doc,sec,quote){await load();const id="cite:"+doc+":"+sec;
 
 /* the mock's "Exam book" button: the document from the top, as in the real exam */
 let bookTop=false;function book(from){bookTop=true;window.SIDE&&SIDE.source(null,from)}
-window.SOURCE={view,load,openItem,cite,book,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
+window.SOURCE={view,load,openItem,cite,book,readPlace,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
 })();

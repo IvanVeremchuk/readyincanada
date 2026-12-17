@@ -341,7 +341,7 @@ const FEATURES = {
   // no "Play all steps", voice off at first, every step reachable with Next; and a matching Practice answer offers one, folded, before "Next"
   "Course: step-only explainers, and their link under an answer": async (p, s, bad) => {
     await go(p, "#course");
-    for (const [id, n] of [["dcpd-collision-50", 6], ["fault-moves", 9], ["non-earner-18", 6], ["coinsurance-math", 6], ["cancel-notice", 7], ["uninsured-car-damage", 5]]) {
+    for (const [id, n] of [["dcpd-collision-50", 6], ["fault-moves", 9], ["non-earner-18", 6], ["coinsurance-math", 11], ["cancel-notice", 7], ["uninsured-car-damage", 5]]) {
       const r0 = await p.evaluate(id => { const h = document.querySelector(`[data-explainer="${id}"]`); if (!h) return null;
         for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView();
         const b = h.querySelector(".xbox"); return b && { play: !!b.querySelector('[data-x="play"]'), voice: !!(b.querySelector('[data-x="voice"]') || {}).checked }; }, id);
@@ -644,6 +644,94 @@ const FEATURES = {
     await p.evaluate(() => { mockStart("gaps"); mock.ans = mock.ans.map(() => 0); mockFinish(); }); await W(500);
     const g = await p.evaluate(() => document.querySelector("#mockUI .qcard p").textContent);
     if (/two weakest/.test(g)) bad("the Gaps result still says 'your two weakest domains'");
+  },
+
+  // task 156: the co-insurance explainer also shows the "insured enough" case (mock exam 1, #8: $500,000, 90%, $450,000, $40,000 loss),
+  // with its three traps, and it is offered under EVERY co-insurance question, with or without numbers
+  "Practice: co-insurance step by step under every co-insurance question": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const all = Q.concat(MQ), out = { n: 0, miss: [] };
+      all.filter(q => ["hab", "com"].includes(q.d) && /co-?insurance/i.test(q.q + " " + q.o[q.a])).forEach(q => { out.n++;
+        const el = missEl(q, q.a, false), b = el.querySelector(".qxpl summary b"); if (!b || !/^Co-insurance/.test(b.textContent)) out.miss.push(q.q.slice(0, 60)); });
+      return out; });
+    if (r.n < 20) bad(`only ${r.n} co-insurance questions found`);
+    r.miss.forEach(m => bad("no co-insurance step by step under: " + m));
+    // the mock exam 1 #8 answer: open its step by step and walk to the "insured enough" case
+    const q8 = await p.evaluate(() => { const q = MQ.find(q => /^A warehouse worth \$500,000 is insured for \$450,000/.test(q.q)); if (!q) return null; deck = [q]; i = 0; answered = false; render(); return q.a; });
+    if (q8 == null) return bad("mock exam 1 #8 not found");
+    await tap(p, s, `#quiz .opt[data-oi="${q8}"]`); await W(400);
+    await tap(p, s, "#quiz .fb > .qxpl > summary"); await W(400);
+    const says = [];
+    for (let k = 0; k < 11; k++) { says.push(await p.evaluate(() => (document.querySelector("#quiz .fb .qxpl .xsay") || {}).textContent || ""));
+      if (k < 10) await p.click("#quiz .fb .qxpl [data-x='next']"); await W(150); }
+    const all = says.join(" | ");
+    for (const w of ["$450,000", "whole $40,000", "$36,000", "$32,400", "$45,000"]) if (!all.includes(w)) bad(`the steps never say ${w}`);
+  },
+
+  // task 158: the document pane remembers the last place READ (3+ pages scrolled by hand), per document, on this device.
+  // A short look from a link or cite must not overwrite it; reopening goes back there.
+  "Source pane: reading memory survives a link and a reload": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => localStorage.removeItem("ribo-src-read"));
+    const inView = () => p.evaluate(() => { const b = document.querySelector(".sidebody"), top = b.getBoundingClientRect().top + 8;
+      const el = [...b.querySelectorAll(".srcpage")].find(e => e.getBoundingClientRect().bottom > top); return el ? +el.dataset.n : 0; });
+    const read = async ticks => { const r = await p.evaluate(() => { const b = document.querySelector(".sidebody").getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await p.mouse.move(r.x, r.y); for (let k = 0; k < ticks; k++) { await p.mouse.wheel(0, 450); await W(120); } await W(500); };
+    await p.evaluate(() => SIDE.source()); await W(4500);
+    if (!(await p.$(".sidebody .srcpage"))) return bad("the document did not open");
+    await read(isPhone(s) ? 10 : 14);
+    const at = await inView(), saved = await p.evaluate(() => SOURCE.readPlace("oap1"));
+    if (!saved) return bad(`scrolled by hand to page ${at}, nothing saved`);
+    if (Math.abs(saved.p - at) > 1) bad(`saved page ${saved.p}, reading page ${at}`);
+    // a link: a short look elsewhere, one small scroll, must not move the saved place
+    await p.evaluate(() => SOURCE.cite("oap1", "1.7.2")); await W(3000);
+    const linkAt = await inView();
+    if (Math.abs(linkAt - saved.p) <= 1) bad(`the cite landed on page ${linkAt}, too near the saved page to test`);
+    const backBtn = await p.evaluate(() => { const b = document.querySelector(".srcnote .srcback"); return b ? b.textContent : ""; });
+    if (!/Back to where you were reading \(page \d+\)/.test(backBtn)) bad(`no "Back to where you were reading" button after the cite: "${backBtn}"`);
+    await read(1);
+    const after = await p.evaluate(() => SOURCE.readPlace("oap1"));
+    if (!after || after.p !== saved.p) bad(`the short look moved the saved place from page ${saved.p} to ${after && after.p}`);
+    // reopen without a target (the Source tab): back where they were reading
+    await p.evaluate(() => { SIDE.close(); SIDE.source(); }); await W(2500);
+    let now = await inView();
+    if (Math.abs(now - saved.p) > 1) bad(`reopened on page ${now}, the reading place is page ${saved.p}`);
+    if (!/Back where you were reading: page \d+/.test(await p.evaluate(() => document.querySelector(".srcnote").textContent))) bad("no 'Back where you were reading' line on reopening");
+    // a reload: still there, on this device
+    await go(p, "#practice"); await p.evaluate(() => SIDE.source()); await W(4500);
+    now = await inView();
+    if (Math.abs(now - saved.p) > 1) bad(`after a reload: page ${now}, the reading place is page ${saved.p}`);
+    await p.evaluate(() => { SIDE.close(); localStorage.removeItem("ribo-src-read"); });
+  },
+
+  // task 159: "How to think" under the answer of questions worked out from two or more numbers: terms, steps, why each trap is wrong.
+  "Practice: How to think under number questions": async (p, s, bad) => {
+    await go(p, "#practice");
+    if (!isPhone(s)) {   // data, once: every block matches one question and has one trap line per wrong option
+      const d = await p.evaluate(() => { const all = Q.concat(MQ), out = [];
+        THINK.list.forEach(e => { const m = all.filter(q => q.q.includes(e[2])), u = [...new Set(m.map(q => q.q))];
+          if (u.length !== 1) return out.push(`${e[0]} #${e[1]}: matches ${u.length} questions`);
+          const q = m[0]; if (e[5].length !== q.o.length || e[5].some((t, k) => (t === null) !== (k === q.a))) out.push(`${e[0]} #${e[1]}: traps don't fit the options`);
+          e[3].forEach(t => { if (!Array.isArray(t) && !THINK.terms[t]) out.push(`${e[0]} #${e[1]}: unknown term ${t}`); }); });
+        return { n: THINK.list.length, out }; });
+      if (d.n < 90) bad(`only ${d.n} How to think blocks`);
+      d.out.forEach(bad);
+    }
+    // the equity question from mock exam 1 (#20), answered with the trap
+    const a = await p.evaluate(() => { const q = MQ.find(q => /E&O policy has a \$10,000 deductible/.test(q.q)); if (!q) return null; deck = [q]; i = 0; answered = false; render(); return q.o.indexOf("$12,500"); });
+    if (a == null || a < 0) return bad("mock exam 1 #20 (equity) not found");
+    await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
+    const r = await p.evaluate(() => { const t = document.querySelector("#quiz .fb > .think"), nr = document.querySelector("#quiz .fb > .nextrow"), x = document.querySelector("#quiz .fb > .qxpl");
+      return t && { text: t.innerText, before: !!nr && !!(t.compareDocumentPosition(nr) & Node.DOCUMENT_POSITION_FOLLOWING), beforeX: !x || !!(t.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING), h: t.getBoundingClientRect().height }; });
+    if (!r) return bad("no How to think block under the equity answer");
+    for (const w of ["How to think", "E&O", "pays when the brokerage makes a mistake", "Fidelity", "pays when someone inside steals", "$10,000", "$12,500", "adds the two deductibles"]) if (!r.text.includes(w)) bad(`block lacks "${w}"`);
+    if (!r.before || !r.beforeX) bad(`block is not above the step-by-step link and Next (before Next ${r.before}, before link ${r.beforeX})`);
+    if (r.h > 1200) bad(`block is ${Math.round(r.h)} px tall`);
+    // a question with no numbers gets none; a missed mock question shows it in the result list too
+    const none = await p.evaluate(() => { const q = Q.find(q => /What is the MAIN purpose of a deductible/.test(q.q)); const el = missEl(q, q.a, false); return !!el.querySelector(".think"); });
+    if (none) bad("a question with no calculation got a How to think block");
+    const inMock = await p.evaluate(() => { const q = MQ.find(q => /A warehouse worth \$500,000 is insured for \$450,000/.test(q.q)); const el = missEl(q, 0, false); return !!el.querySelector(".mbody > .think"); });
+    if (!inMock) bad("no How to think block in a missed mock question");
   },
 };
 
