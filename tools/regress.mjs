@@ -716,6 +716,69 @@ const FEATURES = {
     await p.setViewportSize(vp);
   },
 
+  // task 178: the "Real docs" tab of the side panel (links only) and "See a real one" under an answer that names a public wording
+  "Real docs: See a real one opens the side panel at that wording, links only": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+      const all = Object.values(window.RIBO_MOCKS || {}).flatMap(x => x.q || []);
+      const q = all.find(x => x.s && /PS-CGL-2201/.test(x.s)), none = all.find(x => x.s && !/TD Insurance|PS-CGL/.test(x.s + x.e));
+      if (!q || !none) return { err: "no test questions" };
+      const box = document.createElement("div"); box.id = "t178"; document.querySelector("#v-practice").prepend(box);
+      for (const x of [q, none]) { const el = missEl(x, (x.a + 1) % x.o.length, false); el.open = true; box.appendChild(el); }
+      let b = null; for (let k = 0; k < 30 && !b; k++) { await W(100); b = box.querySelector(".rdsee button"); }
+      if (!b) return { err: "no 'See a real one' button under a PS-CGL-2201 answer" };
+      const extra = box.querySelectorAll(".rdsee").length, lbl = b.textContent;
+      b.click(); await W(800);
+      const side = document.querySelector("#side"), bd = side.querySelector(".sidebody"), cur = side.querySelector(".rdcur"), R = side.getBoundingClientRect();
+      const out = { extra, lbl, open: !side.hidden, head: side.querySelector("#sideT").textContent, cur: cur && cur.dataset.rd,
+        inView: !!cur && cur.getBoundingClientRect().top >= bd.getBoundingClientRect().top - 1 && cur.getBoundingClientRect().top < innerHeight - 40,
+        links: [...side.querySelectorAll(".rdcard a")].map(a => ({ h: a.href, t: a.target, rel: a.rel })), frames: side.querySelectorAll("iframe").length,
+        over: bd.scrollWidth - bd.clientWidth, w: R.width, right: R.right, show: [...side.querySelectorAll(".rdshow")].filter(x => getComputedStyle(x).display !== "none").length,
+        oap: !!side.querySelector("[data-rd-oap]") };
+      side.querySelector(".sideclose").click(); box.remove(); return out; });
+    if (r.err) return bad(r.err);
+    if (r.extra !== 1) bad(`${r.extra} 'See a real one' rows (want 1: none under an answer that names no public wording)`);
+    if (/\(Commercial General Liability\)/.test(r.lbl)) bad(`the abbreviation helper changed the button: '${r.lbl}'`);
+    if (!r.open || r.head !== "Real documents") bad(`side panel: open ${r.open}, title '${r.head}'`);
+    if (r.cur !== "premier-cgl" || !r.inView) bad(`the cited wording is not highlighted in view (${r.cur}, in view ${r.inView})`);
+    if (r.links.length !== 4) bad(`${r.links.length} wording links (want 4)`);
+    for (const l of r.links) if (!/^https:\/\//.test(l.h) || l.t !== "_blank" || !/noopener/.test(l.rel)) bad(`link not a safe new-tab link: ${JSON.stringify(l)}`);
+    if (r.frames) bad(`${r.frames} insurer page(s) loaded in the panel before anyone asked`);
+    if (r.over > 1) bad(`the panel scrolls sideways by ${r.over}px`);
+    if (!r.oap) bad("no 'Open the OAP 1' button");
+    if (isPhone(s)) { if (r.w < 370) bad(`phone: the panel is only ${r.w}px wide`); if (r.show) bad("phone: 'Show it here' is offered"); }
+    else if (r.show !== 1) bad(`desktop: ${r.show} 'Show it here' buttons (want 1, the one site that allows framing)`);
+  },
+
+  // HQ bug (Dec 17): "OAP 1 s. 5.2.3" opened at page ii, the summary line "Section 5 - Uninsured Automobile Coverage…"
+  "OAP 1: no cite and no item opens on the front pages (cover, About This Policy, contents)": async (p, s, bad) => {
+    if (isPhone(s)) return;   // text only: one screen is enough
+    await go(p, "#course");
+    const r = await p.evaluate(async () => {
+      const j = u => fetch(u).then(x => x.json()), idx = await j("src/index.json"), out = { n: 0, front: [], none: [] };
+      const cites = await j("src/cites-oap.json");
+      for (const c of cites) { const l = await SOURCE.landing("oap1", c.sec, c.quote); out.n++; out.start = l.start;
+        if (!l.page) out.none.push("cite " + c.sec); else if (l.page < l.start) out.front.push(`cite ${c.sec} -> PDF page ${l.page}`); }
+      const ids = new Set(); for (const f of idx.files) for (const m of (await j("src/" + f)) || []) if (m && m.doc === "oap1" && m.quote) ids.add(m.id);
+      for (const id of ids) { if (id === "card:abbr:oap-1") continue;   // the "OAP 1" abbreviation card quotes the policy's title, on its cover
+        const l = await SOURCE.landing(id); out.n++;
+        // "What Insurance is Required by Law" (PDF pages 6 and 7) is policy text before the rules: fine to open there
+        if (l && l.page && l.page < l.start && !/^What Insurance is Required by Law$/i.test(String(l.sec).trim())) out.front.push(`${id} (${l.sec}) -> PDF page ${l.page}`); }
+      const t = await SOURCE.landing("oap1", "5.2.3"), t5 = await SOURCE.landing("oap1", "Section 5"), c5 = await SOURCE.landing("card:cov:oap-section-5");
+      out.spot = [t.page, t5.page, c5 && c5.page];
+      // the Course links ("Sections 3 to 7" in OAP 1 "In one minute"): cites.js opens them with its own quote, as here
+      try { if (window.CITES && CITES.load) await CITES.load(); } catch (e) {}
+      out.secs = []; for (let n = 1; n <= 7; n++) { const c = window.CITES && CITES.find ? CITES.find("oap", "Section " + n) : null;
+        out.secs.push((await SOURCE.landing("oap1", "Section " + n, c && c.quote)).page); }
+      return out; });
+    if (r.secs.join() !== "8,17,25,31,35,43,48") bad(`Section 1 to 7 links open at PDF pages ${r.secs.join(", ")} (want 8, 17, 25, 31, 35, 43, 48)`);
+    if (r.start < 4) bad(`the rules start on PDF page ${r.start}: the front-page test is not working`);
+    for (const x of r.front) bad(`opens on a front page: ${x}`);
+    for (const x of r.none) bad(`not found in the PDF: ${x}`);
+    if (r.spot[0] !== 36 || r.spot[1] !== 35 || r.spot[2] !== 35) bad(`5.2.3 / Section 5 / the Uninsured card open at PDF pages ${r.spot.join(", ")} (want 36, 35, 35)`);
+    if (r.n < 400) bad(`only ${r.n} OAP 1 cites and items checked`);
+  },
+
   // task 147 (Fable round 4 #1): a reload mid-mock opens on the mock; Today says Resume; Start asks twice before erasing the run
   "Mocks: a reload keeps the unfinished mock, Start asks before erasing it": async (p, s, bad) => {
     await go(p, "#practice");

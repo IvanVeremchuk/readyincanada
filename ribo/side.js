@@ -52,7 +52,7 @@ const css=`
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
-const TABS=[["term","Term"],["opcf","OPCFs"],["big","Big picture"],["src","Source"]];
+const TABS=[["term","Term"],["opcf","OPCFs"],["big","Big picture"],["src","Source"],["docs","Real docs"]];
 const side=document.createElement("aside");side.id="side";side.className="side";side.hidden=true;side.setAttribute("role","dialog");side.setAttribute("aria-labelledby","sideT");side.setAttribute("data-noabbr","");
 side.innerHTML=`<div class="sidegrip" role="separator" aria-orientation="vertical" aria-label="Resize the side panel (arrow keys; Enter resets)" title="Drag to resize · double-click to reset" tabindex="0"></div><button type="button" class="sidepeek" aria-label="Show the side panel tabs">Tabs</button><div class="sidetabs" role="tablist" aria-label="Side panel">${TABS.map(([k,l])=>`<button type="button" role="tab" data-stab="${k}" aria-selected="false">${l}</button>`).join("")}</div>
 <div class="sidebox"><div class="sidehead"><h2 id="sideT" tabindex="-1"></h2><button type="button" class="sideclose" aria-label="Close the side panel">Close</button></div><div class="sidebody" role="tabpanel"></div></div>`;
@@ -107,6 +107,7 @@ function show(t,arg){if(t!=="big")giveBigBack();tab=t;
   if(t==="term"){if(arg)termView(arg[0],arg[1]);else if(lastTerm)termView(lastTerm[0],lastTerm[1]);else{head.textContent="Terms";body.innerHTML=`<p>Tap any underlined word on the page to see what it means here.</p>`}}
   else if(t==="opcf")opcfView();
   else if(t==="src"){if(window.SOURCE)SOURCE.view(head,body,arg);else{head.textContent="Source";body.innerHTML="<p>The document viewer isn't loaded.</p>"}}
+  else if(t==="docs"){body.scrollTop=0;if(window.REALDOCS)REALDOCS.view(head,body,arg);else{head.textContent="Real documents";body.innerHTML="<p>The documents list isn't loaded.</p>"}return}   /* realdocs.js scrolls to its card itself */
   else bigView(arg);
   body.scrollTop=0}
 /* ---------- width: bigger by default on wide screens; drag or arrow keys on the left edge; remembered ---------- */
@@ -195,5 +196,5 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
   e.preventDefault();e.stopPropagation();const t=document.querySelector(".abtip");if(t)t.hidden=true;
   open("term",[a.textContent,a.title],btn||a)},true);
 
-window.SIDE={open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),el:side};
+window.SIDE={open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),docs:(key,from)=>open("docs",key,from),el:side};
 })();

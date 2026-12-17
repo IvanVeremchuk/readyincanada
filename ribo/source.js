@@ -62,6 +62,7 @@ function load(){return ready=ready||(async()=>{
   NOSRC=(await j("src/nosource.json"))||{};   // practice items with no document: why
   return BY})()}
 const has=id=>!!(BY[id]&&BY[id].some(m=>DOCS[m.doc]&&DOCS[m.doc].file&&!DOCS[m.doc].pending));
+const FRONT=/^(about this policy|oap 1|table of contents)$/i;   // entries on the OAP 1's front pages (see heading() below)
 
 /* ---------- ids, same rules as tools/src-items.mjs ---------- */
 const slug=t=>t.toLowerCase().replace(/&[a-z]+;/g," ").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
@@ -140,7 +141,7 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   const reopen=ref===undefined&&!opt.pre;   // the Source tab, or the pane opened again with no target
   if(typeof ref==="string")cur=ref;else if(ref&&ref.id)cur=ref.id;
   const book=document.body.classList.contains("inmock");if(book)cur=null;   // during a mock: the exam book, with no item, highlights or jump
-  const link=cur&&has(cur)?BY[cur].find(x=>DOCS[x.doc]&&DOCS[x.doc].file):null,pre=!!opt.pre;
+  const hostedL=cur&&has(cur)?BY[cur].filter(x=>DOCS[x.doc]&&DOCS[x.doc].file):[],link=hostedL.find(x=>!FRONT.test(String(x.sec||"").trim()))||hostedL[0]||null,pre=!!opt.pre;   // an item with an entry inside the rules opens there, not at the policy's summary page
   const away=!link&&cur&&BY[cur]?BY[cur].find(x=>DOCS[x.doc]&&!DOCS[x.doc].file):null;   // linked, but to a law not hosted yet or a cite-only by-law
   const waitAns=!!away&&cur.startsWith("q:")&&(()=>{try{return typeof answered!=="undefined"&&!answered&&!(typeof mock!=="undefined"&&mock&&!mock.done)&&deck[i]&&"q:"+deck[i].id===cur}catch(e){return false}})();
   if(away&&!pre&&!book&&!waitAns&&DOCLAW[away.doc]&&lawMatch(DOCLAW[away.doc],away.sec))return lawView(head,b,DOCLAW[away.doc],away.sec);   // answered: the law's rule, highlighted, in this pane
@@ -308,11 +309,22 @@ if(typeof render==="function"&&typeof deck!=="undefined"){const _r=render;render
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",decorate);else decorate();
 
 // a section cite (from cites.js): open the document at that section, by its quote if known, else at its heading
+/* The front pages (cover, "About This Policy", contents, "What Insurance is Required by Law") name every Section in summary lines such as
+   "Section 5 - Uninsured Automobile Coverage describes…": a cite must not land there. The rules start on the page with the first "1.1". */
+const firstRule={};
+async function rulesStart(doc){if(firstRule[doc])return firstRule[doc];const d=await getDoc(doc);
+  for(let n=1;n<=d.numPages;n++){const t=await pageText(doc,n);if(t.items.some(it=>/\.{6,}/.test(it.str||"")))continue;
+    if(t.items.some(it=>/^1\.1(\s|$)/.test((it.str||"").trim())))return firstRule[doc]=n}
+  return firstRule[doc]=1}
 async function heading(doc,sec){const d=await getDoc(doc),whole=/^section\s*\d/i.test(sec),num=whole?sec.replace(/\D+/g,""):sec.replace(/\s*\(.*$/,"");
-  for(let n=1;n<=d.numPages;n++){const t=await pageText(doc,n);if(t.items.some(it=>/\.{6,}/.test(it.str||"")))continue;   // skip the contents pages
+  for(let n=await rulesStart(doc);n<=d.numPages;n++){const t=await pageText(doc,n);if(t.items.some(it=>/\.{6,}/.test(it.str||"")))continue;   // skip the contents pages
     for(let k=0;k<t.items.length;k++){const s=(t.items[k].str||"").trim();
-      if(whole?new RegExp("^SECTION\\s*"+num+"\\b","i").test(s):(s===num||s.startsWith(num+" ")))return {page:n,items:[k,k+1,k+2].filter(x=>x<t.items.length)}}}
+      if(whole?new RegExp("^SECTION\\s*"+num+"(?![\\d.])","i").test(s):(s===num||s.startsWith(num+" ")))return {page:n,items:[k,k+1,k+2].filter(x=>x<t.items.length)}}}   // "Section 4", not "Section 4.1.1 uses…"
   return {page:0,items:[]}}
+// where a cite or an item opens: its page in the PDF (no drawing). For the regress check that nothing lands on the front pages.
+async function landing(ref,sec,quote){await load();if(sec===undefined){const h=(BY[ref]||[]).filter(x=>DOCS[x.doc]&&DOCS[x.doc].file),l=h.find(x=>!FRONT.test(String(x.sec||"").trim()))||h[0];
+    return l?{page:(await locate(l)).page,sec:l.sec,start:await rulesStart(l.doc)}:null}
+  let f=quote?await locate({id:"cite:"+ref+":"+sec,doc:ref,sec,quote}):{page:0};if(!f.page)f=await heading(ref,sec);return {page:f.page,sec,start:await rulesStart(ref)}}
 async function cite(doc,sec,quote){await load();const id="cite:"+doc+":"+sec;
   if(!BY[id]){const m={id,doc,sec,quote:quote||""};if(!quote)m.at=await heading(doc,sec);else{const f=await locate(m);if(!f.page)m.at=await heading(doc,sec)}BY[id]=[m]}
   cur=id;window.SIDE&&SIDE.source(id)}
@@ -370,5 +382,5 @@ function lawOpen(law,sec,from){if(!lawMatch(law,sec))return false;if(window.SIDE
 
 /* the mock's "Exam book" button: the document from the top, as in the real exam */
 let bookTop=false;function book(from){bookTop=true;window.SIDE&&SIDE.source(null,from)}
-window.SOURCE={view,load,openItem,cite,book,readPlace,law:lawOpen,lawMatch,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
+window.SOURCE={view,load,openItem,cite,book,readPlace,law:lawOpen,lawMatch,landing,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
 })();
