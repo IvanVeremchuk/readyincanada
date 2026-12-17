@@ -10,7 +10,10 @@
 (function(){
 const ENDPOINT="https://app.pulsedispatchai.com/api/ribo-feedback";
 const KEY="ribo-feedback",V=1,WAIT_DAYS=3,KEEP_DAYS=60;
-const CONSENT="Yes, Ready in Canada (readyincanada.com) may email me at this address about my feedback and about new free RIBO study material. I can unsubscribe at any time by replying \"unsubscribe\".";
+/* CASL: a consent request must name a mailing address and a contact. Until Ivan fills this in, there is no "Email me"
+   box and no email field at all; the other questions stay. Example: "123 Main St, Toronto ON M1M 1M1, hello@readyincanada.com" */
+const CONTACT_ADDR="";
+const consent=addr=>`Yes, Ready in Canada (readyincanada.com) may email me at this address about my feedback and about new free RIBO study material. I can unsubscribe at any time by replying "unsubscribe". Contact: Ready in Canada, ${addr}.`;
 const $=s=>document.querySelector(s);
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
 const save=f=>{try{localStorage.setItem(KEY,JSON.stringify(f))}catch(e){}};
@@ -55,7 +58,8 @@ function render(){const b=box();if(!b)return;const date=($("#examDate")||{}).val
     const a=document.createElement("button");a.type="button";a.className="fblater";a.dataset.fb="open";a.textContent="Tell us how your exam went";$(".countdown").appendChild(a)}
 }
 
-function form(b,state,date){b.className="today fbcard";
+const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function form(b,state,date){b.className="today fbcard";const addr=API.contact;
   b.innerHTML=`<h2>${state==="final"?"Have you got your result?":"How did your exam go?"}</h2>
 <p>Four quick questions. It helps us make this free course better for the next student.</p>
 <form class="fbq" novalidate>
@@ -68,21 +72,21 @@ ${[1,2,3,4,5].map(n=>`<label><input type="radio" name="rating" value="${n}"> ${n
 <div><label for="fbComment" style="min-height:0;font-weight:700;margin-bottom:6px">Anything you want to tell us? (optional)</label>
 <textarea id="fbComment" name="comment" maxlength="1000" placeholder="Please don't write your name."></textarea></div>
 <label class="fbbox"><input type="checkbox" name="quote"> You may quote my comment on this site (never with a name).</label>
-<label class="fbbox"><input type="checkbox" name="mail"> Email me.</label>
+${addr?`<label class="fbbox"><input type="checkbox" name="mail"> Email me.</label>
 <div class="fbmail" hidden><label for="fbEmail" style="min-height:0;font-weight:700;margin-bottom:6px">Your email</label>
-<input type="email" id="fbEmail" name="email" autocomplete="email" maxlength="200"><p class="fbconsent">${CONSENT.replace(/</g,"&lt;")}</p></div>
-<p class="fbpriv"><b>What we keep:</b> only your answers here, and your email only if you tick "Email me", sent to our own server to improve the course. No name, no tracking, no other company. Your exam date stays on this device. If it can't be sent right away, it waits on this device and tries again on a later visit.</p>
+<input type="email" id="fbEmail" name="email" autocomplete="email" maxlength="200"><p class="fbconsent">${esc(consent(addr))}</p></div>`:""}
+<p class="fbpriv"><b>What we keep:</b> only your answers here${addr?', and your email only if you tick "Email me"':""}, sent to our own server to improve the course. No name, no tracking, no other company. Your exam date stays on this device. If it can't be sent right away, it waits on this device and tries again on a later visit.</p>
 <p class="fberr" role="alert" hidden></p>
 <div class="fbrow"><button type="submit" class="fbsend">Send</button><button type="button" data-fb="later">Not now</button></div>
 </form>`;
-  const fm=b.querySelector("form"),mail=fm.elements.mail,mb=b.querySelector(".fbmail");
-  mail.onchange=()=>{mb.hidden=!mail.checked;if(mail.checked)fm.elements.email.focus()};
-  fm.onsubmit=e=>{e.preventDefault();const err=b.querySelector(".fberr"),pass=(fm.querySelector("[name=pass]:checked")||{}).value,rating=(fm.querySelector("[name=rating]:checked")||{}).value,email=fm.elements.email.value.trim();
+  const fm=b.querySelector("form"),mail=fm.elements.mail||{checked:false},mb=b.querySelector(".fbmail");
+  if(mb)mail.onchange=()=>{mb.hidden=!mail.checked;if(mail.checked)fm.elements.email.focus()};
+  fm.onsubmit=e=>{e.preventDefault();const err=b.querySelector(".fberr"),pass=(fm.querySelector("[name=pass]:checked")||{}).value,rating=(fm.querySelector("[name=rating]:checked")||{}).value,email=mail.checked?fm.elements.email.value.trim():"";
     const no=m=>{err.textContent=m;err.hidden=false};
     if(!pass)return no("Please choose an answer to \"Did you pass?\".");
     if(mail.checked&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return no("Please check your email address, or untick \"Email me\".");
     const p={v:V,site:"ribo",ask:state,pass,level:+fm.elements.level.value,rating:rating?+rating:null,comment:fm.elements.comment.value.trim().slice(0,1000),quote:fm.elements.quote.checked};
-    if(mail.checked){p.email=email;p.consent=CONSENT}
+    if(mail.checked&&addr){p.email=email;p.consent=consent(addr)}
     const f=load();f.asked=f.asked||{};f.asked[date]=Object.assign(f.asked[date]||{},{[state]:"sent",at:new Date().toISOString()});
     f.pass=f.pass||{};f.pass[date]=pass;save(f);
     send(p).then(ok=>{b.innerHTML=`<h2>Thank you!</h2><p>${ok?"Your answers were sent.":"We couldn't send it just now. This device will try again on a later visit."}${pass==="waiting"?" We'll ask once more in a few days, in case you have your result.":""}</p>`;b.className="today fbcard"})}}
@@ -100,5 +104,6 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-fb]");if(!
 
 function init(){const i=$("#examDate");if(!i)return;i.addEventListener("change",render);render();retry()}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
-window.RIBOFB=Object.assign(API,{render,canSend,endpoint:ENDPOINT,consent:CONSENT,key:KEY});
+API.contact=CONTACT_ADDR;   // tests may set RIBOFB.contact to see the email part
+window.RIBOFB=Object.assign(API,{render,canSend,endpoint:ENDPOINT,consent,key:KEY});
 })();

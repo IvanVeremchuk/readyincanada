@@ -913,6 +913,11 @@ const FEATURES = {
     // after the exam: the form; the email field only with its box; no answer = an error
     await setDate(-1); c = await card();
     if (!c.form || !/How did your exam go/.test(c.text)) return bad("no feedback form the day after the exam");
+    // CASL: no mailing address yet, so no "Email me" box and no email field at all (the other questions stay)
+    const noMail = await p.evaluate(() => ({ contact: RIBOFB.contact, mail: !!document.querySelector("#fbCard input[name=mail], #fbEmail"), boxes: document.querySelectorAll("#fbCard input[type=checkbox]").length, priv: /Email me/.test(document.querySelector("#fbCard .fbpriv").innerText), pass: !!document.querySelector("#fbCard input[name=pass]"), rating: !!document.querySelector("#fbCard input[name=rating]") }));
+    if (noMail.contact !== "" || noMail.mail || noMail.boxes !== 1 || noMail.priv || !noMail.pass || !noMail.rating) bad(`no email box while CONTACT_ADDR is empty: ${JSON.stringify(noMail)}`);
+    const TEST_ADDR = "1 Test St, Toronto ON A1A 1A1, test@example.com";
+    await p.evaluate((a) => { RIBOFB.contact = a; RIBOFB.render(); }, TEST_ADDR);
     const f = await p.evaluate(() => ({ mailHidden: document.querySelector("#fbCard .fbmail").hidden, boxes: [...document.querySelectorAll("#fbCard input[type=checkbox]")].map(x => x.checked), priv: /What we keep/.test(document.getElementById("fbCard").innerText), name: !!document.querySelector("#fbCard [name*=name]") }));
     if (!f.mailHidden || f.boxes.length !== 2 || f.boxes.some(Boolean) || !f.priv || f.name) bad(`form: ${JSON.stringify(f)}`);
     await p.click("#fbCard input[name=mail]");
@@ -923,6 +928,7 @@ const FEATURES = {
     // "Not now": gone after a reload, a quiet link stays and opens it again
     await p.click("#fbCard [data-fb='later']"); await reload(); c = await card();
     if (c.form || !c.later) bad(`after 'Not now': form ${c.form}, link ${c.later}`);
+    await p.evaluate((a) => { RIBOFB.contact = a; }, TEST_ADDR);
     await p.click(".countdown .fblater"); c = await card();
     if (!c.form) bad("the 'Tell us how your exam went' link doesn't open the form");
     // answer "waiting", ask to be emailed, and the send fails: it waits on the device, with the consent wording
@@ -931,7 +937,7 @@ const FEATURES = {
     await p.click("#fbCard input[name=mail]"); await p.fill("#fbEmail", "student@example.com"); await p.click("#fbCard .fbsend"); await W(300);
     const q = await p.evaluate(() => { const f = JSON.parse(localStorage.getItem("ribo-feedback")); return { q: f.queue, text: document.getElementById("fbCard").innerText }; });
     const one = q.q && q.q[0];
-    if (!one || one.pass !== "waiting" || one.rating !== 5 || one.email !== "student@example.com" || !/unsubscribe/.test(one.consent || "") || one.quote !== false) bad(`queued answer: ${JSON.stringify(one)}`);
+    if (!one || one.pass !== "waiting" || one.rating !== 5 || one.email !== "student@example.com" || !/unsubscribe/.test(one.consent || "") || !(one.consent || "").includes(TEST_ADDR) || one.quote !== false) bad(`queued answer: ${JSON.stringify(one)}`);
     if (one && Object.keys(one).some(k => /name|date|ua|agent/i.test(k))) bad(`the answer carries extra fields: ${Object.keys(one)}`);
     if (!/couldn't send it just now/.test(q.text)) bad("no honest message when sending fails");
     // no second ask right away; one more ask 3+ days later ("final"), sent fine, then nothing more
