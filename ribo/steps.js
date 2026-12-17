@@ -31,6 +31,12 @@ const css=`.sp{margin:12px 0 0;background:var(--card);border:1px solid var(--lin
 .sp .spok{display:flex;flex-direction:column;gap:2px;margin:10px 0 0;padding:12px 14px;border-radius:10px;background:#2e8b57;color:#fff}
 .sp .spok b{font:800 20px/1.25 var(--body,system-ui,sans-serif)} .sp .spok span{font-size:14px;opacity:.95}
 .sp.all .sps,.sp.all .spa{opacity:1}
+.sp .spdom{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:9px;background:color-mix(in srgb,var(--muted) 18%,var(--card));border:2px solid var(--line);font:700 15px/1.25 var(--body,system-ui,sans-serif);color:var(--ink)}
+.sp .spdom svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.sp .spdom .spnum{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.sp .spdom.first{background:#f5b335;border-color:#c98a10;color:#2b1d00;margin-top:12px} .sp .spdom.first .spnum{background:#2b1d00;color:#f5b335}
+.sp .spdom.dim{opacity:.55} .sp .spbadge{position:absolute;top:-11px;left:10px;background:#2b1d00;color:#f5b335;font:800 11px/1 var(--body,system-ui,sans-serif);letter-spacing:.04em;padding:4px 7px;border-radius:5px}
+.sp .spchain.row{display:flex;flex-direction:column;gap:6px} .sp .spt{font-weight:800}
 @media (prefers-reduced-motion:reduce){.sp .sps,.sp .spa,.sp .spx{transition:none}}`;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
@@ -219,17 +225,41 @@ function scene(actors,st){const by=n=>n==null?null:actors.find(a=>a.name===n),f=
   const pic=svg?`<div class="spsvg"><svg viewBox="0 0 300 ${Math.max(76,...[f,t].filter(Boolean).map(a=>a.role==="committee"?76:84+16*(lines2(a.name,14,3).length-1)+6))}" role="img" aria-label="${esc(st.cap)}">${svg}</svg></div>`:"";
   let cal="";if(st.days>0&&st.days<=60){const n=st.days,cells=[];for(let k=1;k<=n;k++)cells.push({t:String(k),who:k===n?"a":"pot"});cal=`<p class="spk" style="margin:6px 0 2px">${n} ${st.banking?"banking days":"days"}</p>`+grid(cells)}
   return pic+cal}
-function fromProcess(d,pick){if(!d||!Array.isArray(d.actors)||!Array.isArray(d.steps)||!d.steps.length)return null;
+// a short answer (money, days, a name) in CAPS; a longer one in the key's own words, or in sentence case, which reads better on a phone
+const ACR=/\b(RIBO|FSRA|CEO|OAP|OPCF|DC-PD|SABS|E&O|CGL|RIB|ACV|QRC)\b/gi;
+function answerText(a,q){a=String(a||"");if(a.length<=20)return a.toUpperCase();const k=q&&q.o[q.a];if(k&&k.toUpperCase()===a.toUpperCase())return k;
+  if(a!==a.toUpperCase())return a;const s=a.toLowerCase().replace(ACR,m=>m.toUpperCase());return s.charAt(0).toUpperCase()+s.slice(1)}
+function fromProcess(d,pick,q){if(!d||!Array.isArray(d.actors)||!Array.isArray(d.steps)||!d.steps.length)return null;
   const steps=d.steps.map(st=>({cap:String(st.cap).replace(/^\s*\d+[.)]\s*/,""),html:scene(d.actors,st)}));
   const el=render({title:"Step by step",steps,answer:"",why:null});
-  const box=document.createElement("div");box.className="spok";box.innerHTML=`<b>${esc(String(d.answer||"").toUpperCase())}</b>${d.cite?`<span>${esc(d.cite)}</span>`:""}`;
+  const box=document.createElement("div");box.className="spok";box.innerHTML=`<b>${esc(answerText(d.answer,q))}</b>${d.cite?`<span>${esc(d.cite)}</span>`:""}`;
   const last=el.querySelectorAll(".sps");last[last.length-1].appendChild(box);
   if(d.pictureIt){const pi=document.createElement("p");pi.className="spk";pi.textContent="Picture it: "+d.pictureIt;last[last.length-1].appendChild(pi)}
   return el}
 
+/* ---------- cause chain (proximate cause): the stem's own chain of events as dominoes; the first one started it ----------
+   Only when the stem itself tells the chain in one sentence ("X strikes Y, which falls on Z and breaks W, causing V") and the
+   key is proximate cause. The principle's name stays on the picture: in the title from step 1 and on the first domino at the end. */
+const ICO={bolt:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',tree:'<path d="M12 21v-5"/><path d="M12 3l6 9H6z"/><path d="M12 8l5 8H7z"/>',
+  house:'<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',pipe:'<path d="M3 9h10a4 4 0 0 1 4 4v8"/><path d="M3 14h6a3 3 0 0 1 3 3v4"/>',
+  drop:'<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.5 6-11z"/>',fire:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 2 3 4"/>',
+  wind:'<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/>',car:'<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/>'};
+const icoFor=t=>{for(const [re,k] of [[/lightning|bolt/i,"bolt"],[/tree|branch/i,"tree"],[/pipe/i,"pipe"],[/water|flood|leak/i,"drop"],[/fire|smoke|burn/i,"fire"],[/wind|storm/i,"wind"],[/car|truck|vehicle/i,"car"],[/house|roof|home|building/i,"house"]])if(re.test(t))return ICO[k];return ""};
+function chainParse(q){const a=q.o[q.a];if(!/proximate cause|dominant cause/i.test(a))return null;
+  const first=q.q.split(/(?<=\.)\s+/)[0].replace(/\.$/,"");
+  const parts=first.split(/,\s*which\s+|\s+and\s+(?=[a-z]+s\b)|,\s*causing\s+|,\s*then\s+/).map(x=>x.trim()).filter(Boolean);
+  if(parts.length<3||parts.length>5||parts.some(x=>x.split(/\s+/).length>7||x.split(/\s+/).length<2))return null;
+  return {kind:"chain",links:parts.map(x=>x.charAt(0).toUpperCase()+x.slice(1))}}
+const domino=(t,k,o={})=>`<div class="spdom${o.first?" first":""}${o.dim?" dim":""}">${o.first?'<span class="spbadge">PROXIMATE CAUSE</span>':""}`+
+  `<span class="spnum">${k+1}</span>${icoFor(t)?`<svg viewBox="0 0 24 24" aria-hidden="true">${icoFor(t)}</svg>`:""}<span>${esc(t)}</span></div>`;
+T.chain=function(d){const L=d.links,n=L.length,col=(upto,first)=>`<div class="spchain">${L.map((t,k)=>k<=upto?domino(t,k,{first:first&&k===0}):"").join('<span class="sparr" aria-hidden="true">↓</span>'.replace(/^/,""))}</div>`;
+  const steps=L.map((t,k)=>({cap:k===0?`It starts: ${t.charAt(0).toLowerCase()+t.slice(1)}`:k===n-1?`So: ${t.charAt(0).toLowerCase()+t.slice(1)}`:`Next: ${t.charAt(0).toLowerCase()+t.slice(1)}`,html:domino(t,k)}));
+  steps.push({cap:"The domino that started the chain = PROXIMATE CAUSE",html:`<div class="spchain row">${L.map((t,k)=>domino(t,k,{first:k===0,dim:k>0})).join("")}</div>`});
+  return {title:"PROXIMATE CAUSE = the first domino",steps,answer:`Proximate cause: ${L[0].charAt(0).toLowerCase()+L[0].slice(1)}`}};
+
 // a typed picture as steps: kind and parsed data from pics.js; the answer line is the key itself; why: a line for the student's pick
 function typed(d,q,why){const f=T[d.kind];if(!f)return null;const r=f(d);if(!r||!r.steps.length)return null;
-  return render({title:"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why})}
+  return render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why})}
 
-window.STEPS={render,bar,pieces,note,fromData,fromProcess,typed,calParse,esc};
+window.STEPS={answerText,render,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,esc};
 })();

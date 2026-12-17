@@ -215,10 +215,12 @@ function stepsEl(q,pick){const S=window.STEPS;if(!S||!q||!q.q)return null;
   const tidy=w=>{w=String(w).trim();return w.charAt(0).toUpperCase()+w.slice(1)+(/[.!?]$/.test(w)?"":".")};
   const d=parse(q);if(d){const w=po&&M&&M.wrongWhy&&M.wrongWhy[po],e=S.typed(d,q,w?`Your pick, ${po}: ${tidy(w)}`:null);if(e)return [d.kind,e]}
   if(M){const e=S.fromData(M,po);if(e)return ["steps",e]}
-  if(P){const e=S.fromProcess(P,po);if(e)return ["process",e]}
+  if(P){const e=S.fromProcess(P,po,q);if(e)return ["process",e]}
   const c=S.calParse(q);if(c){const e=S.typed(c,q,null);if(e)return ["cal",e]}
+  const ch=S.chainParse&&S.chainParse(q);if(ch){const e=S.typed(ch,q,null);if(e)return ["chain",e]}
+  const k=S.concept&&S.concept(q);if(k)return k;   // concepts.js: a principle with no numbers (E&O, ACV, claims-made…)
   return null}
-CAP.steps="Each step uses this question's own numbers.";CAP.process="Each step comes from this question's explanation and its source.";CAP.cal="The days are counted from this question's own facts.";
+CAP.steps="Each step uses this question's own numbers.";CAP.chain="The chain is this question's own words.";["eo","eo-pro","acv","occ","agent","neg","hazard"].forEach(k=>CAP[k]="From the site's glossary and this question's explanation.");CAP.process="Each step comes from this question's explanation and its source.";CAP.cal="The days are counted from this question's own facts.";
 function figure(q,pick){const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)return null;const kind=sp?sp[0]:d.kind,pd=d||parse(q);
   const f=document.createElement("figure");f.className="qpic";f.dataset.kind=kind;f.setAttribute("data-noabbr","");
   const cap=kind in CAP?CAP[kind]+(pd&&pd.bar?" The bar uses this question's numbers.":""):"The picture uses this question's numbers.";
