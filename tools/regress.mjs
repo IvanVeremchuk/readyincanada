@@ -779,6 +779,56 @@ const FEATURES = {
     if (r.n < 400) bad(`only ${r.n} OAP 1 cites and items checked`);
   },
 
+  // task 182: body icons and memory hooks only after an answer, deadline chips under the explanation (Practice and mock results),
+  // the CEO rule (By-Law No. 3: RIBO's; RIB Act / Reg. 991: FSRA's), and the Who's who picture on the Map
+  "Icons: body icons and hooks after an answer, deadline chips, Who's who on the Map": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => {
+      const W = ms => new Promise(r => setTimeout(r, ms)), all = [...Q, ...MQ];
+      if (!window.ICONS) return { err: "no window.ICONS" };
+      const q = all.find(x => /Qualification and Registration Committee proposes to refuse/.test(x.q));
+      if (!q) return { err: "no QRC hearing question" };
+      deck = [q]; i = 0; right = 0; answered = false; render(); await W(400);
+      const pre = document.querySelectorAll("#quiz .qtext .bico, #quiz .opts .bico").length, qt0 = document.querySelector("#quiz .qtext").textContent;
+      document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click(); await W(600);
+      const keys = [...document.querySelectorAll("#quiz .bico")].map(b => b.dataset.key);
+      const hooks = [...document.querySelectorAll("#quiz abbr[data-hook]")].map(a => a.title);
+      const chips = [...document.querySelectorAll("#quiz .fb .dlchip")].map(c => ({ rule: c.dataset.rule, t: c.textContent }));
+      const dl = document.querySelector("#quiz .fb .dlchips"), prev = dl && dl.previousElementSibling, placed = !!prev && prev.matches(".explain, .srcbtn");   // right under the explanation (and its source button)
+      const qtSame = document.querySelector("#quiz .qtext").textContent === qt0;
+      // mock results: a missed question's explanation gets its chips and icons too
+      const q2 = all.find(x => /notify RIBO's CEO in writing/.test(x.q));
+      const el = missEl(q2, (q2.a + 1) % q2.o.length, false); document.querySelector("#quiz").after(el); el.open = true; await W(500);
+      const miss = { chips: [...el.querySelectorAll(".ex .dlchip")].map(c => c.dataset.rule), keys: [...el.querySelectorAll(".bico")].map(b => b.dataset.key) }; el.remove();
+      const I = window.ICONS;
+      return { pre, qtSame, keys, hooks, chips, placed, prev: prev && prev.className, miss,
+        ceoBy: I.keyFor("CEO", null, "By-Law No. 3 s. 2.7"), ceoReg: I.keyFor("the CEO", null, "Reg. 991 s. 10 (3)"),
+        noCCIR: I.find("the Canadian Council of Insurance Regulators").length, noPublic: I.find("members of the public", "RIB Act s. 1").filter(h => h.key === "broker").length };
+    });
+    if (r.err) { bad(r.err); return; }
+    if (r.pre) bad(`${r.pre} icon(s) in the question or options before an answer`);
+    if (!r.qtSame) bad("the question's text changed after the answer");
+    if (!r.keys.includes("committee-qrc")) bad("no Qualification and Registration Committee icon after the answer: " + r.keys.join(","));
+    if (!r.hooks.some(h => /ID card/.test(h))) bad("no QRC memory hook in a tooltip");
+    if (!r.chips.some(c => c.rule === "rib-qrc" && /15/.test(c.t))) bad("no 15-day chip for RIB Act s. 14 (3): " + JSON.stringify(r.chips));
+    if (!r.placed) bad("the chips are not right under the explanation: after " + r.prev);
+    if (!r.miss.chips.includes("bl-notify")) bad("mock result: no 10-calendar-day chip: " + JSON.stringify(r.miss));
+    if (!r.miss.keys.includes("manager")) bad("mock result (By-Law No. 3): 'the CEO' should get RIBO's Manager icon: " + r.miss.keys.join(","));
+    if (r.ceoBy !== "manager" || r.ceoReg !== "fsra-ceo") bad(`CEO rule: By-Law ${r.ceoBy}, Reg. 991 ${r.ceoReg}`);
+    if (r.noCCIR) bad("CCIR's 'Council' got RIBO's Council icon");
+    if (r.noPublic) bad("'members of the public' got the broker icon");
+    if (await p.evaluate(() => document.querySelectorAll("#mockUI .bico, #mockUI .dlchip").length)) bad("icons or chips inside a timed mock");
+    await go(p, "#map");
+    const m = await p.evaluate(() => { const f = document.getElementById("fig-whos-who"), box = f && f.nextElementSibling && f.nextElementSibling.nextElementSibling, vw = document.documentElement.clientWidth;
+      if (!box || !box.matches(".ww")) return { err: "no Who's who picture" };
+      const rows = [...box.querySelectorAll(".wwr")];
+      return { rows: rows.length, nocite: rows.filter(r => !/^(RIB Act|Reg\. 991)\b[^]*\bss?\. \d/.test((r.querySelector(".wwc") || {}).textContent || "")).length,
+        empty: [...box.querySelectorAll("i.wk")].filter(i => !i.querySelector("svg")).length, wide: rows.filter(r => r.getBoundingClientRect().right > vw + 1).length }; });
+    if (m.err) bad(m.err);
+    else { if (m.rows < 15) bad(`Who's who has ${m.rows} rows`); if (m.nocite) bad(`${m.nocite} Who's who row(s) without a RIB Act / Reg. 991 cite`);
+      if (m.empty) bad(`${m.empty} Who's who icon(s) not drawn`); if (m.wide) bad(`${m.wide} Who's who row(s) wider than the screen`); }
+  },
+
   // task 147 (Fable round 4 #1): a reload mid-mock opens on the mock; Today says Resume; Start asks twice before erasing the run
   "Mocks: a reload keeps the unfinished mock, Start asks before erasing it": async (p, s, bad) => {
     await go(p, "#practice");
