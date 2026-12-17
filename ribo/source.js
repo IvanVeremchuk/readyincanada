@@ -71,7 +71,7 @@ async function view(head,b,ref){headEl=head;body=b;await load();
   if(!cur||!has(cur)){head.textContent="Source";b.innerHTML=`<p>Tap <b>📄 See it in the policy</b> under a lesson part, an explainer or a Practice answer. The real document opens here, with that part highlighted.</p>`;return}
   const m=BY[cur].find(x=>DOCS[x.doc]&&DOCS[x.doc].file),D=DOCS[m.doc];
   head.textContent=`${D.short||m.doc}, s. ${m.sec}`;
-  b.innerHTML=`<div class="srcwrap"><p class="srccred">${D.title}. ${D.credit} <a href="${D.official}" target="_blank" rel="noopener">${D.officialName}</a>.</p>
+  b.innerHTML=`<div class="srcwrap"><p class="srccred">${D.title}.${D.version?` Version: ${D.version}.`:""} ${D.credit} <a href="${D.official}" target="_blank" rel="noopener">${D.officialName}</a>.</p>
     <p class="srcstat" role="status">Opening the document…</p>
     <p class="srckey"><span><i style="background:rgba(255,190,0,.6)"></i>this part</span><span><i style="background:rgba(40,120,255,.3)"></i>studied</span><span><i style="outline:1px dashed rgba(40,120,255,.6)"></i>tap to study</span></p>
     <div class="srcnav" hidden><button type="button" data-p="-1">← Page</button><span class="srcpn"></span><button type="button" data-p="1">Page →</button></div><div class="srcbox"></div></div>`;

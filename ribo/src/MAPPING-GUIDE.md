@@ -26,7 +26,7 @@ The Source tab shows the real document (OAP 1 first) next to the study material.
 - `sec`: the most specific section number, as printed in the document (for example `6.4.2`, `2.2.3`, `s. 17 (1)`). The checker looks for it on the quote's page or the page before.
 - `quote`: the exact words from the document, copied as they are. Spaces and line breaks don't matter, but every word and letter does.
   - **Length:** 6 to 80 words, from one place. Use the sentence or two that carry the rule the item teaches; that whole passage gets highlighted.
-  - **Source text:** the OAP 1 in the repo is the FSRA edition OAP 1-EN.5 (07-2026). RIBO's exam book (`ribo.txt`) is EN.4, and they differ only in **4.2.1**. Copy from the book for every other section; for 4.2.1, check against the PDF.
+  - **Source text:** the OAP 1 in the repo is the FSRA edition OAP 1-EN.5 (07-2026). RIBO's exam book (`ribo.txt`) is EN.4, and they differ in **4.2.1**: EN.5 removed Housekeeping and Home Maintenance from the 30-day payment list, so it is paid within 10 business days only. Copy from the book for every other section; for 4.2.1, check against the PDF. Some table text and the (a)/(b) clauses in 7.8 come out of the PDF in a different order: if the checker can't find such a quote, pick a sentence from one line of text.
   - **No ellipses:** don't use "…" to join pieces. If you need two places, make two entries with the same `id`.
 - `what`: optional, a few words so a person can read the file. The site ignores it.
 
