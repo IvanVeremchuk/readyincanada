@@ -42,6 +42,27 @@ const FEATURES = {
     if (!(await p.evaluate(() => location.hash))) bad("first final-days button went nowhere");
   },
 
+  "Today: final-days steps know what is done": async (p, s, bad) => {
+    // round 3 #6: after the Gaps mock, step 1 still said "Start it" and nothing was ticked
+    await go(p, "#plan");
+    const setDays = n => p.evaluate(n => { const d = new Date(Date.now() + n * 864e5), z = x => String(x).padStart(2, "0");
+      const v = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; store.set("ribo-examdate", v); $("#examDate").value = v; renderToday(); }, n);
+    await setDays(3);
+    const before = await p.$$eval("ol.final li.fdone", x => x.length);
+    await p.evaluate(() => { const g = Object.keys(SETS).find(k => SETS[k].q.length < 115); setMode("mock"); mockStart(g); mock.ans = mock.ans.map(() => 0); mockFinish();
+      for (let k = 0; k < 10; k++) { deckKey = "num"; grade(true); } location.hash = "#plan"; });
+    await W(600); await setDays(3);
+    const r = await p.evaluate(() => [...document.querySelectorAll("ol.final li")].map(li => ({ done: li.classList.contains("fdone"), t: li.innerText.replace(/\s+/g, " ").slice(0, 200),
+      primary: !!li.querySelector(".btn:not(.ghost)") })));
+    if (before) bad(`${before} steps ticked on a fresh profile`);
+    if (!r[0] || !r[0].done || !/Done today: \d+%/.test(r[0].t) || !/Redo its misses/.test(r[0].t)) bad("Gaps mock not ticked after taking it: " + (r[0] && r[0].t));
+    const nums = r.find(x => /^Numbers cards/.test(x.t)); if (!nums || !nums.done) bad("Numbers cards not ticked after 10 cards");
+    const firstOpen = r.findIndex(x => !x.done); if (firstOpen < 0 || !r[firstOpen].primary) bad("the filled button is not on the first step not done");
+    if (r.filter(x => x.primary).length !== 1) bad(`${r.filter(x => x.primary).length} filled buttons`);
+    await setDays(5);
+    if (!(await p.evaluate(() => /Your mistakes \(\d+\)/.test(document.querySelector("ol.final").innerText)))) bad("4+ days: no 'Your mistakes (N)' step with mistakes on the list");
+  },
+
   "Today: countdown box agrees with the Today card": async (p, s, bad) => {
     // round 3 #5: before 9 am the box said one day more than the card
     for (const [now, exam, want] of [["2026-12-17T03:45:00", "2026-12-21", 4], ["2026-12-21T07:00:00", "2026-12-21", 0], ["2026-12-20T23:30:00", "2026-12-21", 1]]) {

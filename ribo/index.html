@@ -365,7 +365,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .today{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .today h2{margin:0;font-size:20px}
 .today .next{font-size:16px} .today .next b{display:block;font:800 18px var(--display);margin-bottom:2px}
-.final{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:14px}.final li{font-size:15.5px;line-height:1.45}.final li b{display:block;font-size:16.5px}.final .btn{margin-top:6px}
+.final{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:14px}.final li{font-size:15.5px;line-height:1.45}.final li b{display:block;font-size:16.5px} .final li.fdone>b{color:var(--muted)} .final .fdtick{display:table;margin:2px 0 4px;padding:1px 10px;border-radius:999px;background:#e3f1ec;color:#0f5e56;font-weight:700;font-size:13.5px}.final .btn{margin-top:6px}
 .today .vtime{margin:0}
 .wnh{margin:12px 0 4px;font-weight:700}.wnl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.wnl li{padding:6px 0 6px 10px;border-left:3px solid var(--line);line-height:1.45}.wnl li.mine{border-left-color:var(--accent)}.wnl .wk{font-weight:800;margin-right:6px}.wnl .wo{font-weight:700}.wnl .wy{font-style:normal;font-size:.85em;font-weight:700;color:var(--accent);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
 .rset>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:15px}
@@ -1721,6 +1721,7 @@ function render(){
   if(i>=deck.length&&reveal){box.innerHTML=`<div class="qcard"><div class="eyebrow">Study set complete</div><div class="qtext">You read through all ${deck.length} questions with answers shown.</div><p>Turn off "Show answers right away" to test yourself and record a score.</p><div><button class="btn" type="button" id="again">Go through again</button></div></div>`;
     $("#again").onclick=start;$("#counter").textContent="";return}
   if(i>=deck.length){store.set("ribo-round-run",null);const pct=Math.round(right/deck.length*100);
+    {const d=dayEntry();d.r=d.r||[];if(!d.r.includes(topic))d.r.push(topic);store.set("ribo-log",log)}   // rounds finished today, for Today's final-days ticks
     if(!best[topic]||pct>best[topic]){best[topic]=pct;store.set("ribo-best",best)}
     box.innerHTML=`<div class="qcard"><div class="eyebrow">Set complete</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${pct>=85?"Exam-ready on this topic. Keep it fresh with a mixed set.":pct>=75?"A pass, but too close. Aim for 85% in practice before exam day.":"Below the 75% pass mark. Re-read the matching lesson and the source document, then try again."}</p><div class="rowbtns"><button class="btn" type="button" id="again">Next round</button><a class="btn ghost" href="#plan">Back to Today</a></div></div>`;
     $("#again").onclick=start;$("#counter").textContent="";drawScores();buildFilters();return}
@@ -2274,6 +2275,9 @@ function finalDays(box,left,mist){
   const done=new Set((log.mocks||[]).map(m=>m.set).filter(Boolean)),nq=k=>(SETS[k].q||[]).length;
   const todo=Object.keys(SETS).filter(k=>nq(k)>=115).find(k=>!done.has(k)),gapsK=Object.keys(SETS).find(k=>nq(k)&&nq(k)<115);
   const lastAll=mockLastAll(),lastK=Object.keys(lastAll).filter(k=>k==="random"||SETS[k]).sort((a,b)=>lastAll[b].t-lastAll[a].t)[0];
+  // what is already done today (from the saved log): a step = [title, text, button, action, done label or null]
+  const td=today(),dd=log.days[td]||{},isToday=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")===td};
+  const mockToday=k=>(log.mocks||[]).filter(m=>(k?m.set===k:true)&&isToday(m.t)).pop(),roundToday=t=>(dd.r||[]).includes(t),cardsToday=k=>((dd.kd||{})[k]||0)>=10;
   let head,sub="Do these in order.",steps=[];
   if(left<=0){head="Exam day. Good luck!";sub="From Lesson 8:"}
   else if(left===1){head="One day to go: the last read";
@@ -2281,19 +2285,24 @@ function finalDays(box,left,mist){
       ["A 10-question morning drill","Questions from your weak spots. Stop after it.","Quick 10",()=>go.topic("weak10")],
       ["The exam-day list","From Lesson 8: when to arrive, what to bring, pacing.","Open the list",go.examday]]}
   else if(left<=3){head=`${left} days to go: close the gaps`;
-    if(gapsK)steps.push([`The ${SETS[gapsK].title||"Gaps mock"}`,`${nq(gapsK)} questions in ${SETS[gapsK].minutes||39} minutes on the parts students found hardest.`,"Start it",()=>go.mock(gapsK)]);
-    steps.push(["Your mistakes",mist?`${mist} question${mist===1?"":"s"} you got wrong. Each leaves the list after two right answers in a row.`:"Nothing on your list right now.",mist?"Review mistakes":null,()=>go.topic("review")],
-      ["Hard-topics drill","20 questions on the hard topics.","Start the drill",()=>go.topic("weak")],
-      ["Numbers cards","Limits, deadlines and fees to know by heart.","Open Numbers",()=>go.deck("num")],
-      ["Endorsement (OPCF) cards","Every OPCF the course teaches.","Open OPCFs",()=>go.deck("opcf")])}
+    const gm=gapsK&&mockToday(gapsK);
+    if(gapsK)steps.push(gm?[`The ${SETS[gapsK].title||"Gaps mock"}`,"Its result lists what you got wrong, with a button to redo just those.","Redo its misses",()=>go.last(gapsK),`Done today: ${gm.pct}%`]
+                          :[`The ${SETS[gapsK].title||"Gaps mock"}`,`${nq(gapsK)} questions in ${SETS[gapsK].minutes||39} minutes on the parts students found hardest.`,"Start it",()=>go.mock(gapsK),null]);
+    steps.push(["Your mistakes",mist?`${mist} question${mist===1?"":"s"} you got wrong. Each leaves the list after two right answers in a row.`:"Nothing on your list right now.",mist?"Review mistakes":null,()=>go.topic("review"),!mist&&Object.keys(stats).length?"None left":null],
+      ["Hard-topics drill","20 questions on the hard topics.",roundToday("weak")?"Another round":"Start the drill",()=>go.topic("weak"),roundToday("weak")?"Done today":null],
+      ["Numbers cards","Limits, deadlines and fees to know by heart.","Open Numbers",()=>go.deck("num"),cardsToday("num")?"Done today":null],
+      ["Endorsement (OPCF) cards","Every OPCF the course teaches.","Open OPCFs",()=>go.deck("opcf"),cardsToday("opcf")?"Done today":null]);
+    if(todo)steps.push([`Have 3 hours? ${SETS[todo].title||todo}`,"Optional: a full mock you haven't done yet, 115 questions.",`Start ${SETS[todo].title||todo}`,()=>go.mock(todo),null])}
   else{head=`${left} days to go: one full mock, then its misses`;
     steps.push(todo?[`Take ${SETS[todo].title||todo}`,"A full mock you haven't done: 115 questions, 3 hours. Every answer has its source.",`Start ${SETS[todo].title||todo}`,()=>go.mock(todo)]
                    :["Take a random mock exam","You've done every fixed mock. A random one mixes the questions.","Start a random mock",()=>go.mock()]);
+    {const fm=(log.mocks||[]).filter(m=>isToday(m.t)&&(!m.set||nq(m.set)>=100)).pop();if(fm)steps[0]=[steps[0][0],"Done for today. Another full mock can wait for tomorrow.",null,null,`Done today: ${fm.pct}%`]}
     steps.push(lastK?["Then redo what you missed",`Your last result (${lastK==="random"?"random mock":(SETS[lastK].title||lastK)}, ${lastAll[lastK].pct}%) lists what you got wrong, with a button to redo just those.`,"Review your last result",()=>go.last(lastK)]
-                    :["Then redo what you missed","When you finish, the result screen has a button to redo just the ones you got wrong.",null,null])}
-  const day=Math.max(left,0);
+                    :["Then redo what you missed","When you finish, the result screen has a button to redo just the ones you got wrong.",null,null]);
+    if(mist)steps.push([`Your mistakes (${mist})`,"Each leaves the list after two right answers in a row.","Review mistakes",()=>go.topic("review"),null])}
+  const day=Math.max(left,0),firstTodo=steps.findIndex(x=>!x[4]&&x[2]);   // the filled button: the first step not done yet
   box.innerHTML=`<h2>Today · <span class="cap">${day?`${day} day${day===1?"":"s"} to your exam`:"exam day"}</span></h2><div class="next"><b>${head}</b>${sub}</div>`+
-    (steps.length?`<ol class="final">${steps.map((x,k)=>`<li><b>${x[0]}</b>${x[1]}${x[2]?`<br><button class="btn${k?" ghost":""}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:""}</li>`).join("")}</ol>`:"");
+    (steps.length?`<ol class="final">${steps.map((x,k)=>`<li${x[4]?' class="fdone"':""}><b>${x[0]}</b>${x[4]?`<span class="fdtick">✓ ${x[4]}</span>`:""}${x[1]}${x[2]?`<br><button class="btn${k===firstTodo?"":" ghost"}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:""}</li>`).join("")}</ol>`:"");
   if(left<=0){const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");
     let n=h&&h.nextElementSibling;while(n&&(n.matches("ol.vtime")||n.matches(".pace"))){box.appendChild(n.cloneNode(true));n=n.nextElementSibling}}
   box.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>steps[+b.dataset.fd][3]())}
@@ -2324,7 +2333,7 @@ function renderToday(){const box=$("#today");if(!box)return;
     topic=k;setMode("practice");location.hash="#practice";buildFilters();start()};
   $("#goCards").onclick=()=>{location.hash="#cards"}}
 // count flashcards in the daily log
-const _grade=grade;grade=function(ok){const d=dayEntry();d.k=(d.k||0)+1;store.set("ribo-log",log);_grade(ok)};
+const _grade=grade;grade=function(ok){const d=dayEntry();d.k=(d.k||0)+1;(d.kd=d.kd||{})[deckKey]=(d.kd[deckKey]||0)+1;store.set("ribo-log",log);_grade(ok)};   // kd: per deck, for Today's final-days ticks
 $("#fGot").onclick=()=>grade(true);$("#fAgain").onclick=()=>grade(false);
 // intro and exam facts live on the Today tab, below the Today box
 (()=>{const slot=$("#introSlot");const lede=document.querySelector(".wrap > .lede"),facts=document.querySelector(".wrap > .facts");if(slot&&lede&&facts){slot.appendChild(lede);slot.appendChild(facts)}})();
