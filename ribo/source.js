@@ -30,6 +30,15 @@ const css=`
 .srcpages{display:flex;flex-direction:column;gap:10px}
 body.inmock .srcwrap .srckey,body.inmock .srcwrap .srctip{display:none}
 .srcpage{min-height:120px}
+.srcquote{margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-left:5px solid rgba(255,190,0,.9);border-radius:10px;background:var(--card);font-size:14px;line-height:1.45}
+.srcquote blockquote{margin:6px 0;font:500 16px/1.5 var(--body);color:var(--ink)} .srcqsec{display:block;font:600 12.5px var(--mono);color:var(--muted)}
+.srcquote .srcqgo{margin-top:6px;min-height:40px;padding:4px 12px;border:1px solid var(--accent);border-radius:999px;background:none;color:var(--accent);font:600 14px var(--body);cursor:pointer}
+.srczoom{display:none}
+@media (min-width:641px){.srcquote{display:none}}
+@media (max-width:640px){.srczoom{display:flex;align-items:center;gap:8px;margin:0 -16px 8px;padding:6px 16px;font-size:13px;color:var(--muted);position:sticky;top:-14px;z-index:3;background:var(--paper);border-bottom:1px solid var(--line)}
+ .srczoom button{min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 14px var(--body)}
+ .srczoom [aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+ .srcwrap.z2 .srcpages{overflow-x:auto} .srcwrap.z2 .srcpage{width:200%;flex:none}}
 .srctoast{position:sticky;bottom:8px;margin:8px 0 0;padding:12px 14px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--accent);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:15px;line-height:1.45}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -119,8 +128,14 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   else if(cur&&NOSRC[cur])n.textContent=`No document for this question: ${reasonFor(cur)}. The OAP 1 is below.`;
   else if(cur)n.textContent=`No document link for this ${cur.startsWith("q:")?"question":"part"} yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
   else n.textContent=book?`Exam book. In the real exam, RIBO's reference document (a PDF of the policy and laws) is open on your screen. Use it to check an answer, not to search from the start. Only the ${D.short||doc} is here for now; "Go to" lists its sections.`:`The whole ${D.short||doc}. Parts you've studied are marked in blue.`;
+  /* phones: the mapped quote as readable text, above the (small) page */
+  b.querySelectorAll(".srcquote").forEach(x=>x.remove());let qc=null;
+  if(link&&!pre&&link.quote){qc=document.createElement("div");qc.className="srcquote";const lb=document.createElement("b"),bq=document.createElement("blockquote"),sc=document.createElement("span");
+    lb.textContent=`The ${D.short||doc} says:`;bq.textContent=`“${link.quote}”`;sc.className="srcqsec";sc.textContent=`${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}`;qc.append(lb,bq,sc);n.after(qc)}
   await refresh();if(book&&bookTop){bookTop=false;b.scrollTop=0}
-  if(link&&!pre){const f=await locate(link);if(f.page){if(headLink)headLink.page=f.page;await goPage(f.page,true)}}
+  if(link&&!pre){const f=await locate(link);if(f.page){if(headLink)headLink.page=f.page;
+    if(qc){qc.querySelector(".srcqsec").textContent+=` · page ${f.page} of the PDF`;const g=document.createElement("button");g.type="button";g.className="srcqgo";g.textContent="Show it on the page ↓";g.onclick=()=>goPage(f.page,true);qc.appendChild(g)}
+    if(qc&&innerWidth<=640){b.scrollTop=0;paint(f.page)}else await goPage(f.page,true)}}   // phones open at the readable quote; the page is one tap away
   if(!b._srcScroll){b._srcScroll=true;let q=false;b.addEventListener("scroll",()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;followHead()})},{passive:true})}}
 
 /* the header names the section shown: the item's own while its page is in view, otherwise the section of the page in view */
@@ -141,6 +156,7 @@ async function build(b,doc){const D=DOCS[doc];if(shown&&shown.io)shown.io.discon
     <p class="srcnote" role="status"></p>
     <p class="srctip">Tip: tap <b>📄 See it in the policy</b> under a lesson, explainer or Practice answer to jump to that part.</p>
     <p class="srckey"><span><i style="background:rgba(255,190,0,.6)"></i>this part</span><span><i style="background:rgba(40,120,255,.3)"></i>studied</span><span><i style="outline:1px dashed rgba(40,120,255,.6)"></i>tap to study</span></p>
+    <p class="srczoom" role="group" aria-label="Page size">Page size: <button type="button" data-z="1" aria-pressed="true">Fit width</button><button type="button" data-z="2" aria-pressed="false">2×</button></p>
     <p class="srccred">${D.title}.${D.version?` Version: ${D.version}.`:""} ${D.credit||""} ${D.official?`<a href="${D.official}" target="_blank" rel="noopener">${D.officialName||"official source"}</a>.`:""} <a href="#" onclick="window.VOTES&&VOTES.exportFile();return false">Export my votes and gaps</a>.</p>
     <div class="srcpages"><p class="srcload">Opening the document…</p></div></div>`;
   const d=await getDoc(doc),vp1=(await d.getPage(1)).getViewport({scale:1});
@@ -150,6 +166,7 @@ async function build(b,doc){const D=DOCS[doc];if(shown&&shown.io)shown.io.discon
   const io=new IntersectionObserver(es=>es.forEach(en=>{const k=+en.target.dataset.n;if(en.isIntersecting)paint(k);else unpaint(k)}),{root:b,rootMargin:"900px 0px"});
   pages.forEach(p=>io.observe(p));shown={doc,d,pages,io,pre:false};
   b.querySelector(".srcdoc").onchange=e=>{want=e.target.value;cur=null;shown=null;view(headEl,b,null)};
+  b.querySelector(".srczoom").onclick=e=>{const z=e.target.closest("[data-z]");if(z)setZoom(b,+z.dataset.z)};
   const sel=b.querySelector(".srcsec");sel.onchange=()=>{if(sel.value)goPage(+sel.value)};
   try{let out=await d.getOutline()||[];if(out.length===1&&out[0].items&&out[0].items.length)out=out[0].items;   // skip a single title bookmark
     const flat=[];const walk=(l,dep)=>l.forEach(o=>{flat.push([o,dep]);if(o.items&&dep<1)walk(o.items,dep+1)});walk(out,0);
@@ -157,16 +174,21 @@ async function build(b,doc){const D=DOCS[doc];if(shown&&shown.io)shown.io.discon
       const pi=typeof dest[0]==="object"?await d.getPageIndex(dest[0]):dest[0];if(!(pi>=0))continue;
       const op=document.createElement("option");op.value=pi+1;op.textContent=(dep?"   ":"")+o.title.replace(/\s+/g," ").trim().slice(0,58)+` · p. ${pi+1}`;sel.appendChild(op)}}catch(e){}}
 
+/* phones: fit-width or 2x pages (2x scrolls sideways); redraw the pages near the one in view */
+function setZoom(b,z){const w=b.querySelector(".srcwrap"),S=shown;if(!w||!S)return;
+  const top=body.getBoundingClientRect().top+80,pg=S.pages.find(el=>el.getBoundingClientRect().bottom>top)||S.pages[0],n=+pg.dataset.n;
+  w.classList.toggle("z2",z===2);w.querySelectorAll(".srczoom [data-z]").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.z===z)));
+  S.pages.forEach(el=>{el._gen=(el._gen||0)+1;el.innerHTML="";el._done=null;el._vp=null;el._marks=null});goPage(n).then(()=>{for(let k=n-2;k<=n+2;k++)if(k>=1&&k<=S.pages.length&&k!==n)paint(k)})}
 async function goPage(n,toMark){const S=shown;if(!S)return;const el=S.pages[n-1];if(!el)return;
   const jump=y=>{body.scrollTop+=el.getBoundingClientRect().top-body.getBoundingClientRect().top+y-70};
   jump(0);const y=await paint(n);if(toMark&&y!==null)jump(y)}
 
 async function paint(n){const S=shown;if(!S)return null;const el=S.pages[n-1];if(!el)return null;
-  if(!el._done)el._done=(async()=>{const L=await pdfjs(),p=await S.d.getPage(n);
+  if(!el._done)el._done=(async()=>{const g=el._gen||0,L=await pdfjs(),p=await S.d.getPage(n);
     const w=Math.max(260,el.clientWidth),scale=w/p.getViewport({scale:1}).width,vp=p.getViewport({scale}),dpr=Math.min(2,devicePixelRatio||1);
     const cv=document.createElement("canvas");cv.width=Math.floor(vp.width*dpr);cv.height=Math.floor(vp.height*dpr);
     await p.render({canvasContext:cv.getContext("2d"),viewport:vp,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null}).promise;
-    if(shown!==S)return;el.prepend(cv);el._vp=vp;el._scale=scale;el._L=L})();
+    if(shown!==S||(el._gen||0)!==g)return;el.prepend(cv);el._vp=vp;el._scale=scale;el._L=L})();
   await el._done;return marks(n)}
 function unpaint(n){const S=shown;const el=S&&S.pages[n-1];if(!el||!el._vp)return;el.innerHTML="";el._done=null;el._vp=null;el._marks=null}
 // after the side panel is made wider, draw the pages already shown again so they stay sharp

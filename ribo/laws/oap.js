@@ -426,6 +426,16 @@ if(prev&&Array.isArray(prev.sections))OAPR.add(prev.sections.filter(x=>!DATA.som
 
 /* ---------- styles (only lw-oap- classes; the shared lw* classes come from laws.css) ---------- */
 const CSS=`
+.lw-oap-part{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:10px;padding:0 12px}
+.lw-oap-part>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-height:48px;margin:0 -12px;padding:10px 14px;cursor:pointer;list-style:none;font:700 16px var(--display)}
+.lw-oap-part>summary::-webkit-details-marker{display:none}
+.lw-oap-part>summary::after{content:"Open \\25BE";margin-left:auto;font:600 13px var(--body);color:var(--accent)}
+.lw-oap-part[open]>summary::after{content:"Close \\25B4"}
+.lw-oap-part[open]{padding-bottom:12px} .lw-oap-ps{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.lw-oap-pc{font:600 13px var(--body);color:var(--muted)} .lw-oap-pc.done{color:var(--ok)}
+.lw-oap-part>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:12px}
+.lwsec.read h3 .lwsn::after{content:" \\2713";color:var(--ok)}
+.lw-continue{margin:0 0 12px} .lw-continue a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font:600 15px var(--body);text-decoration:none;background:var(--card)}
 .lw-oap-root{display:flex;flex-direction:column;gap:14px;min-width:0;padding-bottom:8px}
 .lw-oap-root .lwsec,.lw-oap-band{scroll-margin-top:calc(var(--navh,110px) + 10px);min-width:0;overflow-wrap:anywhere}
 .lw-oap-root h3:focus{outline:none}.lw-oap-root h3:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
@@ -457,7 +467,7 @@ const CSS=`
 .lw-oap-soon{display:flex;align-items:center;min-height:40px;color:var(--muted);opacity:.75;border-top:1px solid var(--line)}
 .lw-oap-q{margin-top:10px}
 `;
-function css(){if(document.getElementById("lw-oap-css"))return;const s=document.createElement("style");s.id="lw-oap-css";s.textContent=CSS;document.head.appendChild(s)}
+function css(){cont();if(document.getElementById("lw-oap-css"))return;const s=document.createElement("style");s.id="lw-oap-css";s.textContent=CSS;document.head.appendChild(s)}
 
 /* ---------- rendering ---------- */
 const explainerTitle=id=>{try{const x=typeof EXPLAINERS!=="undefined"&&EXPLAINERS.find(e=>e.id===id);return x?x.title:null}catch(e){return null}};
@@ -514,10 +524,29 @@ function toc(){
 
 function jump(id,root){
   const t=(root&&root.querySelector("#"+CSS_ESC(id)))||document.getElementById(id);if(!t)return;
-  const d=t.closest("details.lwdet");if(d&&!d.open)d.open=true;
+  const d=t.closest("details.lwdet");if(d&&!d.open)d.open=true;const pt=t.closest("details.lw-oap-part");if(pt&&!pt.open)pt.open=true;
   t.scrollIntoView({block:"start",behavior:"auto"});
   const f=t.matches("nav")?t:t.querySelector("h3");if(f)f.focus({preventScroll:true})}
 const CSS_ESC=s=>window.CSS&&CSS.escape?CSS.escape(s):s;
+
+/* ---------- reading progress: "Continue: x.y.z" and a tick on cards read (localStorage ribo-oap-last, ribo-oap-read) ---------- */
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function marks(root){const read=new Set(LS.get("ribo-oap-read",[]));
+  root.querySelectorAll("article.lwsec[data-sec]").forEach(a=>a.classList.toggle("read",read.has(a.dataset.sec)));
+  root.querySelectorAll("details.lw-oap-part").forEach(pt=>{const cs=[...pt.querySelectorAll("article.lwsec")],n=cs.filter(a=>a.classList.contains("read")).length,c=pt.querySelector(".lw-oap-pc");
+    c.textContent=`${cs.length} part${cs.length===1?"":"s"}`+(n?` · ${n===cs.length?"all":n} read`:"");c.classList.toggle("done",n>0&&n===cs.length)})}
+function watch(root){if(!("IntersectionObserver" in window))return;const timers=new Map();
+  const io=new IntersectionObserver(es=>es.forEach(x=>{const a=x.target,n=a.dataset.sec;
+    if(x.isIntersecting){LS.set("ribo-oap-last",n);cont();
+      if(!a.classList.contains("read")&&!timers.has(a))timers.set(a,setTimeout(()=>{timers.delete(a);const r=new Set(LS.get("ribo-oap-read",[]));r.add(n);LS.set("ribo-oap-read",[...r]);marks(root)},2500))}
+    else{clearTimeout(timers.get(a));timers.delete(a)}}),{rootMargin:"-25% 0px -55% 0px"});
+  root.querySelectorAll("article.lwsec[data-sec]").forEach(a=>{if(a.dataset.sec!=="intro")io.observe(a)})}
+/* "Continue: 3.3.4 …" at the top of the Laws tab, once a card has been read */
+function cont(){const L=document.getElementById("lawsList");if(!L)return;let c=document.querySelector(".lw-continue");
+  const n=LS.get("ribo-oap-last",null),e=n&&OAPR.sections.find(x=>x.num===n);
+  if(!e){if(c)c.hidden=true;return}
+  if(!c){c=document.createElement("p");c.className="lw-continue";c.dataset.noabbr="";L.before(c)}
+  c.hidden=false;c.innerHTML=`<a href="#" data-open-law="oap" data-at="${idOf(e.num)}">Continue in OAP 1: ${esc(e.num)} ${esc(e.title)} ›</a>`}
 
 function draw(root){
   root.textContent="";
@@ -532,8 +561,15 @@ function draw(root){
   const f=document.createElement("figure");f.className="lwfig";f.appendChild(FIG.required());const c=document.createElement("figcaption");c.textContent="Required by law and optional coverages (the policy's front pages).";f.appendChild(c);pre.appendChild(f);
   root.appendChild(pre);
   root.appendChild(toc());
-  const flat=OAPR.sections.filter(e=>e.num.includes("."));
-  OAPR.sections.forEach(e=>root.appendChild(e.num.includes(".")?card(e,flat.indexOf(e),flat):band(e)));
+  const flat=OAPR.sections.filter(e=>e.num.includes(".")),parts={};
+  /* one folded part per Section, so the reader is a short list; one Section opens at a time */
+  OAPR.sections.forEach(e=>{const sn=secOf(e.num);let pt=parts[sn];
+    if(!pt){pt=document.createElement("details");pt.className="lw-oap-part";pt.dataset.s=sn;
+      pt.innerHTML=`<summary><span class="lw-oap-ps">Section ${esc(sn)}</span> <span>${esc(SECTIONS[sn]||"")}</span> <span class="lw-oap-pc"></span></summary>`;
+      pt.addEventListener("toggle",()=>{if(pt.open)root.querySelectorAll("details.lw-oap-part[open]").forEach(o=>{if(o!==pt)o.open=false})});
+      root.appendChild(pt);parts[sn]=pt}
+    pt.appendChild(e.num.includes(".")?card(e,flat.indexOf(e),flat):band(e))});
+  marks(root);watch(root);
   if(window.LAWUI&&typeof LAWUI.glossary==="function"){try{LAWUI.glossary(root)}catch(err){console.error(err)}}
 }
 
@@ -558,6 +594,7 @@ function render(host){
 /* ---------- register the law ---------- */
 const plainText=h=>String(h||"").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
 const firstSentence=h=>{const t=plainText(h),m=t.match(/^.{20,160}?[.:](\s|$)/);return m?m[0].trim():t.slice(0,150)};
+if(window.LAWS)setTimeout(()=>{css()},0);
 if(window.LAWS)LAWS.add({id:"oap",n:"1",title:"OAP 1, the Ontario Automobile Policy",sub:"Owner's Policy, read section by section",
  about:"The standard Ontario car policy in its own order: plain words, the exact wording a tap away, pictures, remember hooks and exam favourites.",
  source:{t:"OAP 1, Ontario Automobile Policy, in RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF)",u:SRC},
