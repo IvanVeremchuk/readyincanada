@@ -347,6 +347,9 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .today{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .today h2{margin:0;font-size:20px}
 .today .next{font-size:16px} .today .next b{display:block;font:800 18px var(--display);margin-bottom:2px}
+.final{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:14px}.final li{font-size:15.5px;line-height:1.45}.final li b{display:block;font-size:16.5px}.final .btn{margin-top:6px}
+.today .vtime{margin:0}
+.planfold>summary{cursor:pointer;list-style-position:outside}.planfold>summary h2{display:inline;margin:0}.planfold .pfnote{color:var(--muted);font-size:15px}
 .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .goal{font-size:12.5px;color:var(--muted)} .goal b{display:block;font:700 15px var(--display);color:var(--ink)}
 .goal .gb{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px} .goal .gb i{display:block;height:100%;background:var(--ok)}
@@ -2123,12 +2126,56 @@ document.querySelectorAll("#v-plan .week").forEach((w,wi)=>{const lis=w.querySel
     cb.onchange=()=>{planTicks[key]=cb.checked;store.set("ribo-plan",planTicks);li.classList.toggle("ticked",cb.checked);upd()}});upd()});
 
 
+/* ---------- the four-week plan folds away in the last week ---------- */
+(()=>{const h=[...document.querySelectorAll("#v-plan h2")].find(x=>/^Four-week plan/.test(x.textContent));if(!h)return;
+  const d=document.createElement("details");d.className="planfold";d.open=true;d.innerHTML=`<summary><h2>${h.innerHTML}</h2><span class="pfnote"></span></summary>`;
+  let n=h.nextElementSibling;while(n&&n.tagName!=="H2"){const nx=n.nextElementSibling;d.appendChild(n);n=nx}h.replaceWith(d)})();
+
+/* ---------- the last 7 days: a fixed order of things that already exist, one button each ---------- */
+function finalDays(box,left,mist){
+  const go={mock:k=>{location.hash="#practice";setMode("mock");mockStart(k)},
+    last:k=>{location.hash="#practice";setMode("mock");mock=null;mockResult(mockLastAll()[k])},
+    topic:t=>{topic=t;setMode("practice");location.hash="#practice";buildFilters();start()},
+    deck:k=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue();location.hash="#cards"},
+    examday:()=>{location.hash="#course";setTimeout(()=>{const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");if(!h)return;
+      const l=h.closest("details");if(l)l.open=true;h.scrollIntoView({block:"start"});window.scrollBy(0,-((document.querySelector("nav.tabs")||{}).offsetHeight||0)-8)},80)}};
+  const done=new Set((log.mocks||[]).map(m=>m.set).filter(Boolean)),nq=k=>(SETS[k].q||[]).length;
+  const todo=Object.keys(SETS).filter(k=>nq(k)>=115).find(k=>!done.has(k)),gapsK=Object.keys(SETS).find(k=>nq(k)&&nq(k)<115);
+  const lastAll=mockLastAll(),lastK=Object.keys(lastAll).filter(k=>k==="random"||SETS[k]).sort((a,b)=>lastAll[b].t-lastAll[a].t)[0];
+  let head,sub="Do these in order.",steps=[];
+  if(left<=0){head="Exam day. Good luck!";sub="From Lesson 8:"}
+  else if(left===1){head="One day to go: the last read";
+    steps=[["The night-before page","Deadlines, numbers, OPCFs and the short list for home, commercial and travel. Printable.","Open it",()=>{location.href="night-before.html"}],
+      ["A 10-question morning drill","Questions from your weak spots. Stop after it.","Quick 10",()=>go.topic("weak10")],
+      ["The exam-day list","From Lesson 8: when to arrive, what to bring, pacing.","Open the list",go.examday]]}
+  else if(left<=3){head=`${left} days to go: close the gaps`;
+    if(gapsK)steps.push([`The ${SETS[gapsK].title||"Gaps mock"}`,`${nq(gapsK)} questions in ${SETS[gapsK].minutes||39} minutes on the parts students found hardest.`,"Start it",()=>go.mock(gapsK)]);
+    steps.push(["Your mistakes",mist?`${mist} question${mist===1?"":"s"} you got wrong. Each leaves the list after two right answers in a row.`:"Nothing on your list right now.",mist?"Review mistakes":null,()=>go.topic("review")],
+      ["Hard-topics drill","20 questions on the hard topics.","Start the drill",()=>go.topic("weak")],
+      ["Numbers cards","Limits, deadlines and fees to know by heart.","Open Numbers",()=>go.deck("num")],
+      ["Endorsement (OPCF) cards","Every OPCF the course teaches.","Open OPCFs",()=>go.deck("opcf")])}
+  else{head=`${left} days to go: one full mock, then its misses`;
+    steps.push(todo?[`Take ${SETS[todo].title||todo}`,"A full mock you haven't done: 115 questions, 3 hours. Every answer has its source.",`Start ${SETS[todo].title||todo}`,()=>go.mock(todo)]
+                   :["Take a random mock exam","You've done every fixed mock. A random one mixes the questions.","Start a random mock",()=>go.mock()]);
+    steps.push(lastK?["Then redo what you missed",`Your last result (${lastK==="random"?"random mock":(SETS[lastK].title||lastK)}, ${lastAll[lastK].pct}%) lists what you got wrong, with a button to redo just those.`,"Review your last result",()=>go.last(lastK)]
+                    :["Then redo what you missed","When you finish, the result screen has a button to redo just the ones you got wrong.",null,null])}
+  const day=Math.max(left,0);
+  box.innerHTML=`<h2>Today · <span class="cap">${day?`${day} day${day===1?"":"s"} to your exam`:"exam day"}</span></h2><div class="next"><b>${head}</b>${sub}</div>`+
+    (steps.length?`<ol class="final">${steps.map((x,k)=>`<li><b>${x[0]}</b>${x[1]}${x[2]?`<br><button class="btn${k?" ghost":""}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:""}</li>`).join("")}</ol>`:"");
+  if(left<=0){const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");
+    let n=h&&h.nextElementSibling;while(n&&(n.matches("ol.vtime")||n.matches(".pace"))){box.appendChild(n.cloneNode(true));n=n.nextElementSibling}}
+  box.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>steps[+b.dataset.fd][3]())}
+
 /* ---------- Today: one next step + daily goals ---------- */
 function renderToday(){const box=$("#today");if(!box)return;
   let seen=0;Q.forEach(q=>{if(stats[q.id])seen++});const mist=mistakes().length;
   const lm=log.mocks.length?log.mocks[log.mocks.length-1]:null,daysSinceMock=lm?(Date.now()-lm.t)/864e5:999;
   const d=log.days[today()]||{a:0,c:0,m:0},cardsToday=(d.k||0);
   const ed=$("#examDate").value,left=ed?Math.ceil((new Date(ed+"T09:00")-new Date())/864e5):null;
+  const noon=new Date();noon.setHours(12,0,0,0);const cal=ed?Math.round((new Date(ed+"T12:00")-noon)/864e5):null;   // calendar days, so exam morning counts as exam day
+  const fin=cal!=null&&cal>=0&&cal<=7,pf=document.querySelector(".planfold");
+  if(pf&&pf._fin!==fin){pf._fin=fin;pf.open=!fin;pf.querySelector(".pfnote").textContent=fin?" Folded for your last week: tap to open.":""}
+  if(fin){finalDays(box,cal,mist);return}
   let next;
   if(!seen)next=["Start with Lesson 1, then a 20-question round","About 15 minutes. Mixed topics picks questions for you.","course","Open Lesson 1"];
   else if(mist>=10)next=[`Review your ${mist} mistakes`,"They leave the list once you get each right twice in a row.","review","Review mistakes"];
