@@ -387,6 +387,9 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .wbar5{display:flex;height:34px;border-radius:8px;overflow:hidden;font:700 12.5px var(--body)}
 .wbar5 span{display:flex;align-items:center;justify-content:center;color:var(--card);min-width:0;overflow:hidden;white-space:nowrap}
 .countdown{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.countdown .examday{font-weight:700} .countdown .examday:empty{display:none}
+.countdown{margin-bottom:16px}
+#pReset{margin-left:auto;color:var(--bad);border-color:var(--bad)} /* erasing sits apart from the backup buttons */
 .countdown b{font:800 26px var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
 .countdown input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
 .diagram .ln{stroke:var(--muted);stroke-width:2;fill:none}
@@ -549,16 +552,17 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
 
   <!-- PLAN -->
   <section class="view" id="v-plan">
+    <div class="countdown">
+      <label for="examDate">My exam date</label>
+      <input type="date" id="examDate">
+      <span id="examDay" class="examday" data-noabbr></span>
+      <span id="examLeft" class="cap">Set your date to see a countdown.</span>
+    </div>
     <div class="today" id="today"></div>
     <a class="nightcard" id="nightPlan" href="night-before.html"><b>Night before the exam: two pages, printable</b><span>Page 1: auto and broker rules (deadlines, money numbers, DC-PD vs Collision, fault rules, OPCFs, the 2026 accident-benefit changes), each with its section. Page 2: the short list for home, commercial, travel and general. Open it, print it, or download the PDF inside.</span></a>
     <div id="introSlot"></div>
     <div class="note"><b>About "the real questions":</b> RIBO keeps live exam questions confidential, and its exam rules forbid copying or sharing them. Sites selling "actual questions" or "dumps" are selling leaked or made-up material, and using it can get your result cancelled. The only real questions you can legally use are the retired ones in RIBO's official sample PDF (linked under Free sources). Every practice question on this page is original and mapped to RIBO's published blueprint.</div>
 
-    <div class="countdown">
-      <label for="examDate">My exam date</label>
-      <input type="date" id="examDate">
-      <span id="examLeft" class="cap">Set your date to see a countdown.</span>
-    </div>
 
 
     <h2>Am I ready?</h2>
@@ -1571,6 +1575,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
 
   <!-- SOURCES -->
   <section class="view" id="v-sources" hidden>
+    <p class="cap">Each link opens the official page in a new tab; this site stays open in this one.</p>
     <div class="res">
       <h2>Official RIBO</h2>
       <ul>
@@ -1583,7 +1588,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
       <h2>Laws and the auto policy</h2>
       <p><a href="#laws">See these laws as pictures on the Laws page</a>.</p>
       <ul>
-        <li><a href="https://www.fsrao.ca/media/14931/download" target="_blank" rel="noopener">OAP 1, Ontario Automobile Policy (FSRA)</a></li>
+        <li><a href="https://www.fsrao.ca/media/14931/download" target="_blank" rel="noopener">OAP 1, Ontario Automobile Policy (FSRA, PDF)</a></li>
         <li><a href="https://www.fsrao.ca/industry/auto-insurance/changes-statutory-accident-benefits-coverage-ontario-july-1-2026/fsra-auto-reform-accident-benefits-optionality-qa-insurers" target="_blank" rel="noopener">FSRA: July 1, 2026 accident benefits changes</a></li>
         <li><a href="https://www.ontario.ca/laws/regulation/100034" target="_blank" rel="noopener">Statutory Accident Benefits Schedule (O. Reg. 34/10)</a></li>
         <li><a href="https://www.ontario.ca/laws/regulation/900668" target="_blank" rel="noopener">Fault Determination Rules (R.R.O. 1990, Reg. 668)</a></li>
@@ -1682,7 +1687,7 @@ function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor
 let roundSize=+store.get("ribo-round",20);
 function buildFilters(){const f=$("#filters");
   const nReview=mistakes().length,nUnseen=Q.filter(unseen).length;
-  const opts=[["smart","Mixed topics (your weak topics first, after your first round)"],["all","All topics ("+Q.length+")"],...Object.entries(DOMAINS).map(([k,v])=>[k,v+" ("+Q.filter(q=>q.d===k).length+")"]),
+  const opts=[["smart","Mixed topics (weak spots first)"],["all","All topics ("+Q.length+")"],...Object.entries(DOMAINS).map(([k,v])=>[k,v+" ("+Q.filter(q=>q.d===k).length+")"]),
    ["review","My mistakes ("+nReview+")"],["unseen","Not seen yet ("+nUnseen+")"],["weak","Weak-spot drill (20)"],["weak10","Weak-spot drill, morning (10)"],...(topic==="mockredo"?[["mockredo","Redo from your mock exam ("+redoDeck.length+")"]]:[])];
   f.className="practicebar";
   f.innerHTML=`<label class="sr" for="topicSel">Topic</label><select id="topicSel">${opts.map(([k,l])=>`<option value="${k}"${k===topic?" selected":""}>${l}</option>`).join("")}</select>
@@ -2060,8 +2065,11 @@ const cardMem=store.get("ribo-cards",{});   // "deck|front" -> {k: times known i
 let deckKey=store.get("ribo-deck","abbr"),queue=[],curCard=null,flipped=false;
 function cid(c){return deckKey+"|"+c[0]}
 function buildDeckChips(){const box=$("#deckChips");box.innerHTML="";Object.entries(DECKS).forEach(([k,d])=>{const b=document.createElement("button");b.type="button";b.className="chip";
-  const known=d.c.filter(c=>(cardMem[k+"|"+c[0]]||{}).k>=2).length;b.textContent=`${d.n} (${known}/${d.c.length})`;b.setAttribute("aria-pressed",k===deckKey);
-  b.onclick=()=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue()};box.appendChild(b)})}
+  const known=d.c.filter(c=>(cardMem[k+"|"+c[0]]||{}).k>=2).length;b.textContent=`${d.n} (${known} of ${d.c.length} known)`;b.setAttribute("aria-pressed",k===deckKey);
+  b.onclick=()=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue()};box.appendChild(b)});
+  // the book deck names its documents by their short names: say once what OAP 1 is
+  let n=$("#deckNote");if(!n){n=document.createElement("p");n.id="deckNote";n.className="cap";n.setAttribute("data-noabbr","");box.after(n)}
+  n.textContent=deckKey==="book"?"OAP 1 = Ontario Automobile Policy, the car policy in the exam book. Each card asks where a rule is.":"";n.hidden=deckKey!=="book"}
 function newQueue(){const d=DECKS[deckKey].c;const unknown=shuffle(d.filter(c=>((cardMem[cid(c)]||{}).k||0)<2)),known=shuffle(d.filter(c=>((cardMem[cid(c)]||{}).k||0)>=2));
   const D=DECKS[deckKey];if(D.round){const oapFirst=a=>[...a.filter(c=>c[2]==="oap"),...a.filter(c=>c[2]!=="oap")];queue=[...oapFirst(unknown),...oapFirst(known)].slice(0,D.round)}
   else queue=[...unknown,...known];nextCard()}
@@ -2253,7 +2261,8 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
   ui.insertBefore(d,f);d.appendChild(f);d.appendChild(row);if(ctr){const cr=document.createElement("div");cr.className="ctrrow";ui.insertBefore(cr,ui.querySelector(".bar"));cr.appendChild(ctr);
     const ol=document.createElement("button");ol.type="button";ol.className="opcflink";ol.dataset.noabbr="";ol.textContent="OPCF list ›";ol.title="All OPCF endorsements, in the side panel";
     ol.onclick=()=>window.SIDE&&SIDE.open("opcf",null,ol);cr.appendChild(ol)}
-  const sum=()=>{const sel=[...f.querySelectorAll("select")].map(x=>x.options[x.selectedIndex]?x.options[x.selectedIndex].text:"").filter(Boolean);
+  const sum=()=>{const ts=$("#topicSel"),fixed=ts&&/^(weak|mockredo)/.test(ts.value);   // drills have their own size: leave the round size out
+    const sel=[...f.querySelectorAll("select")].filter(x=>!(fixed&&x!==ts)).map(x=>x.options[x.selectedIndex]?x.options[x.selectedIndex].text:"").filter(Boolean);
     const rv=$("#reveal").getAttribute("aria-pressed")==="true";$("#rsetSum").textContent=sel.join(" · ")+(rv?" · answers shown":"")};
   const wide=()=>innerWidth>640,sync=()=>{const w=wide();if(d._w!==w){d._w=w;d.open=w}};sync();addEventListener("resize",sync);
   d.addEventListener("change",sum);
@@ -2385,7 +2394,9 @@ document.querySelectorAll("[data-practice]").forEach(b=>b.onclick=()=>{topic=b.d
 /* exam countdown (date stays on this device) */
 // days to the exam in calendar days (noon to noon): the Today card and the countdown box always agree, and exam morning is "today"
 function examDays(v){if(!v)return null;const noon=new Date();noon.setHours(12,0,0,0);return Math.round((new Date(v+"T12:00")-noon)/864e5)}
-function showCountdown(){const v=$("#examDate").value,out=$("#examLeft");if(!v){out.textContent="Set your date to see a countdown.";return}
+function showCountdown(){const v=$("#examDate").value,out=$("#examLeft"),dw=$("#examDay");
+  if(dw)dw.textContent=v?new Date(v+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"}):"";
+  if(!v){out.textContent="Set your date to see a countdown.";return}
   const d=examDays(v);
   out.innerHTML=d>0?`<b>${d}</b> day${d===1?"":"s"} to go`:d===0?"<b>Today.</b> Good luck!":"Exam date has passed.";}
 $("#examDate").value=store.get("ribo-examdate","");$("#examDate").onchange=()=>{store.set("ribo-examdate",$("#examDate").value);showCountdown();renderRoad();renderToday()};showCountdown();renderReadiness();renderRoad();renderToday();

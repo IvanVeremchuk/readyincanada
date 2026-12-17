@@ -83,6 +83,11 @@ const FEATURES = {
       const boxN = /^Today/.test(r.box) ? 0 : +((r.box.match(/(\d+) days? to go/) || [])[1] ?? NaN);
       if (cardN !== want || boxN !== want) bad(`at ${now} with the exam on ${exam}: card '${r.card.trim()}', box '${r.box.trim()}', expected ${want}`);
     }
+    // task 124: the date box is above the Today card, and the date is written out (the picker shows 12/21/2026)
+    const d = await p.evaluate(() => ({ above: !!(document.querySelector(".countdown").compareDocumentPosition(document.getElementById("today")) & Node.DOCUMENT_POSITION_FOLLOWING),
+      day: document.getElementById("examDay").textContent }));
+    if (!d.above) bad("the exam date box is below the Today card");
+    if (d.day !== "Mon, Dec 21, 2026") bad(`the date reads '${d.day}', expected 'Mon, Dec 21, 2026'`);
   },
 
   "Practice: answer, keys, why-not list": async (p, s, bad) => {
@@ -120,6 +125,11 @@ const FEATURES = {
       deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(400);
       return { list: document.querySelectorAll("#quiz .wnl li").length, n: q.o.length }; });
     if (r.list !== r.n - 1) bad(`why-not list has ${r.list} items for ${r.n} options`);
+    // task 124: plain round label; a drill's summary leaves out the round size it ignores
+    const lab = await p.evaluate(() => { topic = "weak10"; buildFilters(); const ts = $("#topicSel"); ts.value = "weak10"; ts.dispatchEvent(new Event("change", { bubbles: true }));
+      return { sum: $("#rsetSum").textContent, smart: [...ts.options].find(o => o.value === "smart").text }; });
+    if (/questions/.test(lab.sum)) bad(`drill summary still shows a round size: '${lab.sum}'`);
+    if (lab.smart !== "Mixed topics (weak spots first)") bad(`round label reads '${lab.smart}'`);
     // one answer per picture an answer can attach: nothing in the answer may grow past the tall limit
     const tall = await p.evaluate(async TALL => { const W = ms => new Promise(r => setTimeout(r, ms)), seen = new Set(), out = [];
       for (const q of Q) { const r = ruleFor(q); if (!r || seen.has(r[1])) continue; seen.add(r[1]); figSeen.clear();
@@ -213,6 +223,10 @@ const FEATURES = {
     if (!(await chip.count())) return bad("no 'Where is it in the book?' deck");
     await (isPhone(s) ? chip.tap() : chip.click()); await W(300);
     if ((await p.evaluate(() => queue.length + 1)) !== 10) bad("book deck round is not 10 cards");
+    // task 124: deck counts say what they count; the book deck says what OAP 1 is
+    const ck = await p.evaluate(() => ({ chip: document.querySelector("#deckChips button[aria-pressed='true']").textContent, note: (n => n && !n.hidden ? n.textContent : "")(document.getElementById("deckNote")) }));
+    if (!/\(\d+ of \d+ known\)$/.test(ck.chip)) bad(`deck button reads '${ck.chip}'`);
+    if (!/OAP 1 = Ontario Automobile Policy/.test(ck.note)) bad("the book deck does not say what OAP 1 is");
     await tap(p, s, "#fcard"); await W(200);
     if (!(await p.evaluate(() => !document.getElementById("fsee").hidden))) bad("no 'See it in the policy' after the flip");
     const f0 = await p.textContent("#ffront"); await p.evaluate(() => document.getElementById("fGot").click()); await W(100);
@@ -244,8 +258,10 @@ const FEATURES = {
     if ((await col()) !== "0)") bad("Test me did not hide the answers");
     await tap(p, s, "tr:has(.ans)"); await W(150);
     if ((await col()) === "0)") bad("tapping a row did not show its answer");
+    if (!(await p.evaluate(() => document.querySelector(".intro").getBoundingClientRect().height > 0))) bad("no 'What this page is' line on screen");
     await p.emulateMedia({ media: "print" });
     if ((await col()) === "0)") bad("answers hidden in print");
+    if (await p.evaluate(() => document.querySelector(".intro").getBoundingClientRect().height > 0)) bad("the screen-only intro shows in print");
     await p.emulateMedia({ media: "screen" });
     // round 3 #7: Test me only wraps words already there, covers every section, never hides a section number, counts, and stays on
     const r = await p.evaluate(async () => { const raw = await (await fetch(location.href)).text(), d = new DOMParser().parseFromString(raw, "text/html");
