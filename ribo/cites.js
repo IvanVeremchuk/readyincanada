@@ -126,5 +126,7 @@ function termButton(){const side=document.querySelector("#side");if(!side||side.
 // Practice: switch the question and options on once answered
 if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(){const r=_sa.apply(this,arguments);setTimeout(()=>rescan([document.querySelector("#quiz")]),0);return r}}
 load().then(()=>{watch();rescan([document.body])});
-window.CITES={scan,find,load,citeList};
+// open a law section from elsewhere (the Source pane): same as clicking its cite link
+async function openLaw(law,sec){await load();const a=document.createElement("a");a.className="cite";a.dataset.law=law;a.dataset.sec=sec;open(a)}
+window.CITES={scan,find,load,citeList,openLaw};
 })();

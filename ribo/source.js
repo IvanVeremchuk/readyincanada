@@ -8,6 +8,7 @@ const $=s=>document.querySelector(s);
 const css=`
 .srcbtn{display:inline-flex;align-items:center;gap:6px;margin:2px 0 10px;padding:6px 12px;min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--accent);font:600 14px var(--body);cursor:pointer}
 .srcbtn:hover{border-color:var(--accent)} .srcbtn small{color:var(--muted);font-weight:500}
+.srcwrap .srcopen{margin-left:4px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:13.5px;padding:4px 11px;cursor:pointer}
 .srcwrap .srccred{font-size:12.5px;color:var(--muted);line-height:1.4;margin:0 0 8px}
 .srcwrap .srcstat{font-size:14px;margin:0 0 8px}
 .srcwrap .srckey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin:0 0 8px}
@@ -92,6 +93,7 @@ function reasonFor(id){   // why an item has no document link, when we can tell
 async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   if(typeof ref==="string")cur=ref;else if(ref&&ref.id)cur=ref.id;
   const link=cur&&has(cur)?BY[cur].find(x=>DOCS[x.doc]&&DOCS[x.doc].file):null,pre=!!opt.pre;
+  const away=!link&&cur&&BY[cur]?BY[cur].find(x=>DOCS[x.doc]&&!DOCS[x.doc].file):null;   // linked, but to a law not hosted yet or a cite-only by-law
   const hostedIds=Object.keys(DOCS).filter(k=>DOCS[k].file&&!DOCS[k].pending);
   const doc=(link&&!pre&&link.doc)||want||(shown&&shown.doc)||hostedIds[0];
   if(!doc){head.textContent="Source";b.innerHTML="<p>No document is available yet.</p>";return}
@@ -101,6 +103,13 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   const n=b.querySelector(".srcnote");
   if(pre)n.textContent=link?"This question has a link to the document. Answer it first; then the matching part is highlighted here.":`No document link for this question yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
   else if(link)n.textContent=cur.startsWith("cite:")?`${D.short||doc}, ${/^section/i.test(link.sec)?link.sec:"s. "+link.sec}: highlighted below.`:`Highlighted: the part this item teaches (${D.short||doc}, s. ${link.sec}).`;
+  else if(away&&cur.startsWith("q:")&&(()=>{try{return typeof answered!=="undefined"&&!answered&&!(typeof mock!=="undefined"&&mock&&!mock.done)&&deck[i]&&"q:"+deck[i].id===cur}catch(e){return false}})())
+    n.textContent=`This question has a source in ${(DOCS[away.doc]||{}).short||"a law"}. Answer it first; then the section is named here. The OAP 1 is below.`;
+  else if(away){const A=DOCS[away.doc]||{},sec=String(away.sec||"").trim(),L={reg668:"fdr",ribact:"rib",reg991:"reg991",sabs:"sabs"}[away.doc];
+    n.textContent=A.citeOnly?`This ${cur.startsWith("q:")?"question":"part"} comes from ${sec||A.short}. RIBO's by-laws can't be shown here (RIBO's terms need written consent); read them on ribo.com. The OAP 1 is below.`
+      :`This ${cur.startsWith("q:")?"question":"part"} comes from ${A.short||away.doc}${sec?", "+sec:""}. Its PDF isn't here yet; the Laws tab explains that section. The OAP 1 is below.`;
+    if(L&&window.CITES&&CITES.openLaw){const bt=document.createElement("button");bt.type="button";bt.className="srcopen";bt.textContent=`Open ${A.short||away.doc}${sec?" "+sec.replace(/^s\.\s*/,"s. "):""} in Laws`;
+      bt.onclick=()=>CITES.openLaw(L,sec.replace(/^ss?\.\s*|^section\s*/i,""));n.append(" ",bt)}}
   else if(cur)n.textContent=`No document link for this ${cur.startsWith("q:")?"question":"part"} yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
   else n.textContent=`The whole ${D.short||doc}. Parts you've studied are marked in blue.`;
   await refresh();
@@ -196,7 +205,7 @@ async function decorate(){await load();
   document.querySelectorAll("[data-explainer]").forEach(e=>{e.dataset.srcWatch="x:"+e.dataset.explainer;io.observe(e)})}
 // Practice: after an answer, a button under the explanation, and the pane follows the question
 if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){_sa.apply(this,arguments);try{
-  const id="q:"+q.id;load().then(()=>{if(!has(id))return;const fb=document.querySelector("#quiz .fb");
+  const id="q:"+q.id;load().then(()=>{const fb=document.querySelector("#quiz .fb");
     if(has(id)&&fb&&!fb.querySelector(".srcbtn")){const ex=fb.querySelector(".explain");(ex||fb).after(button(id,"See it in the policy"))}
     if(!document.body.classList.contains("inmock"))follow(id)})}catch(e){}}}
 // Practice: while the panel is open it follows each new question (the matching part is highlighted only after answering)
