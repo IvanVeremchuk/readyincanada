@@ -1567,7 +1567,8 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
 <script src="mock/exam1.js?v=3"></script>
 <script src="mock/exam2.js?v=3"></script>
 <script src="mock/exam3.js?v=2"></script>
-<script src="tracks.js?v=5"></script>
+<script src="mock/gaps.js?v=1"></script>
+<script src="tracks.js?v=6"></script>
 <script>
 const DOMAINS={gen:"General",auto:"Auto",hab:"Habitational",com:"Commercial",trv:"Travel"};
 
@@ -1728,17 +1729,17 @@ function mockIntro(){
     <div class="qtext">115 questions in exam proportions: 29 General, 29 Auto, 29 Habitational, 23 Commercial and 5 Travel.</div>
     <p>You get 3 hours, the same as the real exam. You won't see answers until you finish. You can flag questions and jump back to them. On the real exam 15 of the 115 questions are unscored pilots, but this mock scores all of them. Aim for 85% here before you book.</p>
     <div class="rowbtns"><button class="btn" type="button" id="mStart">Start a random mock exam</button>${resume?'<button class="btn ghost" type="button" id="mResume">Resume your unfinished exam</button>':""}</div>
-    ${Object.keys(SETS).length?`<p>Or take a fixed mock exam: the same 115 questions every time, in exam proportions, each answer with its source. Their answers don't change your Practice stats.</p><div class="rowbtns" id="mSets"></div>`:""}</div>`;
+    ${Object.keys(SETS).length?`<p>Or take a fixed mock exam: the same questions every time, each answer with its source. The full ones have 115 questions in exam proportions; the Gaps mock is 25 questions in 39 minutes on the parts students found hardest (deductibles, cancellation, broker money rules, fault rules). Their answers don't change your Practice stats.</p><div class="rowbtns" id="mSets"></div>`:""}</div>`;
   $("#mStart").onclick=()=>mockStart();
   Object.entries(SETS).forEach(([k,x])=>{const b=document.createElement("button");b.className="btn ghost";b.type="button";const last=(log.mocks||[]).filter(m=>m.set===k).pop();
-    b.textContent=(x.title||k)+(last?` (last: ${last.pct}%)`:"");b.onclick=()=>mockStart(k);$("#mSets").appendChild(b)});
+    const nq=(x.q||[]).length;b.textContent=(nq&&nq<115?`${(x.title||k).replace(/ mini mock$/i," mock")} · ${nq}`:(x.title||k))+(last?` (last: ${last.pct}%)`:"");b.onclick=()=>mockStart(k);$("#mSets").appendChild(b)});
   if(resume)$("#mResume").onclick=()=>{mock=saved;document.body.classList.add("inmock");mockBanner();runTimer();mockRender()};
 }
 function mockStart(set){
   let qs;
   if(set&&SETS[set])qs=SETS[set].q.map((q,k)=>k);
   else{const ids=[];Object.entries(MOCK_COUNTS).forEach(([d,n])=>{shuffle(Q.map((q,k)=>k).filter(k=>Q[k].d===d)).slice(0,n).forEach(k=>ids.push(k))});qs=shuffle(ids);set=null}
-  mock={set,qs,orders:qs.map(()=>shuffle([0,1,2,3])),ans:qs.map(()=>null),flags:qs.map(()=>false),cur:0,end:Date.now()+MOCK_MS,done:false,armed:false};
+  mock={set,qs,orders:qs.map(()=>shuffle([0,1,2,3])),ans:qs.map(()=>null),flags:qs.map(()=>false),cur:0,ms:(set&&SETS[set]&&SETS[set].minutes?SETS[set].minutes*60000:MOCK_MS),done:false,armed:false};mock.end=Date.now()+mock.ms;
   saveMock();document.body.classList.add("inmock");mockBanner();runTimer();mockRender();
 }
 function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`}
@@ -1778,8 +1779,8 @@ function mockFinish(){
   mock.qs.forEach((qi,k)=>{const q=mq(k);by[q.d].t++;if(mock.ans[k]===q.a){right++;by[q.d].r++}else misses.push([q,mock.ans[k]]);
     if(mock.ans[k]!==null&&!mock.set)record(q,mock.ans[k]===q.a)});
   const pct=Math.round(right/mock.qs.length*100);
-  if(!best.mock||pct>best.mock){best.mock=pct;store.set("ribo-best",best)}
-  const used=MOCK_MS-Math.max(0,mock.end-Date.now());
+  if(mock.qs.length>=100&&(!best.mock||pct>best.mock)){best.mock=pct;store.set("ribo-best",best)}   // a short mock (Gaps) isn't a full-exam score
+  const used=(mock.ms||MOCK_MS)-Math.max(0,mock.end-Date.now());
   log.mocks.push({t:Date.now(),pct,used,set:mock.set||undefined,by:Object.fromEntries(Object.entries(by).map(([d,v])=>[d,[v.r,v.t]]))});store.set("ribo-log",log);
   const box=$("#mockUI");
   box.innerHTML=`<div class="qcard"><div class="eyebrow">Mock exam result · time used ${fmt(used)}</div>
