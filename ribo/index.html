@@ -914,7 +914,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
  <div class="o1"><b>Who drives</b><span><em>28</em> reduce for a named person</span><span><em>28A</em> exclude a driver</span></div>
  <div class="o2"><b>Value of the car</b><span><em>19</em> stated value: old form, not in FSRA's current table</span><span><em>19A</em> agreed value</span><span><em>43</em> no depreciation (new car)</span><span><em>40</em> fire deductible</span></div>
  <div class="o3"><b>How it's used</b><span><em>5</em> rent or lease out</span><span><em>16 / 17</em> suspend / reinstate</span><span><em>20</em> rental car after loss</span><span><em>27</em> damage to rentals you drive</span><span><em>27B</em> business version</span></div>
- <div class="o4"><b>Protection</b><span><em>23A</em> lienholder</span><span><em>39</em> accident waiver</span><span><em>44R</em> family protection</span><span><em>47R</em> optional accident benefits</span><span><em>49</em> no DCPD</span></div>
+ <div class="o4"><b>Protection</b><span><em>23A</em> lienholder</span><span><em>39</em> accident waiver: old form, not in FSRA's current table</span><span><em>44R</em> family protection</span><span><em>47R</em> optional accident benefits</span><span><em>49</em> no DCPD</span></div>
 </div>
 <h4 class="figt">Deadlines and numbers</h4>
 <div class="nums">
@@ -2254,13 +2254,16 @@ $("#toBig").onclick=()=>{location.hash="#map";setTimeout(()=>{$("#big").scrollIn
 
 /* ---------- a picture and "where this fits" for every question ---------- */
 // [test, picture title, path in the big picture, node to open]
+// Audit, Dec 2026 (task 173): a picture shows only when it explains what the question asks. These questions only share a topic
+// word with their picture, so they get none (ids from qid(question text); the regress checks each one still names a question).
+const FIGOFF=new Set("1tel41l 1m5madm 4wtri3 1jlm1ef 1usnjuc 14vysqn zy919x 8o7gkp m6qvq1 88ydyy 13az1mf f3ux37 1nm6abp ktnkqv 1ez4p8p 1dxv73i n09md4 6mio3w 9o6pqg nwupy1 dilmr6 k1nczd rnn59s zpdhne 2ke2ga 1w5yvyh 1rbzhzz q9j9j9 ckegw5 xcmawv 1lu11yp 30bcq6 1i5ohps p06wyw 9znq6d o6apsp 122tf0u 1duscy 6pvftn q5glba 1l96s1a 8vh7v1 1mjkysw 82zlog 1o8hslg bdfei8 mrfrzl 8ciw9k 1dgvi8d 6jzq5w fag4a 1vq2te8 l1p8ty x8mtdv 1eruj1b phs4y0 gsj30p cc7832 12ah02e 1qby0r6 oq81wp 1iqhz9i 1froj7v ckx3c2 12hzsr0 17px2m3 1dz1p5d 17w3h26 1776jhx 1wlrskk j8qv4v 1bpvhd6 ddc19y 1xxj2r5 5v88qc 1qoggm 1drq3yn 154r9ns 9eqauw ryvay1 fgsk2w bupdtb tt67zo p4dltp 1pj75hi 1l9qjk5 1iov4ld 1q4w2h3 3tmzh5 1s0ow8m pymjxj ghuhjv ibcpio 14lf1mk hoi3nh".split(" "));
 const FIGRULES=[
  // d: the topic areas a picture is for; law: law-question sets it may show for (law questions get no other pictures). Whole words only.
- [{d:["com"],re:/\bclaims-made\b|\boccurrence (form|basis|policy)\b|\bretroactive\b|\bextended reporting\b|\btail\b/i},"Occurrence vs claims-made","Commercial › Liability › occurrence vs claims-made","com"],
+ [{d:["com"],re:/\bclaims-made\b|\boccurrence[ -](form|basis|based|policy)\b|\bretroactive\b|\bextended reporting\b|\btail\b/i},"Occurrence vs claims-made","Commercial › Liability › occurrence vs claims-made","com"],
  [{d:["com"],re:/\bsurety\b|\bobligee\b|\bbid bond\b|\bperformance bond\b|\bpayment bond\b|\blabour and material\b/i},"Surety bond: three parties","Commercial › Specialty › surety bonds","com"],
  [{d:["com"],re:/\b3-D\b|\bemployee dishonesty\b|\bfidelity\b|\bcrime\b|\brobbery\b|\bburglary\b|\bforgery\b|\bsocial engineering\b/i},"A commercial package: four main parts, plus extras you can add","Commercial › Package › crime","com"],
  [{d:["com"],re:/\bbusiness interruption\b|\bBI\b|\bextra expense\b|\bindemnity period\b|\bcontingent\b|\bcivil authority\b/i},"How business interruption pays","Commercial › Package › business interruption","com"],
- [{d:["com"],re:/\bCGL\b|\bCoverage [A-D]\b|\bpersonal and advertising\b|\bproducts-completed\b|\btenants' legal\b/i},"Commercial liability (CGL) in four boxes","Commercial › Liability › CGL coverages A–D","com"],
+ [{d:["com"],re:[/\bCGL\b|\bCoverage [A-D]\b|\bpersonal and advertising\b|\bproducts-completed\b|\btenants' legal\b/i,/\bCoverage [A-D]\b|\bpersonal and advertising\b|\btenants' legal\b|\bmedical payments\b|\bbodily injury\b|\btrips over\b|\bpatio door\b/i]},"Commercial liability (CGL) in four boxes","Commercial › Liability › CGL coverages A–D","com"],
  [{d:["hab","com"],re:/\bco-insurance\b/i},"Co-insurance: the penalty for insuring too low","Home and Commercial › Property › co-insurance","home"],
  [{d:["hab"],re:/\bsewer\b|\boverland\b|\bground water\b|\bsump\b|\bburst\b|\bice damming\b|\bseepage\b|\bslow (leak|drip)\b/i},"Water damage: covered or not?","Home › Endorsements › water","home"],
  [{d:["hab"],re:/\bbroad form\b|\bbasic form\b|\bcomprehensive form\b|\bnamed perils?\b|\ball risks\b/i},"Policy forms: how wide is the coverage?","Home › Policy forms","home"],
@@ -2268,20 +2271,22 @@ const FIGRULES=[
  [{d:["hab"],re:/\btenants?\b|\bcondo\b|\blandlord\b|\brented dwelling\b|\bunit owner\b/i},"Which policy covers what","Home › Policy types","home"],
  [{d:["auto"],re:/\bOPCF\b/i},"Endorsements in four groups","Auto › OAP 1 › endorsements (OPCF)","oap1"],
  [{d:["auto"],re:/\bDCPD\b|\bDirect Compensation\b/i},"DCPD: who pays for your car","Auto › OAP 1 Section 6 › Fault Determination Rules","fdr"],
- [{d:["auto"],law:["fdr"],re:/\bFault Determination\b|\brear-end|\bchanges? lanes?\b|\bleft turn\b|\bstop sign\b|\bred light\b|\bchain reaction\b|\bbacking\b|\bparked\b[^?]*\bfault\b/i},"Fault Determination Rules at a glance","Auto › Fault Determination Rules › DCPD","fdr"],
+ [{d:["auto"],law:["fdr"],re:[/\bfault\b/i,/\brear-?end|\bfrom behind\b|\bfrom the rear\b|\brear bumper\b|\bchang(e|es|ing) lanes?\b|\bleft turn\b|\bturns? left\b|\bparked\b/i],not:/\bchain\b|\bone after another\b|\bpushes\b|\bordinary rules\b|\bcharged?\b|\bsnow|\billegally parked\b|\btwo (Fault Determination )?rules\b|\binto a (private )?driveway\b|\bno insurance\b|\bthen C\b|\bneither changes\b|\bto pass\b|\bovertak|\bhit-and-run\b/i},"Fault Determination Rules at a glance","Auto › Fault Determination Rules › DCPD","fdr"],
  [{d:["auto"],re:/\b(5|15|90|7) days\b|\$200,000|\$65,000|\$1,000,000|\bproof of loss\b/i},"Deadlines and numbers","Auto › OAP 1 and SABS › key numbers","oap1"],
  [{d:["trv"],re:/(?<!\bno )\bOHIP\b|\b212 days\b|\bsnowbird\b/i},"OHIP limit outside Canada","Travel › OHIP limits","travel"],
  [{d:["gen"],re:/\bindemnity\b|\bsubrogation\b|\bcontribution\b|\binsurable interest\b|\bgood faith\b|\bproximate cause\b|\bsalvage\b|\blaw of large numbers\b/i},"Six principles to know by name","General › Principles of insurance","client"],
  [{d:["gen"],re:/\bhazards?\b|\bperils?\b/i},"Peril or hazard?","General › Perils and hazards","client"],
- [{d:["gen"],law:["rib"],re:/\bcomplain(t|ts|s|ed)?\b|\bOmbudService\b/i},"Where complaints go","What happens › Complaints","complain"],
+ [{d:["gen"],law:["rib"],re:/\bcomplain(t|ts|s|ed)?\b|\bOmbudService\b/i,not:/\bCommittee\b|\binvestigat|\bresigns\b/i},"Where complaints go","What happens › Complaints","complain"],
  [{d:["gen"],law:["reg991"],re:/\btrust (account|money|funds?)\b|\bpremium trust\b/i},"Where a client's premium goes","Rules › RIB Act and Reg 991 › trust money","ribact"],
  [{d:["gen"],re:/\bLevel 1\b|\bPrincipal Broker\b|\bregister with RIBO\b|\bbroker'?s? licen[cs]e\b|\bcontinuing education\b|\bCAIB\b|\bCIP\b/i},"Your Level 1 licence","What happens › Licence and CE","licence"],
  [{d:["gen"],re:/\b(FSRA|CCIR|CISRO|IBAO|PACICC)\b|\bwho regulates\b/i},"Who regulates what","Who enforces them › regulators","ribo"],
- [{d:["gen"],re:/\bcaptive\b|\bdirect writer\b|\bMGA\b|\bLloyd's\b|\breinsur|\bmutual insurance\b/i},"Three ways insurance is sold","Who's involved › brokers, agents, insurers","broker"],
+ [{d:["gen"],re:/\bcaptive\b|\bdirect writer\b/i},"Three ways insurance is sold","Who's involved › brokers, agents, insurers","broker"],
  [{d:["gen","hab"],re:/\badjusters?\b[^?]*\bclaim|\bclaim\b[^?]*\badjusters?\b|\bfirst notice of loss\b|\bpublic adjuster\b/i},"When a claim happens","What happens › Claims","claims"]
 ];
 function ruleFor(q){const t=q.q+" "+q.o[q.a];   // the question and its right answer: explanations name other topics
-  for(const r of FIGRULES){const m=r[0];if(q.law?!(m.law||[]).includes(q.law):!m.d.includes(q.d))continue;if(m.re.test(t))return r}return null}
+  if(window.PICS&&PICS.parse(q))return null;   // a picture drawn with the question's own numbers replaces the general one
+  if(FIGOFF.has(qid(q.q)))return null;
+  for(const r of FIGRULES){const m=r[0];if(q.law?!(m.law||[]).includes(q.law):!m.d.includes(q.d))continue;if([].concat(m.re).every(x=>x.test(t))&&!(m.not&&m.not.test(t)))return r}return null}
 let figN=0;
 function figNodes(title){const heads=[...document.querySelectorAll("#v-map h3, #v-course h4.figt")];
   const plain=x=>{const c=x.cloneNode(true);c.querySelectorAll(".abx,.srcbtn").forEach(e=>e.remove());return c.textContent.replace(/\s+/g," ").trim()};   // headings get "(…)" added by the abbreviation helper
@@ -2583,7 +2588,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 </script>
 <script src="topics.js?v=14"></script>
 <script src="extras.js?v=10"></script>
-<script src="side.js?v=6"></script>
+<script src="side.js?v=7"></script>
 <script src="opcf.js?v=9"></script>
 <script src="source.js?v=14"></script>
 <script src="cites.js?v=5"></script>
@@ -2592,8 +2597,9 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="calc.js?v=1"></script>
 <script src="examday.js?v=2"></script>
 <script src="feedback.js?v=2"></script>
-<script src="explainers.js?v=23"></script>
+<script src="explainers.js?v=24"></script>
 <script src="think.js?v=6"></script>
+<script src="pics.js?v=1"></script>
 <script src="laws/laws.js?v=6"></script>
 <script src="laws/ui.js?v=1"></script>
 <script src="laws/oap.js?v=4"></script>

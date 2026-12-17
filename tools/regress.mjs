@@ -677,7 +677,7 @@ const FEATURES = {
     await go(p, "#practice");
     const r = await p.evaluate(() => { const all = Q.concat(MQ), out = { n: 0, miss: [] };
       all.filter(q => ["hab", "com"].includes(q.d) && /co-?insurance/i.test(q.q + " " + q.o[q.a])).forEach(q => { out.n++;
-        const el = missEl(q, q.a, false), b = el.querySelector(".qxpl summary b"); if (!b || !/^Co-insurance/.test(b.textContent)) out.miss.push(q.q.slice(0, 60)); });
+        const el = missEl(q, q.a, false), b = el.querySelector(".qxpl summary b"); if (!b || !/^(Example \([^)]*\): )?Co-insurance/i.test(b.textContent)) out.miss.push(q.q.slice(0, 60)); });
       return out; });
     if (r.n < 20) bad(`only ${r.n} co-insurance questions found`);
     r.miss.forEach(m => bad("no co-insurance step by step under: " + m));
@@ -858,6 +858,8 @@ const FEATURES = {
         if (old.test(q.o[q.a]) && !/not in FSRA's current/.test(q.o[q.a])) out.push("keys on it: " + q.q.slice(0, 70));
         if (old.test(all) && !/not in FSRA's current OPCF table/.test(q.e)) out.push("no 'not in FSRA's current OPCF table' note: " + q.q.slice(0, 70)); });
       ["19", "39"].forEach(n => { const c = window.OPCFREF && OPCFREF.card(n) || ""; if (!/checked Dec 2026/.test(c)) out.push(`OPCF ${n} card lacks the note`); });
+      // the Map's "Endorsements in four groups" picture marks both as old forms too
+      document.querySelectorAll("#v-map span, #v-course span").forEach(sp => { const e = sp.querySelector(":scope > em"); if (e && /^(19|39)$/.test(e.textContent.trim()) && !/old form/.test(sp.textContent)) out.push(`a picture lists OPCF ${e.textContent} as current`); });
       return out; });
     r.forEach(bad);
   },
@@ -976,6 +978,71 @@ const FEATURES = {
     await reload(); c = await card();
     if (c.form || c.later) bad("still asking after the final answer");
     await p.evaluate(() => { localStorage.removeItem("ribo-feedback"); const i = document.getElementById("examDate"); i.value = ""; i.dispatchEvent(new Event("change")); });
+  },
+
+  // task 173: pictures with the question's own numbers, under the explanation (Practice and mock results, never during a mock).
+  // Drawn only when the parser's own result equals the key; every picture fits a 390 px phone, text inside the SVG too.
+  "Practice: pictures with the question's numbers": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const out = { kinds: {}, wide: [], coins: 0, coinsAll: 0 }, fb = document.querySelector("#quiz");
+      Q.concat(MQ).forEach(q => { const d = PICS.parse(q); if (/co-?insurance/i.test(q.q) && /\$\d/.test(q.o[q.a])) { out.coinsAll++; if (d) out.coins++; }
+        if (!d) return; out.kinds[d.kind] = (out.kinds[d.kind] || 0) + 1;
+        const h = document.createElement("div"); fb.appendChild(h); PICS.place(h, q); const f = h.querySelector(".qpic");
+        if (!f) out.wide.push("no figure: " + q.q.slice(0, 40)); else {
+          const right = Math.max(...[...f.querySelectorAll("*")].map(e => e.getBoundingClientRect().right)); if (right > 391) out.wide.push(`${Math.round(right)}px: ${q.q.slice(0, 40)}`);
+          f.querySelectorAll("svg text").forEach(t => { const b = t.getBBox(); if (b.x < -1 || b.x + b.width > 301) out.wide.push(`text cut (${Math.round(b.x + b.width)}): ${t.textContent.slice(0, 40)}`); }); }
+        h.remove(); });
+      return out; });
+    for (const k of ["coins", "fault", "equity", "share", "refund", "burden"]) if (!r.kinds[k]) bad(`no ${k} picture anywhere`);
+    if (r.coins < r.coinsAll - 2) bad(`only ${r.coins} of ${r.coinsAll} co-insurance questions with a number key have a picture`);
+    if (isPhone(s)) r.wide.slice(0, 5).forEach(w => bad(`picture runs off a phone screen: ${w}`));
+    // mock exam 1 #4 answered in Practice: the picture uses its numbers, sits under the explanation, above How to think and Next
+    await p.evaluate(() => { const q = MQ.find(q => /A building worth \$1,000,000 is insured for \$600,000/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });
+    await tap(p, s, "#quiz .opts .opt"); await W(400);
+    const c = await p.evaluate(() => { const f = document.querySelector("#quiz .fb > .qpic"), kids = [...document.querySelector("#quiz .fb").children].map(e => e.className.split(" ")[0]);
+      return f && { text: [...f.querySelectorAll("svg text")].map(t => t.textContent).join(" "), order: kids }; });
+    if (!c) return bad("no picture under the co-insurance answer");
+    for (const w of ["$800,000", "$600,000 ÷ $800,000 = 3/4", "4 pieces of $20,000", "$60,000", "$20,000"]) if (!c.text.includes(w)) bad(`co-insurance picture lacks "${w}"`);
+    const at = k => c.order.indexOf(k);
+    if (!(at("explain") < at("qpic") && at("qpic") < at("think") && at("think") < at("nextrow"))) bad(`picture order: ${c.order}`);
+    // a question with no calculation gets none; a missed mock question in the results shows it
+    const none = await p.evaluate(() => !!PICS.parse(Q.find(q => /What is the MAIN purpose of a deductible/.test(q.q))));
+    if (none) bad("a question with no numbers got a picture");
+    const inRes = await p.evaluate(() => { const q = MQ.find(q => /40% at fault for a collision in Ontario/.test(q.q)) || MQ.find(q => PICS.parse(q)); return !!missEl(q, (q.a + 1) % 4, false).querySelector(".qpic"); });
+    if (!inRes) bad("no picture in a mock result");
+    // task 173 (a): DC-PD + Collision, mock 1: the 70/30 split, each part less its share of its own deductible, and the client's $650
+    const f = await p.evaluate(() => { const q = MQ.find(q => /^Same accident: \$8,000 of damage, client 30% at fault/.test(q.q)); if (!q) return null;
+      const el = missEl(q, (q.a + 1) % 4, false), pic = el.querySelector(".qpic"), x = el.querySelector(".qxpl summary");
+      return { pic: pic && [...pic.querySelectorAll("svg text")].map(t => t.textContent).join(" "), xpl: x && x.textContent }; });
+    if (!f || !f.pic) bad("no fault picture for the DC-PD + Collision question");
+    else for (const w of ["you 30%", "70% × $8,000 − 70% × $500 deductible = $5,250", "30% × $8,000 − 30% × $1,000 deductible = $2,100", "You pay $650", "$5,250 + $2,100 = $7,350"]) if (!f.pic.includes(w)) bad(`fault picture lacks "${w}"`);
+    // (b): an explainer worked on other numbers says "Example (…)" in its title under this question
+    if (f && !/Example \(50% at fault\)/.test(f.xpl || "")) bad(`explainer title under the 30% question: "${f && f.xpl}"`);
+    const xt = await p.evaluate(() => { const out = [];
+      Q.concat(MQ).forEach(q => { const t = q.q + " " + q.o[q.a], x = XPL.EXPLAINERS.find(z => z.asks && z.asks.d.includes(q.d) && [].concat(z.asks.re).every(r => r.test(t)) && !(z.asks.not && z.asks.not.test(t)));
+        if (!x) return; const shown = XPL.qtitle(x, t);
+        // a percent or dollar figure in the shown title must be in the question, be a rule number, or the title says it is an example
+        const rule = { "uninsured-car-damage": ["$25,000", "$300"] }[x.id] || [];
+        (shown.match(/\d+%|\$[\d,]+/g) || []).forEach(n => { if (!t.includes(n) && !rule.includes(n) && !/^Example \(/.test(shown)) out.push(`"${shown}" under: ${q.q.slice(0, 50)}`); }); });
+      return [...new Set(out)]; });
+    xt.slice(0, 5).forEach(bad);
+    // (c): named perils burden-of-proof question: the two-column picture, and not the Policy forms table
+    const bp = await p.evaluate(() => { const q = MQ.find(q => /Under a named perils contract, who must show/.test(q.q)); if (!q) return null;
+      const el = missEl(q, (q.a + 1) % 4, false), pic = el.querySelector(".qpic[data-kind=burden]");
+      return { pic: pic && [...pic.querySelectorAll("svg text")].map(t => t.textContent).join(" "), fig: !!el.querySelector(".qfig") }; });
+    if (!bp || !bp.pic) bad("no burden-of-proof picture for the named perils question");
+    else { for (const w of ["The INSURED must prove a listed peril caused the loss.", "The INSURER must prove an exclusion applies.", "burst pipe", "The list is the client's job, the exclusions are the insurer's job."]) if (!bp.pic.includes(w)) bad(`burden picture lacks "${w}"`);
+      if (bp.fig) bad("the named perils burden question still shows the Policy forms table"); }
+    // the picture audit: every dropped id still names a question (a reworded question would quietly get its old picture back)
+    const off = await p.evaluate(() => { const ids = new Set(Q.concat(MQ).map(q => qid(q.q))); return [...FIGOFF].filter(i => !ids.has(i)); });
+    if (off.length) bad(`${off.length} FIGOFF ids name no question (reworded?): ${off.slice(0, 4)}`);
+    // during a mock: answering shows nothing
+    await p.evaluate(() => { setMode("mock"); mockStart("exam1"); }); await W(500);
+    const k = await p.evaluate(() => { const k = mock.qs.findIndex(j => PICS.parse(window.RIBO_MOCKS.exam1.q[j])); mock.cur = k; mockRender(); return k; });
+    if (k < 0) bad("no mock exam 1 question with a picture to try during the mock");
+    await tap(p, s, "#mockUI .opts .opt"); await W(300);
+    if (await p.$("#mockUI .qpic")) bad("a picture shows during a mock");
+    await p.evaluate(() => mockLeave());
   },
 };
 

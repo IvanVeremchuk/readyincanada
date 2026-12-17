@@ -228,6 +228,7 @@ const EXPLAINERS=[
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
 {id:"dcpd-collision-50",d:"auto",manual:true,
  title:"50% at fault: DCPD and Collision split the bill",
+ ex:{say:"50% at fault",nums:[/\b50% at fault/i,/\$8,000/],short:"DCPD and Collision split the bill"},   // under a question with other numbers the link says it is an example
  sub:"OAP 1, sections 6.4.1, 6.4.2 and 7.3",
  about:"Mia is 50% at fault and her car has $8,000 of damage. DCPD pays the part she didn't cause, Collision pays her part, and each deductible is cut to its share: $3,850 + $3,750 = $7,600.",
  asks:{d:["auto"],re:[/\b(DC-?PD|Direct Compensation)\b/i,/\bcollision (or upset )?(coverage|deductible)|\bcollision\b[^?.]*\bdeductible\b/i,/\b\d+% (at fault|responsible)\b/i]},
@@ -297,6 +298,7 @@ const EXPLAINERS=[
   u:"https://www.ontario.ca/laws/regulation/900668"}},
 {id:"non-earner-18",d:"auto",manual:true,
  title:"Non-earner benefit: the 4-week wait and age 18",
+ ex:{say:"a student aged 17",nums:[/\b17\b/],short:"non-earner benefit, the 4-week wait and age 18"},
  sub:"SABS, section 12 (3)",
  about:"A student is 17 at the accident and turns 18 ten months later. Two waits apply, and the later one decides when the non-earner benefit can start.",
  asks:{d:["auto"],re:/\bnon-earner\b/i},
@@ -330,6 +332,7 @@ const EXPLAINERS=[
   u:"https://www.ontario.ca/laws/regulation/100034"}},
 {id:"coinsurance-math",d:"hab",manual:true,
  title:"Co-insurance: insured too low, or insured enough",
+ ex:{say:"a $400,000 home",nums:[/\$400,000/,/\$240,000/],short:"co-insurance, insured too low or insured enough"},
  sub:"Home and commercial property, co-insurance clause",
  about:"Two cases. Insured too low: a $400,000 home, an 80% clause, insured for $240,000, a $100,000 loss: the insurer pays $75,000. Insured enough: a $500,000 warehouse, a 90% clause, insured for $450,000, a $40,000 loss: the whole $40,000 is paid. Step by step, with the wrong ways to do each.",
  asks:{d:["hab","com"],re:/co-?insurance/i},   // every co-insurance question, with or without numbers
@@ -408,6 +411,7 @@ const EXPLAINERS=[
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
 {id:"uninsured-car-damage",d:"auto",manual:true,
  title:"Uninsured driver hits your car: $25,000 at most, $300 deductible",
+ ex:{say:"$6,000 of damage",nums:[/\$6,000/],short:"uninsured driver hits your car, $25,000 at most, $300 deductible"},
  sub:"OAP 1, section 5.2.3",
  about:"An identified driver with no insurance damages your car: Section 5 pays, less $300, up to $25,000. A hit-and-run driver who is never found: Section 5 pays nothing for the car.",
  asks:{d:["auto"],re:[/\b(uninsured|unidentified|hit-and-run)\b/i,/\b(car|automobile|vehicle)\b[^?]*\bdamage|\bdamages?\b[^?]*\b(car|automobile|vehicle)\b/i],not:/\binjur|\b9[05]%/i},
@@ -709,10 +713,12 @@ function film(box,f,det){
   box.appendChild(d)}
 
 /* ---------- under a question's explanation: "Show me step by step", folded, mounted on first open ---------- */
+// an explainer worked on its own example numbers: under a question with other numbers, the title says "Example (…)" first
+function qtitle(x,t){return !x.ex||x.ex.nums.every(r=>r.test(t))?x.title:`Example (${x.ex.say}): ${x.ex.short}`}
 function qlink(host,q){if(!q||!host)return;const t=q.q+" "+q.o[q.a];
   const x=EXPLAINERS.find(z=>z.asks&&z.asks.d.includes(q.d)&&[].concat(z.asks.re).every(r=>r.test(t))&&!(z.asks.not&&z.asks.not.test(t)));   // re: one pattern, or a list that must all match
   if(!x||host.querySelector(":scope > .qxpl"))return;
-  const d=document.createElement("details");d.className="qxpl";d.innerHTML='<summary>Show me step by step: <b></b></summary><div></div>';d.querySelector("b").textContent=x.title;
+  const d=document.createElement("details");d.className="qxpl";d.innerHTML='<summary>Show me step by step: <b></b></summary><div></div>';d.querySelector("b").textContent=qtitle(x,t);
   d.addEventListener("toggle",()=>{if(d.open)mount(d.lastElementChild,x)});
   const nr=host.querySelector(":scope > .nextrow");if(nr)host.insertBefore(d,nr);else host.appendChild(d)}   // before "Next question", so it reads as part of the answer
 
@@ -728,5 +734,5 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-open-expla
 EXPLAINERS.forEach(x=>SEARCH.push({k:"Step by step",t:x.title,a:x.sub+". "+x.about,go:()=>openExplainer(x.id)}));
 addEventListener("hashchange",()=>players.forEach(p=>p.stop()));
 // for the Laws page (laws/*.js): the same players, tools and question box
-window.XPL={mount,TOOLS,picture,quiz,foot,money,openExplainer,qlink,reducedMotion,stopAll:()=>players.forEach(p=>p.stop())};
+window.XPL={mount,TOOLS,picture,quiz,foot,money,openExplainer,qlink,qtitle,EXPLAINERS,reducedMotion,stopAll:()=>players.forEach(p=>p.stop())};
 })();

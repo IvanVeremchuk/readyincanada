@@ -71,7 +71,7 @@ function giveBigBack(){if(!bigHome)return;bigHome.slice().reverse().forEach(({e,
 function deckCards(key){const out=[];const k=key.toLowerCase();
   Object.values(typeof DECKS!=="undefined"?DECKS:{}).forEach(d=>(d.c||[]).forEach(c=>{const f=String(c[0]).toLowerCase();if(f===k||f.replace(/^opcf /,"opcf ")===k)out.push([c[0],c[1],d.n])}));return out}
 function figFor(text){if(typeof FIGRULES==="undefined"||typeof cloneFig!=="function")return null;
-  for(const r of FIGRULES){const m=r[0],re=m instanceof RegExp?m:m.re;if(!re||re.source===".")continue;if(re.test(text))return r}return null}
+  for(const r of FIGRULES){const m=r[0],re=m instanceof RegExp?m:m.re;if(!re||re.source===".")continue;if([].concat(re).every(x=>x.test(text))&&!(m.not&&m.not.test(text)))return r}return null}   // re: one pattern or a list that must all match
 function opcfNums(t){const m=String(t).match(/^OPCFs?\s*(.*)$/i);if(!m)return[];return (m[1].match(/\d{1,2}[A-Z]?/g)||[])}
 function termView(word,full){
   const key=word.replace(/['’]s$/,"").trim();lastTerm=[key,full];
