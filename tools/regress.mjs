@@ -724,7 +724,7 @@ const FEATURES = {
     const r = await p.evaluate(() => { const t = document.querySelector("#quiz .fb > .think"), nr = document.querySelector("#quiz .fb > .nextrow"), x = document.querySelector("#quiz .fb > .qxpl");
       return t && { text: t.innerText, before: !!nr && !!(t.compareDocumentPosition(nr) & Node.DOCUMENT_POSITION_FOLLOWING), beforeX: !x || !!(t.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING), h: t.getBoundingClientRect().height }; });
     if (!r) return bad("no How to think block under the equity answer");
-    for (const w of ["How to think", "E&O", "pays when the brokerage makes a mistake", "Fidelity", "pays when someone inside steals", "$10,000", "$12,500", "adds the two deductibles"]) if (!r.text.includes(w)) bad(`block lacks "${w}"`);
+    for (const w of ["How to think", "E&O", "the brokerage's mistake", "Fidelity", "pays when someone inside steals", "$10,000", "$12,500", "adds the two deductibles"]) if (!r.text.includes(w)) bad(`block lacks "${w}"`);
     if (!r.before || !r.beforeX) bad(`block is not above the step-by-step link and Next (before Next ${r.before}, before link ${r.beforeX})`);
     if (r.h > 1200) bad(`block is ${Math.round(r.h)} px tall`);
     // a question with no numbers gets none; a missed mock question shows it in the result list too
@@ -732,6 +732,33 @@ const FEATURES = {
     if (none) bad("a question with no calculation got a How to think block");
     const inMock = await p.evaluate(() => { const q = MQ.find(q => /A warehouse worth \$500,000 is insured for \$450,000/.test(q.q)); const el = missEl(q, 0, false); return !!el.querySelector(".mbody > .think"); });
     if (!inMock) bad("no How to think block in a missed mock question");
+  },
+
+  // task 159 add-on: a first-time reader of mock exam 4 was lost in the jargon. The stems stay; each answer gets the words in plain English,
+  // the math ones say which numbers to use, and every block links the glossary (Course > Abbreviations and names > Words in exam questions).
+  "Mocks: plain words under mock 4 answers, and the glossary": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const all = Q.concat(MQ), m4 = window.RIBO_MOCKS.exam4.q, out = { bad: [] };
+      THINK.words.forEach(e => { const u = new Set(all.filter(q => q.q.includes(e[2])).map(q => q.q)); if (u.size !== 1) out.bad.push(`words ${e[0]} #${e[1]} matches ${u.size}`);
+        e[3].forEach(t => { if (!Array.isArray(t) && !THINK.terms[t]) out.bad.push(`words ${e[0]} #${e[1]}: unknown term ${t}`); }); });
+      out.worst = [8, 16, 75, 111, 115].map(n => { const el = missEl(m4[n - 1], 0, false), t = el.querySelector(".mbody > .think"); return t ? t.innerText : ""; });
+      const t108 = missEl(m4[107], 0, false).querySelector(".think"); out.n108 = t108 ? t108.innerText : "";
+      out.covered = m4.filter(q => THINK.find(q)).length;
+      return out; });
+    r.bad.forEach(bad);
+    r.worst.forEach((t, k) => { if (!/In plain words|How to think/.test(t)) bad(`exam4 #${[8, 16, 75, 111, 115][k]}: no plain-words block`); });
+    if (!/Excluded driver/.test(r.worst[1])) bad("exam4 #16 block doesn't explain 'excluded driver'");
+    if (!/Statutory Conditions/.test(r.worst[2]) || !/material to the contract/.test(r.worst[2])) bad("exam4 #75 block lacks Statutory Conditions or 'material to the contract'");
+    if (!/Numbers to use/.test(r.n108)) bad("exam4 #108: no 'Numbers to use' step");
+    if (r.covered < 80) bad(`only ${r.covered} of 115 mock 4 questions have a block`);
+    // the glossary link from a block opens the table in the Course
+    await p.evaluate(() => { const q = window.RIBO_MOCKS.exam4.q[15]; deck = [q]; i = 0; answered = false; render(); });
+    await tap(p, s, "#quiz .opt"); await W(400);
+    await tap(p, s, "#quiz .fb > .think [data-tk-gloss]"); await W(900);
+    const g = await p.evaluate(() => { const w = document.getElementById("tkGloss"), r = w && w.getBoundingClientRect();
+      return { hash: location.hash, rows: w ? w.querySelectorAll("tbody tr").length : 0, seen: !!r && r.top < innerHeight && r.bottom > 0, excl: !!w && /Excluded driver/.test(w.innerText) }; });
+    if (g.hash !== "#course" || !g.seen) bad(`glossary link: ${g.hash}, table in view ${g.seen}`);
+    if (g.rows < 100 || !g.excl) bad(`glossary table: ${g.rows} rows, has 'Excluded driver' ${g.excl}`);
   },
   "Calculator: opens on math questions on a computer, not by itself on a phone": async (p, s, bad) => {
     // task 160: a math question (dollar or percent options) opens it on a computer and answering closes it; phones get only the button
