@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RIBO Level 1: the formula sheet (last 48 hours)</title><link rel="icon" href="icons/icon-192.png">
+<!-- Task 163. Every formula, number and trap below is already in the course (lessons, explainers, mock explanations); nothing new.
+     Each example is a fixed mock question, so it can be found again: data-mock / data-q / data-key are checked by tools/regress.mjs. -->
+<style>
+body{font:8.6pt/1.22 Helvetica,Arial,sans-serif;color:#000;background:#fff;margin:0}
+h1{font-size:12.5pt;margin:0 0 2pt}
+.lede{margin:0 0 5pt}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:5pt 7mm}
+.f{break-inside:avoid;border-top:1.5px solid #000;padding-top:2pt}
+.f h2{font-size:10pt;margin:0 0 2pt}
+.f h2 small{font-weight:normal;font-size:8pt;color:#333}
+.f p{margin:0 0 2.5pt}
+.f .lab{font-weight:bold;display:inline-block;min-width:5.2em}
+.f .ex b{font-weight:bold}
+.trap{color:#000}
+.cite{color:#333;white-space:nowrap}
+.cred{font-size:7.5pt;margin:6pt 0 0;color:#333}
+.bar{display:none}
+@page{size:auto;margin:11mm 11mm}
+@media screen{body{font-size:15px;line-height:1.45;padding:12px;max-width:1000px;margin:0 auto;color:#111}
+ h1{font-size:22px}.f h2{font-size:17px}.f h2 small{font-size:13px}.cred{font-size:12px}
+ .grid{grid-template-columns:1fr;gap:14px}@media (min-width:860px){.grid{grid-template-columns:1fr 1fr;gap:16px 28px}}
+ .f{border-top:3px solid #0f5e56;padding-top:6px}.f .lab{color:#0f5e56}
+ .bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;position:sticky;top:0;z-index:2;background:#fff;padding:8px 0;border-bottom:1px solid #d9e6e4}
+ .bar a,.bar button{font:600 15px Helvetica,Arial,sans-serif;padding:8px 14px;border:1px solid #0f5e56;border-radius:999px;background:#fff;color:#0f5e56;text-decoration:none;cursor:pointer}
+ .bar .main{background:#0f5e56;color:#fff}
+ .intro{background:#eef5f3;border-left:4px solid #0f5e56;padding:8px 12px;border-radius:4px}}
+@media print{.bar,.scr{display:none!important}}
+</style></head><body>
+<div class="bar"><a href="./#plan">← Back to the course</a><button type="button" class="main" onclick="print()">Print (one page)</button><a href="night-before.html">Night-before sheet</a></div>
+<h1>RIBO Level 1: the formula sheet</h1>
+<p class="lede">Eight calculations for the last 48 hours. Each has the formula, one worked example from a mock question you can redo (Practice › Mock exam), and the trap the wrong answers use. The exam has an on-screen calculator.</p>
+<p class="scr intro">Everything here is already in the course: the lessons, the explainers and the mock explanations. "Book" means the section in RIBO's exam book (OAP 1 = Ontario Automobile Policy, Reg. = Regulation, s. = section). Co-insurance, deductibles and ACV are general insurance principles, not in the exam book.</p>
+<div class="grid">
+
+<section class="f" id="f-coins" data-mock="exam4" data-q="90" data-key="$78,750">
+<h2>1. Co-insurance <small>home and commercial property</small></h2>
+<p><span class="lab">Formula</span> Required = value × clause %. Payment = carried ÷ required × loss. Carried at least the required: the whole loss is paid. Never more than the limit.</p>
+<p class="ex"><span class="lab">Example</span> $600,000 house, 80% clause, insured for $420,000, $90,000 fire. Required 80% × $600,000 = $480,000. $420,000 ÷ $480,000 × $90,000 = <b>$78,750</b>. <span class="cite">Mock exam 4, Q90</span></p>
+<p class="ex" data-mock="exam1" data-q="8" data-key="$40,000"><span class="lab">Enough</span> $500,000 warehouse, 90% clause, insured for $450,000: required 90% × $500,000 = $450,000, so the clause is met and the full <b>$40,000</b> loss is paid. <span class="cite">Mock exam 1, Q8</span></p>
+<p class="trap"><span class="lab">Trap</span> Dividing by the full value ($63,000), or paying 80% of the loss ($72,000). The % sets the insurance required, not the share paid.</p>
+</section>
+
+<section class="f" id="f-dcpd" data-mock="gaps" data-q="16" data-key="$7,600">
+<h2>2. DC-PD and Collision by fault <small>OAP 1 s. 6.4.1, 6.4.2, 7.3</small></h2>
+<p><span class="lab">Formula</span> DC-PD pays your not-at-fault % of the damage, less that % of the DC-PD deductible. Collision pays only your at-fault %, less that % of the Collision deductible. When DC-PD pays nothing (100% at fault), Collision pays the whole loss less the full deductible.</p>
+<p class="ex"><span class="lab">Example</span> 50% at fault, $8,000 damage, DC-PD deductible $300, Collision $500. DC-PD 50% × $8,000 − 50% × $300 = $3,850. Collision $4,000 − $250 = $3,750. Together <b>$7,600</b>. <span class="cite">Gaps mini mock, Q16</span></p>
+<p class="ex" data-mock="exam3" data-q="97" data-key="$8,000"><span class="lab">100%</span> DC-PD $0. Collision: ACV $9,000 − the full $1,000 = <b>$8,000</b> (lower than the $10,500 repair − $1,000). <span class="cite">Mock exam 3, Q97</span></p>
+<p class="trap"><span class="lab">Trap</span> Taking a deductible off in full when DC-PD also pays, or taking the DC-PD deductible off the Collision share. <span class="cite">Mock exam 3, Q90</span></p>
+</section>
+
+<section class="f" id="f-equity" data-mock="exam1" data-q="20" data-key="$10,000">
+<h2>3. Minimum equity <small>Reg. 991 s. 19; By-Law No. 3 s. 4.3 (a)</small></h2>
+<p><span class="lab">Formula</span> The greater of: the biggest single deductible on the E&amp;O and fidelity policies, or $2,500 (sole proprietor) / $5,000 (corporation or partnership). Kept at all times.</p>
+<p class="ex"><span class="lab">Example</span> Corporation, E&amp;O deductible $10,000, fidelity $2,500: <b>$10,000</b>, the biggest deductible beats the $5,000 floor. <span class="cite">Mock exam 1, Q20</span></p>
+<p class="ex" data-mock="exam3" data-q="64" data-key="$2,500"><span class="lab">Floor</span> Sole proprietor, deductibles $1,500 and $1,000: the <b>$2,500</b> floor is greater. <span class="cite">Mock exam 3, Q64</span></p>
+<p class="trap"><span class="lab">Trap</span> Adding the two deductibles ($12,500), or using the corporation $5,000 for a sole proprietor.</p>
+</section>
+
+<section class="f" id="f-ded" data-mock="exam1" data-q="108" data-key="$5,000">
+<h2>4. Deductibles</h2>
+<p><span class="lab">Formula</span> Payment = loss − deductible. A per-occurrence deductible comes off each loss. Car Loss or Damage: no deductible for fire or lightning (OAP 1 s. 7.3).</p>
+<p class="ex"><span class="lab">Example</span> $2,500 per occurrence, two storms: ($4,000 − $2,500) + ($6,000 − $2,500) = <b>$5,000</b>. <span class="cite">Mock exam 1, Q108</span></p>
+<p class="trap"><span class="lab">Trap</span> Taking the deductible off once for two losses ($7,500). With DC-PD and Collision, each deductible is cut to the fault share (2 above).</p>
+</section>
+
+<section class="f" id="f-refund" data-mock="exam4" data-q="80" data-key="$1,800">
+<h2>5. Refunds: pro rata vs short rate <small>OAP 1 s. 1.7.1, 1.7.2; Stat. Cond. 11</small></h2>
+<p><span class="lab">Formula</span> Insurer cancels: proportionate (pro rata). Refund = premium − premium × time passed ÷ term. You cancel: short rate, the earned premium plus the insurer's handling costs, so less comes back. A minimum premium on the Certificate is not refunded.</p>
+<p class="ex"><span class="lab">Example</span> Insurer ends a $2,400, 12-month policy after 3 months: $2,400 ÷ 12 × 3 = $600 earned; refund <b>$1,800</b>. <span class="cite">Mock exam 4, Q80</span></p>
+<p class="trap" data-mock="exam1" data-q="56" data-key="Short rate: the earned premium plus the insurer's handling costs"><span class="lab">Trap</span> The $600 is what the insurer keeps, not the refund. Short rate applies only when the insured cancels. <span class="cite">Mock exam 1, Q56</span></p>
+</section>
+
+<section class="f" id="f-acv" data-mock="exam4" data-q="94" data-key="$1,300">
+<h2>6. ACV vs replacement cost</h2>
+<p><span class="lab">Formula</span> Actual cash value = replacement cost − depreciation, then the deductible. Replacement cost pays a new item of like kind and quality, not an upgrade.</p>
+<p class="ex"><span class="lab">Example</span> Sofa: new $2,400, 25% depreciated, $500 deductible. $2,400 − $600 = $1,800 ACV; − $500 = <b>$1,300</b>. <span class="cite">Mock exam 4, Q94</span></p>
+<p class="ex" data-mock="exam4" data-q="96" data-key="$25,000"><span class="lab">RC</span> Like-kind kitchen $25,000, she installs a $40,000 one: <b>$25,000</b>; the upgrade is hers. <span class="cite">Mock exam 4, Q96</span></p>
+<p class="trap"><span class="lab">Trap</span> Paying the depreciation ($600) instead of what's left, or forgetting the deductible ($1,800).</p>
+</section>
+
+<section class="f" id="f-unins" data-mock="exam1" data-q="79" data-key="$5,700">
+<h2>7. Uninsured driver damages your car <small>OAP 1 s. 5.2.3</small></h2>
+<p><span class="lab">Formula</span> Only when the uninsured driver is identified: damage − $300 deductible, at most $25,000. Hit-and-run car damage is not Section 5: use Collision or All Perils.</p>
+<p class="ex"><span class="lab">Example</span> Identified uninsured driver, $6,000 damage, mandatory coverages only: $6,000 − $300 = <b>$5,700</b>. <span class="cite">Mock exam 1, Q79</span></p>
+<p class="trap"><span class="lab">Trap</span> A $500 deductible ($5,500), or no deductible ($6,000).</p>
+</section>
+
+<section class="f" id="f-fee" data-mock="exam1" data-q="42" data-key="The fee, the portion of the premium she keeps, and her total remuneration">
+<h2>8. Fee + commission: what to disclose <small>Reg. 991 s. 12 (1)</small></h2>
+<p><span class="lab">Formula</span> Before placing the insurance, disclose all three: the fee, the portion of the premium kept (commission), and the total remuneration on the deal.</p>
+<p class="ex"><span class="lab">Example</span> A service fee on top of the commission she keeps: she must disclose <b>the fee, her portion of the premium and her total pay</b>. There is no small-fee exception. <span class="cite">Mock exam 1, Q42</span></p>
+<p class="trap" data-mock="exam3" data-q="105" data-key="It may still breach the Code if it is unconscionably out of proportion"><span class="lab">Trap</span> A $750 fee to change a mailing address, disclosed and agreed, can still breach the Code if it is unconscionably out of proportion (Reg. 991 s. 14, para. 8). <span class="cite">Mock exam 3, Q105</span></p>
+</section>
+
+</div>
+<p class="cred">RIBO Level 1 self-study · formula sheet · every line is from the course; check the exam book for its wording.</p>
+</body></html>

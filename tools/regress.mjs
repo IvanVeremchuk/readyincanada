@@ -860,6 +860,29 @@ const FEATURES = {
     const o = await p.evaluate(() => $("#mPace").textContent);
     if (!/^On pace: question 4[78] by now$/.test(o)) bad(`on question 46 the pace line reads "${o}"`);
   },
+  "Formula sheet: from Today and the exam-day card, one printed page, examples match their mocks": async (p, s, bad) => {
+    // task 163: every cited mock question exists and its right answer is the one the sheet shows; the sheet prints on one page
+    await go(p, "#plan");
+    if (!(await p.$('#formulaLink[href="formulas.html"]'))) bad("no Formula sheet link on Today");
+    await p.evaluate(() => EXAMDAY.open()); await W(200);
+    if (!(await p.$('dialog.xday a[href="formulas.html"]'))) bad("no Formula sheet link on the Exam day card");
+    // HQ's rules check: RIBO says 100 questions + 15 pilots, not whether the pilots are extra; 115 is only our planning number
+    if (!/in case the pilots are extra/.test(await p.evaluate(() => document.querySelector("dialog.xday").innerText))) bad("the Exam day card doesn't say 115 is a plan in case the pilots are extra");
+    if (await p.evaluate(() => /115 questions in 3 hours|On the real exam 15 of the 115|like the real exam<\/h4>/.test(document.documentElement.innerHTML))) bad("a line still says the real exam has 115 questions");
+    await p.evaluate(() => document.querySelector("dialog.xday").close());
+    const keys = await p.evaluate(() => { const o = {}; Object.keys(SETS).forEach(k => o[k] = SETS[k].q.map(q => q.o[q.a])); return o; });
+    await tap(p, s, "#formulaLink"); await W(1000);
+    if (!/formulas\.html$/.test(p.url())) return bad(`the Today link went to ${p.url()}`);
+    const f = await p.evaluate(() => ({ n: document.querySelectorAll("section.f").length,
+      cites: [...document.querySelectorAll("[data-mock]")].map(e => ({ m: e.dataset.mock, q: +e.dataset.q, k: e.dataset.key, t: e.innerText })) }));
+    if (f.n !== 8) bad(`${f.n} formulas on the sheet, not 8`);
+    for (const c of f.cites) { const k = keys[c.m] && keys[c.m][c.q - 1];
+      if (k === undefined) bad(`${c.m} Q${c.q} doesn't exist`); else if (k !== c.k) bad(`${c.m} Q${c.q}: its answer is "${k}", the sheet says "${c.k}"`); }
+    if (!isPhone(s)) {
+      for (const format of ["Letter", "A4"]) { const pdf = (await p.pdf({ format })).toString("latin1"); const pages = (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length;
+        if (pages !== 1) bad(`the sheet prints on ${pages} ${format} pages`); }
+    }
+  },
 };
 
 /* ---------- helpers and the shared checks ---------- */

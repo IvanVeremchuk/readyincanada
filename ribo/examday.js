@@ -25,7 +25,7 @@ document.head.appendChild(css);
 
 const st=()=>typeof store!=="undefined"?store:{get:(k,d)=>d,set:()=>{}};   // the app's store is a top-level const, not a window property
 const C=t=>` <span class="cite">(${t})</span>`;
-// the plan: 3 h for 115 questions is about 1.5 min each; checkpoints a little ahead of that, so the last 15 minutes are free
+// the plan: 3 h for up to 115 questions (100 + 15 pilots, in case the pilots are extra) is about 1.5 min each; checkpoints a little ahead of that, so the last 15 minutes are free
 const CHECK=[[60,"at question 40"],[120,"at question 80"],[165,"all 115 answered, the flagged ones guessed"],[180,"time is up"]];
 function clock(start,min){if(!/^\d\d:\d\d$/.test(start||""))return "";const [h,m]=start.split(":").map(Number),t=h*60+m+min,H=Math.floor(t/60)%24,M=t%60;
   return `${(H+11)%12+1}:${String(M).padStart(2,"0")} ${H<12?"am":"pm"}`}
@@ -36,16 +36,17 @@ function build(){dlg=document.createElement("dialog");dlg.className="xday";dlg.s
   const start=st().get("ribo-examtime","");
   dlg.innerHTML=`<div class="xdh"><h2 id="xdayT">Exam day</h2><button type="button" class="xdx" aria-label="Close">×</button></div><div class="xdb">
   <h3>Timing</h3>
-  <p>3 hours for 115 questions is about <b>1.5 minutes a question</b>.${C("Level 1 page: three hours; 100 questions plus 15 pilots")}</p>
+  <p>RIBO: three hours, 100 questions; 15 pilot questions don't count.${C("Level 1 page")} <b>Our advice:</b> plan for up to 115 questions (100 scored + 15 pilots) in case the pilots are extra: about <b>1.5 minutes a question</b>. If the exam shows 100, you have more time per question.</p>
   <label class="xdt">My start time <input type="time" id="xdayStart" value="${start}"> <span>(adds clock times)</span></label>
   <table><thead><tr><th>Time</th><th class="xclk">Clock</th><th>Where you should be</th></tr></thead><tbody id="xdayRows">${rows(start)}</tbody></table>
   <ul>
     <li><b>Stuck for about a minute?</b> Pick your best guess, flag it and move on.</li>
     <li><b>Answer every question.</b> A blank can't earn a mark.</li>
     <li><b>Last 15 minutes:</b> only the flagged questions. Change an answer only for a clear reason.</li>
-    <li><b>15 pilot questions don't count</b> toward your grade.${C("Level 1 page")} RIBO doesn't say which ones they are, so give every question the same care.</li>
+    <li><b>15 pilot questions don't count</b> toward your grade.${C("Level 1 page")} RIBO doesn't say which ones they are, or whether they're inside the 100 or extra, so give every question the same care.</li>
     <li>In our mocks, the line under the timer says when you're more than 10 questions behind.</li>
   </ul>
+  <p><a href="formulas.html" id="xdayFormulas">Formula sheet</a>: the 8 calculations (co-insurance, DC-PD and Collision, equity, deductibles, refunds, ACV, uninsured driver, fee disclosure) on one printable page.</p>
   <h3>Before you go</h3>
   <ul>
     <li><b>Arrive at least 30 minutes before the start.</b>${C("Rule 3.1")} Less than 30 minutes late: you can write, with no extra time. 30 minutes or more late: you may not write.${C("Rule 3.2")}</li>
