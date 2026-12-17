@@ -34,12 +34,13 @@ const css=`
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
 /* ---------- data ---------- */
-let DOCS={},BY={},ready=null;           // BY: item id -> [entries]
+let DOCS={},BY={},NOSRC={},ready=null;           // BY: item id -> [entries]
 function load(){return ready=ready||(async()=>{
   const j=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
   DOCS=(await j("src/docs.json"))||{};const idx=(await j("src/index.json"))||{files:[]};
   const lists=await Promise.all(idx.files.map(f=>j("src/"+f)));
-  lists.forEach(l=>(l||[]).forEach(m=>{if(m&&m.id&&m.doc&&m.quote)(BY[m.id]=BY[m.id]||[]).push(m)}));
+  lists.forEach(l=>(l||[]).forEach(m=>{if(m&&m.id&&m.doc&&(m.quote||(DOCS[m.doc]&&DOCS[m.doc].citeOnly&&m.sec)))(BY[m.id]=BY[m.id]||[]).push(m)}));   // cite-only By-law entries have a section and no quote
+  NOSRC=(await j("src/nosource.json"))||{};   // practice items with no document: why
   return BY})()}
 const has=id=>!!(BY[id]&&BY[id].some(m=>DOCS[m.doc]&&DOCS[m.doc].file&&!DOCS[m.doc].pending));
 
@@ -84,6 +85,7 @@ const panelOpen=()=>{const s=$("#side");return !!(s&&!s.hidden&&s.querySelector(
 function reasonFor(id){   // why an item has no document link, when we can tell
   if(!id||!id.startsWith("q:")||typeof Q==="undefined")return "";
   const q=Q.find(x=>x.id===id.slice(2));if(!q)return "";
+  const k=NOSRC[id];if(k)return {general:"it rests on a general insurance principle, which no law or policy text states",bylaw:"it comes from a RIBO By-law or RIBO guidance, which can't be shown here",other:"it comes from another law or body (privacy, consumer or federal rules), not hosted here"}[k]||"";
   const m=(q.q+" "+(q.o||[]).join(" ")).match(/OPCF\s?(\d+[A-Z]?)/i);
   if(m)return `OPCF ${m[1].toUpperCase()} is a separate form, not part of OAP 1`;
   if(["hab","com","trv"].includes(q.d))return "home, commercial and travel wordings belong to each insurer, so they aren't hosted here";
@@ -101,7 +103,8 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   if(!shown||shown.doc!==doc||!b.contains(shown.pages[0]))await build(b,doc);
   shown.pre=pre;
   const n=b.querySelector(".srcnote");
-  if(pre)n.textContent=link?"This question has a link to the document. Answer it first; then the matching part is highlighted here.":`No document link for this question yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
+  if(pre&&NOSRC[cur])n.textContent=`No document for this question: ${reasonFor(cur)}. The OAP 1 is below.`;
+  else if(pre)n.textContent=link?"This question has a link to the document. Answer it first; then the matching part is highlighted here.":`No document link for this question yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
   else if(link)n.textContent=cur.startsWith("cite:")?`${D.short||doc}, ${/^section/i.test(link.sec)?link.sec:"s. "+link.sec}: highlighted below.`:`Highlighted: the part this item teaches (${D.short||doc}, s. ${link.sec}).`;
   else if(away&&cur.startsWith("q:")&&(()=>{try{return typeof answered!=="undefined"&&!answered&&!(typeof mock!=="undefined"&&mock&&!mock.done)&&deck[i]&&"q:"+deck[i].id===cur}catch(e){return false}})())
     n.textContent=`This question has a source in ${(DOCS[away.doc]||{}).short||"a law"}. Answer it first; then the section is named here. The OAP 1 is below.`;
@@ -110,6 +113,7 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
       :`This ${cur.startsWith("q:")?"question":"part"} comes from ${A.short||away.doc}${sec?", "+sec:""}. Its PDF isn't here yet; the Laws tab explains that section. The OAP 1 is below.`;
     if(L&&window.CITES&&CITES.openLaw){const bt=document.createElement("button");bt.type="button";bt.className="srcopen";bt.textContent=`Open ${A.short||away.doc}${sec?" "+sec.replace(/^s\.\s*/,"s. "):""} in Laws`;
       bt.onclick=()=>CITES.openLaw(L,sec.replace(/^ss?\.\s*|^section\s*/i,""));n.append(" ",bt)}}
+  else if(cur&&NOSRC[cur])n.textContent=`No document for this question: ${reasonFor(cur)}. The OAP 1 is below.`;
   else if(cur)n.textContent=`No document link for this ${cur.startsWith("q:")?"question":"part"} yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
   else n.textContent=`The whole ${D.short||doc}. Parts you've studied are marked in blue.`;
   await refresh();
