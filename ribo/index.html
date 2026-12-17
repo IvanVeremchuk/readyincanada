@@ -435,6 +435,8 @@ details.lesson summary::-webkit-details-marker{display:none}
 details.lesson summary .w{margin-left:auto;font:500 12px var(--mono);color:var(--muted);white-space:nowrap}
 @media (max-width:480px){details.lesson summary{flex-wrap:wrap;row-gap:2px} details.lesson summary .w{margin-left:0;flex-basis:100%;white-space:normal}}
 details.lesson[open] summary{border-bottom:1px solid var(--line)}
+.keyhint kbd{font:600 12px var(--mono);padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--card)}
+@media (max-width:640px){.keyhint{display:none}}
 .lesson .body{padding:12px 0 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .pfb{display:flex;flex-direction:column;gap:10px;min-width:0}
 .pfold{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px}
@@ -1243,7 +1245,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
         <span class="eyebrow" id="counter"></span>
       </div>
       <div class="bar" aria-hidden="true"><i id="progress"></i></div>
-      <div id="quiz"></div>
+      <div id="quiz" data-keys></div>
     </div>
     <div id="mockUI" style="display:flex;flex-direction:column;gap:14px" hidden></div>
     <h3 id="xplHead">Hard rules, step by step</h3>
@@ -1755,7 +1757,7 @@ function showAnswer(q,opts,btn,ok){
   if(btn&&!btn.querySelector(".yours")){const y=document.createElement("span");y.className="yours";y.textContent="Your answer";btn.appendChild(y)}
   const fb=document.querySelector(".fb");fb.hidden=false;
   const label=btn?(ok?"Correct.":"Not quite. Correct answer: "+q.o[q.a]+"."):"Answer: "+q.o[q.a]+".";
-  fb.innerHTML=`<div class="explain"><b class="${btn&&!ok?"no":"ok"}"></b> <span></span></div><div style="margin-top:12px"><button class="btn" type="button" id="next">${i+1<deck.length?"Next question":(reveal?"Finish":"See score")}</button></div>`;
+  fb.innerHTML=`<div class="explain"><b class="${btn&&!ok?"no":"ok"}"></b> <span></span></div><div style="margin-top:12px"><button class="btn" type="button" id="next" data-key-next>${i+1<deck.length?"Next question":(reveal?"Finish":"See score")}</button></div>`;
   fb.querySelector(".explain b").textContent=label;
   const w=whyNot(q);
   if(w){fb.querySelector(".explain span").textContent=w.main;
@@ -2320,6 +2322,26 @@ document.querySelectorAll("details.lesson").forEach((d,li)=>{const body=d.queryS
   hs.forEach((h,k)=>{h.id=h.id||`lp-${li}-${k+1}`;const c=h.cloneNode(true);c.querySelectorAll(".abx,.srcbtn").forEach(x=>x.remove());
     const b=document.createElement("button");b.type="button";b.textContent=c.textContent.trim();b.onclick=()=>{openUp(h);h.scrollIntoView({block:"start"})};nav.appendChild(b)});
   body.prepend(nav)});
+/* desktop answer keys, shared by Practice and the mock (tasks 115 and 114). Works inside the visible [data-keys] box:
+   A-D or 1-4 = the n-th option ([data-key-opt], else .opt[data-oi]); Enter or Right arrow = [data-key-next]; Left arrow = [data-key-prev]; F = [data-key-flag].
+   Ignored with Ctrl/Alt/Cmd, while typing, in the side panel, and in an explainer's own controls. */
+document.addEventListener("keydown",e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.defaultPrevented)return;
+  const t=e.target&&e.target.closest?e.target:document.body;if(t.closest("input,select,textarea,[contenteditable],.side,.xtool,.xctl,dialog"))return;
+  const box=[...document.querySelectorAll("[data-keys]")].find(b=>b.getClientRects().length);if(!box)return;
+  const live=el=>el&&el.getClientRects().length&&!el.disabled,pick=sel=>[...box.querySelectorAll(sel)].find(live);
+  const k=e.key.length===1?e.key.toUpperCase():e.key,opts=()=>{let o=[...box.querySelectorAll("[data-key-opt]")];if(!o.length)o=[...box.querySelectorAll(".opt[data-oi]")];return o.filter(x=>x.getClientRects().length)};
+  const go=b=>{if(!b)return;e.preventDefault();b.click();keyUsed()};
+  if(k==="Enter"||k==="ArrowRight"){const n=pick("[data-key-next]");
+    if(k==="Enter"&&t.closest("button,a,summary")&&!t.matches("[data-key-next]")&&!(n&&t.closest("[data-key-opt],.opt")))return;   // Enter on another button does that button's job
+    go(n);return}
+  if(k==="ArrowLeft"){go(pick("[data-key-prev]"));return}
+  if(k==="F"){go(pick("[data-key-flag]"));return}
+  if(k.length!==1)return;const ix=Math.max("ABCD".indexOf(k),"1234".indexOf(k));if(ix<0)return;const o=opts()[ix];if(o&&!o.disabled)go(o)});
+function keyUsed(){store.set("ribo-keyhint",true)}
+/* the hint shows under the question until it has been seen once (desktop with a mouse only) */
+(()=>{if(store.get("ribo-keyhint",false)||!matchMedia("(hover:hover) and (pointer:fine)").matches)return;const q=$("#quiz");if(!q)return;
+  const h=document.createElement("p");h.className="cap keyhint";h.dataset.noabbr="";h.innerHTML="Keyboard: <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> to answer, <kbd>Enter</kbd> or <kbd>→</kbd> for the next question.";q.after(h);
+  if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){keyUsed();io.disconnect()}});io.observe(h)}})();
 /* phones: Lesson 3's second half folds into one row per part, so it reads as a short list (task 112). Desktop: all open, no rows. */
 (()=>{const lesson=[...document.querySelectorAll("details.lesson")].find(d=>/^3\./.test(d.querySelector("summary h3").textContent.trim()));if(!lesson)return;
   const body=lesson.querySelector(".body"),first=[...body.querySelectorAll(":scope > h4.figt")].find(h=>/^Driving a car that isn/.test(h.textContent.trim()));if(!first)return;
