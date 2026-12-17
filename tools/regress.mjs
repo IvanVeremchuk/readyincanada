@@ -179,7 +179,12 @@ const FEATURES = {
       return null; });
     if (!got) return bad("no Practice question with a 'See it in the law (Reg. 668, s. 1x (n))' button");
     const y0 = await p.evaluate(() => { const b = document.querySelector("#quiz .fb > .srcbtn.srccite"); b.scrollIntoView({ block: "center" }); return scrollY; });
-    await tap(p, s, "#quiz .fb > .srcbtn.srccite"); await W(2200);
+    await tap(p, s, "#quiz .fb > .srcbtn.srccite"); await W(1200);
+    // task 174: the button opens the Laws text in the side panel with the cited rule highlighted; "Go to the Laws tab" goes on to the crash player
+    const pane = await p.evaluate(() => { const sd = document.querySelector("#side"); return { open: !!sd && !sd.hidden, cur: sd ? [...sd.querySelectorAll(".lwrcur")].map(x => x.textContent).join(" | ") : "" }; });
+    if (!pane.open) return bad("the side panel did not open");
+    if (!pane.cur.includes("s. " + got)) bad(`the side panel highlights '${pane.cur.slice(0, 90)}', not s. ${got}`);
+    await tap(p, s, "#side .lwrgo button"); await W(2200);
     const r = await p.evaluate(() => ({ hash: location.hash, sn: (document.querySelector("#law-fdr .lw-fdr-sn") || {}).textContent || "",
       chip: (b => b && !b.hidden && b.getBoundingClientRect().height > 0 ? b.textContent : "")(document.getElementById("lawBack")) }));
     const want = await p.evaluate(sec => window.FDR_RULE ? FDR_RULE(sec) : "s. " + sec, got);
@@ -593,6 +598,69 @@ const FEATURES = {
     await tap(p, s, '#mSets button:has-text("Mock exam 5")'); await W(400);
     const r = await p.evaluate(() => ({ mock: !!mock, txt: (document.querySelector("#mockUI .qtext") || {}).textContent || "" }));
     if (r.mock || !/Mock exam 5: 115 questions, 3 hours/.test(r.txt)) bad(`Mock exam 5 intro reads "${r.txt}"`);
+  },
+
+  // task 174: a cite to a law with no PDF here opens that law's Laws-tab text in the side panel (a full-screen sheet on phones),
+  // scrolled to the cited rule and highlighted; a section the Laws tab has no rule for gets no button; no "PDF coming" anywhere
+  "Open in Laws: the cited rule highlighted in the side panel, no dead button": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+      const q = Q.find(x => /RIB Act,? s\. ?8 \(3\)/.test(x.e)); if (!q) return { err: "no Practice question citing RIB Act s. 8 (3)" };
+      deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(400);
+      const a = [...document.querySelectorAll("#quiz .fb a.cite[data-law=rib]")].find(x => x.dataset.sec === "8 (3)"); if (!a) return { err: "no link on 's. 8 (3)'" };
+      a.id = "t174cite"; a.scrollIntoView({ block: "center" }); return {}; });
+    if (r.err) return bad(r.err);
+    await W(400);
+    await p.focus("#t174cite"); await W(300);   // the box, as on hover or the first touch
+    const label = await p.evaluate(() => { const b = document.querySelector(".citepop:not([hidden]) button"); return b ? b.textContent : "(no button)"; });
+    if (label !== "Open in Laws") return bad(`the box's button says '${label}'`);
+    if (isPhone(s)) await tap(p, s, "#t174cite"); else await tap(p, s, ".citepop button");   // a phone: the tap on the shown cite opens it
+    await W(1200);
+    const v = await p.evaluate(() => { const sd = document.querySelector("#side"), b = sd.querySelector(".sidebody"), c = b.querySelector(".lwrcur"), cr = c && c.getBoundingClientRect(), br = b.getBoundingClientRect(), sr = sd.getBoundingClientRect();
+      return { open: !sd.hidden, head: sd.querySelector("#sideT").textContent, cur: c ? c.textContent : "", seen: !!cr && cr.top >= br.top && cr.bottom <= br.bottom,
+        left: sr.left, w: sr.width, right: sr.right, q: document.querySelector("#quiz .qtext").getBoundingClientRect().left, hash: location.hash,
+        close: (b => b && b.getBoundingClientRect().height > 0)(sd.querySelector(".sideclose")),
+        text: sd.innerText + " " + [...sd.querySelectorAll("option")].map(o => o.textContent).join(" ") + " " + document.body.innerText }; });
+    if (!v.open) return bad("the side panel did not open");
+    if (v.hash !== "#practice") bad(`left the question for ${v.hash}`);
+    if (v.head !== "RIB Act, s. 8 (3)") bad(`panel title '${v.head}'`);
+    if (!/s\. 8 \(3\)/.test(v.cur)) bad(`highlighted '${v.cur.slice(0, 80)}', not s. 8 (3)`);
+    if (!v.seen) bad("the highlighted rule is not scrolled into view");
+    if (!v.close) bad("no Close button");
+    if (isPhone(s) && v.w < 370) bad(`phone: the panel is ${Math.round(v.w)}px wide, not a full-screen sheet`);
+    if (!isPhone(s) && !(v.right >= 1279 && v.left > v.q)) bad(`desktop: the panel is not on the right of the question (left ${Math.round(v.left)}, question ${Math.round(v.q)})`);
+    if (/PDF coming/i.test(v.text)) bad("'PDF coming' is still shown");
+    const none = await p.evaluate(async () => { const fb = document.querySelector("#quiz .fb"), a = document.createElement("a");
+      a.className = "cite"; a.href = "#"; a.dataset.law = "sabs"; a.dataset.sec = "13 (3)"; a.textContent = "s. 13 (3)"; fb.appendChild(a); a.focus(); await new Promise(r => setTimeout(r, 200));
+      const pop = document.querySelector(".citepop"), out = { shown: !!pop && !pop.hidden && /13 \(3\)/.test(pop.textContent), btn: !!(pop && pop.querySelector("button")) }; a.remove(); return out; });
+    if (!none.shown) bad("no box for SABS s. 13 (3)");
+    if (none.btn) bad("SABS s. 13 (3) has no rule in the Laws tab, yet its box has a button");
+    await tap(p, s, "#side .sideclose"); await W(300);
+    if (!(await p.evaluate(() => document.querySelector("#side").hidden))) bad("Close did not close the panel");
+  },
+
+  // task 174 add-on: a fault rule with a sketch (pics.js picForCite) shows it in the cite box (inside a 390 px phone) and above the rule in the side panel
+  "Open in Laws: the rule's sketch in the box and the side panel, none when there is no sketch": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+      if (typeof window.picForCite !== "function")   // until pics.js has it: a stand-in with the same signature
+        window.picForCite = (law, sec) => law === "reg668" && String(sec).replace(/^s\.\s*|\s+/g, "") === "10(5)" ? '<svg viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="280" height="100" fill="none" stroke="currentColor"/></svg>' : null;
+      deck = [Q[0]]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(300);
+      const fb = document.querySelector("#quiz .fb"), box = async (law, sec) => { const a = document.createElement("a"); a.className = "cite"; a.href = "#"; a.dataset.law = law; a.dataset.sec = sec; a.textContent = "s. " + sec;
+        fb.appendChild(a); a.scrollIntoView({ block: "center" }); await W(300); /* desktop: a scroll closes the box, so let it settle */ a.focus(); await W(250); const pop = document.querySelector(".citepop"), rr = pop.getBoundingClientRect();
+        const o = { shown: !pop.hidden, svg: !!pop.querySelector(".citepic svg"), gap: !!pop.querySelector(".citepic"), left: rr.left, right: rr.right, w: rr.width, vw: innerWidth, btn: (pop.querySelector("button") || {}).textContent || "" }; a.remove(); return o; };
+      const fdr = await box("fdr", "10 (5)"), rib = await box("rib", "8 (3)");
+      await CITES.load(); SOURCE.law("fdr", "10 (5)"); await W(1000);
+      const b = document.querySelector("#side .sidebody"), pic = b.querySelector("li.lwrpic"), pr = pic && pic.getBoundingClientRect(), br = b.getBoundingClientRect();
+      const pane = { pic: !!(pic && pic.querySelector("svg")), above: !!pic && pic.nextElementSibling && pic.nextElementSibling.classList.contains("lwrcur"), seen: !!pr && pr.top >= br.top - 1 && pr.top < br.bottom - 40 };
+      SIDE.close(); return { fdr, rib, pane }; });
+    if (!r.fdr.shown || !r.fdr.svg) bad("Reg. 668 s. 10 (5): no sketch in the cite box");
+    if (r.fdr.btn !== "Open in Laws") bad(`Reg. 668 s. 10 (5): box button '${r.fdr.btn}'`);
+    if (r.fdr.left < 0 || r.fdr.right > r.fdr.vw || (isPhone(s) && r.fdr.w > 390)) bad(`the box with the sketch leaves the screen (${Math.round(r.fdr.left)}–${Math.round(r.fdr.right)} of ${r.fdr.vw})`);
+    if (r.rib.gap) bad("RIB Act s. 8 (3) has no sketch, yet its box has a picture slot");
+    if (!r.pane.pic) bad("no sketch in the side panel for Reg. 668 s. 10 (5)");
+    if (!r.pane.above) bad("the side panel's sketch is not right above the highlighted rule");
+    if (!r.pane.seen) bad("the side panel's sketch is not in view");
   },
 
   // task 147 (Fable round 4 #1): a reload mid-mock opens on the mock; Today says Resume; Start asks twice before erasing the run

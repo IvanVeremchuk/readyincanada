@@ -1,6 +1,7 @@
 /* Cite links: section cites in the text ("s. 19 (3)", "1.7.3", "OAP 1, 6.4.2", "Section 6, DCPD", "sections 3 to 7")
    become links. Hover (mouse) or first tap (touch) shows a small box with the document, section, title and a short summary;
-   a click (or "Open") shows the section: OAP 1 in the Source panel, other laws in the Laws tab until their PDF is hosted.
+   a click (or "Open") shows the section in the side panel: OAP 1 as its PDF; the other laws (no PDF here) as their Laws-tab text,
+   scrolled to the section and highlighted ("Open in Laws"). A section the Laws tab has no rule for gets no button.
    No give-aways: question stems and answer options get links only after the answer (mock exams: only on the review).
    Data: src/cites-<law>.json ({law, sec, title, summary, quote?}); src/terms-oap.json for the Term panel. */
 (function(){
@@ -23,6 +24,7 @@ a.cite:hover,a.cite:focus-visible{color:var(--accent)}
 .citepop p{margin:4px 0 0}
 .citepop button{margin-top:8px;min-height:40px;padding:4px 14px;border:1px solid var(--accent);border-radius:999px;background:var(--accent);color:var(--paper);font:600 14px var(--body);cursor:pointer}
 .citelist{font-size:14px;color:var(--muted);margin:6px 0 0}
+.citepic{margin:6px 0 2px} .citepic svg{display:block;width:100%;height:auto;max-height:200px}
 .termsrc{align-self:flex-start;display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--accent);font:600 14px var(--body);cursor:pointer}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -93,18 +95,25 @@ function show(a){const x=info(a);clearTimeout(hideT);
   if(!pop){pop=document.createElement("div");pop.className="citepop";pop.setAttribute("role","tooltip");pop.setAttribute("data-noabbr","");pop.setAttribute("data-nocite","");document.body.appendChild(pop);
     pop.addEventListener("mouseenter",()=>clearTimeout(hideT));pop.addEventListener("mouseleave",()=>{hideT=setTimeout(hide,250)});
     pop.addEventListener("click",e=>{if(e.target.closest("button")&&popFor)open(popFor)})}
-  pop.innerHTML=`<p class="ct">${x.head}</p>${x.c?`<b>${esc(x.c.title||"")}</b><p>${esc(x.c.summary||"")}</p>`:""}<button type="button">${x.pdf?"Open in the document":"Open in Laws (PDF coming)"}</button>`;
+  const go=x.pdf?"Open in the document":window.SOURCE&&SOURCE.lawMatch&&SOURCE.lawMatch(x.L,a.dataset.sec)?"Open in Laws":"";
+  const pic=sketch(x.L,a.dataset.sec);   // a picture of the rule (pics.js), when there is one: no gap when there isn't
+  pop.innerHTML=`<p class="ct">${x.head}</p>${pic?`<div class="citepic">${pic}</div>`:""}${x.c?`<b>${esc(x.c.title||"")}</b><p>${esc(x.c.summary||"")}</p>`:""}${go?`<button type="button">${go}</button>`:""}`;
   popFor=a;pop.hidden=false;const r=a.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
   let left=Math.min(Math.max(10,r.left),innerWidth-pw-10),top=r.bottom+6;if(top+ph>innerHeight-10)top=Math.max(10,r.top-ph-6);
   pop.style.left=left+"px";pop.style.top=top+"px"}
 function hide(){if(pop)pop.hidden=true;popFor=null}
+const DOCOF={oap:"oap1",fdr:"reg668",rib:"ribact",reg991:"reg991",sabs:"sabs"};
+function sketch(L,sec){try{const s=typeof window.picForCite==="function"&&picForCite(DOCOF[L]||L,String(sec||""));return typeof s==="string"&&/^\s*<svg[\s>]/i.test(s)?s:null}catch(e){return null}}
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-function open(a){const x=info(a);hide();
-  if(x.pdf&&window.SOURCE&&SOURCE.cite){SOURCE.cite("oap1",a.dataset.sec,x.c&&x.c.quote);return}
-  const parts=a.dataset.sec.replace(/^section\s*/i,"").match(/[0-9a-z.]+/gi)||[];
-  const at=[...(x.c&&x.c.at?[x.c.at]:[]),...parts.map((_,i)=>"lw-"+x.L+"-"+parts.slice(0,parts.length-i).join("-").replace(/[^A-Za-z0-9]+/g,"-")),
-    "lw-"+x.L+"-map","lw-"+x.L+"-toc"].join("|");   // the entry's own anchor if given, else the section, else the top of that law's page
-  const l=document.createElement("a");l.href="#laws";l.dataset.openLaw=x.L;l.dataset.at=at;l.dataset.sec=a.dataset.sec;l.hidden=true;document.body.appendChild(l);l.click();l.remove()}
+function open(a){const x=info(a);
+  if(x.pdf&&window.SOURCE&&SOURCE.cite){hide();SOURCE.cite("oap1",a.dataset.sec,x.c&&x.c.quote);return}
+  if(window.SOURCE&&SOURCE.law&&SOURCE.law(x.L,a.dataset.sec,a.isConnected?a:null)){hide();return}   // its Laws-tab text, in the side panel
+  if(a.isConnected)show(a)}   // the Laws tab has no rule for it: the box stays, with no button
+// the Laws tab itself, at that law (Reg. 668: the crash player shows the cited rule); "Go to the Laws tab" in the side panel
+function toLaws(L,sec){const c=find(L,sec),parts=String(sec).replace(/^section\s*/i,"").match(/[0-9a-z.]+/gi)||[];
+  const at=[...(c&&c.at?[c.at]:[]),...parts.map((_,i)=>"lw-"+L+"-"+parts.slice(0,parts.length-i).join("-").replace(/[^A-Za-z0-9]+/g,"-")),
+    "lw-"+L+"-map","lw-"+L+"-toc"].join("|");   // the entry's own anchor if given, else the section, else the top of that law's page
+  const l=document.createElement("a");l.href="#laws";l.dataset.openLaw=L;l.dataset.at=at;l.dataset.sec=sec;l.hidden=true;document.body.appendChild(l);l.click();l.remove()}
 document.addEventListener("mouseover",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches)show(a)});
 document.addEventListener("mouseout",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches)hideT=setTimeout(hide,250)});
 document.addEventListener("focusin",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a)show(a)});
@@ -128,5 +137,5 @@ if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(){co
 load().then(()=>{watch();rescan([document.body])});
 // open a law section from elsewhere (the Source pane): same as clicking its cite link
 async function openLaw(law,sec){await load();const a=document.createElement("a");a.className="cite";a.dataset.law=law;a.dataset.sec=sec;open(a)}
-window.CITES={scan,find,load,citeList,openLaw};
+window.CITES={scan,find,load,citeList,openLaw,toLaws,sketch};
 })();

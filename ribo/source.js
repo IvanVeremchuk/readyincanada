@@ -40,6 +40,14 @@ body.inmock .srcwrap .srckey,body.inmock .srcwrap .srctip{display:none}
  .srczoom button{min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 14px var(--body)}
  .srczoom [aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
  .srcwrap.z2 .srcpages{overflow-x:auto} .srcwrap.z2 .srcpage{width:200%;flex:none}}
+.lwr .lwrgo{margin:0 0 6px}
+.lwrlist h4{margin:16px 0 6px;font:700 16px/1.3 var(--display)}
+.lwrlist ul{margin:0;padding:0;list-style:none}
+.lwrlist li{margin:2px 0;padding:6px 8px 6px 10px;border-radius:8px;font-size:15px;line-height:1.45}
+.lwrlist .sub{margin-left:12px} .lwrlist .sub h4{font-size:15px}
+.lwrlist li.lwrcur{background:rgba(255,190,0,.30);box-shadow:inset 4px 0 0 rgba(222,150,0,.95)}
+.lwrsec{white-space:nowrap;font:600 12.5px var(--mono);color:var(--muted)}
+.lwrlist li.lwrpic{padding:4px 0} .lwrpic svg{display:block;width:100%;max-width:440px;height:auto}
 .srctoast{position:sticky;bottom:8px;margin:8px 0 0;padding:12px 14px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--accent);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:15px;line-height:1.45}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -124,14 +132,19 @@ function reasonFor(id){   // why an item has no document link, when we can tell
   if(m)return `OPCF ${m[1].toUpperCase()} is a separate form, not part of OAP 1`;
   if(["hab","com","trv"].includes(q.d))return "home, commercial and travel wordings belong to each insurer, so they aren't hosted here";
   const law={fdr:"reg668",rib:"ribact",reg991:"reg991",sabs:"sabs"}[q.law];
-  if(law&&DOCS[law]&&!DOCS[law].file)return `${DOCS[law].short||law}: PDF coming`;
+  if(law&&DOCS[law]&&!DOCS[law].file)return `${DOCS[law].short||law} isn't hosted here as a PDF`;
   return ""}
 async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
+  if(ref&&typeof ref==="object"&&ref.law)return lawView(head,b,ref.law,ref.sec);   // a law with no PDF here: its Laws-tab text
+  if(ref===undefined&&!opt.pre&&lawShown&&!document.body.classList.contains("inmock"))return lawView(head,b,lawShown.law,lawShown.sec);   // the Source tab again: the same Laws text
   const reopen=ref===undefined&&!opt.pre;   // the Source tab, or the pane opened again with no target
   if(typeof ref==="string")cur=ref;else if(ref&&ref.id)cur=ref.id;
   const book=document.body.classList.contains("inmock");if(book)cur=null;   // during a mock: the exam book, with no item, highlights or jump
   const link=cur&&has(cur)?BY[cur].find(x=>DOCS[x.doc]&&DOCS[x.doc].file):null,pre=!!opt.pre;
   const away=!link&&cur&&BY[cur]?BY[cur].find(x=>DOCS[x.doc]&&!DOCS[x.doc].file):null;   // linked, but to a law not hosted yet or a cite-only by-law
+  const waitAns=!!away&&cur.startsWith("q:")&&(()=>{try{return typeof answered!=="undefined"&&!answered&&!(typeof mock!=="undefined"&&mock&&!mock.done)&&deck[i]&&"q:"+deck[i].id===cur}catch(e){return false}})();
+  if(away&&!pre&&!book&&!waitAns&&DOCLAW[away.doc]&&lawMatch(DOCLAW[away.doc],away.sec))return lawView(head,b,DOCLAW[away.doc],away.sec);   // answered: the law's rule, highlighted, in this pane
+  lawShown=null;
   const hostedIds=Object.keys(DOCS).filter(k=>DOCS[k].file&&!DOCS[k].pending);
   const doc=(link&&!pre&&link.doc)||want||(shown&&shown.doc)||hostedIds[0];
   if(!doc){head.textContent="Source";b.innerHTML="<p>No document is available yet.</p>";return}
@@ -144,13 +157,11 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   if(pre&&NOSRC[cur])n.textContent=`No document for this question: ${reasonFor(cur)}. The OAP 1 is below.`;
   else if(pre)n.textContent=link?"This question has a link to the document. Answer it first; then the matching part is highlighted here.":`No document link for this question yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
   else if(link)n.textContent=cur.startsWith("cite:")?`${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}: highlighted below.`:`Highlighted: the part this item teaches (${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}).`;
-  else if(away&&cur.startsWith("q:")&&(()=>{try{return typeof answered!=="undefined"&&!answered&&!(typeof mock!=="undefined"&&mock&&!mock.done)&&deck[i]&&"q:"+deck[i].id===cur}catch(e){return false}})())
+  else if(waitAns)
     n.textContent=`This question has a source in ${(DOCS[away.doc]||{}).short||"a law"}. Answer it first; then the section is named here. The OAP 1 is below.`;
-  else if(away){const A=DOCS[away.doc]||{},sec=String(away.sec||"").trim(),L={reg668:"fdr",ribact:"rib",reg991:"reg991",sabs:"sabs"}[away.doc];
+  else if(away){const A=DOCS[away.doc]||{},sec=String(away.sec||"").trim();   // a cite-only by-law, or a section the Laws tab has no rule for
     n.textContent=A.citeOnly?`This ${cur.startsWith("q:")?"question":"part"} comes from ${sec||A.short}. RIBO's by-laws can't be shown here (RIBO's terms need written consent); read them on ribo.com. The OAP 1 is below.`
-      :`This ${cur.startsWith("q:")?"question":"part"} comes from ${A.short||away.doc}${sec?", "+sec:""}. Its PDF isn't here yet; the Laws tab explains that section. The OAP 1 is below.`;
-    if(L&&window.CITES&&CITES.openLaw){const bt=document.createElement("button");bt.type="button";bt.className="srcopen";bt.textContent=`Open ${A.short||away.doc}${sec?" "+sec.replace(/^s\.\s*/,"s. "):""} in Laws`;
-      bt.onclick=()=>CITES.openLaw(L,sec.replace(/^ss?\.\s*|^section\s*/i,""));n.append(" ",bt)}}
+      :`This ${cur.startsWith("q:")?"question":"part"} comes from ${A.short||away.doc}${sec?", "+sec:""}. Its PDF isn't hosted here, and the Laws tab has no rule for that section. The OAP 1 is below.`}
   else if(cur&&NOSRC[cur])n.textContent=`No document for this question: ${reasonFor(cur)}. The OAP 1 is below.`;
   else if(cur)n.textContent=`No document link for this ${cur.startsWith("q:")?"question":"part"} yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
   else n.textContent=book?`Exam book. In the real exam, RIBO's reference document (a PDF of the policy and laws) is open on your screen. Use it to check an answer, not to search from the start. Only the ${D.short||doc} is here for now; "Go to" lists its sections.`:`The whole ${D.short||doc}. Parts you've studied are marked in blue.`;
@@ -182,7 +193,7 @@ function followHead(){const S=shown;if(!S||!body||!headEl||!body.contains(S.page
   const sec=secOf(n);headEl.textContent=sec?`${D.short||S.doc}, ${sec}`:(D.short||S.doc)}
 
 async function build(b,doc){const D=DOCS[doc];if(shown&&shown.io)shown.io.disconnect();
-  const pick=Object.entries(DOCS).filter(([k,x])=>!x.citeOnly).map(([k,x])=>`<option value="${k}"${k===doc?" selected":""}${x.file&&!x.pending?"":" disabled"}>${x.short||k}${x.file&&!x.pending?"":" (PDF coming)"}</option>`).join("");
+  const pick=docPick(doc);
   b.innerHTML=`<div class="srcwrap">
     <div class="srcbar"><label>Document <select class="srcdoc">${pick}</select></label><label>Go to <select class="srcsec"><option value="">Section…</option></select></label></div>
     <p class="srcnote" role="status"></p>
@@ -197,7 +208,7 @@ async function build(b,doc){const D=DOCS[doc];if(shown&&shown.io)shown.io.discon
     el.setAttribute("aria-label",`Page ${n} of ${d.numPages}`);el.onclick=e=>tapPage(el,e);wrap.appendChild(el);pages.push(el)}
   const io=new IntersectionObserver(es=>es.forEach(en=>{const k=+en.target.dataset.n;if(en.isIntersecting)paint(k);else unpaint(k)}),{root:b,rootMargin:"900px 0px"});
   pages.forEach(p=>io.observe(p));shown={doc,d,pages,io,pre:false};
-  b.querySelector(".srcdoc").onchange=e=>{want=e.target.value;cur=null;shown=null;view(headEl,b,null)};
+  b.querySelector(".srcdoc").onchange=e=>pickDoc(b,e.target.value);
   b.querySelector(".srczoom").onclick=e=>{const z=e.target.closest("[data-z]");if(z)setZoom(b,+z.dataset.z)};
   const sel=b.querySelector(".srcsec");sel.onchange=()=>{if(sel.value)goPage(+sel.value)};
   try{let out=await d.getOutline()||[];if(out.length===1&&out[0].items&&out[0].items.length)out=out[0].items;   // skip a single title bookmark
@@ -286,10 +297,11 @@ if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){_
     if(!document.body.classList.contains("inmock"))follow(id)})}catch(e){}}}
 /* a button from the explanation's first section cite ("See it in the policy (OAP 1, s. 5.7.1)"): opens that section, no quote highlight */
 const LAWNAME={oap:"OAP 1",rib:"RIB Act",reg991:"Reg. 991",sabs:"SABS",fdr:"Reg. 668"};
-function citeButton(fb){if(!fb.isConnected||fb.querySelector(":scope > .srcbtn"))return;const ex=fb.querySelector(".explain"),a=ex&&ex.querySelector("a.cite[data-law][data-sec]");if(!a)return;
+function citeButton(fb){if(!fb.isConnected||fb.querySelector(":scope > .srcbtn"))return;const ex=fb.querySelector(".explain"),
+  a=ex&&[...ex.querySelectorAll("a.cite[data-law][data-sec]")].find(x=>x.dataset.law==="oap"||lawMatch(x.dataset.law,x.dataset.sec));if(!a)return;   // the first cite that opens something
   const law=a.dataset.law,sec=a.dataset.sec,name=LAWNAME[law]||law,b=document.createElement("button");b.type="button";b.className="srcbtn srccite";b.setAttribute("data-noabbr","");
   b.innerHTML=`📄 ${law==="oap"?"See it in the policy":"See it in the law"} <small></small>`;b.querySelector("small").textContent=`(${name}, ${/^section/i.test(sec)?sec:"s. "+sec})`;
-  b.onclick=()=>{if(law==="oap")cite("oap1",sec);else if(window.CITES&&CITES.openLaw)CITES.openLaw(law,sec)};ex.after(b)}
+  b.onclick=()=>{if(law==="oap")cite("oap1",sec);else lawOpen(law,sec,b)};ex.after(b)}
 // Practice: while the panel is open it follows each new question (the matching part is highlighted only after answering)
 if(typeof render==="function"&&typeof deck!=="undefined"){const _r=render;render=function(){const out=_r.apply(this,arguments);
   try{if(!document.body.classList.contains("inmock")&&!answered&&deck[i]){const id="q:"+deck[i].id;load().then(()=>follow(id,true))}}catch(e){}return out}}
@@ -305,7 +317,58 @@ async function cite(doc,sec,quote){await load();const id="cite:"+doc+":"+sec;
   if(!BY[id]){const m={id,doc,sec,quote:quote||""};if(!quote)m.at=await heading(doc,sec);else{const f=await locate(m);if(!f.page)m.at=await heading(doc,sec)}BY[id]=[m]}
   cur=id;window.SIDE&&SIDE.source(id)}
 
+/* ---------- Laws text: a law with no PDF here (RIB Act, Reg. 991, Reg. 668, SABS) shows its Laws-tab rule list in this pane,
+   scrolled to the cited section with its rules highlighted: the same words as the Laws tab's maps, each rule with its section.
+   On a phone the pane covers the screen, with its Close button. A section the Laws tab has no rule for gets no button anywhere. ---------- */
+const DOCLAW={ribact:"rib",reg991:"reg991",reg668:"fdr",sabs:"sabs"},LAWDOC={rib:"ribact",reg991:"reg991",fdr:"reg668",sabs:"sabs"};
+function lawParts(law){const l=window.LAWS&&LAWS.items&&LAWS.items[law],d=l&&(l.data||l._data);return d&&Array.isArray(d.MAP)&&d.MAP.length?d.MAP:null}
+// section refs: "s. 15 (1), para. 12" -> [{n:"15",t:["1","12"]}]; "ss. 6, 7, 7.1", "s. 1–3" and "(a)–(e)" give one ref each
+function refs(str){
+  let s=String(str||"").toLowerCase().replace(/[–—]/g,"-").replace(/\boap\s*1?,?\s*[\d.]+/g,"").replace(/\s+to\s+/g,"-").replace(/\band\b/g,",")
+    .replace(/^\s*(?:ss?\.|sections?|reg(?:ulation)?\.?\s*\d+,?\s*s\.)\s*/,"").replace(/\bsections?\s*/g,"");
+  const ints=(a,b)=>{const out=[];for(let k=+a;k<=+b&&out.length<40;k++)out.push(String(k));return out};
+  s=s.replace(/\(([a-z])\)\s*-\s*\(([a-z])\)/g,(m,a,b)=>{const o=[];for(let c=a.charCodeAt(0);c<=b.charCodeAt(0);c++)o.push("("+String.fromCharCode(c)+")");return o.join(", ")})
+     .replace(/\((\d+)\)\s*-\s*\((\d+)\)/g,(m,a,b)=>ints(a,b).map(x=>"("+x+")").join(", "))
+     .replace(/(^|[\s,;])(\d+)(?:\.(\d+))?\s*-\s*(\d+)(?:\.(\d+))?(?![\d)])/g,(m,pre,a,ad,b,bd)=>pre+[...ints(a,b),...(bd?[b+"."+bd]:[])].join(", "));
+  const out=[];
+  for(let ch of s.split(/[,;]/)){ch=ch.trim();if(!ch)continue;const prev=out[out.length-1];
+    const kw=ch.match(/^(?:para(?:graph)?\.?|rule|r\.)\s*(\d+)$/);
+    if(kw){if(prev&&!prev.bare){prev.t.push(kw[1]);prev.bare=true}else if(prev)out.push({n:prev.n,t:[...prev.t.slice(0,-1),kw[1]],bare:true});continue}
+    const tk=[...ch.matchAll(/\(([0-9a-z.]+)\)|(\d+(?:\.\d+)*)|\b([ivx]+)\b/g)].map(m=>({v:m[1]||m[2]||m[3],p:!!m[1]}));if(!tk.length)continue;
+    if(tk[0].p){if(prev)out.push({n:prev.n,t:[...prev.t.slice(0,Math.max(0,prev.t.length-tk.length)),...tk.map(x=>x.v)],bare:false});continue}
+    if(prev&&prev.bare&&tk.length===1&&/^\d+$/.test(tk[0].v)){out.push({n:prev.n,t:[...prev.t.slice(0,-1),tk[0].v],bare:true});continue}
+    const [n,...rest]=tk;out.push({n:n.v,t:rest.map(x=>x.v),bare:!!rest.length&&!rest[rest.length-1].p})}
+  return out}
+// the rules for a cited section: the deepest ones that contain it or sit inside it ("s. 23 (1)" -> the "s. 23" rule)
+function lawMatch(law,sec){const P=lawParts(law),C=refs(sec)[0];if(!P||!C)return null;let best=-1,rows=[];
+  P.forEach((p,pi)=>[...(p.lines||[]),...(p.ex||[])].forEach((a,li)=>{for(const r of refs(a[1])){if(r.n!==C.n)continue;let k=0;while(k<r.t.length&&k<C.t.length&&r.t[k]===C.t[k])k++;
+    if(k<Math.min(r.t.length,C.t.length))continue;const sc=k*2+(r.t.length===C.t.length?1:0);if(sc>best){best=sc;rows=[]}if(sc===best)rows.push(pi+"."+li);break}}));
+  return rows.length?{rows}:null}
+const lawName=law=>{const D=DOCS[LAWDOC[law]];return (D&&D.short)||{rib:"RIB Act",reg991:"Reg. 991",fdr:"Reg. 668",sabs:"SABS"}[law]||law};
+const secLabel=sec=>{sec=String(sec||"").trim();return !sec?"":/^(ss?\.|section|rule)/i.test(sec)?sec:"s. "+sec};
+let lawShown=null;   // the Laws text this pane shows, so the Source tab comes back to it
+function docPick(sel){return Object.entries(DOCS).filter(([k,x])=>!x.citeOnly).map(([k,x])=>{const host=x.file&&!x.pending,L=DOCLAW[k],v=host?k:L&&lawParts(L)?"law:"+L:"";
+  return `<option value="${v}"${v&&v===sel?" selected":""}${v?"":" disabled"}>${x.short||k}${host?"":v?" (Laws text)":" (not hosted)"}</option>`}).join("")}
+function pickDoc(b,v){if(/^law:/.test(v)){lawView(headEl,b,v.slice(4),null);return}want=v;cur=null;shown=null;lawShown=null;view(headEl,b,null)}
+async function lawView(head,b,law,sec){await load();headEl=head;body=b;if(shown&&shown.io)shown.io.disconnect();shown=null;headLink=null;lawShown={law,sec};
+  const P=lawParts(law)||[],m=sec?lawMatch(law,sec):null,hit=new Set(m?m.rows:[]),name=lawName(law),es=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  head.textContent=sec?`${name}, ${secLabel(sec)}`:name;
+  b.innerHTML=`<div class="srcwrap lwr" data-law="${law}"><div class="srcbar"><label>Document <select class="srcdoc">${docPick("law:"+law)}</select></label></div>
+    <p class="srcnote" role="status"></p><p class="lwrgo"><button type="button" class="srcopen">Go to the Laws tab</button></p>
+    <div class="lwrlist">${P.map((p,pi)=>`<section class="lwrpart${p.in?" sub":""}"><h4>${es(p.t)} <span class="lwrsec">${es(p.s||"")}</span></h4><ul>${[...(p.lines||[]),...(p.ex||[])].map((a,li)=>
+      `<li${hit.has(pi+"."+li)?' class="lwrcur" aria-current="true"':""}>${es(a[0])} <span class="lwrsec">${es(a[1])}</span></li>`).join("")}</ul></section>`).join("")}</div></div>`;
+  b.querySelector(".srcnote").textContent=m?`${name}, ${secLabel(sec)}: highlighted below. This is the Laws tab's text: plain words, each rule with its section, not the law's exact wording.`
+    :sec?`The Laws tab has no rule for ${name} ${secLabel(sec)}. The whole ${name} is below, in plain words.`
+    :`The ${name} in plain words, from the Laws tab: each rule with its section. Its PDF isn't hosted here.`;
+  b.querySelector(".srcdoc").onchange=e=>pickDoc(b,e.target.value);
+  b.querySelector(".lwrgo button").onclick=()=>{if(window.SIDE)SIDE.close();if(window.CITES&&CITES.toLaws)CITES.toLaws(law,String(sec||"").replace(/^ss?\.\s*|^section\s*/i,""))};
+  const first=b.querySelector(".lwrcur"),pic=first&&window.CITES&&CITES.sketch?CITES.sketch(law,sec):null;   // a picture of the rule, right above it
+  if(pic){const li=document.createElement("li");li.className="lwrpic";li.innerHTML=pic;first.before(li)}
+  const el=b.querySelector(".lwrpic")||first;requestAnimationFrame(()=>{b.scrollTop=el?Math.max(0,el.getBoundingClientRect().top-b.getBoundingClientRect().top+b.scrollTop-Math.min(140,b.clientHeight*.25)):0})}
+// open a law section in this pane; false (and nothing opens) when the Laws tab has no rule for it
+function lawOpen(law,sec,from){if(!lawMatch(law,sec))return false;if(window.SIDE)SIDE.source({law,sec},from);return true}
+
 /* the mock's "Exam book" button: the document from the top, as in the real exam */
 let bookTop=false;function book(from){bookTop=true;window.SIDE&&SIDE.source(null,from)}
-window.SOURCE={view,load,openItem,cite,book,readPlace,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
+window.SOURCE={view,load,openItem,cite,book,readPlace,law:lawOpen,lawMatch,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
 })();

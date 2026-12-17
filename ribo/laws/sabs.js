@@ -533,7 +533,7 @@ function render(host){
  root.insertAdjacentHTML("beforeend",`<p class="${P}note">Sections marked "OAP 1" are from the Ontario Automobile Policy, section 4, in RIBO's Consolidated Examinee Resource (Dec 1, 2026). Dollar figures are shown only where the regulation states them; amounts "fixed by the optional benefit" are set by the policy, not by the regulation.</p>`);
 }
 
-LAWS.add({id:ID,n:"2",title:"Statutory Accident Benefits Schedule (SABS)",sub:"O. Reg. 34/10",
+LAWS.add({id:ID,n:"2",data:{MAP} /* the map lines: the side panel shows them for a cited section */,title:"Statutory Accident Benefits Schedule (SABS)",sub:"O. Reg. 34/10",
  about:"Accident benefits from July 1, 2026: Part III (medical, rehab, attendant care) mandatory, the rest optional. Limits, weeks and claim deadlines.",
  source:SRC,
  search:[

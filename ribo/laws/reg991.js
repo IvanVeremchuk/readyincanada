@@ -496,7 +496,7 @@ function render(host){
   const qs=section(root,"quiz","Practice questions","");const qw=document.createElement("div");qw.className=P+"qz";qs.appendChild(qw);
   QZ.forEach(z=>{const b=document.createElement("div");qw.appendChild(b);XPL.quiz(b,z)})}
 
-LAWS.add({id:ID,n:"4",title:"Regulation 991 (General)",sub:"R.R.O. 1990, Reg. 991",
+LAWS.add({id:ID,n:"4",data:{MAP} /* the map lines: the side panel shows them for a cited section */,title:"Regulation 991 (General)",sub:"R.R.O. 1990, Reg. 991",
  about:"Who can be a broker, the principal broker, trust accounts, records, E&O and fidelity amounts, position reports, the code of conduct and misconduct.",
  source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), R.R.O. 1990, Reg. 991, sections 5 to 24",u:U},
  search:[
