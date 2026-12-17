@@ -1638,7 +1638,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
 <script src="mock/exam3.js?v=2"></script>
 <script src="mock/gaps.js?v=2"></script>
 <script src="tracks.js?v=6"></script>
-<script src="bookdeck.js?v=1"></script>
+<script src="bookdeck.js?v=2"></script>
 <script>
 const DOMAINS={gen:"General",auto:"Auto",hab:"Habitational",com:"Commercial",trv:"Travel"};
 
@@ -1847,7 +1847,7 @@ function mockIntro(){
     ${resume?'<div class="rowbtns"><button class="btn" type="button" id="mResume">Resume your unfinished exam</button></div>':""}
     ${short.length?`<h4 class="mpick">Short on time</h4><p>${GAPS_WHAT}</p><div class="rowbtns" id="mShort"></div>`:""}
     <h4 class="mpick">Full mock exams: 115 questions, 3 hours, like the real exam</h4>
-    <p>${full.length?"The numbered mock exams have the same questions every time, and each answer shows its source. ":""}The random one draws 115 questions in exam proportions: 29 General, 29 Auto, 29 Habitational, 23 Commercial and 5 Travel. On the real exam 15 of the 115 questions are unscored pilots, but these mocks score all of them. Aim for 85% here before you book. Questions you get wrong go into "My mistakes".</p>
+    <p>${full.length?"The numbered mock exams have the same questions every time, and each answer shows its source. ":""}The random one draws 115 questions in the blueprint's proportions (General 25%, Auto 25%, Habitational 25%, Commercial 20%, Travel 5%): about 29 / 29 / 29 / 23 / 5 questions in our mock. On the real exam 15 of the 115 questions are unscored pilots, but these mocks score all of them. Aim for 85% here before you book. Questions you get wrong go into "My mistakes".</p>
     <div class="rowbtns" id="mSets"></div><div id="mLast"></div></div>`;
   const pickBtn=(host,label,k,main)=>{const b=document.createElement("button");b.className=main?"btn":"btn ghost";b.type="button";const last=k&&(log.mocks||[]).filter(m=>m.set===k).pop();
     b.textContent=label+(last?` (last: ${last.pct}%)`:"");b.onclick=()=>mockReady(k);host.appendChild(b);return b};
@@ -1860,11 +1860,11 @@ function mockIntro(){
     keys.forEach(k=>{const r=lastAll[k],b=document.createElement("button");b.className="btn ghost";b.type="button";
       b.textContent=(k==="random"?"Random mock":(SETS[k].title||k))+" · "+r.pct+"%";b.onclick=()=>{mock=null;mockResult(r)};w.querySelector(".rowbtns").appendChild(b)})}
 }
-const GAPS_WHAT="The Gaps mini mock covers the parts students found hardest: deductibles, cancellation, broker money rules and fault rules.";
+const GAPS_WHAT="The Gaps mini mock covers deductibles, cancellation periods, broker money rules and the fault rules.";
 function mockDur(min){return min<60?min+" minutes":min%60?Math.floor(min/60)+" h "+min%60+" min":min/60+(min===60?" hour":" hours")}
 /* before the timer starts: what this mock is, how long, what the header shows and how to leave; then Start */
 function mockReady(set){const x=set&&SETS[set],n=x?(x.q||[]).length:115,min=x&&x.minutes?x.minutes:180;
-  const what=!x?"115 questions drawn at random in exam proportions: 29 General, 29 Auto, 29 Habitational, 23 Commercial and 5 Travel.":set==="gaps"?GAPS_WHAT:n<115?"A short mock: the same questions every time.":"The same 115 questions every time, in exam proportions. At the end each answer shows its source.";
+  const what=!x?"115 questions drawn at random in the blueprint's proportions (General 25%, Auto 25%, Habitational 25%, Commercial 20%, Travel 5%): about 29 / 29 / 29 / 23 / 5 questions in our mock.":set==="gaps"?GAPS_WHAT:n<115?"A short mock: the same questions every time.":"The same 115 questions every time, in exam proportions. At the end each answer shows its source.";
   $("#mockUI").innerHTML=`<div class="qcard mready"><div class="eyebrow">Before you start</div>
     <div class="qtext">${x?(x.title||set):"Random mock exam"}: ${n} questions, ${mockDur(min)}</div>
     <p>${what}</p>
@@ -2336,7 +2336,7 @@ function finalDays(box,left,mist){
   else if(left<=3){head=`${left} days to go: close the gaps`;
     const gm=gapsK&&mockToday(gapsK);
     if(gapsK)steps.push(gm?[`The ${SETS[gapsK].title||"Gaps mock"}`,"Its result lists what you got wrong, with a button to redo just those.","Redo its misses",()=>go.last(gapsK),`Done today: ${gm.pct}%`]
-                          :[`The ${SETS[gapsK].title||"Gaps mock"}`,`${nq(gapsK)} questions in ${SETS[gapsK].minutes||39} minutes on the parts students found hardest.`,"Start it",()=>go.mock(gapsK),null]);
+                          :[`The ${SETS[gapsK].title||"Gaps mock"}`,`${nq(gapsK)} questions in ${SETS[gapsK].minutes||39} minutes on deductibles, cancellation periods, broker money rules and the fault rules.`,"Start it",()=>go.mock(gapsK),null]);
     steps.push(["Your mistakes",mist?`${mist} question${mist===1?"":"s"} you got wrong. Each leaves the list after two right answers in a row.`:"Nothing on your list right now.",mist?"Review mistakes":null,()=>go.topic("review"),!mist&&Object.keys(stats).length?"None left":null],
       ["Hard-topics drill","20 questions on the hard topics.",roundToday("weak")?"Another round":"Start the drill",()=>go.topic("weak"),roundToday("weak")?"Done today":null],
       ["Numbers cards","Limits, deadlines and fees to know by heart.","Open Numbers",()=>go.deck("num"),cardsToday("num")?"Done today":null],
