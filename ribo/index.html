@@ -1590,6 +1590,8 @@ function qid(text){let h=5381;for(let k=0;k<text.length;k++)h=((h<<5)+h+text.cha
 /* practice questions from the Laws pages (laws/*-play.js) join the bank: same stats, weak-topic repeats and mock exam */
 (window.LAWQ||[]).forEach(q=>{if(q&&q.q&&!Q.some(x=>x.q===q.q))Q.push(q)});
 Q.forEach(q=>{q.id=qid(q.q)});
+/* questions of the fixed mock exams (mock/*.js): never drawn into Practice rounds, but one you miss there joins "My mistakes" */
+const MQ=[];Object.values(window.RIBO_MOCKS||{}).forEach(x=>(x.q||[]).forEach(q=>{q.id=qid(q.q);MQ.push(q)}));
 const stats=store.get("ribo-stats",{});   // id -> {s:seen, c:correct, w:wrong, k:correct-in-a-row, l:last time}
 const log=store.get("ribo-log",{days:{},mocks:[]});
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -1598,6 +1600,7 @@ function record(q,ok){const s=stats[q.id]||(stats[q.id]={s:0,c:0,w:0,k:0,l:0});
   s.s++;s.l=Date.now();if(ok){s.c++;s.k++}else{s.w++;s.k=0}
   const d=dayEntry();d.a++;if(ok)d.c++;store.set("ribo-stats",stats);store.set("ribo-log",log)}
 const needsReview=q=>{const s=stats[q.id];return s&&s.w>0&&s.k<2};
+const mistakes=()=>{const seen=new Set(),out=[];Q.concat(MQ).forEach(q=>{if(!seen.has(q.id)&&needsReview(q)){seen.add(q.id);out.push(q)}});return out};
 const unseen=q=>!stats[q.id];
 
 /* tabs */
@@ -1615,14 +1618,14 @@ function route(){const h=location.hash.replace("#","");const v=views.includes(h)
 addEventListener("hashchange",route);
 
 /* practice */
-let topic="smart",deck=[],i=0,right=0,answered=false;
+let topic="smart",deck=[],i=0,right=0,answered=false,redoDeck=[];   // redoDeck: the questions of a "Redo from your mock" round
 const best=store.get("ribo-best",{});
 function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
 let roundSize=+store.get("ribo-round",20);
 function buildFilters(){const f=$("#filters");
-  const nReview=Q.filter(needsReview).length,nUnseen=Q.filter(unseen).length;
+  const nReview=mistakes().length,nUnseen=Q.filter(unseen).length;
   const opts=[["smart","Mixed topics (your weak topics first, after your first round)"],["all","All topics ("+Q.length+")"],...Object.entries(DOMAINS).map(([k,v])=>[k,v+" ("+Q.filter(q=>q.d===k).length+")"]),
-   ["review","My mistakes ("+nReview+")"],["unseen","Not seen yet ("+nUnseen+")"],["weak","Weak-spot drill (20)"],["weak10","Weak-spot drill, morning (10)"]];
+   ["review","My mistakes ("+nReview+")"],["unseen","Not seen yet ("+nUnseen+")"],["weak","Weak-spot drill (20)"],["weak10","Weak-spot drill, morning (10)"],...(topic==="mockredo"?[["mockredo","Redo from your mock exam ("+redoDeck.length+")"]]:[])];
   f.className="practicebar";
   f.innerHTML=`<label class="sr" for="topicSel">Topic</label><select id="topicSel">${opts.map(([k,l])=>`<option value="${k}"${k===topic?" selected":""}>${l}</option>`).join("")}</select>
     <label class="sr" for="roundSel">Questions per round</label><select id="roundSel">${[10,20,50,0].map(n=>`<option value="${n}"${n===roundSize?" selected":""}>${n?n+" questions":"All"}</option>`).join("")}</select><span class="weakbtns"><button type="button" class="btn ghost" data-weak="weak">Hard-topics drill · 20</button><button type="button" class="btn ghost" data-weak="weak10">Quick 10</button></span>`;
@@ -1650,8 +1653,8 @@ function weakPool(n){const used=new Set(),out=[];
     rest.forEach(q=>{if(pick.length<c&&!pick.includes(q))pick.push(q)});
     pick.slice(0,c).forEach(q=>{used.add(q);out.push(q)})});
   return shuffle(out)}
-function pool(){if(topic==="weak")return weakPool(20);if(topic==="weak10")return weakPool(10);if(topic==="smart")return smartPool();if(topic==="all")return shuffle(Q);if(topic==="review")return shuffle(Q.filter(needsReview));if(topic==="unseen")return shuffle(Q.filter(unseen));return shuffle(Q.filter(q=>q.d===topic))}
-function start(){roundSeed=(Math.random()*2147483647)|0;figSeen.clear();deck=pool();if(roundSize&&!/^weak/.test(topic))deck=deck.slice(0,roundSize);if(topic==="smart")deck=shuffle(deck);i=0;right=0;
+function pool(){if(topic==="mockredo")return shuffle(redoDeck);if(topic==="weak")return weakPool(20);if(topic==="weak10")return weakPool(10);if(topic==="smart")return smartPool();if(topic==="all")return shuffle(Q);if(topic==="review")return shuffle(mistakes());if(topic==="unseen")return shuffle(Q.filter(unseen));return shuffle(Q.filter(q=>q.d===topic))}
+function start(){roundSeed=(Math.random()*2147483647)|0;figSeen.clear();deck=pool();if(roundSize&&!/^(weak|mockredo)/.test(topic))deck=deck.slice(0,roundSize);if(topic==="smart")deck=shuffle(deck);i=0;right=0;
   if(!deck.length){$("#quiz").innerHTML=`<div class="qcard"><div class="qtext">${topic==="review"?"No mistakes to review right now.":"You've seen every question."}</div><p>${topic==="review"?"A question leaves this list once you answer it right twice in a row. Practise a topic to find new ones.":"Pick a topic or review your mistakes instead."}</p></div>`;$("#counter").textContent="";$("#progress").style.width="0";return}
   render()}
 let roundSeed=(Math.random()*2147483647)|0;
@@ -1700,8 +1703,8 @@ function showAnswer(q,opts,btn,ok){
 /* the round in progress is kept on this device, so leaving the page or reloading never loses it */
 function saveRound(p){if(!deck.length)return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed})}
 function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
-  const byId={};Q.forEach(q=>{byId[q.id]=q});const d=r.ids.map(id=>byId[id]);if(d.some(x=>!x))return false;
-  topic=r.topic||"smart";deck=d;i=r.i;right=r.right||0;if(r.seed!=null)roundSeed=r.seed;buildFilters();render();
+  const byId={};Q.concat(MQ).forEach(q=>{byId[q.id]=q});const d=r.ids.map(id=>byId[id]);if(d.some(x=>!x))return false;
+  topic=r.topic||"smart";deck=d;if(topic==="mockredo")redoDeck=d.slice();i=r.i;right=r.right||0;if(r.seed!=null)roundSeed=r.seed;buildFilters();render();
   if(r.p!=null&&!reveal){const opts=$("#quiz .opts"),q=deck[i],b=opts&&opts.querySelector(`.opt[data-oi="${r.p}"]`);
     if(b){answered=true;showAnswer(q,opts,b,+r.p===q.a);saveRound(+r.p)}}
   return true}
@@ -1744,12 +1747,25 @@ function mockIntro(){
     <div class="qtext">115 questions in exam proportions: 29 General, 29 Auto, 29 Habitational, 23 Commercial and 5 Travel.</div>
     <p>You get 3 hours, the same as the real exam. You won't see answers until you finish. You can flag questions and jump back to them. On the real exam 15 of the 115 questions are unscored pilots, but this mock scores all of them. Aim for 85% here before you book.</p>
     <div class="rowbtns"><button class="btn" type="button" id="mStart">Start a random mock exam</button>${resume?'<button class="btn ghost" type="button" id="mResume">Resume your unfinished exam</button>':""}</div>
-    ${Object.keys(SETS).length?`<p>Or take a fixed mock exam: the same questions every time, each answer with its source. The full ones have 115 questions in exam proportions; the Gaps mock is 25 questions in 39 minutes on the parts students found hardest (deductibles, cancellation, broker money rules, fault rules). Their answers don't change your Practice stats.</p><div class="rowbtns" id="mSets"></div>`:""}</div>`;
+    ${Object.keys(SETS).length?`<p>Or take a fixed mock exam: the same questions every time, each answer with its source. The full ones have 115 questions in exam proportions; the Gaps mock is 25 questions in 39 minutes on the parts students found hardest (deductibles, cancellation, broker money rules, fault rules). Questions you get wrong there go into "My mistakes".</p><div class="rowbtns" id="mSets"></div>`:""}<div id="mLast"></div></div>`;
   $("#mStart").onclick=()=>mockStart();
   Object.entries(SETS).forEach(([k,x])=>{const b=document.createElement("button");b.className="btn ghost";b.type="button";const last=(log.mocks||[]).filter(m=>m.set===k).pop();
     const nq=(x.q||[]).length;b.textContent=(nq&&nq<115?`${(x.title||k).replace(/ mini mock$/i," mock")} · ${nq}`:(x.title||k))+(last?` (last: ${last.pct}%)`:"");b.onclick=()=>mockStart(k);$("#mSets").appendChild(b)});
   if(resume)$("#mResume").onclick=()=>{mock=saved;document.body.classList.add("inmock");mockBanner();runTimer();mockRender()};
+  const lastAll=mockLastAll(),keys=Object.keys(lastAll).filter(k=>k==="random"||SETS[k]).sort((a,b)=>lastAll[b].t-lastAll[a].t);
+  if(keys.length){const w=$("#mLast");w.innerHTML=`<p style="margin:16px 0 6px"><b>Review your last result</b>: your score, what you got wrong, and redo buttons.</p><div class="rowbtns"></div>`;
+    keys.forEach(k=>{const r=lastAll[k],b=document.createElement("button");b.className="btn ghost";b.type="button";
+      b.textContent=(k==="random"?"Random mock":(SETS[k].title||k))+" · "+r.pct+"%";b.onclick=()=>{mock=null;mockResult(r)};w.querySelector(".rowbtns").appendChild(b)})}
 }
+/* the last finished run of each mock (fixed set key, or "random"), kept so its result can be reviewed and redone after a reload */
+function mockLastAll(){const all=store.get("ribo-mock-last",{});
+  /* a fixed-set run finished before this existed is still in ribo-mock-run: keep its result once, and put its answers into the stats */
+  const old=store.get("ribo-mock-run",null),k=old&&(old.set||"random");
+  if(old&&old.done&&Array.isArray(old.qs)&&!all[k]&&old.set&&SETS[old.set]){const src=SETS[old.set].q,qs=old.qs.map(x=>src[x]);
+    if(qs.every(Boolean)){let ok=0;qs.forEach((q,j)=>{const a=old.ans[j];if(a===q.a)ok++;if(a!==null&&a!==undefined)record(q,a===q.a)});
+      const lm=(log.mocks||[]).filter(m=>(m.set||null)===(old.set||null)).pop();
+      all[k]={t:lm?lm.t:Date.now(),pct:Math.round(ok/qs.length*100),used:lm?lm.used:0,set:old.set||null,ids:qs.map(q=>q.id),ans:old.ans.map(a=>a===undefined?null:a)};store.set("ribo-mock-last",all)}}
+  return all}
 function mockStart(set){
   let qs;
   if(set&&SETS[set])qs=SETS[set].q.map((q,k)=>k);
@@ -1789,31 +1805,48 @@ function mockRender(){
 }
 function mockFinish(){
   clearInterval(tickId);mock.done=true;saveMock();
-  const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});
-  let right=0;const misses=[];
-  mock.qs.forEach((qi,k)=>{const q=mq(k);by[q.d].t++;if(mock.ans[k]===q.a){right++;by[q.d].r++}else misses.push([q,mock.ans[k]]);
-    if(mock.ans[k]!==null&&!mock.set)record(q,mock.ans[k]===q.a)});
+  let right=0;
+  mock.qs.forEach((qi,k)=>{const q=mq(k);if(mock.ans[k]===q.a)right++;
+    if(mock.ans[k]!==null)record(q,mock.ans[k]===q.a)});   // fixed sets too: a miss joins "My mistakes"
   const pct=Math.round(right/mock.qs.length*100);
   if(mock.qs.length>=100&&(!best.mock||pct>best.mock)){best.mock=pct;store.set("ribo-best",best)}   // a short mock (Gaps) isn't a full-exam score
   const used=(mock.ms||MOCK_MS)-Math.max(0,mock.end-Date.now());
+  const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});mock.qs.forEach((qi,k)=>{const q=mq(k);by[q.d].t++;if(mock.ans[k]===q.a)by[q.d].r++});
   log.mocks.push({t:Date.now(),pct,used,set:mock.set||undefined,by:Object.fromEntries(Object.entries(by).map(([d,v])=>[d,[v.r,v.t]]))});store.set("ribo-log",log);
-  const box=$("#mockUI");
-  box.innerHTML=`<div class="qcard"><div class="eyebrow">Mock exam result · time used ${fmt(used)}</div>
-    <div class="qtext">${right} of ${mock.qs.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div>
+  const r={t:Date.now(),pct,used,set:mock.set||null,ids:mock.qs.map((qi,k)=>mq(k).id),ans:mock.ans.slice()};
+  const all=store.get("ribo-mock-last",{});all[mock.set||"random"]=r;store.set("ribo-mock-last",all);
+  document.body.classList.remove("inmock");mockResult(r);drawScores();
+}
+/* a result screen, from a saved result: right after finishing, or later from "Review your last result" */
+function mockResult(r){
+  const box=$("#mockUI"),src=r.set&&SETS[r.set]?SETS[r.set].q:Q,byId={};src.forEach(q=>{byId[q.id]=q});const qs=r.ids.map(id=>byId[id]);
+  if(!qs.length||qs.some(q=>!q)){box.innerHTML=`<div class="qcard"><div class="qtext">This result can't be shown: the questions have changed since you took it.</div><div class="rowbtns"><button class="btn" type="button" id="mAgain">Back to mock exams</button></div></div>`;$("#mAgain").onclick=()=>{mock=null;mockIntro()};return}
+  const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});let right=0;const wrong=[],skipped=[];
+  qs.forEach((q,k)=>{const a=r.ans[k];by[q.d].t++;if(a===q.a){right++;by[q.d].r++}else if(a===null||a===undefined)skipped.push([q,null]);else wrong.push([q,a])});
+  const pct=Math.round(right/qs.length*100),title=r.set&&SETS[r.set]?(SETS[r.set].title||r.set)+" · ":"",when=new Date(r.t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+  box.innerHTML=`<div class="qcard"><div class="eyebrow">${title}Mock exam result · ${when}${r.used?" · time used "+fmt(r.used):""}</div>
+    <div class="qtext">${right} of ${qs.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div>
     <p>${pct>=85?"Exam-ready. Book the exam and keep doing a mixed set every couple of days.":pct>=75?"A pass, but too close for comfort. Re-study your weakest domain below and take another mock.":"Below the 75% pass mark. Re-read the lessons for your two weakest domains and the source documents, then try again."}</p>
     <div class="score" id="mDom"></div>
-    <div class="rowbtns"><button class="btn" type="button" id="mAgain">Take another mock exam</button></div></div>
-    <h3>Questions you missed (${misses.length})</h3><div id="mMiss" style="display:flex;flex-direction:column;gap:12px"></div>`;
-  const dom=$("#mDom");Object.entries(by).forEach(([d,v])=>{const p=v.t?Math.round(v.r/v.t*100):0;const el=document.createElement("div");
+    ${wrong.length?'<p>The ones you got wrong are now in "My mistakes" in Practice. Each leaves the list once you answer it right twice in a row.</p>':""}
+    <div class="rowbtns">${wrong.length?`<button class="btn" type="button" id="mRedoW">Redo the ${wrong.length} I got wrong</button>`:""}${skipped.length?`<button class="btn ghost" type="button" id="mRedoS">Redo the ${skipped.length} I skipped</button>`:""}<button class="btn ghost" type="button" id="mAgain">Take another mock exam</button></div></div>
+    ${wrong.length?`<h3>Questions you got wrong (${wrong.length})</h3><div class="mlist" id="mMiss" style="display:flex;flex-direction:column;gap:12px"></div>`:""}
+    ${skipped.length?`<h3>Questions you didn't answer (${skipped.length})</h3><div class="mlist" id="mSkip" style="display:flex;flex-direction:column;gap:12px"></div>`:""}`;
+  const dom=$("#mDom");Object.entries(by).forEach(([d,v])=>{if(!v.t)return;const p=Math.round(v.r/v.t*100);const el=document.createElement("div");
     el.innerHTML=`<b class="${p>=75?"pass":"fail"}">${p}%</b><span>${DOMAINS[d]} · ${v.r}/${v.t}</span>`;dom.appendChild(el)});
-  const mm=$("#mMiss");misses.forEach(([q,a])=>{const el=document.createElement("div");el.className="miss";
+  const list=(host,items)=>items.forEach(([q,a])=>{const el=document.createElement("div");el.className="miss";
     el.innerHTML=`<span class="tag">${DOMAINS[q.d]}</span><b class="mq"></b><span class="yours"></span><span class="corr"></span><span class="ex"></span>`;
     el.querySelector(".mq").textContent=q.q;
     el.querySelector(".yours").textContent="Your answer: "+(a===null?"(no answer)":q.o[a]);
     el.querySelector(".corr").textContent="Correct: "+q.o[q.a];
-    el.querySelector(".ex").textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(el,q,true);mm.appendChild(el)});
-  document.body.classList.remove("inmock");
-  $("#mAgain").onclick=()=>{mock=null;mockIntro()};drawScores();
+    el.querySelector(".ex").textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(el,q,true);host.appendChild(el)});
+  if(wrong.length)list($("#mMiss"),wrong);if(skipped.length)list($("#mSkip"),skipped);
+  const under=el=>{if(!el)return;const nav=document.querySelector("nav.tabs"),top=el.getBoundingClientRect().top,nb=nav?nav.getBoundingClientRect().bottom:0;if(Math.abs(top-nb-8)>4)scrollTo({top:scrollY+top-nb-8})};   // just under the tab bar
+  const redo=items=>{mock=null;redoDeck=items.map(x=>x[0]);topic="mockredo";setMode("practice");buildFilters();start();under($("#quiz .qcard"))};
+  if(wrong.length)$("#mRedoW").onclick=()=>redo(wrong);
+  if(skipped.length)$("#mRedoS").onclick=()=>redo(skipped);
+  $("#mAgain").onclick=()=>{mock=null;mockIntro()};
+  under(box);
 }
 
 /* ---------- my progress ---------- */
@@ -1822,7 +1855,7 @@ function streakDays(){let n=0;const d=new Date();for(;;){const k=d.getFullYear()
   const e=log.days[k];if(e&&(e.a>0||e.m>=60)){n++;d.setDate(d.getDate()-1)}else if(n===0&&k===today()){d.setDate(d.getDate()-1)}else break}return n}
 function renderProgress(){
   let att=0,cor=0,seen=0;Q.forEach(q=>{const s=stats[q.id];if(s){seen++;att+=s.s;cor+=s.c}});
-  const nReview=Q.filter(needsReview).length;
+  const nReview=mistakes().length;
   const lastMock=log.mocks.length?log.mocks[log.mocks.length-1].pct+"%":"—";
   $("#pTiles").innerHTML=[[`${seen}/${Q.length}`,"questions seen"],[pctTxt(cor,att),"accuracy (all answers)"],[nReview,"mistakes to review"],[lastMock,"last mock exam"],[(n=>n+(n===1?" day":" days"))(streakDays()),"study streak"]]
     .map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join("");
@@ -1848,7 +1881,7 @@ $("#pImport").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(
   .catch(()=>{$("#pMsg").textContent="That file isn't a RIBO Prep backup."})};
 let resetArmed=false;
 $("#pReset").onclick=()=>{if(!resetArmed){resetArmed=true;$("#pReset").textContent="Tap again to erase everything";$("#pMsg").textContent="This deletes all answers, logs and scores on this device.";return}
-  ["ribo-stats","ribo-log","ribo-best","ribo-listen","ribo-mock-run"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
+  ["ribo-stats","ribo-log","ribo-best","ribo-listen","ribo-mock-run","ribo-mock-last"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
 
 /* ---------- listen ---------- */
 const listen=store.get("ribo-listen",{});   // file -> {p: seconds, d: done}
@@ -2092,7 +2125,7 @@ document.querySelectorAll("#v-plan .week").forEach((w,wi)=>{const lis=w.querySel
 
 /* ---------- Today: one next step + daily goals ---------- */
 function renderToday(){const box=$("#today");if(!box)return;
-  let seen=0;Q.forEach(q=>{if(stats[q.id])seen++});const mist=Q.filter(needsReview).length;
+  let seen=0;Q.forEach(q=>{if(stats[q.id])seen++});const mist=mistakes().length;
   const lm=log.mocks.length?log.mocks[log.mocks.length-1]:null,daysSinceMock=lm?(Date.now()-lm.t)/864e5:999;
   const d=log.days[today()]||{a:0,c:0,m:0},cardsToday=(d.k||0);
   const ed=$("#examDate").value,left=ed?Math.ceil((new Date(ed+"T09:00")-new Date())/864e5):null;
