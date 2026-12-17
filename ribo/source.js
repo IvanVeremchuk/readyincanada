@@ -154,6 +154,8 @@ async function paint(n){const S=shown;if(!S)return null;const el=S.pages[n-1];if
     if(shown!==S)return;el.prepend(cv);el._vp=vp;el._scale=scale;el._L=L})();
   await el._done;return marks(n)}
 function unpaint(n){const S=shown;const el=S&&S.pages[n-1];if(!el||!el._vp)return;el.innerHTML="";el._done=null;el._vp=null;el._marks=null}
+// after the side panel is made wider, draw the pages already shown again so they stay sharp
+addEventListener("ribo-sideresize",()=>{const S=shown;if(!S)return;S.pages.forEach((el,k)=>{if(el._vp&&el.clientWidth>el._vp.width*1.15){unpaint(k+1);paint(k+1)}})});
 async function refresh(){const S=shown;if(!S)return;for(const el of S.pages)if(el._vp)await marks(+el.dataset.n)}
 
 async function marks(n){const S=shown,el=S&&S.pages[n-1];if(!el||!el._vp)return null;

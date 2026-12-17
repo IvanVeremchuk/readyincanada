@@ -5,7 +5,7 @@
 (function(){
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 const css=`
-.side{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(480px,100vw);display:flex;background:var(--paper);border-left:1px solid var(--line);box-shadow:-8px 0 28px rgba(0,0,0,.18)}
+.side{position:fixed;top:0;right:0;bottom:0;z-index:70;width:var(--sidew,min(480px,100vw));display:flex;background:var(--paper);border-left:1px solid var(--line);box-shadow:-8px 0 28px rgba(0,0,0,.18)}
 .side[hidden]{display:none}
 .sidebox{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .sidehead{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--line);padding-top:calc(10px + env(safe-area-inset-top,0px))}
@@ -24,20 +24,36 @@ const css=`
 .sideback{align-self:flex-start;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 15px var(--body,inherit);cursor:pointer}
 .side .qfig{margin:0}
 .side .bigmap{order:2}
-@media (min-width:1100px){body.sideopen{padding-right:min(480px,100vw)}}
+@media (min-width:1100px){body.sideopen{padding-right:var(--sidew,min(480px,100vw))}}
 @media (max-width:640px){
  .side{width:100vw;flex-direction:column;border-left:0}
  .sidetabs{order:0;flex-direction:row;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;border-left:0;border-bottom:1px solid var(--line)}
  .sidetabs button{writing-mode:horizontal-tb;min-height:44px;flex:1;padding:6px 4px}
  .sidehead{padding-top:10px}
 }
+/* resize grip on the left edge, and tabs that slide out to the right (wider than a phone) */
+.sidegrip,.sidepeek{display:none}
+@media (min-width:641px){
+ .sidegrip{display:block;position:absolute;left:-8px;top:0;bottom:0;width:16px;z-index:4;cursor:col-resize;touch-action:none;outline:none}
+ .sidegrip::after{content:"";position:absolute;left:5px;top:50%;width:6px;height:64px;margin-top:-32px;border-radius:3px;background:var(--muted);opacity:.55;transition:opacity .15s,background .15s}
+ .sidegrip:hover::after,.sidegrip:focus-visible::after,body.sidedrag .sidegrip::after{opacity:1;background:var(--accent)}
+ .sidegrip:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
+ body.sidedrag{cursor:col-resize;user-select:none;-webkit-user-select:none}
+ body.sidedrag .side .sidebody{pointer-events:none}
+ .sidebox{padding-right:20px}
+ .sidetabs{position:absolute;right:0;top:var(--sidehd,64px);bottom:auto;z-index:3;padding:8px 6px;border:1px solid var(--line);border-right:0;border-radius:12px 0 0 12px;box-shadow:-6px 4px 18px rgba(0,0,0,.14);transition:transform .22s ease,visibility 0s}
+ .side.tabsout .sidetabs{transform:translateX(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+ .sidepeek{display:flex;align-items:center;justify-content:center;position:absolute;right:0;top:var(--sidehd,64px);z-index:2;width:20px;height:96px;padding:0;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:var(--card);color:var(--muted);font:700 12px var(--body,inherit);writing-mode:vertical-rl;cursor:pointer}
+ .sidepeek:hover,.sidepeek:focus-visible{color:var(--accent);border-color:var(--accent)}
+}
+@media (min-width:641px) and (prefers-reduced-motion:reduce){.sidetabs,.side.tabsout .sidetabs{transition:none}}
 @media (prefers-reduced-motion:no-preference){.side:not([hidden]){animation:sidein .2s ease-out}@keyframes sidein{from{transform:translateX(24px);opacity:.6}}}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
 const TABS=[["term","Term"],["opcf","OPCFs"],["big","Big picture"],["src","Source"]];
 const side=document.createElement("aside");side.id="side";side.className="side";side.hidden=true;side.setAttribute("role","dialog");side.setAttribute("aria-labelledby","sideT");side.setAttribute("data-noabbr","");
-side.innerHTML=`<div class="sidetabs" role="tablist" aria-label="Side panel">${TABS.map(([k,l])=>`<button type="button" role="tab" data-stab="${k}" aria-selected="false">${l}</button>`).join("")}</div>
+side.innerHTML=`<div class="sidegrip" role="separator" aria-orientation="vertical" aria-label="Resize the side panel (arrow keys; Enter resets)" title="Drag to resize · double-click to reset" tabindex="0"></div><button type="button" class="sidepeek" aria-label="Show the side panel tabs">Tabs</button><div class="sidetabs" role="tablist" aria-label="Side panel">${TABS.map(([k,l])=>`<button type="button" role="tab" data-stab="${k}" aria-selected="false">${l}</button>`).join("")}</div>
 <div class="sidebox"><div class="sidehead"><h2 id="sideT" tabindex="-1"></h2><button type="button" class="sideclose" aria-label="Close the side panel">Close</button></div><div class="sidebody" role="tabpanel"></div></div>`;
 document.body.appendChild(side);
 const head=side.querySelector("#sideT"),body=side.querySelector(".sidebody");
@@ -92,12 +108,51 @@ function show(t,arg){if(t!=="big")giveBigBack();tab=t;
   else if(t==="src"){if(window.SOURCE)SOURCE.view(head,body,arg);else{head.textContent="Source";body.innerHTML="<p>The document viewer isn't loaded.</p>"}}
   else bigView(arg);
   body.scrollTop=0}
-function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;side.hidden=false;document.body.classList.add("sideopen")}
+/* ---------- width: bigger by default on wide screens; drag or arrow keys on the left edge; remembered ---------- */
+const grip=side.querySelector(".sidegrip"),tabsEl=side.querySelector(".sidetabs"),peek=side.querySelector(".sidepeek");
+const WKEY="ribo-side-w",wide=()=>innerWidth>640;
+const minW=()=>Math.min(320,innerWidth),maxW=()=>Math.round(innerWidth*.75);
+const defW=()=>Math.round(Math.min(maxW(),Math.max(320,innerWidth*.45,Math.min(480,innerWidth))));
+const clampW=w=>Math.round(Math.min(maxW(),Math.max(minW(),w)));
+let sideW=null;try{const v=+localStorage.getItem(WKEY);if(v>0)sideW=v}catch(e){}
+function setW(w,save){const px=clampW(w==null?defW():w);document.documentElement.style.setProperty("--sidew",px+"px");
+  grip.setAttribute("aria-valuemin",minW());grip.setAttribute("aria-valuemax",maxW());grip.setAttribute("aria-valuenow",px);
+  if(save){sideW=w==null?null:px;try{w==null?localStorage.removeItem(WKEY):localStorage.setItem(WKEY,px)}catch(e){}}
+  return px}
+const resized=()=>dispatchEvent(new CustomEvent("ribo-sideresize"));
+setW(sideW);addEventListener("resize",()=>setW(sideW));
+let drag=null;
+grip.addEventListener("pointerdown",e=>{if(e.button!==0||!wide())return;e.preventDefault();grip.setPointerCapture(e.pointerId);drag=e.pointerId;document.body.classList.add("sidedrag")});
+grip.addEventListener("pointermove",e=>{if(drag!==e.pointerId)return;setW(innerWidth-e.clientX)});
+const endDrag=e=>{if(drag!==e.pointerId)return;drag=null;document.body.classList.remove("sidedrag");setW(innerWidth-e.clientX,true);resized()};
+grip.addEventListener("pointerup",endDrag);grip.addEventListener("pointercancel",endDrag);
+grip.addEventListener("dblclick",()=>{setW(null,true);resized()});
+grip.addEventListener("keydown",e=>{const now=+grip.getAttribute("aria-valuenow"),step=e.shiftKey?80:24;let w=null;
+  if(e.key==="ArrowLeft")w=now+step;else if(e.key==="ArrowRight")w=now-step;else if(e.key==="Home")w=minW();else if(e.key==="End")w=maxW();
+  else if(e.key==="Enter"){e.preventDefault();setW(null,true);resized();return}else return;
+  e.preventDefault();setW(w,true);resized()});
+
+/* ---------- the tabs slide out to the right; they come back near the right edge, on focus, or from the small Tabs handle ---------- */
+let hideT=null;const canHover=()=>matchMedia("(hover:hover)").matches;
+function headH(){const r=side.querySelector(".sidehead").getBoundingClientRect();side.style.setProperty("--sidehd",Math.round(r.height+8)+"px")}
+function tabsIn(){clearTimeout(hideT);hideT=null;side.classList.remove("tabsout")}
+function tabsOutSoon(ms){clearTimeout(hideT);hideT=setTimeout(()=>{hideT=null;if(side.hidden||!wide())return;
+  if((canHover()&&tabsEl.matches(":hover"))||tabsEl.querySelector(":focus-visible"))return;side.classList.add("tabsout")},ms==null?700:ms)}
+document.addEventListener("mousemove",e=>{if(side.hidden||!wide()||drag!==null)return;
+  const near=innerWidth-e.clientX<=40&&e.clientY>=side.querySelector(".sidehead").getBoundingClientRect().bottom;
+  if(near)tabsIn();else if(!side.classList.contains("tabsout")&&hideT===null&&!tabsEl.matches(":hover"))tabsOutSoon()});
+tabsEl.addEventListener("focusin",tabsIn);
+tabsEl.addEventListener("focusout",()=>tabsOutSoon());
+tabsEl.addEventListener("mouseleave",()=>tabsOutSoon());
+peek.addEventListener("click",()=>{tabsIn();const b=tabsEl.querySelector('[aria-selected="true"]')||tabsEl.querySelector("button");if(b)b.focus({preventScroll:true});tabsOutSoon(2500)});
+
+function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;side.hidden=false;document.body.classList.add("sideopen");
+    setW(sideW);headH();tabsIn();tabsOutSoon(1800)}
   show(t,arg);head.focus({preventScroll:true})}
 function close(){if(side.hidden)return;giveBigBack();side.hidden=true;document.body.classList.remove("sideopen");
   if(opener&&opener.isConnected&&opener.focus)opener.focus({preventScroll:true});opener=null}
 
-side.addEventListener("click",e=>{const tb=e.target.closest("[data-stab]");if(tb){show(tb.dataset.stab);return}
+side.addEventListener("click",e=>{const tb=e.target.closest("[data-stab]");if(tb){show(tb.dataset.stab);headH();if(!canHover())tabsOutSoon(1200);return}
   const go=e.target.closest("[data-side-tab]");if(go){show(go.dataset.sideTab);return}
   if(e.target.closest(".sideclose"))close()});
 side.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();close()}});
