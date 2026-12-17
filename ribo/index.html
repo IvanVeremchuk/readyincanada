@@ -2289,8 +2289,7 @@ function renderToday(){const box=$("#today");if(!box)return;
   let seen=0;Q.forEach(q=>{if(stats[q.id])seen++});const mist=mistakes().length;
   const lm=log.mocks.length?log.mocks[log.mocks.length-1]:null,daysSinceMock=lm?(Date.now()-lm.t)/864e5:999;
   const d=log.days[today()]||{a:0,c:0,m:0},cardsToday=(d.k||0);
-  const ed=$("#examDate").value,left=ed?Math.ceil((new Date(ed+"T09:00")-new Date())/864e5):null;
-  const noon=new Date();noon.setHours(12,0,0,0);const cal=ed?Math.round((new Date(ed+"T12:00")-noon)/864e5):null;   // calendar days, so exam morning counts as exam day
+  const ed=$("#examDate").value,cal=examDays(ed),left=cal;   // calendar days, so exam morning counts as exam day
   const fin=cal!=null&&cal>=0&&cal<=7,pf=document.querySelector(".planfold");
   document.body.classList.toggle("exam3",cal!=null&&cal>=0&&cal<=3);
   if(pf&&pf._fin!==fin){pf._fin=fin;pf.open=!fin;pf.querySelector(".pfnote").textContent=fin?" Folded for your last week: tap to open.":""}
@@ -2344,8 +2343,10 @@ document.addEventListener("click",e=>{if(!e.target.closest(".searchbar"))$("#qre
 document.querySelectorAll("[data-practice]").forEach(b=>b.onclick=()=>{topic=b.dataset.practice;setMode("practice");location.hash="#practice";buildFilters();start();window.scrollTo(0,0)});
 
 /* exam countdown (date stays on this device) */
+// days to the exam in calendar days (noon to noon): the Today card and the countdown box always agree, and exam morning is "today"
+function examDays(v){if(!v)return null;const noon=new Date();noon.setHours(12,0,0,0);return Math.round((new Date(v+"T12:00")-noon)/864e5)}
 function showCountdown(){const v=$("#examDate").value,out=$("#examLeft");if(!v){out.textContent="Set your date to see a countdown.";return}
-  const d=Math.ceil((new Date(v+"T09:00")-new Date())/86400000);
+  const d=examDays(v);
   out.innerHTML=d>0?`<b>${d}</b> day${d===1?"":"s"} to go`:d===0?"<b>Today.</b> Good luck!":"Exam date has passed.";}
 $("#examDate").value=store.get("ribo-examdate","");$("#examDate").onchange=()=>{store.set("ribo-examdate",$("#examDate").value);showCountdown();renderRoad();renderToday()};showCountdown();renderReadiness();renderRoad();renderToday();
 

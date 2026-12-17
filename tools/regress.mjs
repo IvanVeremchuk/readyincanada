@@ -42,6 +42,19 @@ const FEATURES = {
     if (!(await p.evaluate(() => location.hash))) bad("first final-days button went nowhere");
   },
 
+  "Today: countdown box agrees with the Today card": async (p, s, bad) => {
+    // round 3 #5: before 9 am the box said one day more than the card
+    for (const [now, exam, want] of [["2026-12-17T03:45:00", "2026-12-21", 4], ["2026-12-21T07:00:00", "2026-12-21", 0], ["2026-12-20T23:30:00", "2026-12-21", 1]]) {
+      await p.clock.setFixedTime(new Date(now));
+      await p.goto(BASE + "#plan"); await W(1000);
+      const r = await p.evaluate(v => { store.set("ribo-examdate", v); $("#examDate").value = v; showCountdown(); renderToday();
+        return { card: document.querySelector("#today h2").textContent, box: document.getElementById("examLeft").textContent }; }, exam);
+      const cardN = /exam day/i.test(r.card) ? 0 : +((r.card.match(/(\d+) days? to your exam/) || [])[1] ?? NaN);
+      const boxN = /^Today/.test(r.box) ? 0 : +((r.box.match(/(\d+) days? to go/) || [])[1] ?? NaN);
+      if (cardN !== want || boxN !== want) bad(`at ${now} with the exam on ${exam}: card '${r.card.trim()}', box '${r.box.trim()}', expected ${want}`);
+    }
+  },
+
   "Practice: answer, keys, why-not list": async (p, s, bad) => {
     await go(p, "#practice");
     if (!(await p.$("#quiz .opts .opt"))) return bad("no question on the Practice tab");
@@ -221,7 +234,7 @@ const ONLY = (process.env.REGRESS_ONLY || "").toLowerCase();   // optional: run 
 for (const [name, fn] of Object.entries(FEATURES)) {
   if (ONLY && !name.toLowerCase().includes(ONLY)) continue;
   for (const s of Object.keys(SCREENS)) {
-    const ctx = await browser.newContext({ ...SCREENS[s], serviceWorkers: "block" });
+    const ctx = await browser.newContext({ ...SCREENS[s], serviceWorkers: "block", timezoneId: "America/Toronto" });
     const p = await ctx.newPage(), errs = [], fails = [];
     p.on("pageerror", e => errs.push(e.message));
     const bad = m => fails.push(m);
