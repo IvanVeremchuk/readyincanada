@@ -45,7 +45,7 @@ function explainers(){document.querySelectorAll("[data-explainer]").forEach(x=>{
   const nx=x.nextElementSibling;if(nx&&nx.matches(`.vote[data-vote="${id}"]`))return;x.after(row(id,"Was this picture clear?"))})}
 function practice(q){try{if(typeof mock!=="undefined"&&mock&&!mock.done)return}catch(e){}
   const fb=document.querySelector("#quiz .fb");if(!fb||!q||typeof qid!=="function")return;const id="q:"+qid(q.q);
-  const old=fb.querySelector(".vote");if(old&&old.dataset.vote===id)return;if(old)old.remove();fb.appendChild(row(id,"Was this explanation clear?"))}
+  const old=fb.querySelector(".vote");if(old&&old.dataset.vote===id)return;if(old)old.remove();const nx=fb.querySelector("#next"),r=row(id,"Was this explanation clear?");nx&&nx.parentElement.parentElement===fb?nx.parentElement.before(r):fb.appendChild(r)}
 function card(){const box=document.querySelector(".cardbox"),f=document.querySelector("#fback");if(!box||!f)return;
   let r=box.querySelector(".vote");const front=(document.querySelector("#ffront")||{}).textContent||"",dk=typeof deckKey!=="undefined"?deckKey:"";
   const id="card:"+dk+"|"+front;

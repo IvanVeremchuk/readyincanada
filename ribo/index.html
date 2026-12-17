@@ -159,7 +159,7 @@ table.mini .y{color:var(--ok);font-weight:700} table.mini .n{color:var(--bad);fo
 .pkgin div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:2px;font-size:13.5px;color:var(--muted)}
 .pkgin b{color:var(--ink);font:700 14.5px var(--display)}
 .pkgside{display:flex;flex-wrap:wrap;gap:6px}
-.pkgside span{border:1px dashed var(--c-com);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--c-com);font-weight:600}
+.pkgside > span{border:1px dashed var(--c-com);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--c-com);font-weight:600}
 .vtime{list-style:none;margin:0;padding:0 0 0 18px;border-left:3px solid var(--line);display:flex;flex-direction:column;gap:12px}
 .vtime li{position:relative;font-size:14.5px;line-height:1.45}
 .vtime li::before{content:"";position:absolute;left:-26px;top:4px;width:13px;height:13px;border-radius:50%;background:var(--accent);border:3px solid var(--paper)}
@@ -204,6 +204,7 @@ button .abx,.node .abx{font-size:.85em}
 /* read-aloud guide */
 .gfab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--accent);color:var(--paper);font:700 15px var(--body);padding:11px 16px 11px 13px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
 .gfab svg{width:22px;height:22px;fill:currentColor}
+@media (max-width:600px){.gfab span{display:none}.gfab{width:52px;height:52px;padding:0;border-radius:50%;justify-content:center}body{padding-bottom:96px}}
 .gbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:55;display:flex;align-items:center;gap:4px;background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 8px;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:calc(100vw - 20px)}
 .gbar button{border:0;background:transparent;color:inherit;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font:700 14px var(--body)}
 .gbar button svg{width:22px;height:22px;fill:currentColor} .gbar .gmain{background:var(--accent);color:var(--paper)}
@@ -433,6 +434,7 @@ td:first-child .abx{display:block;white-space:normal;font-family:var(--body);fon
 .weakbtns{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1} .weakbtns .btn{min-height:44px} .weakbtns .btn[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
 .opt{display:grid;grid-template-columns:28px 1fr;gap:8px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
 .opt .k{font:600 14px var(--mono);color:var(--muted)}
+.opt .yours{grid-column:2;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .opt:disabled{cursor:default}
 .opt.right{background:var(--ok-soft);border-color:var(--ok)}
 .opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
@@ -1641,9 +1643,12 @@ function weakPool(n){const used=new Set(),out=[];
     pick.slice(0,c).forEach(q=>{used.add(q);out.push(q)})});
   return shuffle(out)}
 function pool(){if(topic==="weak")return weakPool(20);if(topic==="weak10")return weakPool(10);if(topic==="smart")return smartPool();if(topic==="all")return shuffle(Q);if(topic==="review")return shuffle(Q.filter(needsReview));if(topic==="unseen")return shuffle(Q.filter(unseen));return shuffle(Q.filter(q=>q.d===topic))}
-function start(){deck=pool();if(roundSize&&!/^weak/.test(topic))deck=deck.slice(0,roundSize);if(topic==="smart")deck=shuffle(deck);i=0;right=0;
+function start(){roundSeed=(Math.random()*2147483647)|0;figSeen.clear();deck=pool();if(roundSize&&!/^weak/.test(topic))deck=deck.slice(0,roundSize);if(topic==="smart")deck=shuffle(deck);i=0;right=0;
   if(!deck.length){$("#quiz").innerHTML=`<div class="qcard"><div class="qtext">${topic==="review"?"No mistakes to review right now.":"You've seen every question."}</div><p>${topic==="review"?"A question leaves this list once you answer it right twice in a row. Practise a topic to find new ones.":"Pick a topic or review your mistakes instead."}</p></div>`;$("#counter").textContent="";$("#progress").style.width="0";return}
   render()}
+let roundSeed=(Math.random()*2147483647)|0;
+function orderFor(q){let h=(roundSeed^Number.parseInt(qid(String(q.id)+"|"+q.q),36))>>>0;const rnd=()=>{h=(h+0x6D2B79F5)>>>0;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+  const o=[0,1,2,3];for(let k=3;k>0;k--){const j=Math.floor(rnd()*(k+1));[o[k],o[j]]=[o[j],o[k]]}return o}
 function render(){
   const box=$("#quiz");$("#progress").style.width=(i/deck.length*100)+"%";
   if(i>=deck.length&&reveal){box.innerHTML=`<div class="qcard"><div class="eyebrow">Study set complete</div><div class="qtext">You read through all ${deck.length} questions with answers shown.</div><p>Turn off "Show answers right away" to test yourself and record a score.</p><div><button class="btn" type="button" id="again">Go through again</button></div></div>`;
@@ -1654,7 +1659,7 @@ function render(){
     $("#again").onclick=start;$("#counter").textContent="";drawScores();buildFilters();return}
   const q=deck[i];answered=false;saveRound(null);
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
-  const order=shuffle([0,1,2,3]);
+  const order=orderFor(q);
   box.innerHTML=`<div class="qcard"><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
     <div class="qtext"></div><div class="opts"></div><div class="fb" hidden></div></div>`;
   box.querySelector(".qtext").textContent=q.q;
@@ -1674,19 +1679,21 @@ function pick(btn,q,opts){if(answered)return;answered=true;
 function showAnswer(q,opts,btn,ok){
   opts.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(+b.dataset.oi===q.a)b.classList.add("right")});
   if(btn&&!ok)btn.classList.add("wrong");
+  if(btn&&!btn.querySelector(".yours")){const y=document.createElement("span");y.className="yours";y.textContent="Your answer";btn.appendChild(y)}
   const fb=document.querySelector(".fb");fb.hidden=false;
-  const label=btn?(ok?"Correct.":"Not quite."):"Answer: "+q.o[q.a]+".";
+  const label=btn?(ok?"Correct.":"Not quite. Correct answer: "+q.o[q.a]+"."):"Answer: "+q.o[q.a]+".";
   fb.innerHTML=`<div class="explain"><b class="${btn&&!ok?"no":"ok"}"></b> <span></span></div><div style="margin-top:12px"><button class="btn" type="button" id="next">${i+1<deck.length?"Next question":(reveal?"Finish":"See score")}</button></div>`;
   fb.querySelector(".explain b").textContent=label;
   fb.querySelector(".explain span").textContent=q.e;
   addFigLink(fb,q,false);
-  $("#next").onclick=()=>{i++;render()};
+  $("#next").onclick=()=>{i++;render();const c=$("#quiz .qcard"),nav=document.querySelector("nav.tabs");if(!c)return;
+    const top=c.getBoundingClientRect().top,nb=nav?nav.getBoundingClientRect().bottom:0;if(top<nb||c.getBoundingClientRect().bottom>innerHeight)scrollTo({top:scrollY+top-nb-8})};
 }
 /* the round in progress is kept on this device, so leaving the page or reloading never loses it */
-function saveRound(p){if(!deck.length)return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p})}
+function saveRound(p){if(!deck.length)return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed})}
 function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
   const byId={};Q.forEach(q=>{byId[q.id]=q});const d=r.ids.map(id=>byId[id]);if(d.some(x=>!x))return false;
-  topic=r.topic||"smart";deck=d;i=r.i;right=r.right||0;buildFilters();render();
+  topic=r.topic||"smart";deck=d;i=r.i;right=r.right||0;if(r.seed!=null)roundSeed=r.seed;buildFilters();render();
   if(r.p!=null&&!reveal){const opts=$("#quiz .opts"),q=deck[i],b=opts&&opts.querySelector(`.opt[data-oi="${r.p}"]`);
     if(b){answered=true;showAnswer(q,opts,b,+r.p===q.a);saveRound(+r.p)}}
   return true}
@@ -1967,7 +1974,7 @@ $("#toBig").onclick=()=>{location.hash="#map";setTimeout(()=>{$("#big").scrollIn
 const FIGRULES=[
  [/claims-made|occurrence (form|basis|policy)|retroactive|extended reporting|tail/i,"Occurrence vs claims-made","Commercial › Liability › occurrence vs claims-made","com"],
  [/surety|obligee|bid bond|performance bond|payment bond|labour and material/i,"Surety bond: three parties","Commercial › Specialty › surety bonds","com"],
- [/\b3-D\b|employee dishonesty|fidelity|crime|robbery|burglary|forgery|social engineering/i,"A commercial package: four main parts, plus extras you can add","Commercial › Package › crime","com"],
+ [{d:"com",re:/\b3-D\b|employee dishonesty|fidelity|crime|robbery|burglary|forgery|social engineering/i},"A commercial package: four main parts, plus extras you can add","Commercial › Package › crime","com"],
  [/business interruption|\bBI\b|extra expense|indemnity period|contingent|civil authority/i,"How business interruption pays","Commercial › Package › business interruption","com"],
  [{d:"com",re:/\bCGL\b|Coverage [A-D]\b|personal and advertising|products-completed|tenants' legal/i},"Commercial liability (CGL) in four boxes","Commercial › Liability › CGL coverages A–D","com"],
  [/co-insurance/i,"Co-insurance: the penalty for insuring too low","Home and Commercial › Property › co-insurance","home"],
@@ -1975,26 +1982,21 @@ const FIGRULES=[
  [/broad form|basic form|comprehensive form|named perils|all risks/i,"Policy forms: how wide is the coverage?","Home › Policy forms","home"],
  [/actual cash value|\bACV\b|depreciat|replacement cost/i,"Replacement cost vs actual cash value","Home › How losses are paid","home"],
  [{d:"hab",re:/tenant|condo|landlord|rented dwelling|unit owner|corporation/i},"Which policy covers what","Home › Policy types","home"],
- [{d:"hab",re:/./},"Coverages A to H: who pays for what","Home › Coverages A–H","home"],
- [{d:"com",re:/./},"A commercial package: four main parts, plus extras you can add","Commercial › The package","com"],
  [/\bOPCF\b|endorsement/i,"Endorsements in four groups","Auto › OAP 1 › endorsements (OPCF)","oap1"],
  [/\bDCPD\b|Direct Compensation/i,"DCPD: who pays for your car","Auto › OAP 1 Section 6 › Fault Determination Rules","fdr"],
  [/Fault Determination|rear-end|changes lanes|left turn|parked car|stop sign|red light|chain reaction|backing out/i,"Fault Determination Rules at a glance","Auto › Fault Determination Rules › DCPD","fdr"],
  [{d:"auto",re:/\b(5|15|90|7) days|\$200,000|\$2,000|\$3,500|\$65,000|\$1,000,000|\$400 a week|cancel|proof of loss|police/i},"Deadlines and numbers","Auto › OAP 1 and SABS › key numbers","oap1"],
- [{d:"auto",re:/./},"Which section pays for what","Auto › OAP 1 › Sections 3–7","oap1"],
  [/OHIP|212 days|snowbird|provincial health/i,"OHIP limit outside Canada","Travel › OHIP limits","travel"],
- [{d:"trv",re:/./},"A trip, start to finish","Travel › before, during, after the trip","travel"],
  [/indemnity|subrogation|contribution|insurable interest|good faith|proximate cause|salvage|law of large numbers/i,"Six principles to know by name","General › Principles of insurance","client"],
  [/hazard|peril/i,"Peril or hazard?","General › Perils and hazards","client"],
  [/complain|OmbudService/i,"Where complaints go","What happens › Complaints","complain"],
  [/trust account|premium.*(deposit|cheque)|operating account/i,"Where a client's premium goes","Rules › RIB Act and Reg 991 › trust money","ribact"],
  [/Level 1|Principal Broker|supervis|register with RIBO|broker'?s? licen[cs]e|continuing education|designation|\bC E\b|\bCAIB\b|\bCIP\b/i,"Your Level 1 licence","What happens › Licence and CE","licence"],
  [/\b(FSRA|RIBO|CCIR|CISRO|IBAO|OSFI|PACICC|IBC)\b|regulat/i,"Who regulates what","Who enforces them › regulators","ribo"],
- [/broker|agent|direct writer|\bMGA\b|Lloyd|reinsur|mutual|underwriter|loss ratio|combined ratio/i,"Three ways insurance is sold","Who's involved › brokers, agents, insurers","broker"],
- [/adjuster|first notice|claim/i,"When a claim happens","What happens › Claims","claims"],
- [/./,"The client journey","What happens › Advice and sale","sale"]
+ [/captive|direct writer|\bMGA\b|Lloyd|reinsur|mutual|loss ratio|combined ratio/i,"Three ways insurance is sold","Who's involved › brokers, agents, insurers","broker"],
+ [/adjuster|first notice|claim/i,"When a claim happens","What happens › Claims","claims"]
 ];
-function ruleFor(q){const t=q.q+" "+q.o.join(" ")+" "+q.e;
+function ruleFor(q){const t=q.q+" "+q.o[q.a];   // the question and its right answer: explanations name other topics
   for(const r of FIGRULES){const m=r[0];if(m instanceof RegExp?m.test(t):(q.d===m.d&&m.re.test(t)))return r}return null}
 let figN=0;
 function figNodes(title){const heads=[...document.querySelectorAll("#v-map h3, #v-course h4.figt")];
@@ -2007,7 +2009,9 @@ function cloneFig(title){const nodes=figNodes(title);if(!nodes||!nodes.length)re
     c.querySelectorAll("[id]").forEach(e=>{const o=e.id,nw=o+"-q"+figN;e.id=nw;c.querySelectorAll(`[marker-end="url(#${o})"]`).forEach(x=>x.setAttribute("marker-end",`url(#${nw})`))});
     c.querySelectorAll("[aria-labelledby]").forEach(e=>e.removeAttribute("aria-labelledby"));if(c.id)c.removeAttribute("id");frag.appendChild(c)});
   return frag}
+const figSeen=new Map();   // in a Practice round, each picture shows once (under the first question that matches it)
 function addFigLink(host,q,collapsed){const r=ruleFor(q);if(!r)return;const [,title,path,node]=r;
+  if(!collapsed){const by=figSeen.get(title);if(by&&by!==q.id)return;figSeen.set(title,q.id)}
   const box=document.createElement(collapsed?"details":"div");box.className="qfig"+(collapsed?" mockfig":"");
   if(collapsed){const sm=document.createElement("summary");sm.textContent="Show the picture";box.appendChild(sm)}
   const p=document.createElement("div");p.className="path";p.innerHTML="Where this fits: <b></b>";p.querySelector("b").textContent=path;box.appendChild(p);
@@ -2145,7 +2149,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="opcf.js?v=7"></script>
 <script src="source.js?v=3"></script>
 <script src="cites.js?v=2"></script>
-<script src="votes.js?v=1"></script>
+<script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
 <script src="explainers.js?v=18"></script>
 <script src="laws/laws.js?v=4"></script>
