@@ -1075,10 +1075,10 @@ const FEATURES = {
         const h = document.createElement("div"); fb.appendChild(h); PICS.place(h, q); const f = h.querySelector(".qpic");
         if (!f) out.wide.push("no figure: " + q.q.slice(0, 40)); else {
           const right = Math.max(...[...f.querySelectorAll("*")].map(e => e.getBoundingClientRect().right)); if (right > 391) out.wide.push(`${Math.round(right)}px: ${q.q.slice(0, 40)}`);
-          f.querySelectorAll("svg text").forEach(t => { const b = t.getBBox(); if (b.x < -1 || b.x + b.width > 301) out.wide.push(`text cut (${Math.round(b.x + b.width)}): ${t.textContent.slice(0, 40)}`); }); }
+          f.querySelectorAll("svg text").forEach(t => { const b = t.getBoundingClientRect(), sv = t.ownerSVGElement.getBoundingClientRect(); if (b.width && (b.left < sv.left - 1 || b.right > sv.right + 1)) out.wide.push(`text cut (${Math.round(b.right - sv.left)} of ${Math.round(sv.width)}): ${t.textContent.slice(0, 40)}`); }); }
         h.remove(); });
       return out; });
-    for (const k of ["coins", "fault", "equity", "share", "refund", "burden"]) if (!r.kinds[k]) bad(`no ${k} picture anywhere`);
+    for (const k of ["coins", "fault", "equity", "share", "refund", "burden", "fdr"]) if (!r.kinds[k]) bad(`no ${k} picture anywhere`);
     if (r.coins < r.coinsAll - 2) bad(`only ${r.coins} of ${r.coinsAll} co-insurance questions with a number key have a picture`);
     if (isPhone(s)) r.wide.slice(0, 5).forEach(w => bad(`picture runs off a phone screen: ${w}`));
     // mock exam 1 #4 answered in Practice: the picture uses its numbers, sits under the explanation, above How to think and Next
@@ -1121,12 +1121,33 @@ const FEATURES = {
     // the picture audit: every dropped id still names a question (a reworded question would quietly get its old picture back)
     const off = await p.evaluate(() => { const ids = new Set(Q.concat(MQ).map(q => qid(q.q))); return [...FIGOFF].filter(i => !ids.has(i)); });
     if (off.length) bad(`${off.length} FIGOFF ids name no question (reworded?): ${off.slice(0, 4)}`);
+    // task 177: Fault Determination Rules crash of the rule the source cites; s. 10 (5) beside 10 (6); the DC-PD bar with the question's numbers
+    const fd = await p.evaluate(() => { const q = MQ.find(q => /^Your client \(Car A\) is turning left at an intersection/.test(q.q)), d = q && PICS.parse(q);
+      return d && { kind: d.kind, s: d.sk && d.sk.s, pair: d.pair && d.pair.s, dcpd: d.bar && d.bar.dcpd,
+        cite: (picForCite("reg668", "10 (5)") || "").slice(0, 4), cite2: picForCite("reg668", "s. 10 (6)") ? 1 : 0, css: !!document.getElementById("lw-fdr-css"), none: picForCite("reg668", "4 (1)"), other: picForCite("ribact", "10 (5)") }; });
+    if (!fd || fd.kind !== "fdr" || fd.s !== "10 (5)" || fd.pair !== "10 (6)" || fd.dcpd !== 2775) bad(`10 (5) picture: ${JSON.stringify(fd)}`);
+    if (fd && !fd.css) bad("a crash sketch was made without its styles (it draws black)");
+    if (fd && (fd.cite !== "<svg" || !fd.cite2 || fd.none !== null || fd.other !== null)) bad(`picForCite: ${JSON.stringify(fd)}`);
+    // the "?" after the question text: not before the answer, there after it, opens the picture, closes; the question's text is unchanged
+    await p.evaluate(() => { const q = MQ.find(q => /^Your client \(Car A\) is turning left at an intersection/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });
+    if (await p.$("#quiz .qhelp")) bad('a "?" shows before the question is answered');
+    const before = await p.$eval("#quiz .qtext", e => e.textContent);
+    await tap(p, s, "#quiz .opts .opt"); await W(300);
+    if (!(await p.$("#quiz .qtext .qhelp"))) bad('no "?" after the question text once answered');
+    else { if ((await p.$eval("#quiz .qtext", e => e.textContent)) !== before) bad('the "?" changed the question text');
+      await tap(p, s, "#quiz .qhelp"); await W(300);
+      const pp = await p.evaluate(() => { const e = document.querySelector(".qpop"); if (!e) return null; const r = e.getBoundingClientRect();
+        return { kind: (e.querySelector(".qpic") || {}).dataset ? e.querySelector(".qpic").dataset.kind : "", l: Math.round(r.left), r: Math.round(r.right), sheet: e.classList.contains("sheet") }; });
+      if (!pp || pp.kind !== "fdr") bad(`the "?" popover: ${JSON.stringify(pp)}`);
+      else { if (pp.l < 0 || pp.r > (isPhone(s) ? 391 : 1441)) bad(`the popover runs off the screen: ${pp.l}..${pp.r}`); if (isPhone(s) && !pp.sheet) bad("on a phone the popover is not a bottom sheet");
+        await tap(p, s, ".qpop .qpopx"); await W(200); if (await p.$(".qpop")) bad("Close did not close the popover"); } }
     // during a mock: answering shows nothing
     await p.evaluate(() => { setMode("mock"); mockStart("exam1"); }); await W(500);
     const k = await p.evaluate(() => { const k = mock.qs.findIndex(j => PICS.parse(window.RIBO_MOCKS.exam1.q[j])); mock.cur = k; mockRender(); return k; });
     if (k < 0) bad("no mock exam 1 question with a picture to try during the mock");
     await tap(p, s, "#mockUI .opts .opt"); await W(300);
     if (await p.$("#mockUI .qpic")) bad("a picture shows during a mock");
+    if (await p.$("#mockUI .qhelp, .qpop")) bad('a "?" or its popover shows during a mock');
     await p.evaluate(() => mockLeave());
   },
 };

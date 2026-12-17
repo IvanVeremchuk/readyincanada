@@ -73,7 +73,24 @@ function refund(q){const t=q.q;if(!/refund/i.test(t)||!/insurer ends|insurer can
 function burden(q){const t=q.q+" "+q.o[q.a];if(!/named perils?/i.test(t)||!/all risks|named perils contract/i.test(t))return null;
   if(!/burden of proof|who must (show|prove)|must show that|must prove/i.test(q.q))return null;return {kind:"burden"}}
 
-const PARSERS=[coins,fault,share,equity,refund,burden];
+/* Fault Determination Rules: the crash of the rule the question's own source cites (laws/fdr.js draws it), shown only when the
+   question's answer agrees with that rule's split: "A 25%, B 75%", or a dollar key the DC-PD sum gives, or a 50/50 rule. */
+const SKETCH=sec=>typeof window.FDR_SKETCH==="function"?window.FDR_SKETCH(sec):null;
+const PAIR={"10 (5)":"10 (6)","10 (6)":"10 (5)"};   // the same overtaking crash at an intersection (25/75) and at a driveway (50/50)
+function fdrq(q){const src=(q.s||"")+" "+(q.e||"");if(!/\b668\b|Fault Determination/i.test(src+" "+q.q))return null;
+  let sk=null;for(const m of src.matchAll(/ss?\.\s*(\d{1,2})\s*\((\d+)\)/g)){if(+m[1]<6||+m[1]>19)continue;sk=SKETCH(m[1]+" ("+m[2]+")");break}   // the first rule the source names
+  if(!sk)return null;const ans=q.o[q.a],f=sk.f,even=Object.values(f).every(v=>v===Object.values(f)[0]);let ok=false,bar=null;
+  const said=[...ans.matchAll(/\b([AB]) (\d+)%/g)].map(m=>[m[1],+m[2]]).concat([...ans.matchAll(/\b([AB])(?:'s driver)? (?:is )?not at fault/g)].map(m=>[m[1],0]));
+  if(said.length)ok=said.every(([k,v])=>f[k]===v);
+  else if(/\$\d/.test(ans)){   // a dollar key: the client's car is named in the stem; DC-PD pays the part the rule says they didn't cause
+    const who=[...new Set([...q.q.matchAll(/\((?:Car|car) ([AB])\)|\b([AB])'s (?:damage|DC-PD|car)|drives car ([AB])\b/g)].map(m=>m[1]||m[2]||m[3]))];
+    const k=who.length===1?who[0]:even?"A":null;
+    if(k&&f[k]!=null){const d=fault({q:q.q.replace(/\b\d+% at fault\b/g,"")+` Client ${f[k]}% at fault.`,o:q.o,a:q.a});if(d){bar=d;ok=true}}}
+  else if(even&&/^\s*(\d+)%/.test(ans))ok=+ans.match(/\d+/)[0]===Object.values(f)[0];
+  if(!ok)return null;const pair=PAIR[sk.s]&&SKETCH(PAIR[sk.s]);
+  return {kind:"fdr",sk,pair,bar}}
+
+const PARSERS=[coins,fault,share,equity,refund,burden,fdrq];
 function parse(q){if(!q||!q.q||!q.o)return null;for(const f of PARSERS){try{const r=f(q);if(r)return r}catch(e){}}return null}
 
 /* ---------- drawing ---------- */
@@ -163,7 +180,10 @@ function drawRefund(d){const c=canvas(),pw=W/d.T;
   c.key("pgrey",`Used, the insurer keeps: ${d.U} × ${fmt(d.P/d.T)} = ${fmt(d.P*d.U/d.T)}`);
   c.key("ppaid",`Refund, pro rata: ${fmt(d.r)}`);return c.done("Pro-rata refund")}
 
-const DRAW={coins:drawCoins,share:drawShare,fault:drawFault,equity:drawEquity,refund:drawRefund,burden:drawBurden};
+const split=sk=>Object.keys(sk.f).map(k=>`${k} ${sk.f[k]}%`).join(", ");
+function drawFdr(d){const cell=(sk,mine)=>`<div class="pfc${mine?" mine":""}">${sk.svg}<p><b>s. ${esc(sk.s)}${mine&&d.pair?" (this question)":""}</b>: ${esc(sk.t)}. ${esc(split(sk))}.</p></div>`;
+  return `<div class="pfdr${d.pair?" two":""}">${cell(d.sk,true)}${d.pair?cell(d.pair,false):""}</div>`+(d.bar?drawFault(d.bar):"")}
+const DRAW={coins:drawCoins,share:drawShare,fault:drawFault,equity:drawEquity,refund:drawRefund,burden:drawBurden,fdr:drawFdr};
 function picture(q){const d=parse(q);return d?DRAW[d.kind](d):""}
 
 const css=`.qpic{margin:12px 0 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -174,13 +194,56 @@ const css=`.qpic{margin:12px 0 0;background:var(--card);border:1px solid var(--l
 .qpic .pc{fill:color-mix(in srgb,var(--bad) 55%,transparent)} .qpic .pok{fill:var(--ok)}
 .qpic .ppaid{fill:var(--accent)} .qpic .pgrey{fill:color-mix(in srgb,var(--muted) 40%,transparent)} .qpic .pded{fill:var(--ink)}
 .qpic .psep{stroke:var(--ink);stroke-width:2} .qpic .pbox{fill:none;stroke:var(--accent);stroke-width:1.5} .qpic .pbox2{fill:none;stroke:var(--muted);stroke-width:1.5}
+.qpic .pfdr{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:8px} .qpic .pfdr p{margin:4px 0 0;font-size:14px;line-height:1.35}
+@media (min-width:640px){.qpic .pfdr.two{grid-template-columns:1fr 1fr}} .qpic .pfc.mine p b{color:var(--accent)}
+.qhelp{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-left:6px;padding:0;border-radius:50%;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);font:700 14px/1 var(--body,system-ui,sans-serif);cursor:pointer;vertical-align:middle} .qhelp::before{content:"?"}
+.qhelp[aria-expanded=true]{background:var(--accent);color:var(--paper)} @media (pointer:coarse){.qhelp{width:30px;height:30px}}
+.qpop{position:absolute;z-index:80;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.28);padding:10px 12px;max-height:72vh;overflow:auto}
+.qpop.sheet{position:fixed;left:0;right:0;bottom:0;top:auto!important;width:auto!important;border-radius:14px 14px 0 0;max-height:82vh}
+.qpop .qpophd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:15px}
+.qpop .qpopx{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 12px;font:600 14px var(--body,system-ui,sans-serif);cursor:pointer}
+.qpop .qpic{margin:0} .qpop .qfig{margin:0}
 .qpic figcaption{font-size:14px;color:var(--muted);margin-top:4px}`;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
-function place(host,q){if(!host||host.querySelector(":scope > .qpic"))return;const d=parse(q);if(!d)return;const s=DRAW[d.kind](d);
-  const f=document.createElement("figure");f.className="qpic";f.dataset.kind=d.kind;f.setAttribute("data-noabbr","");f.innerHTML=s+(d.kind==="burden"?"":`<figcaption>The picture uses this question's numbers.</figcaption>`);
+const CAP={burden:"",fdr:"The crash of the rule this question's source cites (Reg. 668). The Reg. says its diagrams only illustrate the rules (s. 2 (2))."};
+function figure(q){const d=parse(q);if(!d)return null;const f=document.createElement("figure");f.className="qpic";f.dataset.kind=d.kind;f.setAttribute("data-noabbr","");
+  const cap=d.kind in CAP?CAP[d.kind]+(d.bar?" The bar uses this question's numbers.":""):"The picture uses this question's numbers.";
+  f.innerHTML=DRAW[d.kind](d)+(cap?`<figcaption>${esc(cap)}</figcaption>`:"");return f}
+function place(host,q){if(!host||host.querySelector(":scope > .qpic"))return;const f=figure(q);if(!f)return;
   const before=host.querySelector(":scope > .think")||host.querySelector(":scope > .qxpl")||host.querySelector(":scope > .nextrow");if(before)host.insertBefore(f,before);else host.appendChild(f)}
 
-if(window.XPL&&XPL.qlink){const orig=XPL.qlink;XPL.qlink=function(host,q){const r=orig.apply(this,arguments);try{place(host,q)}catch(e){}return r}}
-window.PICS={parse,picture,place};
+/* ---------- the "?" after the question text: its picture in a small popover ----------
+   Added only where XPL.qlink runs: after an answer in Practice and in mock results, never while a timed mock runs. */
+function helpNode(q){const f=figure(q);if(f)return f;
+  const r=typeof ruleFor==="function"&&typeof cloneFig==="function"?ruleFor(q):null;if(!r)return null;const fig=cloneFig(r[1]);if(!fig)return null;
+  const box=document.createElement("div");box.className="qfig";const h=document.createElement("h4");h.className="figt";h.textContent=r[1];box.appendChild(h);box.appendChild(fig);return box}
+let pop=null,popBtn=null,popHow="",hoverT=0;
+function closePop(){clearTimeout(hoverT);if(pop)pop.remove();if(popBtn)popBtn.setAttribute("aria-expanded","false");pop=popBtn=null;popHow=""}
+function openPop(btn,q,how){closePop();const node=helpNode(q);if(!node)return;
+  pop=document.createElement("div");pop.className="qpop";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Picture for this question");
+  pop.innerHTML='<div class="qpophd"><b>Picture for this question</b><button type="button" class="qpopx">Close</button></div>';pop.appendChild(node);
+  const sheet=matchMedia("(max-width:600px), (hover:none)").matches;pop.classList.toggle("sheet",sheet);document.body.appendChild(pop);
+  if(!sheet){const r=btn.getBoundingClientRect(),w=Math.min(460,innerWidth-16),l=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8);
+    pop.style.width=w+"px";pop.style.left=Math.round(l+scrollX)+"px";pop.style.top=Math.round(r.bottom+scrollY+6)+"px"}
+  popBtn=btn;popHow=how;btn.setAttribute("aria-expanded","true");pop.querySelector(".qpopx").onclick=()=>{const b=popBtn;closePop();if(b)b.focus()};
+  pop.addEventListener("mouseenter",()=>clearTimeout(hoverT));pop.addEventListener("mouseleave",()=>{if(popHow==="hover")hoverT=setTimeout(closePop,300)});
+  if(how!=="hover")pop.querySelector(".qpopx").focus({preventScroll:true})}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pop){const b=popBtn;closePop();if(b)b.focus()}});
+document.addEventListener("click",e=>{if(pop&&!pop.contains(e.target)&&!(popBtn&&popBtn.contains(e.target)))closePop()},true);
+addEventListener("hashchange",closePop);
+function helpBtn(host,q){const tx=host.closest(".qcard")&&host.closest(".qcard").querySelector(".qtext")||host.closest("details.miss")&&host.closest("details.miss").querySelector(".mq");
+  if(!tx||host.closest("#mockUI")||tx.querySelector(".qhelp")||!helpNode(q))return;
+  const b=document.createElement("button");b.type="button";b.className="qhelp";   // the "?" comes from CSS, so the question's own text stays the same for everything that reads it
+b.setAttribute("aria-label","Show a picture for this question");b.setAttribute("aria-expanded","false");
+  const hover=matchMedia("(hover:hover)").matches;
+  if(hover){b.addEventListener("mouseenter",()=>{clearTimeout(hoverT);if(popBtn!==b)openPop(b,q,"hover")});b.addEventListener("mouseleave",()=>{if(popHow==="hover")hoverT=setTimeout(closePop,300)})}
+  b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(popBtn===b&&popHow==="hover"){popHow="click";return}if(popBtn===b)closePop();else openPop(b,q,"click")});
+  tx.appendChild(b)}
+
+if(window.XPL&&XPL.qlink){const orig=XPL.qlink;XPL.qlink=function(host,q){const r=orig.apply(this,arguments);try{place(host,q)}catch(e){}try{helpBtn(host,q)}catch(e){}return r}}
+// a rule's crash for cite popups and the law pane (cites.js): picForCite("reg668","10 (5)") gives an SVG string, or null
+function forCite(doc,sec){if(doc!=="reg668")return null;const sk=SKETCH(String(sec||""));return sk?sk.svg:null}
+window.picForCite=forCite;
+window.PICS={parse,picture,place,figure,forCite,help:helpNode};
 })();

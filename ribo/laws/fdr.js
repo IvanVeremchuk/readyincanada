@@ -492,6 +492,7 @@ const XS=[
    {say:"And under these rules, car B's driver would be wholly or partly at fault.",on:{head:[180,30,"B has some fault"],cA:[110,106],nA:[110,140,"Car A"],ch:[110,180,"Charged"],cB:[250,106],nB:[250,140,"Car B"],fb:[250,180,"Some fault"]}},
    {say:"Then the insured's fault is not set by these rules. It is set by the ordinary rules of law. Section 20 (2).",on:{head:[180,30,"Ordinary rules of law"],cA:[110,106],nA:[110,140,"Car A"],cB:[250,106],nB:[250,140,"Car B"],res:[180,182,"Not these rules"],sec:[180,216,"s. 20 (2)"]}}]}];
 
+function addCss(){if(!document.getElementById(P+"css")){const s=document.createElement("style");s.id=P+"css";s.textContent=CSS;document.head.appendChild(s)}}
 /* ================= styles ================= */
 const CSS=`
 .${P}wrap{display:flex;flex-direction:column;gap:18px}
@@ -564,6 +565,10 @@ const secNum=it=>parseInt(String(it.s).replace(/^s\. /,""),10);
 const nsec=s=>String(s).replace(/^s\.\s*/i,"").replace(/\s+/g,"").toLowerCase();
 function fdrRule(sec){const n=nsec(sec),i=I.findIndex(x=>nsec(x.s)===n);if(i>=0)return i;const m=parseInt(n,10);return I.findIndex(x=>!x.card&&secNum(x)===m)}
 window.FDR_RULE=sec=>{const i=fdrRule(sec);return i<0?null:I[i].s};   // for the checks: which rule a cite lands on
+// a still of one rule's crash (its last frame, each car's % shown), for pictures elsewhere (pics.js: the "?" picture and cite popups).
+// Exact subsection only ("10 (5)", "10(5)" or "s. 10 (5)"), and only rules drawn as a crash: null otherwise.
+window.FDR_SKETCH=sec=>{const n=nsec(sec),it=I.find(x=>!x.card&&x.d&&nsec(x.s)===n);if(!it)return null;addCss();   // the sketch's styles, even before the Laws page is built
+  const st=stage(it);st.end();st.svg.classList.add("on");return {svg:st.svg.outerHTML,s:it.s,t:it.t,f:Object.assign({},it.f)}};
 
 function section(host,id,title){const s=el("section",P+"sec");s.id=id;const h=el("h3",P+"h");h.textContent=title;s.appendChild(h);host.appendChild(s);return s}
 
@@ -635,7 +640,7 @@ function game(sec){
   start()}
 
 function render(host){
-  if(!document.getElementById(P+"css")){const s=document.createElement("style");s.id=P+"css";s.textContent=CSS;document.head.appendChild(s)}
+  addCss();
   const XP=window.XPL;const w=el("div",P+"wrap");host.appendChild(w);
   w.appendChild(el("p",P+"lead",`An insurer sets its own insured's share of the fault with these rules (s. 2 (1)). In every rule, <b style="color:var(--c-com)">A</b> and <b style="color:var(--c-hab)">B</b> are the cars the rule names, and a split like 0 / 100 reads A / B.`));
 
