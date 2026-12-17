@@ -2157,6 +2157,8 @@ function addFigLink(host,q,collapsed){const r=ruleFor(q);if(!r)return;const [,ti
   const p=document.createElement("div");p.className="path";p.innerHTML="Where this fits: <b></b>";p.querySelector("b").textContent=path;box.appendChild(p);
   const t=document.createElement("h4");t.className="figt";t.textContent=title;box.appendChild(t);
   const fig=cloneFig(title);if(fig)box.appendChild(fig);
+  // the picture's own source button must not look like the question's: a small "Source for this picture" link
+  box.querySelectorAll(".srcbtn").forEach(sb=>{sb.classList.add("figsrc");const sm=sb.querySelector("small");sb.textContent="Source for this picture ";if(sm)sb.appendChild(sm)});
   const acts=document.createElement("div");acts.className="acts";
   const b=document.createElement("button");b.type="button";b.className="figlink";b.textContent="Open the big picture →";
   b.onclick=()=>{if(window.SIDE){SIDE.big(node,b);return}location.hash="#map";setTimeout(()=>{bigSelect(node);$("#big").scrollIntoView({block:"start"})},80)};acts.appendChild(b);box.appendChild(acts);
@@ -2391,7 +2393,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="extras.js?v=7"></script>
 <script src="side.js?v=6"></script>
 <script src="opcf.js?v=8"></script>
-<script src="source.js?v=12"></script>
+<script src="source.js?v=13"></script>
 <script src="cites.js?v=3"></script>
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>

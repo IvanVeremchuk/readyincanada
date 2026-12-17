@@ -30,6 +30,7 @@ const css=`
 .srcpages{display:flex;flex-direction:column;gap:10px}
 body.inmock .srcwrap .srckey,body.inmock .srcwrap .srctip{display:none}
 .srcpage{min-height:120px}
+.srcbtn.figsrc{min-height:32px;margin:4px 0 0;padding:2px 0;border:0;border-radius:0;background:none;color:var(--muted);font:500 13px var(--body);text-decoration:underline dotted;text-underline-offset:3px}
 .srcquote{margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-left:5px solid rgba(255,190,0,.9);border-radius:10px;background:var(--card);font-size:14px;line-height:1.45}
 .srcquote blockquote{margin:6px 0;font:500 16px/1.5 var(--body);color:var(--ink)} .srcqsec{display:block;font:600 12.5px var(--mono);color:var(--muted)}
 .srcquote .srcqgo{margin-top:6px;min-height:40px;padding:4px 12px;border:1px solid var(--accent);border-radius:999px;background:none;color:var(--accent);font:600 14px var(--body);cursor:pointer}
@@ -249,8 +250,15 @@ async function decorate(){await load();
 // Practice: after an answer, a button under the explanation, and the pane follows the question
 if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){_sa.apply(this,arguments);try{
   const id="q:"+q.id;load().then(()=>{const fb=document.querySelector("#quiz .fb");
-    if(has(id)&&fb&&!fb.querySelector(".srcbtn")){const ex=fb.querySelector(".explain");(ex||fb).after(button(id,"See it in the policy"))}
+    if(has(id)&&fb&&!fb.querySelector(":scope > .srcbtn")){const ex=fb.querySelector(".explain");(ex||fb).after(button(id,"See it in the policy"))}
+    else if(fb)setTimeout(()=>citeButton(fb),60)   // no map entry: the question's own button comes from the first cite in its explanation
     if(!document.body.classList.contains("inmock"))follow(id)})}catch(e){}}}
+/* a button from the explanation's first section cite ("See it in the policy (OAP 1, s. 5.7.1)"): opens that section, no quote highlight */
+const LAWNAME={oap:"OAP 1",rib:"RIB Act",reg991:"Reg. 991",sabs:"SABS",fdr:"Reg. 668"};
+function citeButton(fb){if(!fb.isConnected||fb.querySelector(":scope > .srcbtn"))return;const ex=fb.querySelector(".explain"),a=ex&&ex.querySelector("a.cite[data-law][data-sec]");if(!a)return;
+  const law=a.dataset.law,sec=a.dataset.sec,name=LAWNAME[law]||law,b=document.createElement("button");b.type="button";b.className="srcbtn srccite";b.setAttribute("data-noabbr","");
+  b.innerHTML=`📄 ${law==="oap"?"See it in the policy":"See it in the law"} <small></small>`;b.querySelector("small").textContent=`(${name}, ${/^section/i.test(sec)?sec:"s. "+sec})`;
+  b.onclick=()=>{if(law==="oap")cite("oap1",sec);else if(window.CITES&&CITES.openLaw)CITES.openLaw(law,sec)};ex.after(b)}
 // Practice: while the panel is open it follows each new question (the matching part is highlighted only after answering)
 if(typeof render==="function"&&typeof deck!=="undefined"){const _r=render;render=function(){const out=_r.apply(this,arguments);
   try{if(!document.body.classList.contains("inmock")&&!answered&&deck[i]){const id="q:"+deck[i].id;load().then(()=>follow(id,true))}}catch(e){}return out}}
