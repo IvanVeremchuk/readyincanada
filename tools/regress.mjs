@@ -427,6 +427,28 @@ const FEATURES = {
     if (t.mock || !t.go) bad("Today's 'Start it' started the timer without the intro");
     else if (t.top < 0 || t.top > 400) bad(`from Today, the intro card starts at ${t.top}px`);
   },
+
+  // task 141: Mock exam 4 is in the list, and every question of every mock set is well formed
+  // (4 different options, a key in range, and a why-not list that splits into one line per wrong option)
+  "Mocks: Mock exam 4 listed, every set well formed": async (p, s, bad) => {
+    await go(p, "#practice");
+    await tap(p, s, "#m-mock"); await W(300);
+    const names = await p.$$eval("#mSets button", b => b.map(x => x.textContent));
+    if (!names.some(n => /^Mock exam 4/.test(n))) bad("no 'Mock exam 4' button: " + names.join(", "));
+    const probs = await p.evaluate(() => { const out = [];
+      for (const [k, x] of Object.entries(SETS)) (x.q || []).forEach((q, i) => {
+        const w = whyNot(q), id = `${k}#${i + 1}`;
+        if (!Array.isArray(q.o) || q.o.length !== 4 || new Set(q.o).size !== 4) out.push(id + ": options");
+        else if (!(q.a >= 0 && q.a <= 3)) out.push(id + ": key");
+        else if (k === "exam4" && (!w || w.items.length !== 3)) out.push(id + ": why-not list " + (w ? w.items.length : "not split"));
+      });
+      if (!SETS.exam4 || SETS.exam4.q.length !== 115) out.push("exam4 has " + (SETS.exam4 ? SETS.exam4.q.length : 0) + " questions");
+      return out; });
+    if (probs.length) bad(probs.slice(0, 8).join("; "));
+    await tap(p, s, '#mSets button:has-text("Mock exam 4")'); await W(400);
+    const r = await p.evaluate(() => ({ mock: !!mock, txt: (document.querySelector("#mockUI .qtext") || {}).textContent || "" }));
+    if (r.mock || !/Mock exam 4: 115 questions, 3 hours/.test(r.txt)) bad(`Mock exam 4 intro reads "${r.txt}"`);
+  },
 };
 
 /* ---------- helpers and the shared checks ---------- */
