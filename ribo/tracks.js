@@ -4,8 +4,8 @@ const TRACKS=[
 "f": "00-start-here.mp3",
 "n": "Start here: the exam and how to book",
 "g": "Start",
-"s": 300,
-"v": 2
+"s": 313,
+"v": 3
 },
 {
 "f": "01-lesson-1-how-insurance-works.mp3",
@@ -53,8 +53,8 @@ const TRACKS=[
 "f": "08-lesson-8-exam-technique-and-plan.mp3",
 "n": "Lesson 8: Exam technique and study plan",
 "g": "Lessons",
-"s": 284,
-"v": 2
+"s": 289,
+"v": 3
 },
 {
 "f": "23-document-auto-policy.mp3",
@@ -96,7 +96,8 @@ const TRACKS=[
 "f": "21-drill-numbers-and-limits.mp3",
 "n": "Drill: numbers, limits and time periods",
 "g": "Glossary and memory drills",
-"s": 300
+"s": 298,
+"v": 2
 },
 {
 "f": "22-drill-coverages-and-terms.mp3",

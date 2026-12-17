@@ -125,17 +125,17 @@ const TERMS={
  subro:["Subrogation","after paying, the insurer recovers from whoever caused the loss"],
  // task 167: the words a beginner reader of the blocks didn't know (course text only)
  sabs:["SABS","Statutory Accident Benefits Schedule: the regulation that sets accident benefits for people injured in car accidents"],
- opcf43:["OPCF 43","no depreciation: for a new or nearly new car, a loss is paid without taking off depreciation (value lost with age), for a set time"],
- reg668:["Reg. 668","the Fault Determination Rules: they set fault from diagrams of the crash, not from what the drivers say"],
+ opcf43:["OPCF 43","an endorsement that removes the depreciation deduction when your car is paid for as a total loss (FSRA title: Removing Depreciation Deduction)"],
+ reg668:["Reg. 668","the Fault Determination Rules: they set each driver's fault from fixed rules for common crash types (diagrams only illustrate the rules), not from what drivers say or from weather and road conditions (s. 2 (2), s. 3)"],
  bylaw3:["By-Law No. 3","RIBO's by-law with rules for brokers and brokerages: supervision of Level 1 brokers, principal brokers, equity, continuing education"],
- electout:["Elect out of DC-PD","choose not to have DC-PD; then Collision or Upset can't be offered or issued either"],
+ electout:["Elect out of DC-PD","choose, in writing, not to recover your car damage under DC-PD (OAP 1 Section 6)"],
  allway:["All-way stop","an intersection where every car must stop; dark traffic signals count as one. The car that arrived first and stopped is not at fault when the other car hits it (Reg. 668 s. 14 (5), 15 (4))"],
  trustinv:["Trust investments","trust money the brokerage has invested; with the trust account and trust money owed to it, it counts toward what it must be able to pay (Reg. 991 s. 16 (6))"],
  recv:["Premiums receivable","premiums clients still owe the brokerage; those owed for more than 90 days don't count toward the trust position (Reg. 991 s. 16 (6) (c))"],
  honours:["Honours","pays up to: the policy pays up to the higher limit the place requires"],
  opt28:["Optional benefits, s. 28 (1)","extra accident benefits a client can buy; each paragraph (para.) is one option. Para. 3: up to $130,000 plus HST instead of $65,000 for a non-catastrophic impairment; paras. 4 and 5 are bigger options"],
  hst:["HST","Harmonized Sales Tax, added on top of the limit"],
- priority:["Priority","first claim on the money"],
+ priority:["Priority","in an Uninsured Automobile claim for both injury and car damage, injuries have first claim on 95% of the money and the car on 5% (OAP 1 5.5)"],
  threeD:["3-D policy","Dishonesty, Disappearance, Destruction: employee dishonesty plus money and securities"]};
 const THINK=[
 ["Q",5,"earned $20 million in premiums",["lossratio"],
