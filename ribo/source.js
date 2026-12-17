@@ -63,12 +63,17 @@ async function getDoc(id){if(!docs[id]){const L=await pdfjs();docs[id]=L.getDocu
 const squash=s=>s.normalize("NFKC").replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—‑]/g,"-").replace(/\s+/g,"").toLowerCase();
 async function pageText(id,n){const k=id+":"+n;if(pages[k])return pages[k];
   const p=await (await getDoc(id)).getPage(n),tc=await p.getTextContent();let s="",owner=[];
-  tc.items.forEach((it,i)=>{const q=squash(it.str||"");s+=q;for(let c=0;c<q.length;c++)owner.push(i)});return pages[k]={s,owner,items:tc.items}}
+  let pos=[];
+  tc.items.forEach((it,i)=>{const raw=it.str||"",q=squash(raw);s+=q;for(let c=0;c<q.length;c++)owner.push(i);
+    // where each kept character sits in the line, so a highlight can start and end mid-line (only when char-by-char gives the same text)
+    const per=[];[...raw].forEach((ch,r)=>{for(const _ of squash(ch))per.push(r)});const ok=per.length===q.length;for(let c=0;c<q.length;c++)pos.push(ok?per[c]:-1)});
+  return pages[k]={s,owner,pos,items:tc.items}}
 const found={};   // entry -> {page, items}
 async function locate(m){if(m.at)return m.at;if(found[m.id+"|"+m.quote])return found[m.id+"|"+m.quote];
   const d=await getDoc(m.doc),q=squash(m.quote);
   for(let n=1;n<=d.numPages;n++){const t=await pageText(m.doc,n),at=t.s.indexOf(q);
-    if(at>=0)return found[m.id+"|"+m.quote]={page:n,items:[...new Set(t.owner.slice(at,at+q.length))]}}
+    if(at>=0){const span={};for(let c=at;c<at+q.length;c++){const i=t.owner[c],r=t.pos[c];const sp=span[i]||(span[i]=[1e9,-1,true]);if(r<0)sp[2]=false;else{sp[0]=Math.min(sp[0],r);sp[1]=Math.max(sp[1],r)}}
+      return found[m.id+"|"+m.quote]={page:n,items:[...new Set(t.owner.slice(at,at+q.length))],span}}}
   return found[m.id+"|"+m.quote]={page:0,items:[]}}
 async function onPage(doc,n){const out=[];for(const [id,list] of Object.entries(BY))for(const m of list)if(m.doc===doc&&(!id.startsWith("cite:")||id===cur)){const f=await locate(m);if(f.page===n)out.push({id,m,f})}return out}
 
@@ -140,11 +145,13 @@ async function refresh(){const S=shown;if(!S)return;for(const el of S.pages)if(e
 
 async function marks(n){const S=shown,el=S&&S.pages[n-1];if(!el||!el._vp)return null;
   const t=await pageText(S.doc,n),vp=el._vp,scale=el._scale,L=el._L;
-  const rect=i=>{const it=t.items[i];if(!it||!it.str||!it.str.trim())return null;const m=L.Util.transform(vp.transform,it.transform),h=Math.hypot(m[2],m[3]);
-    return {x:m[4]/vp.width,y:(m[5]-h)/vp.height,w:it.width*scale/vp.width,h:h*1.15/vp.height}};
+  const rect=(i,sp)=>{const it=t.items[i];if(!it||!it.str||!it.str.trim())return null;const m=L.Util.transform(vp.transform,it.transform),h=Math.hypot(m[2],m[3]);
+    let a=0,b=1;const len=[...it.str].length;if(sp&&sp[2]&&sp[1]>=0&&len){a=sp[0]/len;b=(sp[1]+1)/len}   // part of a line: share of its characters
+    const w=it.width*scale/vp.width;return {x:m[4]/vp.width+w*a,y:(m[5]-h)/vp.height,w:w*(b-a),h:h*1.15/vp.height}};
+  const tok=el._mk=(el._mk||0)+1,on=await onPage(S.doc,n);if(tok!==el._mk)return null;   // a newer redraw of this page started: let it draw
   el.querySelectorAll(".srchl").forEach(x=>x.remove());const list=[];let top=null;
-  for(const {id,f} of await onPage(S.doc,n)){const cls=id===cur&&!S.pre?"cur":studied(id)?"done":"map";
-    f.items.forEach(i=>{const r=rect(i);if(!r)return;list.push({id,r});const h=document.createElement("div");h.className="srchl "+cls;
+  for(const {id,f} of on){const cls=id===cur&&!S.pre?"cur":studied(id)?"done":"map";
+    f.items.forEach(i=>{const r=rect(i,f.span&&f.span[i]);if(!r)return;list.push({id,r});const h=document.createElement("div");h.className="srchl "+cls;
       Object.assign(h.style,{left:r.x*100+"%",top:r.y*100+"%",width:r.w*100+"%",height:r.h*100+"%"});el.appendChild(h);if(cls==="cur"&&(top===null||r.y<top))top=r.y})}
   el._marks=list;el._rect=rect;el._t=t;return top===null?null:top*el.clientHeight}
 
