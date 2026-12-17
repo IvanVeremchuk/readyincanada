@@ -732,6 +732,15 @@ const FEATURES = {
     if (none) bad("a question with no calculation got a How to think block");
     const inMock = await p.evaluate(() => { const q = MQ.find(q => /A warehouse worth \$500,000 is insured for \$450,000/.test(q.q)); const el = missEl(q, 0, false); return !!el.querySelector(".mbody > .think"); });
     if (!inMock) bad("no How to think block in a missed mock question");
+    // task 167 follow-up: a long trap option must wrap. A nowrap one made Practice #372 458 px wide on a phone,
+    // so the phone zoomed out and the sticky Next bar slid off the screen (the flaky "answer 7" check)
+    if (isPhone(s)) {
+      const wide = await p.evaluate(() => { const fb = document.querySelector("#quiz .fb"), out = [];
+        Q.concat(MQ).forEach(q => { if (!THINK.find(q)) return; const h = document.createElement("div"); h.className = "fb"; fb.parentElement.appendChild(h);
+          THINK.block(h, q); const w = Math.max(...[...h.querySelectorAll("*")].map(e => e.getBoundingClientRect().right)); if (w > 391) out.push(`${Math.round(w)}px: ${q.q.slice(0, 50)}`); h.remove(); });
+        return { out, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+      wide.out.slice(0, 5).forEach(w => bad(`a block runs off a phone screen (${w})`));
+    }
   },
 
   // task 159 add-on: a first-time reader of mock exam 4 was lost in the jargon. The stems stay; each answer gets the words in plain English,
