@@ -507,7 +507,7 @@ td:first-child .abx{display:block;white-space:normal;font-family:var(--body);fon
 body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock #v-practice>p.cap,body.inmock #scores,body.inmock #nightPractice,body.inmock .sidetabs [data-stab]:not([data-stab="src"]){display:none}
 .timer{font:700 22px var(--display);font-variant-numeric:tabular-nums}
 .timer.low{color:var(--bad)}
-.mtime{display:flex;flex-direction:column;line-height:1.15} .mpace{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mtime{display:flex;flex-direction:column;line-height:1.15} .mpace{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap} .mpace.behind{color:var(--ink);font-weight:600}
 .mbook{min-height:38px;padding:4px 12px;font-size:14px;margin-left:auto} .mbook small{color:var(--muted);font-weight:500}
 .mrow{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex:1;min-width:0}
 @media (max-width:760px){.mockhead .mrow{order:3;flex-basis:100%} .mbook small,.mset{display:none}}
@@ -576,6 +576,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
     </div>
     <div class="today" id="today"></div>
     <a class="nightcard" id="nightPlan" href="night-before.html"><b>Night before the exam: two pages, printable</b><span>Page 1: auto and broker rules (deadlines, money numbers, DC-PD vs Collision, fault rules, OPCFs, the 2026 accident-benefit changes), each with its section. Page 2: the short list for home, commercial, travel and general. Open it, print it, or download the PDF inside.</span></a>
+    <a class="nightcard" id="examDayLink" href="#examday" data-examday><b>Exam day: timing, what to bring, the rules</b><span>Where to be at 1 hour and 2 hours, when to guess and flag, the ID you need and when to arrive, from RIBO's Exam Rules.</span></a>
     <div id="introSlot"></div>
     <div class="note"><b>About "the real questions":</b> RIBO keeps live exam questions confidential, and its exam rules forbid copying or sharing them. Sites selling "actual questions" or "dumps" are selling leaked or made-up material, and using it can get your result cancelled. The only real questions you can legally use are the retired ones in RIBO's official sample PDF (linked under Free sources). Every practice question on this page is original and mapped to RIBO's published blueprint.</div>
 
@@ -1934,7 +1935,8 @@ function mockReady(set){const x=set&&SETS[set],n=x?(x.q||[]).length:115,min=x&&x
     <div class="qtext">${x?(x.title||set):"Random mock exam"}: ${n} questions, ${mockDur(min)}</div>
     <p>${what}</p>
     <ul><li><b>The timer starts when you tap Start</b> and keeps running if you close the page. You see the answers when you finish.</li>
-    <li><b>"On pace: question N by now"</b>, under the timer, is the question an even pace would put you on.</li>
+    <li><b>"On pace: question N by now"</b>, under the timer, is the question an even pace would put you on. More than 10 behind, it says <b>"Behind pace: guess, flag, move on"</b>.</li>
+    <li><b>The real exam:</b> <a href="#examday" data-examday>Exam day</a> has the timing plan, the ID to bring and RIBO's rules.</li>
     <li><b>Exam book</b> opens the policy in a side panel, like the reference PDF in the real exam. Only the OAP 1 is in it for now.</li>
     <li><b>Stop and leave</b>, at the top, ends it with no score. <b>Finish and see my score</b> is at the bottom, under the question numbers.</li></ul>
     <div class="rowbtns"><button class="btn${s?" ghost":""}" type="button" id="mGo">${s?"Start over (erases the unfinished one)":"Start: the timer begins"}</button><button class="btn ghost" type="button" id="mPick">Back to the list</button></div></div>`;
@@ -1964,13 +1966,13 @@ function mockStart(set){
 }
 function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`}
 function runTimer(){clearInterval(tickId);tickId=setInterval(()=>{if(!mock||mock.done){clearInterval(tickId);return}
-  const left=mock.end-Date.now();const t=$("#mTimer");if(t){t.textContent=fmt(left);t.classList.toggle("low",left<15*60*1000)}const p=$("#mPace");if(p)p.textContent=mockPace();
+  const left=mock.end-Date.now();const t=$("#mTimer");if(t){t.textContent=fmt(left);t.classList.toggle("low",left<15*60*1000)}const p=$("#mPace");if(p){p.textContent=mockPace();p.classList.toggle("behind",mockBehind())}
   if(left<=0)mockFinish();},1000)}
 function mockRender(){
   const box=$("#mockUI");const k=mock.cur;const q=mq(k);const n=mock.qs.length;
   const answered=mock.ans.filter(a=>a!==null).length;
   const arming=leaveArm;leaveArm=false;   // "Leave without scoring" asks once; any other tap cancels it
-  box.innerHTML=`<div class="mockhead"><span class="mtime"><span class="timer" id="mTimer">${fmt(mock.end-Date.now())}</span><span class="mpace" id="mPace">${mockPace()}</span></span><span class="mrow"><span class="eyebrow">${mock.set&&SETS[mock.set]?`<span class="mset">${SETS[mock.set].title||""} · </span>`:""}Question ${k+1} of ${n} · ${answered} answered</span><button class="mleave${arming?" arm":""}" type="button" id="mLeave">${arming?"Tap again to leave. Nothing is saved.":"Stop and leave"}</button></span><button class="btn ghost mbook" type="button" id="mBook" data-noabbr>Exam book <small>OAP 1 only for now</small></button></div>
+  box.innerHTML=`<div class="mockhead"><span class="mtime"><span class="timer" id="mTimer">${fmt(mock.end-Date.now())}</span><span class="mpace${mockBehind()?" behind":""}" id="mPace">${mockPace()}</span></span><span class="mrow"><span class="eyebrow">${mock.set&&SETS[mock.set]?`<span class="mset">${SETS[mock.set].title||""} · </span>`:""}Question ${k+1} of ${n} · ${answered} answered</span><button class="mleave${arming?" arm":""}" type="button" id="mLeave">${arming?"Tap again to leave. Nothing is saved.":"Stop and leave"}</button></span><button class="btn ghost mbook" type="button" id="mBook" data-noabbr>Exam book <small>OAP 1 only for now</small></button></div>
     <div class="qcard" data-keys data-noabbr><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
     <div class="qtext"></div><div class="opts"></div>${k===0&&!store.get("ribo-keyhint",false)&&matchMedia("(hover:hover) and (pointer:fine)").matches?'<p class="cap keyhint" data-noabbr>Keyboard: <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> to answer, <kbd>Enter</kbd> or <kbd>→</kbd> for the next question. <kbd>F</kbd> flags.</p>':""}
     <div class="rowbtns"><button class="btn ghost" type="button" id="mPrev" data-key-prev ${k===0?"disabled":""}>Previous</button>
@@ -2004,7 +2006,10 @@ function mockToCard(){const c=$("#mockUI .qcard"),h=$("#mockUI .mockhead");if(!c
 /* leave a mock: nothing is scored, recorded or kept */
 function mockLeave(){clearInterval(tickId);mock=null;store.set("ribo-mock-run",null);document.body.classList.remove("inmock");mockBanner();mockIntro();mockTop()}
 /* where an even pace puts you now: 180 minutes for 115 questions (the same rate in a shorter mock) */
-function mockPace(){const ms=mock.ms||MOCK_MS,n=mock.qs.length,gone=Math.max(0,ms-(mock.end-Date.now()));return "On pace: question "+Math.min(n,Math.floor(gone/(ms/n))+1)+" by now"}
+function mockPaceN(){const ms=mock.ms||MOCK_MS,n=mock.qs.length,gone=Math.max(0,ms-(mock.end-Date.now()));return Math.min(n,Math.floor(gone/(ms/n))+1)}
+/* more than 10 questions behind the even pace (where you are: the question on screen, or how many are answered if that is more): one calm line, nothing blocked (task 90) */
+function mockBehind(){return mockPaceN()-Math.max(mock.cur+1,mock.ans.filter(a=>a!==null).length)>10}
+function mockPace(){return mockBehind()?"Behind pace: guess, flag, move on":"On pace: question "+mockPaceN()+" by now"}
 function mockFinish(){
   clearInterval(tickId);mock.done=true;
   const answered=mock.ans.filter(a=>a!==null).length,nf=answered<mock.qs.length/2;   // fewer than half answered (or time ran out on an abandoned run): "not finished", not scored
@@ -2583,6 +2588,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
 <script src="calc.js?v=1"></script>
+<script src="examday.js?v=1"></script>
 <script src="explainers.js?v=23"></script>
 <script src="think.js?v=2"></script>
 <script src="laws/laws.js?v=6"></script>

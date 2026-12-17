@@ -813,6 +813,39 @@ const FEATURES = {
       if ((await show()).open) bad("the calculator opened by itself in a mock on a phone");
     }
   },
+  "Exam day card from Today and the mock start; the behind-pace line": async (p, s, bad) => {
+    // task 90: the card opens from Today and from "Before you start"; more than 10 questions behind, the pace line says so without blocking anything
+    await go(p, "#plan");
+    await tap(p, s, "#examDayLink"); await W(300);
+    const c = await p.evaluate(() => { const d = document.querySelector("dialog.xday"), r = d && d.getBoundingClientRect();
+      return d ? { open: d.open, t: d.innerText, w: Math.round(r.width), l: Math.round(r.left), rows: d.querySelectorAll("#xdayRows tr").length } : null; });
+    if (!c || !c.open) return bad("the Exam day link on Today did not open the card");
+    if (!/1\.5 minutes a question/.test(c.t) || !/Rule 3\.1/.test(c.t) || !/Rule 1\.2/.test(c.t) || !/pilot questions don.t count/.test(c.t)) bad("the card is missing the timing, Rule 3.1, Rule 1.2 or the pilot line");
+    if (c.rows !== 4) bad(`the timing table has ${c.rows} rows`);
+    if (c.l < 0 || c.l + c.w > (isPhone(s) ? 390 : 1440)) bad(`the card is off the screen (${c.l}px + ${c.w}px)`);
+    await p.fill("#xdayStart", "08:30"); await p.dispatchEvent("#xdayStart", "change"); await W(150);
+    const clk = await p.$$eval("#xdayRows .xclk", x => x.map(e => e.textContent).join(","));
+    if (clk !== "9:30 am,10:30 am,11:15 am,11:30 am") bad(`start 8:30 gives clock times "${clk}"`);
+    if ((await p.evaluate(() => store.get("ribo-examtime", ""))) !== "08:30") bad("the start time was not saved");
+    await tap(p, s, "dialog.xday .xdx"); await W(200);
+    if (await p.evaluate(() => document.querySelector("dialog.xday").open)) bad("the close button did not close the card");
+    await p.evaluate(() => { location.hash = "#practice"; setMode("mock"); mockReady("exam1"); }); await W(300);
+    await tap(p, s, "#mockUI [data-examday]"); await W(300);
+    if (!(await p.evaluate(() => document.querySelector("dialog.xday").open))) bad("the Exam day link on Before you start did not open the card");
+    await p.evaluate(() => document.querySelector("dialog.xday").close());
+    // pace: 72 of 180 minutes gone puts an even pace at question 47
+    await p.evaluate(() => { mockStart("exam1"); mockRender(); }); await W(200);
+    const h0 = await p.evaluate(() => document.querySelector(".mockhead").offsetHeight);
+    await p.evaluate(() => { mock.end = Date.now() + mock.ms * 0.6; mockRender(); }); await W(1300);
+    const b = await p.evaluate(() => { const e = $("#mPace"); return { t: e.textContent, cls: e.classList.contains("behind"), h: document.querySelector(".mockhead").offsetHeight }; });
+    if (b.t !== "Behind pace: guess, flag, move on" || !b.cls) bad(`on question 1 with 72 minutes gone the pace line reads "${b.t}"`);
+    if (b.h !== h0) bad(`the behind-pace line changes the timer bar's height (${h0}px to ${b.h}px)`);
+    await tap(p, s, "#mockUI .opts .opt"); await W(200);
+    if (await p.evaluate(() => mock.ans[0] === null)) bad("with the behind-pace line showing, an answer tap did nothing");
+    await p.evaluate(() => { mock.cur = 45; mockRender(); }); await W(200);
+    const o = await p.evaluate(() => $("#mPace").textContent);
+    if (!/^On pace: question 4[78] by now$/.test(o)) bad(`on question 46 the pace line reads "${o}"`);
+  },
 };
 
 /* ---------- helpers and the shared checks ---------- */
