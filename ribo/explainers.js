@@ -293,9 +293,10 @@ const TOOLS={
     g+=`<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="${ch/2}" class="omchip"/><text x="${cx+cw/2}" y="${cy+ch*.66}" text-anchor="middle" class="omct" font-size="${cf}">${esc(k)}</text>`;cx+=cw+10});
    svg+=g+"</g>"});
   svg+="</svg>";
-  d.innerHTML=`<div class="omctl"><button type="button" class="btn ghost" data-m="all">Whole policy</button><button type="button" class="btn ghost" data-m="in" aria-label="Zoom in">+</button><button type="button" class="btn ghost" data-m="out" aria-label="Zoom out">−</button></div>
+  d.innerHTML=`<button type="button" class="btn ghost omview" aria-pressed="false">Show as one picture</button><div class="omctl"><button type="button" class="btn ghost" data-m="all">Whole policy</button><button type="button" class="btn ghost" data-m="in" aria-label="Zoom in">+</button><button type="button" class="btn ghost" data-m="out" aria-label="Zoom out">−</button></div>
 <div class="omwrap">${svg}</div>
 <div class="omjump" aria-label="Go to a part">${P.map(p=>`<button type="button" class="omj" data-j="${p.id}">${esc(p.t.replace(/^[A-D]\. /,""))}</button>`).join("")}</div>
+<div class="omlist" aria-label="OAP 1, part by part">${P.map(p=>`<button type="button" class="omli t-${p.tone}${p.in?" sub":""}" data-l="${p.id}" aria-expanded="false"><span class="omlh"><b>${esc(p.t)}</b><span class="xsec">${esc(p.s||"")}</span></span><span class="omlo">${esc(p.one)}</span><span class="omlk">${p.keys.map(k=>`<i>${esc(k)}</i>`).join("")}</span></button>`).join("")}</div>
 <div class="ompanel" aria-live="polite"></div>`;
   const s=d.querySelector("svg"),panel=d.querySelector(".ompanel");let vb={x:0,y:0,w:W,h:H},anim=0,cur=null;
   const asp=()=>s.clientHeight/s.clientWidth||H/W;
@@ -318,6 +319,13 @@ const TOOLS={
    set(clamp({x:cx-(cx-vb.x)*r,y:cy-(cy-vb.y)*r,w:nw,h:vb.h*r}))}
   function clamp(v){const full=fit([0,0,W,H],0);if(v.w>=full.w)return full;v.x=Math.min(Math.max(v.x,full.x),full.x+full.w-v.w);v.y=Math.min(Math.max(v.y,full.y),full.y+full.h-v.h);return v}
   d.querySelector(".omctl").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;cancelAnimationFrame(anim);const m=b.dataset.m;if(m==="all")whole();else zoomBy(m==="in"?.6:1/.6)};
+  /* phones: the poster reads as a list of tiles; a tap opens that part's details right under it */
+  const list=d.querySelector(".omlist"),vt=d.querySelector(".omview"),unexp=()=>list.querySelectorAll("[data-l]").forEach(x=>x.setAttribute("aria-expanded","false"));
+  list.onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;const p=byP(b.dataset.l);
+    if(cur===p&&b.nextElementSibling===panel){d.appendChild(panel);show(null);unexp();return}
+    unexp();b.setAttribute("aria-expanded","true");b.after(panel);show(p)};
+  vt.onclick=()=>{const pic=d.classList.toggle("pic");vt.setAttribute("aria-pressed",String(pic));vt.textContent=pic?"Show as a list":"Show as one picture";d.appendChild(panel);unexp();show(null)};
+  addEventListener("resize",()=>{if(innerWidth>640&&panel.parentNode===list){d.appendChild(panel);unexp()}});
   d.querySelector(".omjump").onclick=e=>{const b=e.target.closest("[data-j]");if(b)zoomTo(b.dataset.j)};
   s.addEventListener("keydown",e=>{const g=e.target.closest(".ompart");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();zoomTo(g.dataset.part)}else if(e.key==="Escape")whole()});
   // touch, pen and mouse: tap = zoom to the part; one finger drags when zoomed; two fingers pinch
@@ -444,7 +452,7 @@ ${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer vo
   if(V)el("voice").onchange=()=>{store.set("ribo-xpl-voice",el("voice").checked);if(playing)go();else quiet()};
   box.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||!e.target.closest(".xctl"))return;
     if(e.key==="ArrowRight"){e.preventDefault();move(1)}else if(e.key==="ArrowLeft"){e.preventDefault();move(-1)}});
-  const det=host.closest("details");if(det)det.addEventListener("toggle",()=>{if(!det.open)stop()});
+  const det=host.closest("details");for(let dd=det;dd;dd=dd.parentElement&&dd.parentElement.closest("details")){const D=dd;D.addEventListener("toggle",()=>{if(!D.open)stop()})}
   draw();
   if(x.tool)TOOLS[x.tool.type](box,x.tool);
   if(x.quiz)quiz(box,x.quiz);
