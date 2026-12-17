@@ -1,0 +1,18 @@
+Copyright (c) 2026 Ready in Canada. All rights reserved.
+
+This repository and the site built from it (readyincanada.com) are original work:
+the practice and mock exam questions, the explanations, lessons and flashcards,
+the pictures and diagrams, the audio scripts and narration, and the source code.
+
+You may use the site for your own personal study, free of charge.
+You may not copy, republish, redistribute or sell any of it, in whole or in part,
+or make works based on it, without written permission.
+
+Third-party material
+- Laws and the Ontario Automobile Policy (OAP 1) are (c) King's Printer for Ontario
+  and are shown for study. The copies here are not the official versions; see
+  ribo/docs/CREDITS.md for the official sources.
+- PDF.js (ribo/vendor/pdfjs and tools/vendor/pdfjs-legacy) keeps its own licence,
+  the Apache License 2.0; see the LICENSE file in each of those folders.
+- The names of RIBO, FSRA, IBAO and other bodies belong to them. This project is
+  not run or approved by any of them.

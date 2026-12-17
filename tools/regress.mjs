@@ -680,6 +680,16 @@ const FEATURES = {
     if (sw > 1) bad(`the Map page scrolls sideways by ${sw}px`);
   },
 
+  // task 180: the copyright notice and the King's Printer line under every page
+  "Legal notice: copyright line and King's Printer line in the footer": async (p, s, bad) => {
+    for (const u of ["#plan", "formulas.html", "night-before.html", "../"]) {
+      await p.goto(BASE + u); await W(700);
+      const t = await p.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
+      if (!/© 2026 Ready in Canada\. Free for personal study\. Do not copy, republish or sell without permission\./.test(t)) bad(`${u}: no copyright line`);
+      if (!/Laws and the Ontario Automobile Policy are © King's Printer for Ontario and are shown for study\./.test(t)) bad(`${u}: no King's Printer line`);
+    }
+  },
+
   // task 147 (Fable round 4 #1): a reload mid-mock opens on the mock; Today says Resume; Start asks twice before erasing the run
   "Mocks: a reload keeps the unfinished mock, Start asks before erasing it": async (p, s, bad) => {
     await go(p, "#practice");

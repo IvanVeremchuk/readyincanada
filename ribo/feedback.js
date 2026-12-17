@@ -10,7 +10,7 @@
 (function(){
 const ENDPOINT="https://app.pulsedispatchai.com/api/ribo-feedback";
 const KEY="ribo-feedback",V=1,WAIT_DAYS=3,KEEP_DAYS=60;
-/* CASL: a consent request must name a mailing address and a contact. Until Ivan fills this in, there is no "Email me"
+/* CASL: a consent request must name a mailing address and a contact. Until the site owner fills this in, there is no "Email me"
    box and no email field at all; the other questions stay. Example: "123 Main St, Toronto ON M1M 1M1, hello@readyincanada.com" */
 const CONTACT_ADDR="";
 const consent=addr=>`Yes, Ready in Canada (readyincanada.com) may email me at this address about my feedback and about new free RIBO study material. I can unsubscribe at any time by replying "unsubscribe". Contact: Ready in Canada, ${addr}.`;

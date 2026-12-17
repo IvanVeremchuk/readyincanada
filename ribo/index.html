@@ -535,6 +535,8 @@ details.miss:not([open]) .mq{display:-webkit-box;-webkit-line-clamp:3;-webkit-bo
 .mwarn{border-left:4px solid var(--warn);padding:8px 12px;background:var(--paper)}
 .miss .yours{color:var(--bad)} .miss .corr{color:var(--ok)}
 footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:14px}
+footer .legal{margin:10px 0 0}
+body.inmock footer{display:none}   /* during a timed mock the page ends at Finish, as in the exam room; the notice is back on the result */
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .3s ease}}
 </style>
 <link rel="stylesheet" href="laws/laws.css?v=2">
@@ -1741,7 +1743,8 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
     </div>
   </section>
 
-  <footer>This site is not run or approved by RIBO, IBAO or the Insurance Institute. Practice questions are original study material, not RIBO exam content, and the audio narration is AI-generated. Figures reflect sources checked November 2026; confirm fees and accident benefit rules with RIBO and FSRA before your exam.</footer>
+  <footer>This site is not run or approved by RIBO, IBAO or the Insurance Institute. Practice questions are original study material, not RIBO exam content, and the audio narration is AI-generated. Figures reflect sources checked November 2026; confirm fees and accident benefit rules with RIBO and FSRA before your exam.
+    <p class="legal">© 2026 Ready in Canada. Free for personal study. Do not copy, republish or sell without permission.<br><small>Laws and the Ontario Automobile Policy are © King's Printer for Ontario and are shown for study.</small></p></footer>
 </div>
 
 <script>
@@ -1839,7 +1842,7 @@ function smartPool(){const acc=domainAcc(),W={gen:25,auto:25,hab:25,com:20,trv:5
   return Q.map(q=>{const s=stats[q.id],a=acc[q.d],weak=a.a?1-a.c/a.a:.5;
     const score=(needsReview(q)?6:0)+(!s?2.5:0)+weak*4+W[q.d]/12+Math.random()*2.5-(s&&s.k>=2?3:0);return[score,q]})
     .sort((x,y)=>y[0]-x[0]).map(x=>x[1])}
-/* weak-spot drill: a fixed mix from four blocks Ivan found hard. Per block: his own misses first (up to 2),
+/* weak-spot drill: a fixed mix from four of the owner's weak blocks. Per block: the user's own misses first (up to 2),
    then the new drill questions (up to half), then the rest. 20 questions (8/4/4/4), or 10 for the morning (4/2/2/2). */
 const WEAK=[
  ["OPCFs",q=>/\bOPCF/.test(q.q+" "+q.o[q.a]),8,4],
