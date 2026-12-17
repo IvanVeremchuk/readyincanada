@@ -104,7 +104,7 @@ function open(a){const x=info(a);hide();
   const parts=a.dataset.sec.replace(/^section\s*/i,"").match(/[0-9a-z.]+/gi)||[];
   const at=[...(x.c&&x.c.at?[x.c.at]:[]),...parts.map((_,i)=>"lw-"+x.L+"-"+parts.slice(0,parts.length-i).join("-").replace(/[^A-Za-z0-9]+/g,"-")),
     "lw-"+x.L+"-map","lw-"+x.L+"-toc"].join("|");   // the entry's own anchor if given, else the section, else the top of that law's page
-  const l=document.createElement("a");l.href="#laws";l.dataset.openLaw=x.L;l.dataset.at=at;l.hidden=true;document.body.appendChild(l);l.click();l.remove()}
+  const l=document.createElement("a");l.href="#laws";l.dataset.openLaw=x.L;l.dataset.at=at;l.dataset.sec=a.dataset.sec;l.hidden=true;document.body.appendChild(l);l.click();l.remove()}
 document.addEventListener("mouseover",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches)show(a)});
 document.addEventListener("mouseout",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches)hideT=setTimeout(hide,250)});
 document.addEventListener("focusin",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a)show(a)});

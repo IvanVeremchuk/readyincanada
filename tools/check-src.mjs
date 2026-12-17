@@ -45,5 +45,21 @@ for (const f of files) {
     ok++;
   }
 }
+// Reg. 668 cites that open the crash player ("Every rule as a crash"): each must land on a rule of the same section,
+// the exact subsection when the player has it. Uses the player's own data (laws/fdr.js), loaded with a stub LAWS.
+{
+  const vm = await import("vm"); const ctx = { LAWS: { add: () => {} }, matchMedia: () => ({ matches: false }), document: { getElementById: () => null } }; ctx.window = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(root, "laws", "fdr.js"), "utf8"), ctx);
+  const ns = s => String(s).replace(/^s\.\s*/i, "").replace(/\s+/g, "").toLowerCase();
+  let exact = 0, near = 0;
+  for (const c of JSON.parse(fs.readFileSync(path.join(src, "cites-fdr.json"), "utf8")).filter(x => x.at === "lw-fdr-rules")) {
+    const r = ctx.FDR_RULE(c.sec);
+    if (!r) { console.log(`FDR ${c.sec}: no rule in the crash player for this cite`); bad++; continue; }
+    if (ns(r) === ns(c.sec)) exact++;
+    else if (parseInt(ns(r), 10) === parseInt(ns(c.sec), 10)) near++;
+    else { console.log(`FDR ${c.sec}: opens ${r}, another section`); bad++; }
+  }
+  console.log(`Reg. 668 cites to the crash player: ${exact} on their own rule, ${near} on the first rule of their section.`);
+}
 console.log(`${ok} ok, ${wait} waiting for their document, ${bad} problem(s).`);
 process.exit(bad ? 1 : 0);

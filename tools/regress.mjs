@@ -121,6 +121,30 @@ const FEATURES = {
     await p.evaluate(() => SIDE.close());
   },
 
+  "See it in the law: the cited fault rule, and back": async (p, s, bad) => {
+    // round 3 #4: every Reg. 668 cite opened the top of the crash player (s. 6 (2)), and nothing led back to the question
+    await go(p, "#practice");
+    const got = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+      for (const q of Q) { if (!/Reg\.? 668,? s\. ?1[0-9] \(/.test(q.e)) continue;
+        deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(250);
+        const b = document.querySelector("#quiz .fb > .srcbtn.srccite"), m = b && /Reg\. 668/.test(b.textContent) && b.textContent.match(/s\. ([^)]+\))/);
+        if (m && m[1] !== "6 (2)") return m[1]; }   // not the player's first slide, or a wrong landing would look right
+      return null; });
+    if (!got) return bad("no Practice question with a 'See it in the law (Reg. 668, s. 1x (n))' button");
+    const y0 = await p.evaluate(() => { const b = document.querySelector("#quiz .fb > .srcbtn.srccite"); b.scrollIntoView({ block: "center" }); return scrollY; });
+    await tap(p, s, "#quiz .fb > .srcbtn.srccite"); await W(2200);
+    const r = await p.evaluate(() => ({ hash: location.hash, sn: (document.querySelector("#law-fdr .lw-fdr-sn") || {}).textContent || "",
+      chip: (b => b && !b.hidden && b.getBoundingClientRect().height > 0 ? b.textContent : "")(document.getElementById("lawBack")) }));
+    const want = await p.evaluate(sec => window.FDR_RULE ? FDR_RULE(sec) : "s. " + sec, got);
+    if (r.hash !== "#laws") bad("did not open the Laws tab");
+    if (!want || r.sn.replace(/^s\.\s*/, "") !== want.replace(/^s\.\s*/, "")) bad(`cited s. ${got}, the crash player shows '${r.sn}'`);
+    if (!/Back to your question/.test(r.chip)) return bad("no 'Back to your question' chip");
+    await tap(p, s, "#lawBack"); await W(900);
+    const b = await p.evaluate(() => ({ hash: location.hash, y: scrollY, ans: !!document.querySelector("#quiz .fb > .srcbtn.srccite") }));
+    if (b.hash !== "#practice" || !b.ans) bad(`Back went to ${b.hash}, answer shown: ${b.ans}`);
+    if (Math.abs(b.y - y0) > 60) bad(`Back landed at ${Math.round(b.y)}px, the answer was at ${Math.round(y0)}px`);
+  },
+
   "Mocks: exam book, pace, leave, unfinished, redo, My mistakes": async (p, s, bad) => {
     await go(p, "#practice");
     await p.evaluate(() => { setMode("mock"); mockStart("gaps"); }); await W(500);

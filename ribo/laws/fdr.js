@@ -560,6 +560,10 @@ function splitHTML(it){if(it.sp)return `<li style="--c:var(--accent)">${esc(it.s
   return Object.keys(it.f).map(k=>`<li style="--c:${COL[k]}">${k} ${it.f[k]}%</li>`).join("")}
 const splitText=it=>it.sp||Object.keys(it.f).map(k=>`${k} ${it.f[k]}%`).join(", ");
 const secNum=it=>parseInt(String(it.s).replace(/^s\. /,""),10);
+// the browser item for a cited section: the same subsection, else the first rule of that section; -1 if the player has none
+const nsec=s=>String(s).replace(/^s\.\s*/i,"").replace(/\s+/g,"").toLowerCase();
+function fdrRule(sec){const n=nsec(sec),i=I.findIndex(x=>nsec(x.s)===n);if(i>=0)return i;const m=parseInt(n,10);return I.findIndex(x=>!x.card&&secNum(x)===m)}
+window.FDR_RULE=sec=>{const i=fdrRule(sec);return i<0?null:I[i].s};   // for the checks: which rule a cite lands on
 
 function section(host,id,title){const s=el("section",P+"sec");s.id=id;const h=el("h3",P+"h");h.textContent=title;s.appendChild(h);host.appendChild(s);return s}
 
@@ -591,6 +595,8 @@ function browser(sec){
     if(e.key==="ArrowRight"){e.preventDefault();show(k+1,true)}else if(e.key==="ArrowLeft"){e.preventDefault();show(k-1,true)}});
   // first look: the rear-end rule, at its end state with the badges
   show(I.findIndex(x=>x.k==="6-2"),false);
+  // a cite elsewhere ("Reg. 668, s. 10 (2)") opens this page at that rule's crash
+  const lw=sec.closest("details.lwdet");if(lw)lw.addEventListener("law:sec",e=>{const i=fdrRule(e.detail);if(i>=0)show(i,false)});
   const det=sec.closest("details");if(det)det.addEventListener("toggle",()=>{if(!det.open&&st)st.stop()})}
 
 function game(sec){

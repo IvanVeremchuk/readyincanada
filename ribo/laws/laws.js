@@ -15,11 +15,19 @@ window.LAWS=(function(){
   function add(l){if(!l||items[l.id])return;items[l.id]=l;const L=list();if(!L)return;
     const c=card(l),i=ORDER.indexOf(l.id),after=[...L.children].find(x=>ORDER.indexOf(x.dataset.law)>i);L.insertBefore(c,after||null);
     if(typeof SEARCH!=="undefined"){SEARCH.push({k:"Law",t:l.title,a:l.sub+". "+l.about,go:()=>open(l.id)});(l.search||[]).forEach(s=>SEARCH.push({k:"Law",t:s.t,a:s.a,go:()=>open(l.id,s.at)}))}}
-  function open(id,at){location.hash="#laws";setTimeout(()=>{const d=document.getElementById("law-"+id);if(!d)return;build(d,items[id]);d.open=true;
+  /* "← Back to your question": opened from another tab (Practice, a mock result, Cards), the Laws tab shows a sticky chip that returns there, at the same place */
+  function backChip(from,y){const v=document.getElementById("v-laws");if(!v)return;let c=document.getElementById("lawBack");
+    if(!c){c=document.createElement("button");c.type="button";c.id="lawBack";c.className="lawback";c.setAttribute("data-noabbr","");v.prepend(c);
+      c.onclick=()=>{const f=c._from,yy=c._y;c.hidden=true;location.hash=f;[60,350].forEach(t=>setTimeout(()=>scrollTo({top:yy,behavior:"instant"}),t))};
+      addEventListener("hashchange",()=>{if(!/^#laws/.test(location.hash))c.hidden=true})}
+    c._from=from;c._y=y;c.textContent=/^#cards/.test(from)?"← Back to your card":/^#practice/.test(from)?"← Back to your question":"← Back";c.hidden=false}
+  function open(id,at,sec){const from=location.hash||"";if(from&&!/^#laws/.test(from))backChip(from,scrollY);
+    location.hash="#laws";setTimeout(()=>{const d=document.getElementById("law-"+id);if(!d)return;build(d,items[id]);d.open=true;
+    if(sec)d.dispatchEvent(new CustomEvent("law:sec",{detail:sec}));   /* a law page can show the cited section (Reg. 668: that rule's crash) */
     const t=(at||"").split("|").filter(Boolean).map(x=>d.querySelector(/^[#.\[]/.test(x)?x:"#"+x)).find(Boolean)||d;  /* "a|b": first target that exists */
     for(let x=t!==d&&t.parentElement&&t.parentElement.closest("details");x&&x!==d;x=x.parentElement&&x.parentElement.closest("details"))x.open=true;  /* open folded parts around the target */
     t.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});if(t===d)d.querySelector("summary").focus({preventScroll:true});
     /* pictures above the target can still grow after the first scroll, and the view switch scrolls to the top: land again once it settles */
     setTimeout(()=>{const y=t.getBoundingClientRect().top;if(y<0||y>innerHeight*.3)t.scrollIntoView({block:"start"})},800)},150)}
-  document.addEventListener("click",e=>{const b=e.target.closest("[data-open-law]");if(b){e.preventDefault();open(b.dataset.openLaw,b.dataset.at)}});
+  document.addEventListener("click",e=>{const b=e.target.closest("[data-open-law]");if(b){e.preventDefault();open(b.dataset.openLaw,b.dataset.at,b.dataset.sec)}});
   return {add,open,items}})();
