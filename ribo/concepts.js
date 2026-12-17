@@ -10,6 +10,30 @@ const row=(items,arrows)=>`<div class="sprow" style="align-items:stretch">${item
 const gap='<div style="height:6px"></div>';
 const txt=q=>q.q+" "+q.o[q.a];
 
+// Batch D families: the glossary group (topics.js h), which of its items are boxes (idx), and a regex per box tested on the KEY only.
+const FAMS=[
+ {id:"home",h:"Coverages A to H",title:"HOME COVERAGES: A–D your property · E–H others",area:q=>q.d==="hab",idx:[0,1,2,3,4,5,6,7],
+  skip:/vacant|unoccupied|seasonal|secondary|percentage|limit is/i,keys:[/\bCoverage A\b/i,/\bCoverage B\b|\bdetached\b/i,/\bCoverage C\b|personal property|\bcontents\b/i,/\bCoverage D\b|additional living|\bALE\b|fair rental/i,
+        /\bCoverage E\b|legal liability|personal liability/i,/\bCoverage F\b|voluntary medical/i,/\bCoverage G\b|voluntary payment/i,/\bCoverage H\b|residence employee/i],cols:2},
+ {id:"oap",h:"OAP 1 sections",title:"OAP 1: SECTIONS 3 TO 7",area:q=>q.d==="auto"||q.law==="oap",idx:[0,1,2,3,4],
+  skip:/\bfault\b|snowmobile|\bATV\b|off-road|\bboat/i,keys:[/third[- ]party liability|\bSection 3\b|^Liability\b/i,/accident benefits?\b|\bSection 4\b/i,/uninsured automobile|\bSection 5\b/i,/\bDC-?PD\b|direct compensation|\bSection 6\b/i,
+        /\bSection 7\b|\bcollision\b|\bcomprehensive\b|all perils|specified perils/i],cols:1},
+ {id:"cgl",h:"Liability side",title:"CGL: COVERAGES A TO D, AND MORE",area:q=>q.d==="com",idx:[1,2,3,4,5,6],
+  keys:[/\bCoverage A\b|bodily injury and property damage/i,/\bCoverage B\b|personal and advertising/i,/\bCoverage C\b|medical payments/i,/\bCoverage D\b|tenants'? legal liability/i,
+        /products[- ]completed/i,/\bumbrella\b|excess liability/i],cols:2},
+ {id:"bizprop",h:"Property side",title:"BUSINESS PROPERTY: what's insured",area:q=>q.d==="com",idx:[0,1,2,5,6,7,8,4],skip:/builders.? risk|floater|contingent|dependent property|cyber/i,
+  keys:[/\bbuilding\b/i,/\bequipment\b(?! breakdown)|\bmachinery\b/i,/\bstock\b|\binventory\b/i,/business interruption/i,/extra expense/i,/equipment breakdown|\bboiler/i,
+        /\bcrime\b|fidelity|employee dishonesty|\b3-D\b/i,/\bblanket\b/i],cols:2},
+ {id:"rules",h:"Broker rules",title:"BROKER RULES",area:q=>q.d==="gen"&&!q.law,skip:/principal broker/i,idx:[1,2,3,4,5,6,8,0],
+  keys:[/\btrust\b/i,/conflict of interest/i,/tied selling/i,/negative option/i,/\bPIPEDA\b/i,/\bCASL\b|anti-spam/i,/continuing education/i,/\bsupervis/i],cols:2}];
+const famGroup=F=>{try{for(const d of TOPICS)for(const g of d.groups)if(g.h===F.h)return g}catch(e){}return null};
+function famHit(F,q){const g=famGroup(F);if(!g)return null;const a=q.o[q.a];
+  // only a key that plainly names one box: not "No…", "not", a list ("A, B and C", "…; …", "then") or the family's own exceptions
+  if(/^No\b|\bnot\b|;|\bthen\b/i.test(a)||/\b[A-H],? (and|or) [A-H]\b|\b[A-H], [A-H]\b/.test(a)||F.skip&&F.skip.test(q.q+" "+a))return null;const hits=F.keys.map((re,k)=>re.test(a)?k:-1).filter(k=>k>=0);
+  return hits.length===1&&g.items[F.idx[hits[0]]]?hits[0]:null}
+function famGrid(F,g,on){const cells=F.idx.map((ix,k)=>[g.items[ix][0],on<0?"pot":k===on?"a":"none"]);let h="";
+  for(let k=0;k<cells.length;k+=F.cols)h+=(k?'<div style="height:4px"></div>':"")+row(cells.slice(k,k+F.cols));return h}
+
 const C=[
 /* 3. Occurrence vs claims-made: topics.js "Occurrence vs claims-made". */
 {id:"occ",title:"OCCURRENCE: when it happens · CLAIMS-MADE: when it's claimed",
@@ -158,7 +182,13 @@ const C=[
  test:q=>/\bbinders?\b/i.test(txt(q)),
  steps:()=>[
   {cap:"A binder confirms temporary coverage, within binding authority",html:row([["Binder: covered now","a"],["Policy not issued yet","none"]])},
-  {cap:"The binder is temporary: it lasts until the formal policy is issued",html:row([["Binder","a"],["Formal policy issued","b"]],true)}]}
+  {cap:"The binder is temporary: it lasts until the formal policy is issued",html:row([["Binder","a"],["Formal policy issued","b"]],true)}]},
+/* Batch D: "which box" pictures for the biggest families with no picture. The boxes and every line come from the glossary (topics.js,
+   read live, so the two never differ). Shown only when the question is in the family's area and its KEY names exactly one box. */
+...FAMS.map(F=>({id:F.id,title:F.title,
+ test:q=>F.area(q)&&famHit(F,q)!=null,
+ steps:q=>{const g=famGroup(F),k=famHit(F,q),it=g.items[F.idx[k]];
+  return [{cap:g.note,html:famGrid(F,g,-1)},{cap:`${it[1]}: ${it[2]}`,html:famGrid(F,g,k)}]}}))
 ];
 function concept(q){if(!q||!q.q||!q.o)return null;
   if(typeof FIGOFF!=="undefined"&&typeof qid==="function"&&FIGOFF.has(qid(q.q)))return null;   /* the picture audit's off list counts here too */for(const c of C){let ok=false;try{ok=c.test(q)}catch(e){}if(!ok)continue;

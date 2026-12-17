@@ -1352,7 +1352,7 @@ const FEATURES = {
   "Practice: concept pictures": async (p, s, bad) => {
     await go(p, "#practice");
     const r = await p.evaluate(() => { const all = Q.concat(MQ), fb = document.querySelector("#quiz"), kinds = {}, wide = [], untitled = [];
-      all.forEach(q => { const k = PICS.steps(q); if (!k || !/^(chain|eo|eo-pro|acv|occ|agent|neg|hazard|perils|faith|material|interest|indemnity|subro|rate|vicarious|reins|binder)$/.test(k[0])) return; kinds[k[0]] = (kinds[k[0]] || 0) + 1;
+      all.forEach(q => { const k = PICS.steps(q); if (!k || !/^(chain|eo|eo-pro|acv|occ|agent|neg|hazard|perils|faith|material|interest|indemnity|subro|rate|vicarious|reins|binder|home|oap|cgl|bizprop|rules)$/.test(k[0])) return; kinds[k[0]] = (kinds[k[0]] || 0) + 1;
         const h = document.createElement("div"); fb.appendChild(h); h.appendChild(k[1]);
         const t = k[1].querySelector(".spt").textContent; if (!/[A-Z&]{3,}/.test(t)) untitled.push(k[0] + ": " + t);
         const right = Math.max(...[...h.querySelectorAll("*")].map(e => e.getBoundingClientRect().right)); if (right > 391) wide.push(`${Math.round(right)}px ${k[0]}: ${q.q.slice(0, 40)}`); h.remove(); });
@@ -1360,7 +1360,7 @@ const FEATURES = {
       let chain = null; if (e) { const sp = e.querySelector(".sp"); sp.STEP.go(0); const t0 = sp.querySelector(".spt").textContent; sp.STEP.go(sp.STEP.n - 1);
         chain = { kind: e.dataset.kind, t0, n: sp.STEP.n, first: (sp.querySelector(".sps:last-child .spdom.first, .sps .spchain.row .spdom.first") || {}).textContent || "", links: [...sp.querySelectorAll(".spchain.row .spdom")].map(d => d.textContent) }; }
       return { kinds, wide, untitled, chain, plain: plain ? (PICS.steps(plain) || [null])[0] : "none" }; });
-    for (const k of ["chain", "eo", "eo-pro", "acv", "occ", "agent", "neg", "hazard", "perils", "faith", "material", "interest", "indemnity", "subro", "rate", "vicarious", "reins", "binder"]) if (!r.kinds[k]) bad(`no ${k} concept picture anywhere`);
+    for (const k of ["chain", "eo", "eo-pro", "acv", "occ", "agent", "neg", "hazard", "perils", "faith", "material", "interest", "indemnity", "subro", "rate", "vicarious", "reins", "binder", "home", "oap", "cgl", "bizprop", "rules"]) if (!r.kinds[k]) bad(`no ${k} concept picture anywhere`);
     if (!r.chain || r.chain.kind !== "chain" || !/^PROXIMATE CAUSE/.test(r.chain.t0) || r.chain.n !== 5 || !/PROXIMATE CAUSE/.test(r.chain.first) || !/Lightning strikes a tree/.test(r.chain.first) || r.chain.links.length !== 4) bad(`cause chain: ${JSON.stringify(r.chain)}`);
     if (r.plain === "chain") bad("a proximate cause question with no chain in its stem got dominoes");
     r.untitled.slice(0, 3).forEach(u => bad(`concept picture without the principle's name as its title: ${u}`));
@@ -1423,6 +1423,12 @@ const FEATURES = {
     const cc = await p.evaluate(() => document.documentElement.innerHTML + JSON.stringify(TOPICS));
     for (const s of ["Virtual exam", "5-minute break", "Fire and theft deductible", "O. Reg. 668", "s. 238 (1)", "s. 47 (2.1)", "CAIA s. 7", "injuries, totaling $350,000", "pays only what the law requires"]) if (cc.includes(s)) bad(`course text still has "${s}"`);
     for (const s of ["approved exam centre (Exam Rules 2.2)", "$10,000 to $50,000", "R.R.O. 1990, Reg. 668", "<td>40</td><td>Fire Deductible</td>", "$350,000 of injuries"]) if (!cc.includes(s)) bad(`course text is missing "${s}"`);
+    // Batch D: a "which box" family picture lights the box the key names, with the glossary's own words; a "No…" key gets none
+    const fam = await p.evaluate(() => { const all = Q.concat(MQ), f = re => { const q = all.find(q => re.test(q.q)), e = q && PICS.figure(q); if (!e) return null;
+        const sp = e.querySelector(".sp"), last = [...sp.querySelectorAll(".sps")].pop(); return { kind: e.dataset.kind, lit: [...last.querySelectorAll(".spx.wa")].map(x => x.textContent), cap: last.querySelector(".spc").textContent }; };
+      return { shed: f(/^A windstorm destroys a homeowner's detached garden shed/), dc: f(/^A clothing store rents its unit in a mall/) }; });
+    if (!fam.shed || fam.shed.kind !== "home" || fam.shed.lit.join() !== "B · Garage, shed, fence" || !/Detached private structures/.test(fam.shed.cap)) bad(`home coverage picture: ${JSON.stringify(fam.shed)}`);
+    if (fam.dc && /^(home|oap|cgl|bizprop|rules)$/.test(fam.dc.kind)) bad("a two-part key got a one-box family picture");
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 };
