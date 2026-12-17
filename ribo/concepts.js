@@ -71,7 +71,59 @@ const C=[
   return [
    {cap:"A peril causes the loss: fire, theft, wind, lightning",html:row([["Peril = the cause",/hazard/.test(k)?"b":"a"]])},
    {cap:"A hazard makes a loss more likely or worse",html:boxes(()=>"pot")},
-   {cap:`The answer: ${q.o[q.a]}`,html:boxes(x=>hit(x)&&!(x==="moral hazard"&&hit("morale"))?"a":"pot")}]}}
+   {cap:`The answer: ${q.o[q.a]}`,html:boxes(x=>hit(x)&&!(x==="moral hazard"&&hit("morale"))?"a":"pot")}]}},
+
+/* Batch B. 4. Named perils vs all risks: topics.js "Basic form: named perils" (covers only the perils listed, such as fire, wind and
+   theft; narrowest) and "Comprehensive form: all risks" (everything is covered unless the policy excludes it; widest). */
+{id:"perils",title:"NAMED PERILS = only the list · ALL RISKS = all but the exclusions",
+ test:q=>/named perils?|all[- ]risks?|basic form|comprehensive form|broad form/i.test(txt(q)),
+ steps:q=>[
+  {cap:"Named perils (basic form): only the perils listed in the policy, such as fire, wind and theft. Narrowest",html:row([["Fire ✓","a"],["Wind ✓","a"],["Theft ✓","a"],["Not on the list ✗","none"]])},
+  {cap:"All risks (comprehensive form): everything is covered unless the policy excludes it. Widest",html:row([["Everything ✓","b"],["Exclusions ✗","none"]])}].concat(/broad/i.test(txt(q))?[
+  {cap:"Broad form, the middle option: all risks on the building, named perils on the contents",html:row([["Building: all risks","b"],["Contents: named perils","a"]])}]:[])},
+
+/* 12. Utmost good faith and 8. material fact: topics.js "Utmost good faith": both sides must be honest; the client must disclose
+   every material fact (anything that would change the insurer's decision or price); hiding one can void the policy. */
+{id:"faith",title:"UTMOST GOOD FAITH = both sides must be honest",
+ test:q=>/utmost good faith|uberrimae/i.test(txt(q)),
+ steps:()=>[
+  {cap:"Both sides must be honest: the client and the insurer",html:row([["Client: honest","b"],["Insurer: honest","a"]],true)},
+  {cap:"The client must disclose every material fact: anything that would change the insurer's decision or price",html:row([["Client","b"],["Every material fact","pot"],["Insurer","a"]],true)},
+  {cap:"Hiding one can void the policy",html:row([["Fact hidden","none"],["Policy can be void","b"]],true)}]},
+{id:"material",title:"MATERIAL FACT = it would change the insurer's decision or price",
+ test:q=>/material fact|misrepresent|non-?disclos|conceal/i.test(txt(q))&&!/material change|RIBO|misconduct/i.test(q.q),
+ steps:()=>[
+  {cap:"The client knows a fact about the risk",html:row([["Client","b"],["A fact","pot"]],true)},
+  {cap:"Would it change the insurer's decision or price? Then it is material, and the client must disclose it",html:row([["Changes the decision or price?","pot"],["Yes: MATERIAL, disclose it","a"]],true)},
+  {cap:"Hiding a material fact can void the policy",html:row([["Material fact hidden","none"],["Policy can be void","b"]],true)}]},
+
+/* 9. Insurable interest: topics.js: you can only insure something whose loss would cost you money; for property, that interest
+   must exist at the time of the loss. */
+{id:"interest",title:"INSURABLE INTEREST = its loss would cost you money",
+ test:q=>/insurable interest/i.test(txt(q)),
+ steps:()=>[
+  {cap:"You can only insure something whose loss would cost you money",html:row([["Owner","b"],["House lost = money lost ✓","a"]],true)},
+  {cap:"Someone whose pocket is not hit by the loss has no insurable interest",html:row([["Stranger","pot"],["House lost = no money lost ✗","none"]],true)},
+  {cap:"For property, that interest must exist at the time of the loss",html:row([["At the time of the loss: still has the interest?","a"]])}]},
+
+/* 10. Indemnity: topics.js: after a covered loss the client is put back where they were before, no better and no worse; nobody
+   should profit from a claim. */
+{id:"indemnity",title:"INDEMNITY = back where you were, no better, no worse",
+ test:q=>/\bindemnit/i.test(txt(q))&&!/indemnity (period|limit|agreement)|hold harmless|surety|obligee/i.test(q.q),
+ steps:()=>[
+  {cap:"Before the loss: where the client was",html:`<div class="sprow"><div class="spx wa" style="flex:1 1 0">Before the loss</div></div>`},
+  {cap:"A covered loss takes part of it away",html:`<div class="sprow"><div class="spx wa" style="flex:.6 1 0">Left</div><div class="spx wn" style="flex:.4 1 0">Loss</div></div>`},
+  {cap:"The claim puts the client back where they were: no better, no worse. Nobody should profit from a claim",html:`<div class="sprow"><div class="spx wa" style="flex:.6 1 0">Left</div><div class="spx wb" style="flex:.4 1 0">Paid back</div></div><p class="spk">Not more than the line before the loss: no profit.</p>`}]},
+
+/* 11. Subrogation: topics.js: after paying a claim, the insurer steps into the client's shoes and can sue whoever caused the loss to
+   get its money back; the client must not give that right away. */
+{id:"subro",title:"SUBROGATION = the insurer steps into the client's shoes",
+ test:q=>/subrogat/i.test(txt(q)),
+ steps:()=>[
+  {cap:"Someone else causes the client's loss",html:row([["Person who caused it","none"],["Client's loss","b"]],true)},
+  {cap:"The insurer pays the client's claim",html:row([["Insurer","a"],["Client paid","b"]],true)},
+  {cap:"Then the insurer steps into the client's shoes and can sue whoever caused the loss, to get its money back",html:row([["Insurer (in the client's shoes)","a"],["Person who caused it","none"]],true)},
+  {cap:"The client must not give that right away",html:row([["The client must not give the right away","b"]])}]}
 ];
 function concept(q){if(!q||!q.q||!q.o)return null;for(const c of C){let ok=false;try{ok=c.test(q)}catch(e){}if(!ok)continue;
   const st=c.steps(q);if(!st||!st.length)continue;
