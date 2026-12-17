@@ -491,6 +491,10 @@ td:first-child .abx{display:block;white-space:normal;font-family:var(--body);fon
 .mockhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,0px));z-index:5}
 .timer{font:700 22px var(--display);font-variant-numeric:tabular-nums}
 .timer.low{color:var(--bad)}
+.mtime{display:flex;flex-direction:column;line-height:1.15} .mpace{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mbook{min-height:38px;padding:4px 12px;font-size:14px;margin-left:auto} .mbook small{color:var(--muted);font-weight:500}
+@media (max-width:760px){.mockhead .eyebrow{order:3;flex-basis:100%} .mbook small{display:none}}
+.mleave{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;min-height:44px;padding:0 6px;cursor:pointer} .mleave.arm{color:var(--bad)}
 .opt.sel{background:var(--accent-soft);border-color:var(--accent)}
 .opt.sel .k{color:var(--accent)}
 .navgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}
@@ -1801,7 +1805,7 @@ $("#m-mock").onclick=()=>setMode("mock");
 /* mock exam: 115 questions in blueprint proportions, 3-hour timer, no feedback until the end */
 const MOCK_COUNTS={gen:29,auto:29,hab:29,com:23,trv:5};
 const MOCK_MS=3*60*60*1000;
-let mock=null,tickId=null;
+let mock=null,tickId=null,leaveArm=false;
 function saveMock(){store.set("ribo-mock-run",mock)}
 /* fixed mock exams from mock/examN.js (window.RIBO_MOCKS); a run with mock.set uses that file's questions instead of a random draw from Q */
 const SETS=window.RIBO_MOCKS||{};Object.values(SETS).forEach(x=>(x.q||[]).forEach(q=>{q.id=qid(q.q)}));
@@ -1828,7 +1832,7 @@ function mockIntro(){
 function mockLastAll(){const all=store.get("ribo-mock-last",{});
   /* a fixed-set run finished before this existed is still in ribo-mock-run: keep its result once, and put its answers into the stats */
   const old=store.get("ribo-mock-run",null),k=old&&(old.set||"random");
-  if(old&&old.done&&Array.isArray(old.qs)&&!all[k]&&old.set&&SETS[old.set]){const src=SETS[old.set].q,qs=old.qs.map(x=>src[x]);
+  if(old&&old.done&&!old.nf&&Array.isArray(old.qs)&&!all[k]&&old.set&&SETS[old.set]){const src=SETS[old.set].q,qs=old.qs.map(x=>src[x]);
     if(qs.every(Boolean)){let ok=0;qs.forEach((q,j)=>{const a=old.ans[j];if(a===q.a)ok++;if(a!==null&&a!==undefined)record(q,a===q.a)});
       const lm=(log.mocks||[]).filter(m=>(m.set||null)===(old.set||null)).pop();
       all[k]={t:lm?lm.t:Date.now(),pct:Math.round(ok/qs.length*100),used:lm?lm.used:0,set:old.set||null,ids:qs.map(q=>q.id),ans:old.ans.map(a=>a===undefined?null:a)};store.set("ribo-mock-last",all)}}
@@ -1842,22 +1846,23 @@ function mockStart(set){
 }
 function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`}
 function runTimer(){clearInterval(tickId);tickId=setInterval(()=>{if(!mock||mock.done){clearInterval(tickId);return}
-  const left=mock.end-Date.now();const t=$("#mTimer");if(t){t.textContent=fmt(left);t.classList.toggle("low",left<15*60*1000)}
+  const left=mock.end-Date.now();const t=$("#mTimer");if(t){t.textContent=fmt(left);t.classList.toggle("low",left<15*60*1000)}const p=$("#mPace");if(p)p.textContent=mockPace();
   if(left<=0)mockFinish();},1000)}
 function mockRender(){
   const box=$("#mockUI");const k=mock.cur;const q=mq(k);const n=mock.qs.length;
   const answered=mock.ans.filter(a=>a!==null).length;
-  box.innerHTML=`<div class="mockhead"><span class="timer" id="mTimer">${fmt(mock.end-Date.now())}</span><span class="eyebrow">${mock.set&&SETS[mock.set]?(SETS[mock.set].title||"")+" · ":""}Question ${k+1} of ${n} · ${answered} answered</span></div>
-    <div class="qcard"><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
-    <div class="qtext"></div><div class="opts"></div>
-    <div class="rowbtns"><button class="btn ghost" type="button" id="mPrev" ${k===0?"disabled":""}>Previous</button>
-    <button class="btn ghost" type="button" id="mFlag">${mock.flags[k]?"Remove flag":"Flag for review"}</button>
-    <button class="btn" type="button" id="mNext">${k+1<n?"Next":"Review"}</button></div></div>
+  const arming=leaveArm;leaveArm=false;   // "Leave without scoring" asks once; any other tap cancels it
+  box.innerHTML=`<div class="mockhead"><span class="mtime"><span class="timer" id="mTimer">${fmt(mock.end-Date.now())}</span><span class="mpace" id="mPace">${mockPace()}</span></span><span class="eyebrow">${mock.set&&SETS[mock.set]?(SETS[mock.set].title||"")+" · ":""}Question ${k+1} of ${n} · ${answered} answered</span><button class="btn ghost mbook" type="button" id="mBook" data-noabbr>Exam book <small>OAP 1 only for now</small></button></div>
+    <div class="qcard" data-keys><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
+    <div class="qtext"></div><div class="opts"></div>${k===0&&!store.get("ribo-keyhint",false)&&matchMedia("(hover:hover) and (pointer:fine)").matches?'<p class="cap keyhint" data-noabbr>Keyboard: <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> to answer, <kbd>Enter</kbd> or <kbd>→</kbd> for the next question. <kbd>F</kbd> flags.</p>':""}
+    <div class="rowbtns"><button class="btn ghost" type="button" id="mPrev" data-key-prev ${k===0?"disabled":""}>Previous</button>
+    <button class="btn ghost" type="button" id="mFlag" data-key-flag>${mock.flags[k]?"Remove flag":"Flag for review"}</button>
+    <button class="btn" type="button" id="mNext" data-key-next>${k+1<n?"Next":"Review"}</button></div></div>
     <div class="navgrid" aria-label="Jump to question"></div>
-    <div class="rowbtns"><button class="btn ghost" type="button" id="mFinish">${mock.armed?`Confirm: finish now (${n-answered} unanswered)`:"Finish exam"}</button></div>`;
+    <div class="rowbtns"><button class="btn ghost" type="button" id="mFinish">${mock.armed?`Confirm: finish now (${n-answered} unanswered)`:"Finish exam"}</button><button class="mleave${arming?" arm":""}" type="button" id="mLeave">${arming?"Confirm: leave, nothing is saved":"Leave without scoring"}</button></div>`;
   box.querySelector(".qtext").textContent=q.q;
   const opts=box.querySelector(".opts");
-  mock.orders[k].forEach((oi,j)=>{const b=document.createElement("button");b.type="button";b.className="opt"+(mock.ans[k]===oi?" sel":"");
+  mock.orders[k].forEach((oi,j)=>{const b=document.createElement("button");b.type="button";b.className="opt"+(mock.ans[k]===oi?" sel":"");b.setAttribute("data-key-opt","");
     b.innerHTML=`<span class="k">${"ABCD"[j]}</span><span></span>`;b.lastChild.textContent=q.o[oi];
     b.onclick=()=>{mock.ans[k]=oi;mock.armed=false;saveMock();mockRender()};opts.appendChild(b)});
   const grid=box.querySelector(".navgrid");
@@ -1869,19 +1874,30 @@ function mockRender(){
   $("#mNext").onclick=()=>{if(k+1<n){mock.cur++;mock.armed=false;saveMock();mockRender()}else{$("#mFinish").focus()}};
   $("#mFlag").onclick=()=>{mock.flags[k]=!mock.flags[k];saveMock();mockRender()};
   $("#mFinish").onclick=()=>{if(mock.armed)mockFinish();else{mock.armed=true;mockRender();$("#mFinish").focus()}};
+  $("#mLeave").onclick=()=>{if(arming)mockLeave();else{leaveArm=true;mockRender();$("#mLeave").focus()}};
+  $("#mBook").onclick=e=>{const b=e.currentTarget;if(window.SOURCE&&SOURCE.book)SOURCE.book(b);else if(window.SIDE)SIDE.source(null,b)};
 }
+/* leave a mock: nothing is scored, recorded or kept */
+function mockLeave(){clearInterval(tickId);mock=null;store.set("ribo-mock-run",null);document.body.classList.remove("inmock");mockBanner();mockIntro();
+  const u=$("#mockUI"),nav=document.querySelector("nav.tabs");if(u)scrollTo({top:scrollY+u.getBoundingClientRect().top-(nav?nav.getBoundingClientRect().bottom:0)-8})}
+/* where an even pace puts you now: 180 minutes for 115 questions (the same rate in a shorter mock) */
+function mockPace(){const ms=mock.ms||MOCK_MS,n=mock.qs.length,gone=Math.max(0,ms-(mock.end-Date.now()));return "On pace: question "+Math.min(n,Math.floor(gone/(ms/n))+1)+" by now"}
 function mockFinish(){
-  clearInterval(tickId);mock.done=true;saveMock();
+  clearInterval(tickId);mock.done=true;
+  const answered=mock.ans.filter(a=>a!==null).length,nf=answered<mock.qs.length/2;   // fewer than half answered (or time ran out on an abandoned run): "not finished", not scored
+  if(nf)mock.nf=true;saveMock();
   let right=0;
   mock.qs.forEach((qi,k)=>{const q=mq(k);if(mock.ans[k]===q.a)right++;
-    if(mock.ans[k]!==null)record(q,mock.ans[k]===q.a)});   // fixed sets too: a miss joins "My mistakes"
+    if(!nf&&mock.ans[k]!==null)record(q,mock.ans[k]===q.a)});   // fixed sets too: a miss joins "My mistakes"
   const pct=Math.round(right/mock.qs.length*100);
-  if(mock.qs.length>=100&&(!best.mock||pct>best.mock)){best.mock=pct;store.set("ribo-best",best)}   // a short mock (Gaps) isn't a full-exam score
   const used=(mock.ms||MOCK_MS)-Math.max(0,mock.end-Date.now());
-  const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});mock.qs.forEach((qi,k)=>{const q=mq(k);by[q.d].t++;if(mock.ans[k]===q.a)by[q.d].r++});
-  log.mocks.push({t:Date.now(),pct,used,set:mock.set||undefined,by:Object.fromEntries(Object.entries(by).map(([d,v])=>[d,[v.r,v.t]]))});store.set("ribo-log",log);
   const r={t:Date.now(),pct,used,set:mock.set||null,ids:mock.qs.map((qi,k)=>mq(k).id),ans:mock.ans.slice()};
-  const all=store.get("ribo-mock-last",{});all[mock.set||"random"]=r;store.set("ribo-mock-last",all);
+  if(nf){(log.unfinished=log.unfinished||[]).push({t:r.t,set:mock.set||undefined,answered,n:mock.qs.length});store.set("ribo-log",log);r.nf=true}   // kept apart from log.mocks: last, best and "Am I ready?" don't see it
+  else{
+    if(mock.qs.length>=100&&(!best.mock||pct>best.mock)){best.mock=pct;store.set("ribo-best",best)}   // a short mock (Gaps) isn't a full-exam score
+    const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});mock.qs.forEach((qi,k)=>{const q=mq(k);by[q.d].t++;if(mock.ans[k]===q.a)by[q.d].r++});
+    log.mocks.push({t:Date.now(),pct,used,set:mock.set||undefined,by:Object.fromEntries(Object.entries(by).map(([d,v])=>[d,[v.r,v.t]]))});store.set("ribo-log",log);
+    const all=store.get("ribo-mock-last",{});all[mock.set||"random"]=r;store.set("ribo-mock-last",all)}
   document.body.classList.remove("inmock");mockResult(r);drawScores();
 }
 /* a result screen, from a saved result: right after finishing, or later from "Review your last result" */
@@ -1890,12 +1906,13 @@ function mockResult(r){
   if(!qs.length||qs.some(q=>!q)){box.innerHTML=`<div class="qcard"><div class="qtext">This result can't be shown: the questions have changed since you took it.</div><div class="rowbtns"><button class="btn" type="button" id="mAgain">Back to mock exams</button></div></div>`;$("#mAgain").onclick=()=>{mock=null;mockIntro()};return}
   const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});let right=0;const wrong=[],skipped=[];
   qs.forEach((q,k)=>{const a=r.ans[k];by[q.d].t++;if(a===q.a){right++;by[q.d].r++}else if(a===null||a===undefined)skipped.push([q,null]);else wrong.push([q,a])});
+  const answered=qs.length-skipped.length;if(r.nf)skipped.length=0;   // a run not finished: don't list the questions it never reached
   const pct=Math.round(right/qs.length*100),title=r.set&&SETS[r.set]?(SETS[r.set].title||r.set)+" · ":"",when=new Date(r.t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
-  box.innerHTML=`<div class="qcard"><div class="eyebrow">${title}Mock exam result · ${when}${r.used?" · time used "+fmt(r.used):""}</div>
+  box.innerHTML=`<div class="qcard"><div class="eyebrow">${title}${r.nf?"Not finished":"Mock exam result"} · ${when}${r.used?" · time used "+fmt(r.used):""}</div>
     <div class="qtext">${right} of ${qs.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div>
-    <p>${pct>=85?"Exam-ready. Book the exam and keep doing a mixed set every couple of days.":pct>=75?"A pass, but too close for comfort. Re-study your weakest domain below and take another mock.":"Below the 75% pass mark. Re-read the lessons for your two weakest domains and the source documents, then try again."}</p>
+    <p>${r.nf?`Not finished: you answered ${answered} of ${qs.length}, fewer than half. This run isn't scored: it doesn't change your last or best mock score, "Am I ready?" or your Practice stats.`:pct>=85?"Exam-ready. Book the exam and keep doing a mixed set every couple of days.":pct>=75?"A pass, but too close for comfort. Re-study your weakest domain below and take another mock.":"Below the 75% pass mark. Re-read the lessons for your two weakest domains and the source documents, then try again."}</p>
     <div class="score" id="mDom"></div>
-    ${wrong.length?'<p>The ones you got wrong are now in "My mistakes" in Practice. Each leaves the list once you answer it right twice in a row.</p>':""}
+    ${wrong.length&&!r.nf?'<p>The ones you got wrong are now in "My mistakes" in Practice. Each leaves the list once you answer it right twice in a row.</p>':""}
     <div class="rowbtns">${wrong.length?`<button class="btn" type="button" id="mRedoW">Redo the ${wrong.length} I got wrong</button>`:""}${skipped.length?`<button class="btn ghost" type="button" id="mRedoS">Redo the ${skipped.length} I skipped</button>`:""}<button class="btn ghost" type="button" id="mAgain">Take another mock exam</button></div></div>
     ${wrong.length?`<h3>Questions you got wrong (${wrong.length})</h3><div class="mlist" id="mMiss" style="display:flex;flex-direction:column;gap:12px"></div>`:""}
     ${skipped.length?`<h3>Questions you didn't answer (${skipped.length})</h3><div class="mlist" id="mSkip" style="display:flex;flex-direction:column;gap:12px"></div>`:""}`;
@@ -2325,8 +2342,10 @@ document.querySelectorAll("details.lesson").forEach((d,li)=>{const body=d.queryS
 /* desktop answer keys, shared by Practice and the mock (tasks 115 and 114). Works inside the visible [data-keys] box:
    A-D or 1-4 = the n-th option ([data-key-opt], else .opt[data-oi]); Enter or Right arrow = [data-key-next]; Left arrow = [data-key-prev]; F = [data-key-flag].
    Ignored with Ctrl/Alt/Cmd, while typing, in the side panel, and in an explainer's own controls. */
-document.addEventListener("keydown",e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.defaultPrevented)return;
-  const t=e.target&&e.target.closest?e.target:document.body;if(t.closest("input,select,textarea,[contenteditable],.side,.xtool,.xctl,dialog"))return;
+/* with nothing focused, a key belongs where the last tap was (say, the exam book in the side panel) */
+let keyAt=null;document.addEventListener("pointerdown",e=>{keyAt=e.target},true);
+document.addEventListener("keydown",e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.defaultPrevented)return;
+  let t=e.target&&e.target.closest?e.target:document.body;if(t===document.body&&keyAt&&keyAt.isConnected)t=keyAt;if(t.closest("input,select,textarea,[contenteditable],.side,.xtool,.xctl,dialog"))return;
   const box=[...document.querySelectorAll("[data-keys]")].find(b=>b.getClientRects().length);if(!box)return;
   const live=el=>el&&el.getClientRects().length&&!el.disabled,pick=sel=>[...box.querySelectorAll(sel)].find(live);
   const k=e.key.length===1?e.key.toUpperCase():e.key,opts=()=>{let o=[...box.querySelectorAll("[data-key-opt]")];if(!o.length)o=[...box.querySelectorAll(".opt[data-oi]")];return o.filter(x=>x.getClientRects().length)};
@@ -2363,7 +2382,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="extras.js?v=5"></script>
 <script src="side.js?v=6"></script>
 <script src="opcf.js?v=8"></script>
-<script src="source.js?v=10"></script>
+<script src="source.js?v=11"></script>
 <script src="cites.js?v=3"></script>
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>

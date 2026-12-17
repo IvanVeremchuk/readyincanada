@@ -28,6 +28,7 @@ const css=`
 .srcwrap .srcnote{font-size:14.5px;margin:0 0 6px;font-weight:600}
 .srcwrap .srctip{font-size:13px;color:var(--muted);margin:0 0 8px}
 .srcpages{display:flex;flex-direction:column;gap:10px}
+body.inmock .srcwrap .srckey,body.inmock .srcwrap .srctip{display:none}
 .srcpage{min-height:120px}
 .srctoast{position:sticky;bottom:8px;margin:8px 0 0;padding:12px 14px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--accent);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:15px;line-height:1.45}
 `;
@@ -94,6 +95,7 @@ function reasonFor(id){   // why an item has no document link, when we can tell
   return ""}
 async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   if(typeof ref==="string")cur=ref;else if(ref&&ref.id)cur=ref.id;
+  const book=document.body.classList.contains("inmock");if(book)cur=null;   // during a mock: the exam book, with no item, highlights or jump
   const link=cur&&has(cur)?BY[cur].find(x=>DOCS[x.doc]&&DOCS[x.doc].file):null,pre=!!opt.pre;
   const away=!link&&cur&&BY[cur]?BY[cur].find(x=>DOCS[x.doc]&&!DOCS[x.doc].file):null;   // linked, but to a law not hosted yet or a cite-only by-law
   const hostedIds=Object.keys(DOCS).filter(k=>DOCS[k].file&&!DOCS[k].pending);
@@ -116,8 +118,8 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
       bt.onclick=()=>CITES.openLaw(L,sec.replace(/^ss?\.\s*|^section\s*/i,""));n.append(" ",bt)}}
   else if(cur&&NOSRC[cur])n.textContent=`No document for this question: ${reasonFor(cur)}. The OAP 1 is below.`;
   else if(cur)n.textContent=`No document link for this ${cur.startsWith("q:")?"question":"part"} yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
-  else n.textContent=`The whole ${D.short||doc}. Parts you've studied are marked in blue.`;
-  await refresh();
+  else n.textContent=book?`Exam book. In the real exam, RIBO's reference document (a PDF of the policy and laws) is open on your screen. Use it to check an answer, not to search from the start. Only the ${D.short||doc} is here for now; "Go to" lists its sections.`:`The whole ${D.short||doc}. Parts you've studied are marked in blue.`;
+  await refresh();if(book&&bookTop){bookTop=false;b.scrollTop=0}
   if(link&&!pre){const f=await locate(link);if(f.page){if(headLink)headLink.page=f.page;await goPage(f.page,true)}}
   if(!b._srcScroll){b._srcScroll=true;let q=false;b.addEventListener("scroll",()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;followHead()})},{passive:true})}}
 
@@ -176,14 +178,14 @@ async function marks(n){const S=shown,el=S&&S.pages[n-1];if(!el||!el._vp)return 
   const rect=(i,sp)=>{const it=t.items[i];if(!it||!it.str||!it.str.trim())return null;const m=L.Util.transform(vp.transform,it.transform),h=Math.hypot(m[2],m[3]);
     let a=0,b=1;const len=[...it.str].length;if(sp&&sp[2]&&sp[1]>=0&&len){a=sp[0]/len;b=(sp[1]+1)/len}   // part of a line: share of its characters
     const w=it.width*scale/vp.width;return {x:m[4]/vp.width+w*a,y:(m[5]-h)/vp.height,w:w*(b-a),h:h*1.15/vp.height}};
-  const tok=el._mk=(el._mk||0)+1,on=await onPage(S.doc,n);if(tok!==el._mk)return null;   // a newer redraw of this page started: let it draw
+  const tok=el._mk=(el._mk||0)+1,on=document.body.classList.contains("inmock")?[]:await onPage(S.doc,n);if(tok!==el._mk)return null;   // a newer redraw of this page started: let it draw
   el.querySelectorAll(".srchl").forEach(x=>x.remove());const list=[];let top=null;
   for(const {id,f} of on){const cls=id===cur&&!S.pre?"cur":studied(id)?"done":"map";
     f.items.forEach(i=>{const r=rect(i,f.span&&f.span[i]);if(!r)return;list.push({id,r});const h=document.createElement("div");h.className="srchl "+cls;
       Object.assign(h.style,{left:r.x*100+"%",top:r.y*100+"%",width:r.w*100+"%",height:r.h*100+"%"});el.appendChild(h);if(cls==="cur"&&(top===null||r.y<top))top=r.y})}
   el._marks=list;el._rect=rect;el._t=t;return top===null?null:top*el.clientHeight}
 
-function tapPage(el,e){if(!el._rect)return;const b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
+function tapPage(el,e){if(!el._rect||document.body.classList.contains("inmock"))return;   // the exam book: taps do nothingconst b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
   const hit=(el._marks||[]).find(k=>x>=k.r.x-.01&&x<=k.r.x+k.r.w+.01&&y>=k.r.y-.005&&y<=k.r.y+k.r.h+.005);
   if(hit){openItem(hit.id);return}
   let near=null,best=1e9;el._t.items.forEach((it,i)=>{const r=el._rect(i);if(!r)return;const dx=Math.max(r.x-x,0,x-r.x-r.w),dy=Math.max(r.y-y,0,y-r.y-r.h),dd=dx+dy*2;if(dd<best){best=dd;near=it.str}});
@@ -242,5 +244,7 @@ async function cite(doc,sec,quote){await load();const id="cite:"+doc+":"+sec;
   if(!BY[id]){const m={id,doc,sec,quote:quote||""};if(!quote)m.at=await heading(doc,sec);else{const f=await locate(m);if(!f.page)m.at=await heading(doc,sec)}BY[id]=[m]}
   cur=id;window.SIDE&&SIDE.source(id)}
 
-window.SOURCE={view,load,openItem,cite,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
+/* the mock's "Exam book" button: the document from the top, as in the real exam */
+let bookTop=false;function book(from){bookTop=true;window.SIDE&&SIDE.source(null,from)}
+window.SOURCE={view,load,openItem,cite,book,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
 })();
