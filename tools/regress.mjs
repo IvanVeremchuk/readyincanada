@@ -393,6 +393,16 @@ const FEATURES = {
     if (!(await p.evaluate(() => !!mock && /Tap again/.test(document.getElementById("mLeave").textContent)))) bad("one tap on Stop and leave did not ask again");
     await tap(p, s, "#mLeave"); await W(300);
     if (await p.evaluate(() => !!mock)) bad("two taps on Stop and leave did not leave");
+    // Today's final-days "Start it" (the Gaps mock) also goes through the intro
+    await go(p, "#plan");
+    await p.evaluate(() => { const d = new Date(Date.now() + 2 * 864e5), z = n => String(n).padStart(2, "0");
+      const v = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; store.set("ribo-examdate", v); $("#examDate").value = v; renderToday(); }); await W(300);
+    const start = p.locator("ol.final [data-fd]", { hasText: "Start it" });
+    if (!(await start.count())) return bad("Today has no 'Start it' step for the Gaps mock 2 days out");
+    if (isPhone(s)) await start.first().tap(); else await start.first().click(); await W(700);
+    const t = await p.evaluate(() => ({ mock: !!mock, go: !!document.getElementById("mGo"), top: Math.round((document.querySelector("#mockUI .qcard") || { getBoundingClientRect: () => ({ top: -1 }) }).getBoundingClientRect().top) }));
+    if (t.mock || !t.go) bad("Today's 'Start it' started the timer without the intro");
+    else if (t.top < 0 || t.top > 400) bad(`from Today, the intro card starts at ${t.top}px`);
   },
 };
 

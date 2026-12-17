@@ -2315,7 +2315,7 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
 
 /* ---------- the last 7 days: a fixed order of things that already exist, one button each ---------- */
 function finalDays(box,left,mist){
-  const go={mock:k=>{location.hash="#practice";setMode("mock");mockStart(k)},
+  const go={mock:k=>{location.hash="#practice";setMode("mock");mockReady(k);setTimeout(mockTop,50)},   // again after route() scrolls the new tab to the top
     last:k=>{location.hash="#practice";setMode("mock");mock=null;mockResult(mockLastAll()[k])},
     topic:t=>{topic=t;setMode("practice");location.hash="#practice";buildFilters();start()},
     deck:k=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue();location.hash="#cards"},
