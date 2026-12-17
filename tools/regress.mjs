@@ -326,7 +326,7 @@ const FEATURES = {
   "Mocks: question under the timer, nothing around it": async (p, s, bad) => {
     await go(p, "#practice");
     await tap(p, s, "#m-mock"); await W(300);
-    await tap(p, s, '#mSets button:has-text("Gaps")'); await W(500);
+    await tap(p, s, "#mShort button"); await W(300); await tap(p, s, "#mGo"); await W(500);
     const gap = () => p.evaluate(() => { const c = document.querySelector("#mockUI .qcard").getBoundingClientRect(), h = document.querySelector("#mockUI .mockhead").getBoundingClientRect();
       return { d: Math.round(c.top - h.bottom), top: Math.round(c.top), next: Math.round(document.getElementById("mNext").getBoundingClientRect().bottom) }; });
     const under = async what => { const g = await gap();
@@ -366,6 +366,33 @@ const FEATURES = {
     const t = await p.evaluate(() => !document.getElementById("side").hidden && document.getElementById("sideT").textContent);
     if (!t) bad("tapping an abbreviation on the result screen did not open the Term panel");
     await p.evaluate(() => SIDE.close());
+  },
+
+  // task 124 (struggling-student walk, a6-a8): the Gaps mock has its own button, a short page comes before its timer,
+  // and "Stop and leave" stays in the sticky header, far from "Finish and see my score" at the bottom
+  "Mocks: Gaps button, intro before the timer, exits apart": async (p, s, bad) => {
+    await go(p, "#practice");
+    await tap(p, s, "#m-mock"); await W(300);
+    const lbl = await p.textContent("#mShort button").catch(() => "");
+    if (!/^Gaps mini mock: 25 questions, 39 minutes/.test(lbl)) bad(`Gaps button reads "${lbl}"`);
+    await tap(p, s, "#mShort button"); await W(400);
+    const ready = await p.evaluate(() => ({ mock: !!mock, txt: document.querySelector("#mockUI").textContent, top: Math.round(document.querySelector("#mockUI .qcard").getBoundingClientRect().top) }));
+    if (ready.mock) bad("the timer started before the intro's Start");
+    for (const w of ["25 questions, 39 minutes", "On pace", "Exam book", "Stop and leave", "Finish and see my score"]) if (!ready.txt.includes(w)) bad(`intro does not mention "${w}"`);
+    if (ready.top < 0 || ready.top > 400) bad(`intro card starts at ${ready.top}px`);
+    await tap(p, s, "#mPick"); await W(300);
+    if (!(await p.$("#mShort button"))) bad("'Back to the list' did not return to the mock list");
+    await tap(p, s, "#mShort button"); await W(300); await tap(p, s, "#mGo"); await W(500);
+    if (!(await p.evaluate(() => !!mock && mock.set === "gaps"))) return bad("Start did not start the Gaps mock");
+    const pos = await p.evaluate(() => { scrollTo(0, document.body.scrollHeight); const l = document.getElementById("mLeave"), f = document.getElementById("mFinish");
+      const r = l.getBoundingClientRect(); return { inHead: !!l.closest(".mockhead"), finInHead: !!f.closest(".mockhead"), vis: r.top >= 0 && r.bottom <= innerHeight, apart: Math.round(f.getBoundingClientRect().top - r.bottom), head: Math.round(document.querySelector(".mockhead").offsetHeight) }; });
+    if (!pos.inHead || !pos.vis) bad("Stop and leave is not in view in the sticky header at the bottom of the page");
+    if (pos.finInHead || pos.apart < 150) bad(`Finish is only ${pos.apart}px from Stop and leave`);
+    if (pos.head > 130) bad(`the sticky header is ${pos.head}px tall`);
+    await tap(p, s, "#mLeave"); await W(200);
+    if (!(await p.evaluate(() => !!mock && /Tap again/.test(document.getElementById("mLeave").textContent)))) bad("one tap on Stop and leave did not ask again");
+    await tap(p, s, "#mLeave"); await W(300);
+    if (await p.evaluate(() => !!mock)) bad("two taps on Stop and leave did not leave");
   },
 };
 
