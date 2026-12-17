@@ -60,18 +60,19 @@ const keys=Object.keys(ABBR).sort((a,b)=>b.length-a.length).map(k=>k==="OPCF"?"O
 const ABRE=new RegExp("(^|[^\\w&-])("+keys.join("|")+")(?![\\w&-])","g");
 const fullOf=m=>ABBR[m]||(m.startsWith("OPCF")?(/^OPCFs\b/.test(m)?"Ontario Policy Change Forms":"Ontario Policy Change Form"):"");
 const SKIP="h1,svg,script,style,textarea,input,select,option,abbr,.abx,[data-noabbr],nav,code,title,.sr";
+const NOEXP="#qres,.opt,.wnl .wo,#ffront";   // underline only, never a spelled-out name: search results, option quotes, flashcard fronts
 const BLOCK="p,li,td,th,h1,h2,h3,h4,summary,button,figcaption,label,.tdet,.qtext,.explain,.legend>div,div";
 const seen=new WeakMap();
 function processText(tn){const p=tn.parentElement;if(!p||p.closest(SKIP))return;const s=tn.nodeValue;ABRE.lastIndex=0;if(!ABRE.test(s))return;ABRE.lastIndex=0;
   const block=p.closest(BLOCK)||p,btext=block.textContent.toLowerCase();let done=seen.get(block);if(!done){done=new Set();seen.set(block,done)}
-  const frag=document.createDocumentFragment();let last=0,m;
+  const frag=document.createDocumentFragment(),noexp=!!p.closest(NOEXP);let last=0,m;
   while((m=ABRE.exec(s))){const ab=m[2],at=m.index+m[1].length,full=fullOf(ab);if(!full)continue;
     frag.append(s.slice(last,at));
     const el=document.createElement("abbr");el.className="ab";el.title=full;el.textContent=ab;frag.append(el);
     let after=s.slice(at+ab.length);const before=s.slice(0,at),key=ab.replace(/ ?\d.*$/,"");
     const poss=after.match(/^['’]s\b/);if(poss){el.textContent=ab+poss[0];after=after.slice(poss[0].length);ABRE.lastIndex+=poss[0].length}
     const explained=/^\s*\(/.test(after)||/\(\s*$/.test(before)||/^:\s*\w/.test(after)&&btext.includes(full.slice(0,18).toLowerCase())||btext.includes(full.toLowerCase());
-    if(!explained&&!done.has(key)){const x=document.createElement("span");x.className="abx";x.textContent=" ("+full+")";frag.append(x);done.add(key)}
+    if(!explained&&!noexp&&!done.has(key)){const x=document.createElement("span");x.className="abx";x.dataset.k=key;x.textContent=" ("+full+")";frag.append(x);done.add(key)}
     last=at+el.textContent.length}
   if(!last)return;frag.append(s.slice(last));tn.replaceWith(frag)}
 function processTree(root){if(root.nodeType===3){processText(root);return}if(root.nodeType!==1||root.closest&&root.closest(SKIP))return;
@@ -85,6 +86,21 @@ const pending=new Set();let sched=false;
 const mo=new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>pending.add(n)));if(!sched){sched=true;requestAnimationFrame(flush)}});
 function flush(){sched=false;mo.disconnect();pending.forEach(n=>{if(n.isConnected)processTree(n)});pending.clear();mo.observe(document.body,{childList:true,subtree:true})}
 processTree(document.body);mo.observe(document.body,{childList:true,subtree:true});
+/* spell each abbreviation out once per screen: in each visible tab (and the side panel) only the first visible spell-out shows;
+   the rest keep the dotted underline (tap for the meaning). Progress has a switch for "always". */
+let onceT=0;
+function abxOnce(){onceT=0;const all=store.get("ribo-abbr","once")==="always";
+  document.querySelectorAll(".view,.side").forEach(v=>{const used=new Set(),on=!v.hidden&&!all;
+    v.querySelectorAll(".abx[data-k]").forEach(x=>{if(!on){x.classList.remove("rep");return}const host=x.parentElement;if(!host||!host.getClientRects().length)return;
+      const k=x.dataset.k;x.classList.toggle("rep",used.has(k));used.add(k)})})}
+const abxSoon=()=>{if(!onceT)onceT=setTimeout(()=>requestAnimationFrame(abxOnce),120)};
+new MutationObserver(abxSoon).observe(document.body,{childList:true,subtree:true});
+document.addEventListener("toggle",abxSoon,true);addEventListener("hashchange",abxSoon);document.addEventListener("click",abxSoon,true);abxSoon();
+/* Progress: "Spell out abbreviations: once per screen / always" */
+(()=>{const v=document.getElementById("v-progress");if(!v)return;const p=document.createElement("p");p.className="abxset";p.dataset.noabbr="";
+  p.innerHTML='Spell out abbreviations: <button type="button" class="chip" data-abx="once">Once per screen</button> <button type="button" class="chip" data-abx="always">Every time</button>';
+  const sync=()=>{const m=store.get("ribo-abbr","once");p.querySelectorAll("[data-abx]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.abx===m)))};
+  p.onclick=e=>{const b=e.target.closest("[data-abx]");if(!b)return;store.set("ribo-abbr",b.dataset.abx);sync();abxOnce()};sync();v.appendChild(p)})();
 // tap an abbreviation (outside buttons) to see its full name
 const tip=document.createElement("div");tip.className="abtip";tip.hidden=true;document.body.appendChild(tip);
 document.addEventListener("click",e=>{const a=e.target.closest("abbr.ab");if(!a||a.closest("button")){tip.hidden=true;return}
