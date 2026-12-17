@@ -203,14 +203,33 @@ const css=`.qpic{margin:12px 0 0;background:var(--card);border:1px solid var(--l
 .qpop .qpophd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:15px}
 .qpop .qpopx{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 12px;font:600 14px var(--body,system-ui,sans-serif);cursor:pointer}
 .qpop .qpic{margin:0} .qpop .qfig{margin:0}
-.qpic figcaption{font-size:14px;color:var(--muted);margin-top:4px}`;
+.qpic figcaption{font-size:14px;color:var(--muted);margin-top:4px} .qpic.qsteps{padding:10px 10px 8px}`;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
 const CAP={burden:"",fdr:"The crash of the rule this question's source cites (Reg. 668). The Reg. says its diagrams only illustrate the rules (s. 2 (2))."};
-function figure(q){const d=parse(q);if(!d)return null;const f=document.createElement("figure");f.className="qpic";f.dataset.kind=d.kind;f.setAttribute("data-noabbr","");
-  const cap=d.kind in CAP?CAP[d.kind]+(d.bar?" The bar uses this question's numbers.":""):"The picture uses this question's numbers.";
-  f.innerHTML=DRAW[d.kind](d)+(cap?`<figcaption>${esc(cap)}</figcaption>`:"");return f}
-function place(host,q){if(!host||host.querySelector(":scope > .qpic"))return;const f=figure(q);if(!f)return;
+/* task 179: the picture as numbered steps (Back / Next step, steps.js). First the typed parsers above (their numbers checked against
+   the key), then the step data written per question (mathsteps.js: math; procsteps.js: who does what, by when), then a calendar for
+   a deadline question. pick: the option the student chose; a wrong pick gets its one grey line when the step data has one. */
+function stepsEl(q,pick){const S=window.STEPS;if(!S||!q||!q.q)return null;
+  const id=typeof qid==="function"?qid(q.q):"",po=pick!=null&&pick!==q.a?q.o[pick]:null,M=window.MATHSTEPS&&MATHSTEPS[id],P=window.PROCSTEPS&&PROCSTEPS[id];
+  const tidy=w=>{w=String(w).trim();return w.charAt(0).toUpperCase()+w.slice(1)+(/[.!?]$/.test(w)?"":".")};
+  const d=parse(q);if(d){const w=po&&M&&M.wrongWhy&&M.wrongWhy[po],e=S.typed(d,q,w?`Your pick, ${po}: ${tidy(w)}`:null);if(e)return [d.kind,e]}
+  if(M){const e=S.fromData(M,po);if(e)return ["steps",e]}
+  if(P){const e=S.fromProcess(P,po);if(e)return ["process",e]}
+  const c=S.calParse(q);if(c){const e=S.typed(c,q,null);if(e)return ["cal",e]}
+  return null}
+CAP.steps="Each step uses this question's own numbers.";CAP.process="Each step comes from this question's explanation and its source.";CAP.cal="The days are counted from this question's own facts.";
+function figure(q,pick){const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)return null;const kind=sp?sp[0]:d.kind,pd=d||parse(q);
+  const f=document.createElement("figure");f.className="qpic";f.dataset.kind=kind;f.setAttribute("data-noabbr","");
+  const cap=kind in CAP?CAP[kind]+(pd&&pd.bar?" The bar uses this question's numbers.":""):"The picture uses this question's numbers.";
+  if(sp){f.classList.add("qsteps");f.appendChild(sp[1]);if(cap){const c=document.createElement("figcaption");c.textContent=cap;f.appendChild(c)}}
+  else f.innerHTML=DRAW[d.kind](d)+(cap?`<figcaption>${esc(cap)}</figcaption>`:"");
+  return f}
+// the option the student picked: Practice marks it .wrong; a mock result says "Your answer: …" (only when it was wrong)
+function pickOf(host,q){const c=host.closest(".qcard");if(c){const b=c.querySelector(".opt.wrong");return b?+b.dataset.oi:null}
+  const m=host.closest("details.miss"),y=m&&m.querySelector("summary .yours");if(y&&!y.hidden){const k=q.o.indexOf(y.textContent.replace(/^Your answer: /,""));return k>=0?k:null}
+  return null}
+function place(host,q){if(!host||host.querySelector(":scope > .qpic"))return;const f=figure(q,pickOf(host,q));if(!f)return;
   const before=host.querySelector(":scope > .think")||host.querySelector(":scope > .qxpl")||host.querySelector(":scope > .nextrow");if(before)host.insertBefore(f,before);else host.appendChild(f)}
 
 /* ---------- the "?" after the question text: its picture in a small popover ----------
@@ -245,5 +264,5 @@ if(window.XPL&&XPL.qlink){const orig=XPL.qlink;XPL.qlink=function(host,q){const 
 // a rule's crash for cite popups and the law pane (cites.js): picForCite("reg668","10 (5)") gives an SVG string, or null
 function forCite(doc,sec){if(doc!=="reg668")return null;const sk=SKETCH(String(sec||""));return sk?sk.svg:null}
 window.picForCite=forCite;
-window.PICS={parse,picture,place,figure,forCite,help:helpNode};
+window.PICS={parse,picture,place,figure,steps:stepsEl,forCite,help:helpNode};
 })();

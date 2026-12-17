@@ -1,0 +1,235 @@
+/* Step pictures (task 179): one idea per step, a numbered plain-words caption above each step's picture, Back / Next step,
+   "Step x of n". Past steps stay, future steps are faded, so the story builds up; the answer ends it, big.
+   Shapes are HTML boxes (labels inside, 14 px+, bars 46 px tall), full column width. Two party colours (A purple, B coral),
+   grey for the pot. CSS transitions only; with reduced motion every step shows at once.
+   Used by pics.js (typed pictures) and for step data written per question: {steps:[{cap,parts:[{label,value,who}]}],answer,wrongWhy}. */
+(function(){
+"use strict";
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const RM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const css=`.sp{margin:12px 0 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font:500 15px/1.4 var(--body,system-ui,sans-serif);color:var(--ink)}
+.sp .sphd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sp .spt{font-weight:700;margin-right:auto}
+.sp .spn{color:var(--muted);font-size:14px}
+.sp .spb{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:9px;padding:8px 14px;min-height:40px;font:600 15px var(--body,system-ui,sans-serif);cursor:pointer}
+.sp .spb.go{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.sp .spb:disabled{opacity:.4;cursor:default}
+.sp .sps{transition:opacity .35s ease;margin:0 0 14px}
+.sp .sps.fut{opacity:.12}
+.sp .spc{margin:0 0 6px;font-weight:600}
+.sp .sps.cur .spc{color:var(--accent)}
+.sp .sprow{display:flex;width:100%;gap:3px;min-height:46px}
+.sp .spx{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;border-radius:7px;padding:2px 4px;font:700 14px/1.2 var(--body,system-ui,sans-serif);overflow:hidden;overflow-wrap:normal;word-break:normal;box-sizing:border-box;transition:background-color .35s ease}
+.sp .wa{background:#7a5bd0;color:#fff} .sp .wb{background:#e06c52;color:#fff} .sp .wp{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--ink)}
+.sp .wn{background:transparent;color:var(--ink);border:2px dashed color-mix(in srgb,var(--muted) 70%,transparent)}
+.sp .spk{font-size:14px;color:var(--muted);margin:4px 0 0}
+.sp .spa{font:800 22px/1.3 var(--body,system-ui,sans-serif);margin:4px 0 0;transition:opacity .35s ease}
+.sp .spa.fut{opacity:.12}
+.sp .spw{color:var(--muted);font-size:14px;margin:6px 0 0}
+.sp .spsvg svg{width:100%;height:auto;display:block}
+.sp .spf{font:700 13.5px var(--body,system-ui,sans-serif);fill:var(--ink)} .sp .spsvg svg{max-width:420px}
+.sp .spok{display:flex;flex-direction:column;gap:2px;margin:10px 0 0;padding:12px 14px;border-radius:10px;background:#2e8b57;color:#fff}
+.sp .spok b{font:800 20px/1.25 var(--body,system-ui,sans-serif)} .sp .spok span{font-size:14px;opacity:.95}
+.sp.all .sps,.sp.all .spa{opacity:1}
+@media (prefers-reduced-motion:reduce){.sp .sps,.sp .spa,.sp .spx{transition:none}}`;
+const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+/* ---------- shapes ---------- */
+const W={a:"wa",b:"wb",pot:"wp",none:"wn"};
+// a row of boxes, each as wide as its value (min 14% so a label fits); parts: [{label, v, who}]
+function bar(parts,o={}){const tot=o.total||parts.reduce((s,p)=>s+(+p.v||0),0)||1,few=parts.filter(p=>p.label).length<=3;
+  return `<div class="sprow">${parts.map(p=>`<div class="spx ${W[p.who]||"wp"}" style="flex:${Math.max(o.min==null?.14:o.min,(+p.v||0)/tot).toFixed(3)} 1 0${few&&p.label?`;min-width:${Math.min(150,8*String(p.label).length+10)}px`:""}">${esc(p.label)}</div>`).join("")}</div>`}
+// n equal pieces; who(k) gives each piece's colour, label(k) its text
+const kfmt=t=>{const m=/^\$([\d,]+)$/.exec(t);if(!m)return t;const v=+m[1].replace(/,/g,"");return v>=1e6?"$"+(+(v/1e6).toFixed(2))+"M":v>=1e4?"$"+(+(v/1e3).toFixed(1))+"k":t};
+function pieces(n,who,label){let s="";for(let k=0;k<n;k++){let t=label?String(label(k)):"";if(n>=5)t=kfmt(t);s+=`<div class="spx ${W[who(k)]||"wp"}" style="flex:1 1 0;min-width:0">${esc(t)}</div>`}return `<div class="sprow">${s}</div>`}
+const note=s=>`<p class="spk">${esc(s)}</p>`;
+
+/* ---------- the player ---------- */
+// spec: {title, steps:[{cap, html}], answer, why}; returns an element
+function render(spec){const el=document.createElement("div");el.className="sp";el.setAttribute("data-noabbr","");
+  const n=spec.steps.length;
+  el.innerHTML=`<div class="sphd"><span class="spt">${esc(spec.title||"Step by step")}</span><span class="spn" aria-live="polite"></span>`+
+    `<button type="button" class="spb" data-sp="back">Back</button><button type="button" class="spb go" data-sp="next">Next step</button></div>`+
+    spec.steps.map((s,k)=>`<div class="sps"><p class="spc">${k+1}. ${esc(s.cap)}</p>${s.html||""}</div>`).join("")+
+    (spec.answer?`<p class="spa">${esc(spec.answer)}</p>`:"")+(spec.why?`<p class="spw">${esc(spec.why)}</p>`:"");
+  const ss=[...el.querySelectorAll(".sps")],ans=el.querySelector(".spa"),why=el.querySelector(".spw"),lab=el.querySelector(".spn"),
+    back=el.querySelector('[data-sp="back"]'),next=el.querySelector('[data-sp="next"]');
+  let cur=0;
+  function show(){ss.forEach((s,k)=>{s.classList.toggle("cur",k===cur);s.classList.toggle("fut",k>cur)});
+    const last=cur===n-1;if(ans)ans.classList.toggle("fut",!last);if(why)why.classList.toggle("fut",!last);
+    lab.textContent=`Step ${cur+1} of ${n}`;back.disabled=cur===0;next.disabled=last;el.dataset.step=cur+1}
+  back.onclick=()=>{if(cur>0){cur--;show()}};next.onclick=()=>{if(cur<n-1){cur++;show()}};
+  if(RM()||n<2){cur=n-1;el.classList.add("all");back.hidden=next.hidden=true;show();lab.textContent=n>1?`${n} steps`:"";}
+  else show();
+  el.STEP={go:k=>{cur=Math.max(0,Math.min(n-1,k));show()},n};
+  return el}
+
+/* step data written per question: {steps:[{cap,parts:[{label,value,who}]}],answer,wrongWhy:{optionText:line}}
+   who: insurer or A = purple, client or B = coral, pot = grey. A step whose caption shows % and no $ has its values in percent:
+   a share that splits into 10 or fewer equal pieces is drawn as pieces (25% = 1 of 4 boxes); other values as bars, each part its own bar. */
+const ROLE={insurer:"a",A:"a",client:"b",B:"b",pot:"pot"};
+const money=v=>"$"+Math.round(v).toLocaleString("en-CA");
+function partsHtml(st){const ps=(st.parts||[]).filter(p=>p&&isFinite(+p.value));if(!ps.length)return "";
+  const pct=/%/.test(st.cap)&&!/\$/.test(st.cap)&&ps.every(p=>+p.value>=0&&+p.value<=100),val=v=>pct?`${+v}%`:/\$/.test(st.cap)||Math.abs(v)>=100?money(v):String(+v);
+  const mx=Math.max(...ps.map(p=>Math.abs(+p.value)))||1;
+  return ps.map(p=>{const v=+p.value,who=ROLE[p.who]||"pot",lab=`${p.label}: ${val(v)}`;
+    if(pct&&v>0&&v<100){const g=gcd(Math.round(v),100),den=100/g,num=Math.round(v)/g;
+      if(Number.isInteger(v)&&den<=10)return `<p class="spk" style="margin:6px 0 2px">${esc(lab)} = ${num} of ${den} equal pieces</p>`+pieces(den,k=>k<num?who:"none",()=>"")}
+    return bar([{label:lab,v:Math.abs(v),who},{label:"",v:mx-Math.abs(v),who:"none"}],{total:mx,min:0})}).join('<div style="height:4px"></div>')}
+const tidy=s=>{s=String(s||"").trim();if(!s)return "";s=s.charAt(0).toUpperCase()+s.slice(1);return /[.!?]$/.test(s)?s:s+"."};
+function fromData(d,pick){if(!d||!Array.isArray(d.steps)||!d.steps.length)return null;
+  const steps=d.steps.map(st=>({cap:String(st.cap).replace(/^\s*\d+[.)]\s*/,""),html:partsHtml(st)}));
+  const w=pick!=null&&d.wrongWhy&&d.wrongWhy[pick];
+  return render({title:"Step by step",steps,answer:d.answer?`Answer: ${d.answer}`:"",why:w?`Your pick, ${pick}: ${tidy(w)}`:null})}
+
+/* ---------- typed pictures: pics.js parses the question's numbers (checked against the key), these tell the story ---------- */
+const fmt=v=>"$"+Math.round(v).toLocaleString("en-CA");
+const pc=v=>Math.round(v*100)+"%";
+const T={
+coins(d){const V=d.V,R=d.R,C=d.C,L=d.L,D=d.D,what=d.rebuild?"rebuild cost":"value",P=Math.round(d.p*100),st=[];
+  st.push({cap:`The clause asks for ${P}% of the ${what}: ${P}% × ${fmt(V)} = ${fmt(R)}`,html:bar([{label:`${what}: ${fmt(V)}`,v:V,who:"pot"}])+bar([{label:`required ${fmt(R)}`,v:R,who:"a"},{label:"",v:V-R,who:"none"}],{total:V,min:0})});
+  if(d.need)return {steps:st,answer:`Least to carry: ${fmt(R)}`};
+  const ok=C>=R-0.5;
+  st.push({cap:ok?`Carried ${fmt(C)}: at least the ${fmt(R)} required, so no penalty`:`Carried ${fmt(C)}: short of the ${fmt(R)} required`,
+    html:bar(ok?[{label:`carried ${fmt(C)}`,v:C,who:"a"}]:[{label:`carried ${fmt(C)}`,v:C,who:"a"},{label:`short ${fmt(R-C)}`,v:R-C,who:"none"}],{total:Math.max(R,C)})});
+  if(d.full){st.push({cap:`So the loss is paid in full${D?`, less the ${fmt(D)} deductible`:""}: ${fmt(L)}${D?` − ${fmt(D)}`:""} = ${fmt(d.paid)}`,
+      html:bar(D?[{label:`insurer ${fmt(d.paid)}`,v:d.paid,who:"a"},{label:`deductible ${fmt(D)}`,v:D,who:"b"}]:[{label:`insurer ${fmt(d.paid)}`,v:d.paid,who:"a"}])});
+    return {steps:st}}
+  const g=gcd(Math.round(C),Math.round(R)),n=Math.round(C)/g,den=Math.round(R)/g,insurer=C/R*L;
+  if(den<=12){st.push({cap:`${fmt(C)} ÷ ${fmt(R)} = ${n}/${den}: cut the ${fmt(L)} loss into ${den} equal pieces of ${fmt(L/den)}`,html:pieces(den,()=>"pot",()=>fmt(L/den))});
+    st.push({cap:`The insurer pays ${n} piece${n>1?"s":""} = ${fmt(insurer)}; the owner pays the other ${den-n} = ${fmt(L-insurer)}`,html:pieces(den,k=>k<n?"a":"b",k=>fmt(L/den))+note("purple: the insurer · coral: the owner's penalty")})}
+  else{st.push({cap:`The insurer pays ${fmt(C)} ÷ ${fmt(R)} = ${pc(C/R)} of the loss: ${pc(C/R)} × ${fmt(L)} = ${fmt(insurer)}`,html:bar([{label:`insurer ${fmt(insurer)}`,v:insurer,who:"a"},{label:`owner ${fmt(L-insurer)}`,v:L-insurer,who:"b"}])})}
+  if(d.cap)st.push({cap:`But never more than the ${fmt(C)} limit: paid ${fmt(C)}`,html:bar([{label:`limit ${fmt(C)}`,v:C,who:"a"},{label:`owner ${fmt(L-C)}`,v:L-C,who:"b"}])});
+  else if(D&&d.after)st.push({cap:`Then the ${fmt(D)} deductible comes off: ${fmt(insurer)} − ${fmt(D)} = ${fmt(d.paid)}`,html:bar([{label:`paid ${fmt(d.paid)}`,v:d.paid,who:"a"},{label:`deductible ${fmt(D)}`,v:D,who:"b"}])});
+  else if(D)st.push({cap:`Here the ${fmt(D)} deductible comes off the loss first: paid ${fmt(d.paid)}`,html:bar([{label:`paid ${fmt(d.paid)}`,v:d.paid,who:"a"}])});
+  return {steps:st}},
+share(d){const [A,B]=d.lim,g=gcd(A.v,B.v),nA=A.v/g,nB=B.v/g,n=nA+nB,st=[],sA=A.v/d.tot*d.base,sB=B.v/d.tot*d.base,small=n<=12;
+  st.push({cap:`Add up both limits: ${fmt(A.v)} + ${fmt(B.v)} = ${fmt(d.tot)}`,html:bar([{label:`${A.n} ${fmt(A.v)}`,v:A.v,who:"a"},{label:`${B.n} ${fmt(B.v)}`,v:B.v,who:"b"}])});
+  if(small)st.push({cap:`Cut the total into ${n} equal pieces → ${A.n} owns ${nA} = ${nA}/${n}, ${B.n} owns ${nB} = ${nB}/${n}`,html:pieces(n,k=>k<nA?"a":"b",k=>k<nA?A.n:B.n)});
+  else st.push({cap:`${A.n} has ${pc(A.v/d.tot)} of the total, ${B.n} has ${pc(B.v/d.tot)}`,html:bar([{label:`${A.n} ${pc(A.v/d.tot)}`,v:A.v,who:"a"},{label:`${B.n} ${pc(B.v/d.tot)}`,v:B.v,who:"b"}])});
+  st.push({cap:d.mode==="loss"?`The ${fmt(d.base)} loss is shared the same way${small?`: ${n} pieces of ${fmt(d.base/n)}`:""}`:`Only the HIGHEST limit is shared: ${fmt(d.base)}${small?` cut into ${n} pieces of ${fmt(d.base/n)}`:""}`,
+    html:small?pieces(n,()=>"pot",()=>fmt(d.base/n)):bar([{label:fmt(d.base),v:1,who:"pot"}])});
+  st.push({cap:`${A.n} pays ${small?`${nA} piece${nA>1?"s":""} `:""}= ${fmt(sA)}, ${B.n} pays ${small?`${nB} piece${nB>1?"s":""} `:""}= ${fmt(sB)}`,
+    html:small?pieces(n,k=>k<nA?"a":"b",k=>fmt(d.base/n)):bar([{label:`${A.n} ${fmt(sA)}`,v:sA,who:"a"},{label:`${B.n} ${fmt(sB)}`,v:sB,who:"b"}])});
+  return {steps:st}},
+fault(d){const F=Math.round(d.f*100),N=100-F,L=d.L,st=[],dc=d.dcpd||0,co=d.col||0,you=L-dc-co;
+  st.push({cap:`Split the ${fmt(L)} damage by fault: not your fault ${N}%, your fault ${F}%`,html:bar([{label:`not your fault ${N}% · ${fmt(L*N/100)}`,v:N,who:"a"},{label:`your fault ${F}% · ${fmt(L*F/100)}`,v:F,who:"b"}].filter(p=>p.v>0))});
+  if(d.Dd!=null&&N>0)st.push({cap:`DC-PD pays the ${N}% you didn't cause: ${N}% × ${fmt(L)}${d.Dd?` − ${N}% × ${fmt(d.Dd)} deductible`:""} = ${fmt(d.dcpd)}`,
+    html:bar([{label:`DC-PD ${fmt(d.dcpd)}`,v:d.dcpd,who:"a"}].concat(d.Dd?[{label:`ded. ${fmt(N/100*d.Dd)}`,v:N/100*d.Dd,who:"none"}]:[]),{total:L*N/100})});
+  if(F>0)st.push(d.Dc!=null?{cap:`Collision pays your ${F}%: ${F}% × ${fmt(L)}${d.Dc?` − ${F}% × ${fmt(d.Dc)} deductible`:""} = ${fmt(d.col)}`,
+      html:bar([{label:`Collision ${fmt(d.col)}`,v:d.col,who:"a"}].concat(d.Dc?[{label:`ded. ${fmt(F/100*d.Dc)}`,v:F/100*d.Dc,who:"none"}]:[]),{total:L*F/100})}
+    :{cap:`No Collision cover: your ${F}% (${fmt(L*F/100)}) is not paid`,html:bar([{label:`you pay ${fmt(L*F/100)}`,v:1,who:"b"}])});
+  if(you>0.5||(d.dcpd!=null&&d.col!=null))st.push({cap:`Paid ${fmt(dc+co)}${d.dcpd!=null&&d.col!=null&&F>0&&N>0?` (${fmt(dc)} + ${fmt(co)})`:""}; you pay ${fmt(you)}`,
+    html:bar([{label:`paid ${fmt(dc+co)}`,v:dc+co,who:"a"},{label:`you ${fmt(you)}`,v:you,who:"b"}].filter(p=>p.v>0.5))});
+  return {steps:st}},
+equity(d){const rows=d.ded.concat([[`Floor for a ${d.corp?"corporation or partnership":"sole proprietor"}`,d.floor]]),mx=d.need;
+  return {steps:[
+    {cap:`The deductibles: ${d.ded.map(([l,v])=>`${l.replace(/ deductible$/,"")} ${fmt(v)}`).join(", ")}`,html:d.ded.map(([l,v])=>bar([{label:`${l} ${fmt(v)}`,v,who:"pot"},{label:"",v:mx-v,who:"none"}],{total:mx,min:0})).join("")},
+    {cap:`The floor for a ${d.corp?"corporation or partnership":"sole proprietor"}: ${fmt(d.floor)}`,html:bar([{label:`floor ${fmt(d.floor)}`,v:d.floor,who:"pot"},{label:"",v:mx-d.floor,who:"none"}],{total:mx,min:0})},
+    {cap:`Minimum equity is the biggest of these: ${fmt(mx)}`,html:rows.map(([l,v])=>bar([{label:`${l.replace(/ deductible$/,"")} ${fmt(v)}`,v,who:Math.abs(v-mx)<0.5?"a":"pot"},{label:"",v:mx-v,who:"none"}],{total:mx,min:0})).join("")}]}},
+refund(d){const m=d.P/d.T;return {steps:[
+  {cap:`${fmt(d.P)} for ${d.T} months = ${fmt(m)} a month`,html:pieces(d.T,()=>"pot",()=>"")},
+  {cap:`${d.U} months were used: the insurer keeps ${d.U} × ${fmt(m)} = ${fmt(m*d.U)}`,html:pieces(d.T,k=>k<d.U?"b":"pot",()=>"")},
+  {cap:`The other ${d.T-d.U} months come back, pro rata: ${d.T-d.U} × ${fmt(m)} = ${fmt(d.r)}`,html:pieces(d.T,k=>k<d.U?"b":"a",()=>"")+note("coral: used · purple: refunded")}]}},
+burden(){const box=(h,lines,who)=>`<div class="sprow"><div class="spx ${W[who]}" style="flex:1 1 0;flex-direction:column;align-items:flex-start;text-align:left;padding:10px">${lines.map((l,i)=>`<span${i?"":` style="font-size:15px"`}>${esc(l)}</span>`).join("")}</div></div>`;
+  return {steps:[
+    {cap:"Named perils: only the causes on a short list are covered",html:box(0,["Named perils","fire · wind · theft · …","The INSURED must prove a listed peril caused the loss."],"a")},
+    {cap:"All risks: everything is covered except the exclusions",html:box(0,["All risks","everything, except the exclusions","The INSURER must prove an exclusion applies."],"b")},
+    {cap:"A burst pipe: on named perils the client shows it was a listed peril (sudden escape of water); on all risks it is covered unless the insurer shows an exclusion applies",html:""}],
+   answer:"The list is the client's job, the exclusions are the insurer's job."}},
+fdr(d){const st=[{cap:`The rule: s. ${d.sk.s}, ${d.sk.t.charAt(0).toLowerCase()+d.sk.t.slice(1)}`,html:`<div class="spsvg">${d.sk.svg}</div>`},
+    {cap:`Fault: ${Object.keys(d.sk.f).map(k=>`${k} ${d.sk.f[k]}%`).join(", ")}`,html:bar(Object.keys(d.sk.f).filter(k=>d.sk.f[k]>0).map((k,i)=>({label:`${k} ${d.sk.f[k]}%`,v:d.sk.f[k],who:k==="A"?"a":"b"})))}];
+  if(d.pair)st.push({cap:`Compare s. ${d.pair.s}, ${d.pair.t.charAt(0).toLowerCase()+d.pair.t.slice(1)}: ${Object.keys(d.pair.f).map(k=>`${k} ${d.pair.f[k]}%`).join(", ")}`,html:`<div class="spsvg">${d.pair.svg}</div>`});
+  if(d.bar)T.fault(d.bar).steps.slice(1).forEach(s=>st.push(s));
+  return {steps:st}}
+};
+/* ---------- calendars for deadline questions (task 179): the trigger, the period or count, the due day ----------
+   Drawn only from what the question and its key say: a month or date in the stem, a day count in the key. */
+const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MSH=MON.map(m=>m.slice(0,3));
+const WORD={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,fifteen:15,thirty:30};
+const DAYS=[31,28,31,30,31,30,31,31,30,31,30,31];
+const addDays=(m,d,n)=>{d+=n;while(d>DAYS[m]){d-=DAYS[m];m=(m+1)%12}return [m,d]};
+const strip=cls=>`<div class="sprow">${MSH.map((m,k)=>`<div class="spx ${W[cls(k)]||"wp"}" style="flex:1 1 0;min-width:0;font-size:13px;padding:0 1px">${m}</div>`).join("")}</div>`;
+// a grid, 7 cells a row; cells: [{t, who}]
+const grid=cells=>{let h="";for(let k=0;k<cells.length;k+=7){const row=cells.slice(k,k+7);while(row.length<7)row.push({t:"",who:"blank"});
+  h+=`<div class="sprow" style="margin-top:3px">${row.map(c=>c.who==="blank"?`<div style="flex:1 1 0"></div>`:`<div class="spx ${W[c.who]||"wp"}" style="flex:1 1 0;min-width:0;padding:0 1px">${esc(c.t)}</div>`).join("")}</div>`}return h};
+function calParse(q){const t=q.q,a=q.o[q.a];
+  if(!/\b(how many (calendar |banking |business )?days|how long|by when|how soon|within what|within how|how much notice|minimum notice|when must)\b/i.test(t))return null;   // only questions that ask for a deadline
+  // A. a return for an unlicensed insurer: the quarter that holds the month, then 30 days after its end
+  let m=t.match(new RegExp(`\\bin (${MON.join("|")})\\b`));
+  if(/unlicensed insurer/i.test(t)&&m){const mo=MON.indexOf(m[1]),qe=Math.floor(mo/3)*3+2,[dm,dd]=addDays(qe,DAYS[qe],30),due=`${MON[dm]} ${dd}`,qend=`${MON[qe]} ${DAYS[qe]}`;
+    if(!a.includes(due)&&!a.includes(`30 days after ${qend}`))return null;
+    return {kind:"cal",type:"quarter",mo,qs:qe-2,qe,dm,dd,due,qend}}
+  // B. a date in the stem and one day count in the key
+  const nums=[...a.matchAll(/\b(\d+)\s*(calendar |business |banking )?days?\b/gi)];
+  m=t.match(new RegExp(`\\bon (${MON.join("|")}) (\\d{1,2})\\b`));
+  if(m&&nums.length===1){const mo=MON.indexOf(m[1]),d=+m[2],n=+nums[0][1];if(n>31||/business|banking/i.test(nums[0][0]))return null;const [dm,dd]=addDays(mo,d,n);
+    return {kind:"cal",type:"date",mo,d,n,dm,dd}}
+  // C. a plain count of days (banking or business days skip the weekend, from the weekday the stem names)
+  let n=nums.length===1?+nums[0][1]:null,kind=nums.length===1?(nums[0][2]||"").trim().toLowerCase():"";
+  if(n==null){const w=a.trim().toLowerCase().replace(/\.$/,"");if(WORD[w]&&/\b(banking|business|calendar) days\b/i.test(t)){n=WORD[w];kind=t.match(/\b(banking|business|calendar) days\b/i)[1].toLowerCase()}}
+  if(n==null||n<1||n>31||/;|,| and /.test(a.replace(/^within /i,"").replace(/ after .*$/,"")))return null;
+  const wd=t.match(/\bon (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/);
+  if((kind==="banking"||kind==="business")&&!wd)return null;
+  return {kind:"cal",type:"count",n,unit:kind,wd:wd?wd[1]:null}}
+const WK=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+T.cal=function(d){
+  if(d.type==="quarter"){const inQ=k=>k>=d.qs&&k<=d.qe;return {steps:[
+    {cap:`The risk is placed in ${MON[d.mo]}`,html:strip(k=>k===d.mo?"b":"pot")},
+    {cap:`${MON[d.mo]} is in the ${MSH[d.qs]}–${MSH[d.qe]} quarter, which ends ${d.qend}`,html:strip(k=>k===d.mo?"b":inQ(k)?"a":"pot")},
+    {cap:`Add 30 days after ${d.qend}: due ${d.due}`,html:strip(k=>k===d.mo?"b":k===d.dm?"a":inQ(k)?"pot":"none")+note(`coral: placed · purple: due ${d.due}`)}],answer:`Due ${d.due}`}}
+  if(d.type==="date"){const cells=[];for(let k=0;k<=d.n;k++){const [m,dd]=addDays(d.mo,d.d,k);cells.push({t:`${MSH[m]} ${dd}`,k})}
+    const g=f=>grid(cells.map(c=>({t:c.t,who:f(c.k)})));return {steps:[
+    {cap:`Day 0 is ${MON[d.mo]} ${d.d}`,html:g(k=>k===0?"b":"none")},
+    {cap:`Count ${d.n} days, starting the next day`,html:g(k=>k===0?"b":"pot")},
+    {cap:`Day ${d.n} is the last day: ${MON[d.dm]} ${d.dd}`,html:g(k=>k===0?"b":k===d.n?"a":"pot")}],answer:`By ${MON[d.dm]} ${d.dd}`}}
+  // a count
+  const skip=d.unit==="banking"||d.unit==="business",cells=[];
+  if(skip){let w=WK.indexOf(d.wd.slice(0,3)),c=0;cells.push({t:`${WK[w]} 0`,k:0});while(c<d.n){w=(w+1)%7;if(w>=5)cells.push({t:WK[w],k:-1});else{c++;cells.push({t:`${WK[w]} ${c}`,k:c})}}}
+  else for(let k=0;k<=d.n;k++)cells.push({t:k?String(k):"day 0",k});
+  const g=f=>grid(cells.map(c=>({t:c.t,who:c.k<0?"none":f(c.k)})));const u=d.unit?d.unit+" days":"days";
+  return {steps:[
+    {cap:skip?`Day 0: ${d.wd}, the day it happens`:"Day 0 is the day it happens",html:g(k=>k===0?"b":"none")},
+    {cap:skip?`Count ${d.n} ${u}, skipping Saturday and Sunday`:`Count ${d.n} ${u}, starting the next day`,html:g(k=>k===0?"b":"pot")},
+    {cap:`Day ${d.n} is the last day`,html:g(k=>k===0?"b":k===d.n?"a":"pot")}]}};
+
+/* ---------- process scenes (who does what, and by when): figures, an arrow with an envelope, day boxes, the answer ----------
+   data: {actors:[{name,role}], steps:[{cap,from,to,item,days}], answer, cite, pictureIt}; every fact comes from the question's own
+   explanation and cite. role: committee (3 heads over a box with its name) or a person: broker, insurer, client, person. */
+const RC={committee:"#7a5bd0",broker:"#e06c52",insurer:"#2b8a7e",client:"#c98a10",person:"#5b7083",court:"#3d4f8f",regulator:"#8a4f9e"};
+const lines2=(t,max,n=2)=>{const w=String(t).split(/\s+/),out=[""];for(const x of w){const c=out[out.length-1];if(!c||(c+" "+x).length<=max)out[out.length-1]=c?c+" "+x:x;else out.push(x)}
+  if(out.length>n)out.splice(n-1,out.length,out.slice(n-1).join(" "));return out};
+const fits=(ls,max)=>ls.every(l=>l.length<=max);
+const tl=(x,y,ls,cls,fill)=>`<text x="${x}" y="${y}" text-anchor="middle" class="${cls}"${fill?` style="fill:${fill}"`:""}>${ls.map((l,k)=>`<tspan x="${x}" dy="${k?16:0}">${esc(l)}</tspan>`).join("")}</text>`;
+function figure(x,a){const c=RC[a.role]||RC.person;
+  if(a.role==="committee"){let ls=lines2(a.name,15);if(!fits(ls,15))ls=lines2(a.name.replace(/ Committee$/,"").replace(/ and /g," & "),15);/* the three heads already say "committee" */return [-20,0,20].map(dx=>`<circle cx="${x+dx}" cy="14" r="8" fill="${c}"/>`).join("")+`<rect x="${x-60}" y="25" width="120" height="44" rx="9" fill="${c}"/>`+tl(x,ls.length>1?43:52,ls,"spf","#fff")}
+  const ls=lines2(a.name,14,3);return `<circle cx="${x}" cy="14" r="11" fill="${c}"/><rect x="${x-16}" y="28" width="32" height="38" rx="10" fill="${c}"/>`+tl(x,84,ls,"spf")}
+const ENV=(x,y)=>`<g transform="translate(${x-15} ${y-10})"><rect width="30" height="20" rx="3" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><path d="M1 2 L15 12 L29 2" fill="none" stroke="var(--ink)" stroke-width="2"/></g>`;
+function scene(actors,st){const by=n=>n==null?null:actors.find(a=>a.name===n),f=by(st.from),t=by(st.to);
+  // the arrow runs between the two figures; with no sender (or no receiver) named, it comes from (or goes to) nothing
+  const L=58,R=242,arrow=(x1,x2)=>`<path d="M${x1} 47 H${x2-10}" stroke="var(--ink)" stroke-width="3" fill="none"/><path d="M${x2-12} 40 L${x2} 47 L${x2-12} 54 Z" fill="var(--ink)"/>`,
+    item=x=>st.item?ENV(x,30)+tl(x,72,[st.item],"spf"):"";
+  let svg="";
+  if(f&&t&&f!==t)svg=figure(L,f)+figure(R,t)+arrow(L+60,R-58)+item(150);
+  else if(t&&!f)svg=(st.item?arrow(8,R-58)+item(92):"")+figure(R,t);
+  else if(f&&!t)svg=figure(L,f)+(st.item?arrow(L+60,296)+item(208):"");
+  else if(f)svg=figure(150,f);
+  const pic=svg?`<div class="spsvg"><svg viewBox="0 0 300 ${Math.max(76,...[f,t].filter(Boolean).map(a=>a.role==="committee"?76:84+16*(lines2(a.name,14,3).length-1)+6))}" role="img" aria-label="${esc(st.cap)}">${svg}</svg></div>`:"";
+  let cal="";if(st.days>0&&st.days<=60){const n=st.days,cells=[];for(let k=1;k<=n;k++)cells.push({t:String(k),who:k===n?"a":"pot"});cal=`<p class="spk" style="margin:6px 0 2px">${n} ${st.banking?"banking days":"days"}</p>`+grid(cells)}
+  return pic+cal}
+function fromProcess(d,pick){if(!d||!Array.isArray(d.actors)||!Array.isArray(d.steps)||!d.steps.length)return null;
+  const steps=d.steps.map(st=>({cap:String(st.cap).replace(/^\s*\d+[.)]\s*/,""),html:scene(d.actors,st)}));
+  const el=render({title:"Step by step",steps,answer:"",why:null});
+  const box=document.createElement("div");box.className="spok";box.innerHTML=`<b>${esc(String(d.answer||"").toUpperCase())}</b>${d.cite?`<span>${esc(d.cite)}</span>`:""}`;
+  const last=el.querySelectorAll(".sps");last[last.length-1].appendChild(box);
+  if(d.pictureIt){const pi=document.createElement("p");pi.className="spk";pi.textContent="Picture it: "+d.pictureIt;last[last.length-1].appendChild(pi)}
+  return el}
+
+// a typed picture as steps: kind and parsed data from pics.js; the answer line is the key itself; why: a line for the student's pick
+function typed(d,q,why){const f=T[d.kind];if(!f)return null;const r=f(d);if(!r||!r.steps.length)return null;
+  return render({title:"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why})}
+
+window.STEPS={render,bar,pieces,note,fromData,fromProcess,typed,calParse,esc};
+})();

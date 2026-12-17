@@ -1095,9 +1095,9 @@ const FEATURES = {
     await p.evaluate(() => { const q = MQ.find(q => /A building worth \$1,000,000 is insured for \$600,000/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });
     await tap(p, s, "#quiz .opts .opt"); await W(400);
     const c = await p.evaluate(() => { const f = document.querySelector("#quiz .fb > .qpic"), kids = [...document.querySelector("#quiz .fb").children].map(e => e.className.split(" ")[0]);
-      return f && { text: [...f.querySelectorAll("svg text")].map(t => t.textContent).join(" "), order: kids }; });
+      return f && { text: f.textContent, order: kids }; });
     if (!c) return bad("no picture under the co-insurance answer");
-    for (const w of ["$800,000", "$600,000 ÷ $800,000 = 3/4", "4 pieces of $20,000", "$60,000", "$20,000"]) if (!c.text.includes(w)) bad(`co-insurance picture lacks "${w}"`);
+    for (const w of ["$800,000", "$600,000 ÷ $800,000 = 3/4", "4 equal pieces of $20,000", "$60,000", "$20,000"]) if (!c.text.includes(w)) bad(`co-insurance picture lacks "${w}"`);
     const at = k => c.order.indexOf(k);
     if (!(at("explain") < at("qpic") && at("qpic") < at("think") && at("think") < at("nextrow"))) bad(`picture order: ${c.order}`);
     // a question with no calculation gets none; a missed mock question in the results shows it
@@ -1108,9 +1108,9 @@ const FEATURES = {
     // task 173 (a): DC-PD + Collision, mock 1: the 70/30 split, each part less its share of its own deductible, and the client's $650
     const f = await p.evaluate(() => { const q = MQ.find(q => /^Same accident: \$8,000 of damage, client 30% at fault/.test(q.q)); if (!q) return null;
       const el = missEl(q, (q.a + 1) % 4, false), pic = el.querySelector(".qpic"), x = el.querySelector(".qxpl summary");
-      return { pic: pic && [...pic.querySelectorAll("svg text")].map(t => t.textContent).join(" "), xpl: x && x.textContent }; });
+      return { pic: pic && pic.textContent, xpl: x && x.textContent }; });
     if (!f || !f.pic) bad("no fault picture for the DC-PD + Collision question");
-    else for (const w of ["you 30%", "70% × $8,000 − 70% × $500 deductible = $5,250", "30% × $8,000 − 30% × $1,000 deductible = $2,100", "You pay $650", "$5,250 + $2,100 = $7,350"]) if (!f.pic.includes(w)) bad(`fault picture lacks "${w}"`);
+    else for (const w of ["your fault 30%", "70% × $8,000 − 70% × $500 deductible = $5,250", "30% × $8,000 − 30% × $1,000 deductible = $2,100", "you pay $650", "Paid $7,350 ($5,250 + $2,100)"]) if (!f.pic.includes(w)) bad(`fault picture lacks "${w}"`);
     // (b): an explainer worked on other numbers says "Example (…)" in its title under this question
     if (f && !/Example \(50% at fault\)/.test(f.xpl || "")) bad(`explainer title under the 30% question: "${f && f.xpl}"`);
     const xt = await p.evaluate(() => { const out = [];
@@ -1124,7 +1124,7 @@ const FEATURES = {
     // (c): named perils burden-of-proof question: the two-column picture, and not the Policy forms table
     const bp = await p.evaluate(() => { const q = MQ.find(q => /Under a named perils contract, who must show/.test(q.q)); if (!q) return null;
       const el = missEl(q, (q.a + 1) % 4, false), pic = el.querySelector(".qpic[data-kind=burden]");
-      return { pic: pic && [...pic.querySelectorAll("svg text")].map(t => t.textContent).join(" "), fig: !!el.querySelector(".qfig") }; });
+      return { pic: pic && pic.textContent, fig: !!el.querySelector(".qfig") }; });
     if (!bp || !bp.pic) bad("no burden-of-proof picture for the named perils question");
     else { for (const w of ["The INSURED must prove a listed peril caused the loss.", "The INSURER must prove an exclusion applies.", "burst pipe", "The list is the client's job, the exclusions are the insurer's job."]) if (!bp.pic.includes(w)) bad(`burden picture lacks "${w}"`);
       if (bp.fig) bad("the named perils burden question still shows the Policy forms table"); }
@@ -1159,6 +1159,54 @@ const FEATURES = {
     if (await p.$("#mockUI .qpic")) bad("a picture shows during a mock");
     if (await p.$("#mockUI .qhelp, .qpop")) bad('a "?" or its popover shows during a mock');
     await p.evaluate(() => mockLeave());
+  },
+  // task 179: pictures as numbered steps: "Step 1 of n", Back / Next step, later steps faded, the answer last; a wrong pick's grey line;
+  // calendars for deadline questions; process scenes (who does what, by when); reduced motion shows every step. Every math question
+  // (calc.js needsMath) has a picture: the ids without one are printed.
+  "Practice: step-by-step pictures": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => { const q = MQ.find(q => /A building worth \$1,000,000 is insured for \$600,000/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });
+    const wrong = await p.evaluate(() => (deck[0].a + 1) % deck[0].o.length);
+    await tap(p, s, `#quiz .opts .opt[data-oi="${wrong}"]`); await W(400);
+    const st = () => p.evaluate(() => { const e = document.querySelector("#quiz .fb > .qpic .sp"); if (!e) return null; const a = e.querySelector(".spa");
+      return { n: e.querySelectorAll(".sps").length, lab: e.querySelector(".spn").textContent, fut: e.querySelectorAll(".sps.fut").length, ansFut: a ? a.classList.contains("fut") : null, why: (e.querySelector(".spw") || {}).textContent || "" }; });
+    let a = await st();
+    if (!a) return bad("no step player under the co-insurance answer");
+    if (a.n < 3 || a.lab !== `Step 1 of ${a.n}` || a.fut !== a.n - 1 || a.ansFut !== true) bad(`step 1: ${JSON.stringify(a)}`);
+    await tap(p, s, '#quiz .fb .sp [data-sp="next"]'); await W(200); a = await st();
+    if (a.lab !== `Step 2 of ${a.n}` || a.fut !== a.n - 2) bad(`after Next: ${JSON.stringify(a)}`);
+    await tap(p, s, '#quiz .fb .sp [data-sp="back"]'); await W(200); a = await st();
+    if (a.lab !== `Step 1 of ${a.n}`) bad(`after Back: ${a.lab}`);
+    for (let k = 1; k < a.n; k++) { await tap(p, s, '#quiz .fb .sp [data-sp="next"]'); await W(120); }
+    a = await st(); if (a.fut !== 0 || a.ansFut !== false) bad(`the last step: ${JSON.stringify(a)}`);
+    if (!/^Your pick, \$/.test(a.why)) bad(`no line on the wrong pick: "${a.why}"`);
+    // a right pick gets no such line; step data from the helper names real questions
+    const ww = await p.evaluate(() => { const all = Q.concat(MQ), ids = new Set(all.map(q => qid(q.q))), q = all.find(q => { const m = MATHSTEPS[qid(q.q)]; return m && Object.keys(m.wrongWhy || {}).length && !PICS.parse(q); });
+      const m = q && MATHSTEPS[qid(q.q)], k = q ? q.o.findIndex((o, j) => j !== q.a && m.wrongWhy[o]) : -1, w = q && PICS.figure(q, k), r = q && PICS.figure(q, q.a);
+      return { kind: w && w.dataset.kind, why: w && (w.querySelector(".spw") || {}).textContent, right: !!(r && r.querySelector(".spw")), pick: q && q.o[k],
+        mOff: Object.keys(MATHSTEPS).filter(i => !ids.has(i)), pOff: Object.keys(PROCSTEPS).filter(i => !ids.has(i)) }; });
+    if (!ww.kind || ww.kind !== "steps" || !(ww.why || "").startsWith(`Your pick, ${ww.pick}:`) || ww.right) bad(`wrong-pick line from the step data: ${JSON.stringify(ww).slice(0, 200)}`);
+    if (ww.mOff.length) bad(`${ww.mOff.length} math step ids name no question (reworded?): ${ww.mOff.slice(0, 4)}`);
+    if (ww.pOff.length) bad(`${ww.pOff.length} process scene ids name no question (reworded?): ${ww.pOff.slice(0, 4)}`);
+    // calendars and process scenes
+    const cs = await p.evaluate(() => { const all = Q.concat(MQ), f = (t, kind) => { const q = all.find(q => t.test(q.q)), e = q && PICS.figure(q); return e ? { kind: e.dataset.kind, text: e.textContent } : null; };
+      let proc = 0, box = 0; Object.keys(PROCSTEPS).forEach(i => { const q = all.find(q => qid(q.q) === i), e = q && PICS.figure(q); if (e && e.dataset.kind === "process") { proc++; if (e.querySelector(".spok")) box++; } });
+      const bq = all.find(q => /hands a brokerage a premium cheque on Monday/.test(q.q)), bd = bq && STEPS.calParse(bq), be = bd && STEPS.typed(bd, bq);
+      return { bank: be ? { kind: bd.kind, text: be.textContent } : null, days: f(/^The insurer sends accident benefit application forms, and the applicant receives them on March 1/), proc, box, n: Object.keys(PROCSTEPS).length }; });
+    if (!cs.bank || cs.bank.kind !== "cal" || !/Thu 3/.test(cs.bank.text) || /\bSat\b/.test(cs.bank.text)) bad(`banking-day calendar: ${JSON.stringify(cs.bank).slice(0, 160)}`);
+    if (!cs.days || !/March 31|Mar 31/.test(cs.days.text)) bad(`March 1 + 30 days calendar: ${JSON.stringify(cs.days).slice(0, 160)}`);
+    if (cs.proc < cs.n - 3 || cs.box !== cs.proc) bad(`process scenes: ${cs.proc} of ${cs.n} shown, ${cs.box} with the answer box`);
+    // every math question has a picture
+    const cov = await p.evaluate(() => { const seen = new Set(), miss = []; let n = 0;
+      Q.concat(MQ).forEach(q => { const id = qid(q.q); if (seen.has(id) || !CALC.needsMath(q.q, q.o)) return; seen.add(id); n++; if (!PICS.steps(q)) miss.push(id); }); return { n, miss }; });
+    console.log(`      math questions with a step picture: ${cov.n - cov.miss.length} of ${cov.n}${cov.miss.length ? "; without: " + cov.miss.join(" ") : ""}`);
+    if (cov.miss.length > Math.max(3, cov.n * 0.05)) bad(`${cov.miss.length} math questions have no step picture`);
+    // with reduced motion every step shows at once, with no buttons
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    const rm = await p.evaluate(() => { const q = MQ.find(q => /A building worth \$1,000,000 is insured for \$600,000/.test(q.q)), e = PICS.figure(q).querySelector(".sp");
+      return { fut: e.querySelectorAll(".fut").length, btn: [...e.querySelectorAll(".spb")].filter(b => !b.hidden).length }; });
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    if (rm.fut || rm.btn) bad(`reduced motion: ${rm.fut} faded parts, ${rm.btn} buttons`);
   },
 };
 
