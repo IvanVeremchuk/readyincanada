@@ -231,6 +231,19 @@ const FEATURES = {
     await p.emulateMedia({ media: "print" });
     if ((await col()) === "0)") bad("answers hidden in print");
     await p.emulateMedia({ media: "screen" });
+    // round 3 #7: Test me only wraps words already there, covers every section, never hides a section number, counts, and stays on
+    const r = await p.evaluate(async () => { const raw = await (await fetch(location.href)).text(), d = new DOMParser().parseFromString(raw, "text/html");
+      const txt = doc => [...doc.querySelectorAll(".cols")].map(x => x.textContent).join("|").replace(/\s+/g, " ");
+      const secs = [...document.querySelectorAll(".ans")].filter(a => /^(OAP|Stat\.|Reg\.|SABS|By-Law|RIB)/.test(a.textContent.trim())).map(a => a.textContent);
+      const heads = [...document.querySelectorAll("h2")].filter(h => { let e = h.nextElementSibling; while (e && e.tagName !== "H2") { if (e.querySelector(".ans")) return false; e = e.nextElementSibling; } return true; }).map(h => h.textContent.slice(0, 30));
+      return { same: txt(d) === txt(document), n: document.querySelectorAll(".ans").length, secs, heads, count: (document.getElementById("testcount") || {}).textContent || "" }; });
+    if (!r.same) bad("Test me changed the page text");
+    if (r.n < 80) bad(`only ${r.n} answers hidden`);
+    if (r.secs.length) bad("section numbers hidden: " + r.secs.slice(0, 3).join("; "));
+    const allowed = /^(Agent, broker|General|Commercial)/; r.heads.filter(h => !allowed.test(h)).forEach(h => bad(`nothing to test in '${h}'`));
+    if (!/^1 of \d+ shown$/.test(r.count)) bad(`counter reads '${r.count}' after one tap`);
+    await p.reload(); await W(500);
+    if (!(await p.evaluate(() => document.body.classList.contains("testme")))) bad("Test me is off again after a reload");
   },
 
   "Progress: weakest spots": async (p, s, bad) => {

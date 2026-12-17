@@ -21,7 +21,7 @@ th{font-weight:bold}tr{break-inside:avoid}
  table{display:block;overflow-x:auto}}
 @media print{.bar{display:none!important}}
 .bar #testme[aria-pressed="true"]{background:#0f5e56;color:#fff} #testhint{align-self:center;font:600 14px Helvetica,Arial,sans-serif;color:#0f5e56}
-@media screen{body.testme .ans{color:transparent;background:#d9e6e4;border-radius:4px;user-select:none} body.testme .shown .ans{color:inherit;background:#fff3c4;user-select:auto} body.testme tr:has(.ans),body.testme li:has(.ans){cursor:pointer}}</style></head><body><div class="bar"><a href="./#plan">← Back to the course</a><button type="button" class="main" onclick="print()">Print this page</button><a href="night-before.pdf" download>Download the PDF</a><button type="button" id="testme" aria-pressed="false">Test me</button><span id="testhint" hidden>Answers hidden. Tap a row to see its answer.</span></div><div class="cols">
+@media screen{body.testme .ans{color:transparent;background:#d9e6e4;border-radius:4px;user-select:none} body.testme .shown .ans,body.testme .ans.shown{color:inherit;background:#fff3c4;user-select:auto} body.testme tr:has(.ans),body.testme li:has(.ans),body.testme p .ans{cursor:pointer}} #testcount{align-self:center;font:600 14px Helvetica,Arial,sans-serif;color:#555}</style></head><body><div class="bar"><a href="./#plan">← Back to the course</a><button type="button" class="main" onclick="print()">Print this page</button><a href="night-before.pdf" download>Download the PDF</a><button type="button" id="testme" aria-pressed="false">Test me</button><span id="testhint" hidden>Answers hidden. Tap a row to see its answer.</span></div><div class="cols">
 <h1>RIBO Level 1: the night before</h1>
 <p>Exam: 3 hours, 115 questions (100 scored + 15 unscored pilot), pass = 75 of the 100 scored (RIBO Level 1 exam page). The exam book (OAP 1, RIB Act, Reg. 991, By-Laws) is available during the exam: know where things are.</p>
 <h2>Deadlines</h2>
@@ -89,13 +89,41 @@ th{font-weight:bold}tr{break-inside:avoid}
 <p class="cred">OAP 1 section numbers: Ontario Automobile Policy (OAP 1), OAP 1-EN.5 (07-2026), © King's Printer for Ontario, 2026. Not the official version; official source: <a href="https://www.fsrao.ca/oap-1-ontario-automobile-policy-owners-policy">FSRA</a>. RIBO By-laws are cited by section only. Free study aid from readyincanada.com/ribo, not affiliated with RIBO or FSRA.</p>
 </div>
 <script>
-/* screen only: "Test me" hides the Time column and the money figures; tap a row to show its answer. Print and the PDF are unchanged. */
-(()=>{document.querySelectorAll("table").forEach(t=>{const th=[...t.querySelectorAll("tr:first-child th")].findIndex(h=>h.textContent.trim()==="Time");if(th<0)return;
-  t.querySelectorAll("tr").forEach(r=>{const c=r.children[th];if(c&&c.tagName==="TD")c.innerHTML='<span class="ans">'+c.innerHTML+"</span>"})});
-const h=[...document.querySelectorAll("h2")].find(x=>x.textContent.trim()==="Money numbers"),ul=h&&h.nextElementSibling;
-if(ul){const re=/\$[\d,]+(?:\.\d+)?[MK]?|\b\d+ (?:hours|months|years)\b|\b\d+%/g,w=document.createTreeWalker(ul,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);
-  ns.forEach(n=>{if(!re.test(n.data))return;re.lastIndex=0;const f=document.createElement("span");f.innerHTML=n.data.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(re,m=>'<span class="ans">'+m+"</span>");n.replaceWith(...f.childNodes)})}
-const b=document.getElementById("testme"),hint=document.getElementById("testhint");
-b.onclick=()=>{const on=document.body.classList.toggle("testme");b.setAttribute("aria-pressed",on);b.textContent=on?"Show all answers":"Test me";hint.hidden=!on;document.querySelectorAll(".shown").forEach(x=>x.classList.remove("shown"))};
-document.addEventListener("click",e=>{if(!document.body.classList.contains("testme"))return;const r=e.target.closest("tr,li");if(r&&r.querySelector(".ans"))r.classList.toggle("shown")})})();
+/* screen only: "Test me" hides the answers; tap a row to show its answer. Print and the PDF are unchanged.
+   Only wraps words already on the page in <span class="ans">: the page text stays the same. */
+(()=>{const H=t=>[...document.querySelectorAll("h2")].find(x=>x.textContent.trim().startsWith(t)),next=(h,n=1)=>{let e=h;for(let k=0;k<n&&e;k++)e=e.nextElementSibling;return e};
+// wrap matches of re in the text under root; with groups named a, a2, a3…, only the one that matched (the part before it stays plain)
+function mark(root,re){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())if(!w.currentNode.parentElement.closest(".ans"))ns.push(w.currentNode);
+  ns.forEach(n=>{re.lastIndex=0;if(!re.test(n.data))return;re.lastIndex=0;const f=document.createDocumentFragment();let at=0,m;
+    while((m=re.exec(n.data))){const g=m.groups||{},ak=Object.keys(g).find(k=>/^a\d*$/.test(k)&&g[k]!=null),a=ak?g[ak]:m[0],s=m.index+m[0].length-a.length-(g.z||"").length;   // the answer group ends the match (before z)
+      f.append(n.data.slice(at,s));const sp=document.createElement("span");sp.className="ans";sp.textContent=a;f.append(sp);at=s+a.length;if(!m[0].length)re.lastIndex++}
+    f.append(n.data.slice(at));n.replaceWith(f)})}
+const wrapAll=el=>{if(el&&!el.querySelector(".ans")){const sp=document.createElement("span");sp.className="ans";sp.append(...el.childNodes);el.append(sp)}};
+// Deadlines: the Time column; the three full-width rows hide their key words instead
+document.querySelectorAll("table").forEach(t=>{const th=[...t.querySelectorAll("tr:first-child th")].findIndex(h=>h.textContent.trim()==="Time");if(th<0)return;
+  t.querySelectorAll("tr").forEach(r=>{if(r.querySelector("[colspan]"))return;const c=r.children[th];if(c&&c.tagName==="TD")wrapAll(c)});
+  t.querySelectorAll("tr").forEach(r=>{const c=r.querySelector("td[colspan]");if(!c)return;
+    mark(c,/\bsecond\b|(?<a>the day after)(?=\))|\bnoon the business day before|\b60 days\b|non-payment, false particulars, misrepresentation, material change|short rate|proportionate/g)})});
+// Money numbers and SABS amounts: the figures
+mark(next(H("Money numbers")),/\$\d+(?:,\d{3})*(?:\.\d+)?[MK]?|\b\d+ (?:hours|months|years)\b|\b\d+%/g);
+mark(next(H("SABS changes")),/\$\d+(?:,\d{3})*[MK]?/g);
+// DC-PD vs Collision: the worked example's results
+{const p=next(H("DC-PD vs Collision"),2);if(p){p.querySelectorAll("b").forEach(wrapAll);mark(p,/(?<p>Total )(?<a>\$[\d,]+)|(?<q>you pay )(?<a2>\$[\d,]+)/g)}}
+// Fault Determination Rules: the percentages
+mark(next(H("Fault Determination Rules")),/\b\d+%/g);
+// OPCFs: the purpose after each number
+mark(next(H("OPCF endorsements")),/(?:^|· )\d{1,2}[A-Z]?\*? (?<a>[^·]+?)(?<z>\.?)(?= ·|$)/g);
+// page 2: worked results and day counts
+{const h=H("Home, condo, tenant"),ul=next(h);if(ul)[...ul.children].forEach(li=>mark(li,/(?<p>required )(?<a>\$[\d,]+)|(?<a3>3\/4 of that)|(?<q>pays 3\/4 of a \$100,000 loss: )(?<a2>\$[\d,]+)|(?<r>is worth )(?<a4>\$[\d,]+)|\b30 consecutive days\b/g))}
+mark(next(H("Travel health")),/\b212 days\b/g);
+// "N of M shown", and the switch is kept on this device
+// what one tap shows: a table row or list item; in a paragraph (the OPCF list, the worked example) each hidden answer on its own
+const b=document.getElementById("testme"),hint=document.getElementById("testhint"),rows=()=>[...document.querySelectorAll("tr,li")].filter(r=>r.querySelector(".ans")).concat([...document.querySelectorAll("p .ans")].filter(a=>!a.closest("tr,li")));
+const cnt=document.createElement("span");cnt.id="testcount";hint.after(cnt);
+const count=()=>{const on=document.body.classList.contains("testme"),rs=rows();cnt.hidden=!on;cnt.textContent=`${rs.filter(r=>r.classList.contains("shown")).length} of ${rs.length} shown`};
+const set=on=>{document.body.classList.toggle("testme",on);b.setAttribute("aria-pressed",on);b.textContent=on?"Show all answers":"Test me";hint.hidden=!on;
+  document.querySelectorAll(".shown").forEach(x=>x.classList.remove("shown"));try{localStorage.setItem("ribo-nb-testme",on?"1":"")}catch(e){}count()};
+b.onclick=()=>set(!document.body.classList.contains("testme"));
+document.addEventListener("click",e=>{if(!document.body.classList.contains("testme"))return;if(e.target.closest(".bar"))return;const a=e.target.closest("p .ans"),r=a&&!a.closest("tr,li")?a:e.target.closest("tr,li");if(r&&(r===a||r.querySelector(".ans"))){r.classList.toggle("shown");count()}});
+let on0=false;try{on0=localStorage.getItem("ribo-nb-testme")==="1"}catch(e){}set(on0)})();
 </script></body></html>
