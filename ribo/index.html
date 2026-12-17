@@ -204,6 +204,8 @@ button .abx,.node .abx{font-size:.85em}
 /* read-aloud guide */
 .gfab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--accent);color:var(--paper);font:700 15px var(--body);padding:11px 16px 11px 13px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
 .gfab svg{width:22px;height:22px;fill:currentColor}
+.nightcard{display:flex;flex-direction:column;gap:4px;margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none}
+.nightcard b{font-size:17px}.nightcard>span{font-size:14.5px;color:var(--muted)}
 .ltoc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px;font-size:14px}
 .ltoc b{flex-basis:100%;font-size:13px;color:var(--muted);font-weight:600}
 .ltoc button{border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:13.5px;padding:5px 11px;min-height:34px;cursor:pointer;text-align:left}
@@ -501,6 +503,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
   <!-- PLAN -->
   <section class="view" id="v-plan">
     <div class="today" id="today"></div>
+    <a class="nightcard" id="nightPlan" href="night-before.html"><b>Night before the exam: one page, printable</b><span>Deadlines, money numbers, DC-PD vs Collision, fault rules, OPCFs and the 2026 accident-benefit changes, each with its section. Open it, print it, or download the PDF inside.</span></a>
     <div id="introSlot"></div>
     <div class="note"><b>About "the real questions":</b> RIBO keeps live exam questions confidential, and its exam rules forbid copying or sharing them. Sites selling "actual questions" or "dumps" are selling leaked or made-up material, and using it can get your result cancelled. The only real questions you can legally use are the retired ones in RIBO's official sample PDF (linked under Free sources). Every practice question on this page is original and mapped to RIBO's published blueprint.</div>
 
@@ -1192,6 +1195,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
   <!-- PRACTICE -->
   <section class="view" id="v-practice" hidden>
     <p class="cap">Short rounds with instant explanations and a picture, or a full timed mock exam.</p>
+    <a class="nightcard" id="nightPractice" href="night-before.html"><b>Night before the exam: one page, printable</b><span>Deadlines, money numbers, DC-PD vs Collision, fault rules, OPCFs and the 2026 accident-benefit changes, each with its section. Open it, print it, or download the PDF inside.</span></a>
     <div class="controls" role="group" aria-label="Mode">
       <button class="chip" type="button" id="m-practice" aria-pressed="true">Practice by topic</button>
       <button class="chip" type="button" id="m-mock" aria-pressed="false">Mock exam · 115 questions · 3 hours</button>
