@@ -437,10 +437,10 @@ const FEATURES = {
       note: $("#deckNote").textContent, total: DECKS.book.c.filter(c => c[4] === "high").length }; });
     if (r.n !== 10 || r.oap !== 7 || r.high !== 7) bad(`first round: ${r.n} cards, ${r.oap} OAP 1, ${r.high} exam favourites`);
     if (!new RegExp(`Exam favourites first: 0 of ${r.total} seen\\.$`).test(r.note)) bad(`deck note: '${r.note}'`);
-    await p.evaluate(() => { flipped = true; grade(true); }); await W(100);
+    const fav = await p.evaluate(() => { const f = curCard[4] === "high"; flipped = true; grade(true); return f ? 1 : 0; }); await W(100);   // the round is shuffled: the first card may be broker law
     const c = await p.evaluate(() => ({ f: $("#fcount").textContent, note: $("#deckNote").textContent }));
     if (!/^0 of \d+ known · 1 right once · 9 left in this round$/.test(c.f)) bad(`counter after one 'Got it': '${c.f}'`);
-    if (!/: 1 of \d+ seen\.$/.test(c.note)) bad(`deck note after one card: '${c.note}'`);
+    if (!new RegExp(`: ${fav} of \\d+ seen\\.$`).test(c.note)) bad(`deck note after one card (${fav ? "a favourite" : "not a favourite"}): '${c.note}'`);
   },
 
   // task 147 #8: an unanswered option has no glossary links (a tap there picks it); they come back with the answer; the verdict clears the Next bar
