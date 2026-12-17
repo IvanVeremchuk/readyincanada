@@ -7,11 +7,11 @@ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"
 const css=`
 .side{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(480px,100vw);display:flex;background:var(--paper);border-left:1px solid var(--line);box-shadow:-8px 0 28px rgba(0,0,0,.18)}
 .side[hidden]{display:none}
-.sidebox{flex:1;min-width:0;display:flex;flex-direction:column}
+.sidebox{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .sidehead{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--line);padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sidehead h2{flex:1;min-width:0;margin:0;font:700 19px var(--display);line-height:1.25}
 .sideclose{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 15px var(--body,inherit);cursor:pointer}
-.sidebody{flex:1;overflow:auto;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.sidebody{flex:1;min-height:0;overflow:auto;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
 .sidetabs{order:2;display:flex;flex-direction:column;gap:6px;padding:calc(10px + env(safe-area-inset-top,0px)) 6px 10px;border-left:1px solid var(--line);background:var(--card)}
 .sidetabs button{writing-mode:vertical-rl;min-width:44px;min-height:96px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--muted);font:600 14px var(--body,inherit);cursor:pointer}
 .sidetabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
