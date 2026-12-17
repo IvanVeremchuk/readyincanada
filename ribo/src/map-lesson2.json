@@ -1,1 +1,29 @@
-[]
+[
+ {
+  "id": "lesson:2:your-level-1-licence",
+  "doc": "bylaws",
+  "sec": "By-Law No. 3, s. 3.3",
+  "what": "Your Level 1 licence"
+ },
+ {
+  "id": "lesson:2:where-a-client-s-premium-goes",
+  "doc": "reg991",
+  "sec": "s. 16 (4)",
+  "quote": "A member shall ensure that all trust money he or she receives, whether by cash, cheque or otherwise, is dealt with in accordance with the following",
+  "what": "Where a client's premium goes"
+ },
+ {
+  "id": "lesson:2:where-a-client-s-premium-goes",
+  "doc": "reg991",
+  "sec": "s. 16 (4)",
+  "quote": "The trust money must be deposited into a trust account or invested in an investment described in subsection (5) as soon as practicable after receipt.",
+  "what": "Where a client's premium goes: deposit"
+ },
+ {
+  "id": "lesson:2:where-complaints-go",
+  "doc": "ribact",
+  "sec": "s. 16 (1)",
+  "quote": "A Complaints Committee shall consider and investigate complaints regarding the conduct or actions of any member of the Corporation",
+  "what": "Where complaints go"
+ }
+]

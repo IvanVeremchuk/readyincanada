@@ -1,1 +1,681 @@
-[]
+[
+ {
+  "id": "law:oap:1.1",
+  "doc": "oap1",
+  "sec": "1.1",
+  "quote": "This policy is part of a contract between you and us.",
+  "what": "1.1 This Policy is Part of a Contract"
+ },
+ {
+  "id": "law:oap:1.2",
+  "doc": "oap1",
+  "sec": "1.2",
+  "quote": "All of the dollar limits described in this policy are in Canadian funds.",
+  "what": "1.2 Where You Are Covered"
+ },
+ {
+  "id": "law:oap:1.3",
+  "doc": "oap1",
+  "sec": "1.3",
+  "quote": "In this policy, motorized snow vehicle is included in the definition of automobile.",
+  "what": "1.3 Definitions"
+ },
+ {
+  "id": "law:oap:1.4",
+  "doc": "oap1",
+  "sec": "1.4",
+  "quote": "If you fail to meet your responsibilities, claims under this policy, with the exception of certain Accident Benefits, may be denied.",
+  "what": "1.4 Your Responsibilities"
+ },
+ {
+  "id": "law:oap:1.5",
+  "doc": "oap1",
+  "sec": "1.5",
+  "quote": "maximum fine of $250,000 for the first offence and a maximum fine of $500,000 for any subsequent conviction.",
+  "what": "1.5 Where to Make A Claim and Who May Make It"
+ },
+ {
+  "id": "law:oap:1.6.1",
+  "doc": "oap1",
+  "sec": "1.6.1",
+  "quote": "We will pay legitimate claims within 60 days of receiving a proof of loss.",
+  "what": "1.6.1 Payment of Claims"
+ },
+ {
+  "id": "law:oap:1.6.2",
+  "doc": "oap1",
+  "sec": "1.6.2",
+  "quote": "we will require you to pay an additional premium as long as we tell you within 60 days of the effective date of the policy.",
+  "what": "1.6.2 If You Have Been Incorrectly Classified and Your Premium is Wrong"
+ },
+ {
+  "id": "law:oap:1.6.3",
+  "doc": "oap1",
+  "sec": "1.6.3",
+  "quote": "The law may allow you to pay your premium in equal monthly payments.",
+  "what": "1.6.3 Monthly Premium Payment Option"
+ },
+ {
+  "id": "law:oap:1.7.1",
+  "doc": "oap1",
+  "sec": "1.7.1",
+  "quote": "You may cancel your insurance at any time by advising us.",
+  "what": "1.7.1 When You Cancel"
+ },
+ {
+  "id": "law:oap:1.7.2",
+  "doc": "oap1",
+  "sec": "1.7.2",
+  "quote": "Where your policy has been in effect for more than 60 days, we may only cancel your policy for one of the following reasons",
+  "what": "1.7.2 When We Cancel"
+ },
+ {
+  "id": "law:oap:1.7.3",
+  "doc": "oap1",
+  "sec": "1.7.3",
+  "quote": "The 30-day period starts on the second day after we mail the registered letter.",
+  "what": "1.7.3 How We Can Cancel for Non-payment of Premium"
+ },
+ {
+  "id": "law:oap:1.7.4",
+  "doc": "oap1",
+  "sec": "1.7.4",
+  "quote": "The 15-day period starts on the second day after we mail the registered letter.",
+  "what": "1.7.4 How We Can Cancel for Repeated Non-payment or Other Reasons"
+ },
+ {
+  "id": "law:oap:1.8.1",
+  "doc": "oap1",
+  "sec": "1.8.1",
+  "quote": "the automobile is used as a taxicab, bus, a sightseeing conveyance or to carry paying passengers.",
+  "what": "1.8.1 General Exclusion"
+ },
+ {
+  "id": "law:oap:1.8.2",
+  "doc": "oap1",
+  "sec": "1.8.2",
+  "quote": "is driven by a person named as an excluded driver of the automobile policy",
+  "what": "1.8.2 Excluded Drivers and Driving Without Permission"
+ },
+ {
+  "id": "law:oap:1.8.3",
+  "doc": "oap1",
+  "sec": "1.8.3",
+  "quote": "there is no coverage under this policy if the automobile is rented or leased by you to another.",
+  "what": "1.8.3 Rented or Leased Automobile"
+ },
+ {
+  "id": "law:oap:1.8.4",
+  "doc": "oap1",
+  "sec": "1.8.4",
+  "quote": "No person who sells, repairs, maintains, stores, services, or parks automobiles as part of a business is covered by this policy",
+  "what": "1.8.4 Garage Workers Not Covered"
+ },
+ {
+  "id": "law:oap:1.8.5",
+  "doc": "oap1",
+  "sec": "1.8.5",
+  "quote": "With the exception of Liability Coverage, this policy does not cover loss, damage, injury or death caused by war activities.",
+  "what": "1.8.5 Losses Due to War Activities Not Covered"
+ },
+ {
+  "id": "law:oap:2.1",
+  "doc": "oap1",
+  "sec": "2.1",
+  "quote": "A described automobile is any automobile or trailer specifically shown on your Certificate of Automobile Insurance.",
+  "what": "2.1 Described Automobile"
+ },
+ {
+  "id": "law:oap:2.2",
+  "doc": "oap1",
+  "sec": "2.2",
+  "quote": "The following chart summarizes the types of coverage that can be extended to other types of automobiles.",
+  "what": "2.2 Extending Your Insurance to Other Automobiles"
+ },
+ {
+  "id": "law:oap:2.2.1",
+  "doc": "oap1",
+  "sec": "2.2.1",
+  "quote": "Your newly acquired automobile(s) will be insured as long as you inform us within 14 days from the time of delivery",
+  "what": "2.2.1 Newly Acquired Automobiles"
+ },
+ {
+  "id": "law:oap:2.2.2",
+  "doc": "oap1",
+  "sec": "2.2.2",
+  "quote": "A temporary substitute automobile cannot be owned by you or by anyone living in the same dwelling as you.",
+  "what": "2.2.2 Temporary Substitute Automobile"
+ },
+ {
+  "id": "law:oap:2.2.3",
+  "doc": "oap1",
+  "sec": "2.2.3",
+  "quote": "Both the other automobile and a described automobile must not have a manufacturer's gross vehicle weight rating (GVWR) of more than 4,500 kilograms.",
+  "what": "2.2.3 Other Automobiles"
+ },
+ {
+  "id": "law:oap:2.2.4",
+  "doc": "oap1",
+  "sec": "2.2.4",
+  "quote": "only if it is rented for no more than 7 days.",
+  "what": "2.2.4 Other Automobiles that are Rented or Leased"
+ },
+ {
+  "id": "law:oap:2.2.5",
+  "doc": "oap1",
+  "sec": "2.2.5",
+  "quote": "Any trailer used in connection with the automobile is insured for the following coverages",
+  "what": "2.2.5 Trailers"
+ },
+ {
+  "id": "law:oap:2.3.1",
+  "doc": "oap1",
+  "sec": "2.3.1",
+  "quote": "we will only pay up to the highest limit that applies to any one automobile described in this policy.",
+  "what": "2.3.1 Under the Same Policy"
+ },
+ {
+  "id": "law:oap:2.3.2",
+  "doc": "oap1",
+  "sec": "2.3.2",
+  "quote": "The amount we will pay under this policy for any incident will be a fraction of the highest policy limit.",
+  "what": "2.3.2 Under More Than One Policy"
+ },
+ {
+  "id": "law:oap:2.4.1",
+  "doc": "oap1",
+  "sec": "2.4.1",
+  "quote": "An automobile pulling one or more trailers will be treated as a single automobile",
+  "what": "2.4.1 Trailers"
+ },
+ {
+  "id": "law:oap:2.4.2",
+  "doc": "oap1",
+  "sec": "2.4.2",
+  "quote": "the insurer of each automobile will compensate its insured for losses according to the terms of the Direct Compensation - Property Damage and Loss or Damage Coverages",
+  "what": "2.4.2 Automobiles in Tow"
+ },
+ {
+  "id": "law:oap:2.5",
+  "doc": "oap1",
+  "sec": "2.5",
+  "quote": "If you do not co-operate with any reasonable arrangements for inspection, your optional Loss or Damage Coverages under Section 7 may be cancelled",
+  "what": "2.5 Inspection"
+ },
+ {
+  "id": "law:oap:3.1",
+  "doc": "oap1",
+  "sec": "3.1",
+  "quote": "This Section of your policy provides coverage for amounts that the law holds you or other insured persons responsible for",
+  "what": "3.1 Introduction"
+ },
+ {
+  "id": "law:oap:3.2",
+  "doc": "oap1",
+  "sec": "3.2",
+  "quote": "You are covered when you, or anyone else in possession of a described automobile with your consent, uses or operates it.",
+  "what": "3.2 Who is Covered"
+ },
+ {
+  "id": "law:oap:3.3",
+  "doc": "oap1",
+  "sec": "3.3",
+  "quote": "we will make any payment on your or other insured persons' behalf that the law requires, up to the limits of the policy.",
+  "what": "3.3 What We Cover"
+ },
+ {
+  "id": "law:oap:3.3.1",
+  "doc": "oap1",
+  "sec": "3.3.1",
+  "quote": "we will provide a defence and cover the costs of that defence, including investigation costs.",
+  "what": "3.3.1 If Someone Sues You"
+ },
+ {
+  "id": "law:oap:3.3.2",
+  "doc": "oap1",
+  "sec": "3.3.2",
+  "quote": "We will cover the $10,000 in costs, and $500,000 of the judgment.",
+  "what": "3.3.2 How Much We Will Pay"
+ },
+ {
+  "id": "law:oap:3.3.3",
+  "doc": "oap1",
+  "sec": "3.3.3",
+  "quote": "Even though you are only carrying $200,000 worth of liability insurance, we will pay up to $500,000.",
+  "what": "3.3.3 Outside Ontario"
+ },
+ {
+  "id": "law:oap:3.3.4",
+  "doc": "oap1",
+  "sec": "3.3.4",
+  "quote": "we will act as if a separate policy was issued to each named insured.",
+  "what": "3.3.4 If There is More Than One Named Insured Under This Policy"
+ },
+ {
+  "id": "law:oap:3.3.5",
+  "doc": "oap1",
+  "sec": "3.3.5",
+  "quote": "If insurance is available to the person who rented the automobile, the policy providing that insurance responds first.",
+  "what": "3.3.5 Rented and Leased Automobiles"
+ },
+ {
+  "id": "law:oap:3.4",
+  "doc": "oap1",
+  "sec": "3.4",
+  "quote": "to notify us in writing within seven days of any incident involving loss or damage to persons or property",
+  "what": "3.4 Your and Other Insured Persons' Responsibilities"
+ },
+ {
+  "id": "law:oap:3.5.1",
+  "doc": "oap1",
+  "sec": "3.5.1",
+  "quote": "we won't cover claims for damage to property carried in or upon the automobile",
+  "what": "3.5.1 Property Not Covered"
+ },
+ {
+  "id": "law:oap:3.5.2",
+  "doc": "oap1",
+  "sec": "3.5.2",
+  "quote": "we won't cover claims arising from contamination of property carried in the automobile.",
+  "what": "3.5.2 Contamination of Property"
+ },
+ {
+  "id": "law:oap:3.5.3",
+  "doc": "oap1",
+  "sec": "3.5.3",
+  "quote": "We will only pay after the limits of that policy have been paid out.",
+  "what": "3.5.3 Nuclear Hazards"
+ },
+ {
+  "id": "law:oap:4.1",
+  "doc": "oap1",
+  "sec": "4.1",
+  "quote": "Your insurance company is obligated to inform you and other insured persons about the benefits available.",
+  "what": "4.1 Accident Benefits – Standard and Optional"
+ },
+ {
+  "id": "law:oap:4.1.1",
+  "doc": "oap1",
+  "sec": "4.1.1",
+  "quote": "The standard benefits in the Statutory Accident Benefits Schedule are:",
+  "what": "4.1.1 Standard Accident Benefits"
+ },
+ {
+  "id": "law:oap:4.1.2",
+  "doc": "oap1",
+  "sec": "4.1.2",
+  "quote": "you can agree with us in writing to change your contract with respect to any of the optional benefits",
+  "what": "4.1.2 Optional Benefits"
+ },
+ {
+  "id": "law:oap:4.2.1",
+  "doc": "oap1",
+  "sec": "4.2.1",
+  "quote": "Anyone applying for Accident Benefits must tell us within 7 days of the accident or as soon after that as possible.",
+  "what": "4.2.1 Applying for Benefits - Procedures and Time Limits"
+ },
+ {
+  "id": "law:oap:4.2.2",
+  "doc": "oap1",
+  "sec": "4.2.2",
+  "quote": "You or other insured persons will have 30 days to make your choice.",
+  "what": "4.2.2 Choosing Which Benefit to Receive"
+ },
+ {
+  "id": "law:oap:4.3",
+  "doc": "oap1",
+  "sec": "4.3",
+  "quote": "were convicted of a criminal offence involving the operation of an automobile.",
+  "what": "4.3 Limitations on Your Coverage"
+ },
+ {
+  "id": "law:oap:5.1.1",
+  "doc": "oap1",
+  "sec": "5.1.1",
+  "quote": "However, 5.3.3 in this Section is an addition to the coverage provided by the Schedule.",
+  "what": "5.1.1 Uninsured Automobile Coverage Schedule"
+ },
+ {
+  "id": "law:oap:5.1.2",
+  "doc": "oap1",
+  "sec": "5.1.2",
+  "quote": "An uninsured automobile is one for which neither the owner nor driver has liability insurance",
+  "what": "5.1.2 What is an Uninsured Automobile?"
+ },
+ {
+  "id": "law:oap:5.1.3",
+  "doc": "oap1",
+  "sec": "5.1.3",
+  "quote": "An unidentified automobile is one whose owner or driver cannot be determined.",
+  "what": "5.1.3 What is an Unidentified Automobile?"
+ },
+ {
+  "id": "law:oap:5.2.1",
+  "doc": "oap1",
+  "sec": "5.2.1",
+  "quote": "We will pay any amounts you or other insured persons have a legal right to recover as damages",
+  "what": "5.2.1 Claims by You or Other Insured Persons for Bodily Injury"
+ },
+ {
+  "id": "law:oap:5.2.2",
+  "doc": "oap1",
+  "sec": "5.2.2",
+  "quote": "We will pay any amounts any person has a legal right to recover as damages",
+  "what": "5.2.2 Claims by Others for Bodily Injury or Death"
+ },
+ {
+  "id": "law:oap:5.2.3",
+  "doc": "oap1",
+  "sec": "5.2.3",
+  "quote": "Subject to the $300 deductible, we will pay up to $25,000.",
+  "what": "5.2.3 Claims for Certain Property Damage"
+ },
+ {
+  "id": "law:oap:5.3.1",
+  "doc": "oap1",
+  "sec": "5.3.1",
+  "quote": "Any person who is an occupant of the automobile.",
+  "what": "5.3.1 Who is Covered?"
+ },
+ {
+  "id": "law:oap:5.3.2",
+  "doc": "oap1",
+  "sec": "5.3.2",
+  "quote": "A dependent relative who owns an insured automobile",
+  "what": "5.3.2 Limitation on a Dependent Relative"
+ },
+ {
+  "id": "law:oap:5.3.3",
+  "doc": "oap1",
+  "sec": "5.3.3",
+  "quote": "the person or organization who is the lessee of the automobile is treated as the named insured.",
+  "what": "5.3.3 If the Described Automobile is Leased or Rented"
+ },
+ {
+  "id": "law:oap:5.3.4",
+  "doc": "oap1",
+  "sec": "5.3.4",
+  "quote": "give us written notice of the claim within 30 days of the accident",
+  "what": "5.3.4 Conditions Applying to Claims for Bodily Injury or Death"
+ },
+ {
+  "id": "law:oap:5.3.5",
+  "doc": "oap1",
+  "sec": "5.3.5",
+  "quote": "must report the accident within 24 hours, or, if unable, as soon as possible after that, to a police officer or similar authority.",
+  "what": "5.3.5 Accidents Involving Unidentified Automobiles"
+ },
+ {
+  "id": "law:oap:5.3.6",
+  "doc": "oap1",
+  "sec": "5.3.6",
+  "quote": "We will pay for any examination we require.",
+  "what": "5.3.6 Medical Examinations May Be Required"
+ },
+ {
+  "id": "law:oap:5.4.1",
+  "doc": "oap1",
+  "sec": "5.4.1",
+  "quote": "In a claim for damage to the automobile, the owner of the automobile is covered for damage.",
+  "what": "5.4.1 Who is Covered?"
+ },
+ {
+  "id": "law:oap:5.4.2",
+  "doc": "oap1",
+  "sec": "5.4.2",
+  "quote": "complete a statutory declaration within 90 days of the accident, if requested.",
+  "what": "5.4.2 Conditions Applying to Claims for Property Damage"
+ },
+ {
+  "id": "law:oap:5.4.3",
+  "doc": "oap1",
+  "sec": "5.4.3",
+  "quote": "We have the right to repair, replace or rebuild the automobile rather than pay for the damage.",
+  "what": "5.4.3 Our Right to Repair, Replace or Rebuild the Automobile"
+ },
+ {
+  "id": "law:oap:5.4.4",
+  "doc": "oap1",
+  "sec": "5.4.4",
+  "quote": "The most we will pay for the automobile is its actual cash value at the time it was damaged",
+  "what": "5.4.4 How Much We Will Pay"
+ },
+ {
+  "id": "law:oap:5.5",
+  "doc": "oap1",
+  "sec": "5.5",
+  "quote": "payments for bodily injury and death have priority on 95% of the total amount payable.",
+  "what": "5.5 Claims for Both Bodily Injury and Property Damage"
+ },
+ {
+  "id": "law:oap:5.6.1",
+  "doc": "oap1",
+  "sec": "5.6.1",
+  "quote": "can be decided by agreement between us and you or other insured persons making the claim.",
+  "what": "5.6.1 By Agreement"
+ },
+ {
+  "id": "law:oap:5.6.2",
+  "doc": "oap1",
+  "sec": "5.6.2",
+  "quote": "A decision supported by at least two of the three will be binding.",
+  "what": "5.6.2 By Arbitration"
+ },
+ {
+  "id": "law:oap:5.6.3",
+  "doc": "oap1",
+  "sec": "5.6.3",
+  "quote": "The matter may be decided in a lawsuit brought against us by you or other insured persons in an Ontario court.",
+  "what": "5.6.3 In Court"
+ },
+ {
+  "id": "law:oap:5.7.1",
+  "doc": "oap1",
+  "sec": "5.7.1",
+  "quote": "In no event will we pay more than the minimum liability limits required in Ontario.",
+  "what": "5.7.1 Payment Limits"
+ },
+ {
+  "id": "law:oap:5.7.2",
+  "doc": "oap1",
+  "sec": "5.7.2",
+  "quote": "anyone making a claim under this or any other coverage may only recover once for the same loss.",
+  "what": "5.7.2 Limit Where More Than One Policy Applies"
+ },
+ {
+  "id": "law:oap:5.8.1",
+  "doc": "oap1",
+  "sec": "5.8.1",
+  "quote": "a copy of the documents initiating the lawsuit must be provided to us as soon as the action is started.",
+  "what": "5.8.1 Send Us the Documents"
+ },
+ {
+  "id": "law:oap:5.8.2",
+  "doc": "oap1",
+  "sec": "5.8.2",
+  "quote": "If the court awards compensation but you or other insured persons can't recover from the person responsible",
+  "what": "5.8.2 If You or Other Insured Persons Win, But Can't Recover Payment"
+ },
+ {
+  "id": "law:oap:5.8.3",
+  "doc": "oap1",
+  "sec": "5.8.3",
+  "quote": "If we collect more than what we have already paid, we will reimburse the difference, minus our costs.",
+  "what": "5.8.3 Assignment of the Award"
+ },
+ {
+  "id": "law:oap:5.9.1",
+  "doc": "oap1",
+  "sec": "5.9.1",
+  "quote": "No person has a right to sue us for compensation under this Section",
+  "what": "5.9.1 Conditions of This Policy Must be Met"
+ },
+ {
+  "id": "law:oap:5.9.2",
+  "doc": "oap1",
+  "sec": "5.9.2",
+  "quote": "must begin within a year after the loss or damage happens.",
+  "what": "5.9.2 Time Limits for Lawsuits for Loss or Damage"
+ },
+ {
+  "id": "law:oap:5.9.3",
+  "doc": "oap1",
+  "sec": "5.9.3",
+  "quote": "Any lawsuit against us regarding bodily injury or death must begin within two years after the cause of action arose.",
+  "what": "5.9.3 Time Limits for Lawsuits for Bodily Injury or Death"
+ },
+ {
+  "id": "law:oap:6.1",
+  "doc": "oap1",
+  "sec": "6.1",
+  "quote": "The coverage under this Section applies only if the accident takes place in Ontario and at least one other automobile involved is insured under a motor vehicle liability policy.",
+  "what": "6.1 Introduction"
+ },
+ {
+  "id": "law:oap:6.2",
+  "doc": "oap1",
+  "sec": "6.2",
+  "quote": "We will not pay for damage to, or loss of use of, contents that are being carried for reward.",
+  "what": "6.2 What We Will Cover"
+ },
+ {
+  "id": "law:oap:6.4.1",
+  "doc": "oap1",
+  "sec": "6.4.1",
+  "quote": "Responsibility for an accident is determined by the Insurance Act (Ontario) and the Fault Determination Rules.",
+  "what": "6.4.1 Determining Fault"
+ },
+ {
+  "id": "law:oap:6.4.2",
+  "doc": "oap1",
+  "sec": "6.4.2",
+  "quote": "You are not permitted to sue anyone (for instance the at-fault motorist) to recover this deductible.",
+  "what": "6.4.2 The Deductible"
+ },
+ {
+  "id": "law:oap:6.4.3",
+  "doc": "oap1",
+  "sec": "6.4.3",
+  "quote": "you will not be entitled to recover damages for any amount under this Section of your policy.",
+  "what": "6.4.3 Election Not to Recover"
+ },
+ {
+  "id": "law:oap:6.5",
+  "doc": "oap1",
+  "sec": "6.5",
+  "quote": "notify us in writing within seven days of any accident",
+  "what": "6.5 Your and Other Insured Persons' Responsibilities"
+ },
+ {
+  "id": "law:oap:6.7.2",
+  "doc": "oap1",
+  "sec": "6.7.2",
+  "quote": "a nuclear hazard and you or other insured persons are also insured under a nuclear energy hazard liability policy",
+  "what": "6.7.2 Nuclear Hazards"
+ },
+ {
+  "id": "law:oap:6.7.3",
+  "doc": "oap1",
+  "sec": "6.7.3",
+  "quote": "you can bring a law suit against us to have the matter determined by a judge.",
+  "what": "6.7.3 Settling a Claim"
+ },
+ {
+  "id": "law:oap:7.1.1",
+  "doc": "oap1",
+  "sec": "7.1.1",
+  "quote": "We agree to pay for direct and accidental loss of, or damage to, a described automobile and its equipment caused by a peril",
+  "what": "7.1.1 Coverage for Loss of or Damage to Your Automobile"
+ },
+ {
+  "id": "law:oap:7.1.2",
+  "doc": "oap1",
+  "sec": "7.1.2",
+  "quote": "this option combines the coverages of Collision or Upset and Comprehensive.",
+  "what": "7.1.2 Coverage Options"
+ },
+ {
+  "id": "law:oap:7.2.1",
+  "doc": "oap1",
+  "sec": "7.2.1",
+  "quote": "resulting from a change in ownership that is agreed to, even if that change was brought about by trickery or fraud",
+  "what": "7.2.1 General"
+ },
+ {
+  "id": "law:oap:7.2.2",
+  "doc": "oap1",
+  "sec": "7.2.2",
+  "quote": "if you use or permit the automobile to be used in a race or speed test, or for illegal activity",
+  "what": "7.2.2 Illegal Use"
+ },
+ {
+  "id": "law:oap:7.2.3",
+  "doc": "oap1",
+  "sec": "7.2.3",
+  "quote": "This applies at any time, and not simply during working hours.",
+  "what": "7.2.3 Certain Thefts Not Covered"
+ },
+ {
+  "id": "law:oap:7.3",
+  "doc": "oap1",
+  "sec": "7.3",
+  "quote": "If you are insured for loss or damage caused by fire or lightning, there is no deductible for these losses.",
+  "what": "7.3 The Deductible"
+ },
+ {
+  "id": "law:oap:7.4",
+  "doc": "oap1",
+  "sec": "7.4",
+  "quote": "your coverage will include the following additional benefits.",
+  "what": "7.4 Additional Benefits"
+ },
+ {
+  "id": "law:oap:7.4.1",
+  "doc": "oap1",
+  "sec": "7.4.1",
+  "quote": "We will pay general average, salvage and fire department charges and any Canadian or U.S. customs duties",
+  "what": "7.4.1 Payment of Charges"
+ },
+ {
+  "id": "law:oap:7.4.2",
+  "doc": "oap1",
+  "sec": "7.4.2",
+  "quote": "We will also forego our right to recover the money from that person.",
+  "what": "7.4.2 Foregoing Our Right to Recover"
+ },
+ {
+  "id": "law:oap:7.4.3",
+  "doc": "oap1",
+  "sec": "7.4.3",
+  "quote": "the most we will pay will be the difference between the two deductibles.",
+  "what": "7.4.3 Temporary Substitute Automobile Covered"
+ },
+ {
+  "id": "law:oap:7.4.4",
+  "doc": "oap1",
+  "sec": "7.4.4",
+  "quote": "The most we will pay in either case for such expenses is $900.",
+  "what": "7.4.4 Loss of Use Due to Theft"
+ },
+ {
+  "id": "law:oap:7.5",
+  "doc": "oap1",
+  "sec": "7.5",
+  "quote": "notify us in writing within seven days of the incident",
+  "what": "7.5 Your and Other Insured Persons' Responsibilities"
+ },
+ {
+  "id": "law:oap:7.7",
+  "doc": "oap1",
+  "sec": "7.7",
+  "quote": "We will not pay more than $1,500 for loss or damage to electronic accessories or equipment other than factory installed equipment.",
+  "what": "7.7 What We Will Pay"
+ },
+ {
+  "id": "law:oap:7.8",
+  "doc": "oap1",
+  "sec": "7.8",
+  "quote": "the issue can be submitted for an appraisal under the Insurance Act, if you ask for it, or if we ask for it and you agree.",
+  "what": "7.8 Settling a Claim"
+ }
+]
