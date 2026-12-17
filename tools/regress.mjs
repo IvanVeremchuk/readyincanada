@@ -312,20 +312,21 @@ const FEATURES = {
     await W(600);
     const r = await p.evaluate(() => ({ folds: document.querySelectorAll(".pfold").length, open: document.querySelectorAll(".pfold[open]").length,
       list: !!document.querySelector('[data-explainer="oap-map"] .omlist') && getComputedStyle(document.querySelector('[data-explainer="oap-map"] .omlist')).display !== "none" }));
-    if (r.folds !== 9) bad(`${r.folds} folds in Lesson 3, expected 9`);
+    if (r.folds !== 10) bad(`${r.folds} folds in Lesson 3, expected 10`);   // 10 since task 152 (uninsured car damage)
     if (isPhone(s) && (r.open || !r.list)) bad(`phone: ${r.open} folds open / poster list shown: ${r.list}`);
-    if (!isPhone(s) && r.open !== 9) bad(`desktop: ${r.open} of 9 folds open`);
+    if (!isPhone(s) && r.open !== 10) bad(`desktop: ${r.open} of 10 folds open`);
     // every picture a Practice answer can attach stays picture-sized
     const big = await p.evaluate(() => [...document.querySelectorAll("#v-course h4.figt")].map(h => { const t = h.textContent.trim(), n = figNodes(t) || [];
       return [t, n.reduce((a, e) => a + (e.outerHTML || "").length, 0)]; }).filter(x => x[1] > 20000).map(x => x[0]));
     if (big.length) bad("picture copies over 20 KB: " + big.join("; "));
   },
 
-  // task 142: three step-only explainers (DCPD + Collision at 50%, fault rules as the cars move, non-earner timing):
+  // tasks 142 and 152: six step-only explainers (DCPD + Collision at 50%, fault rules as the cars move, non-earner timing,
+  // co-insurance, insurer cancellation, uninsured car damage):
   // no "Play all steps", voice off at first, every step reachable with Next; and a matching Practice answer offers one, folded, before "Next"
   "Course: step-only explainers, and their link under an answer": async (p, s, bad) => {
     await go(p, "#course");
-    for (const [id, n] of [["dcpd-collision-50", 6], ["fault-moves", 9], ["non-earner-18", 6]]) {
+    for (const [id, n] of [["dcpd-collision-50", 6], ["fault-moves", 9], ["non-earner-18", 6], ["coinsurance-math", 6], ["cancel-notice", 7], ["uninsured-car-damage", 5]]) {
       const r0 = await p.evaluate(id => { const h = document.querySelector(`[data-explainer="${id}"]`); if (!h) return null;
         for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView();
         const b = h.querySelector(".xbox"); return b && { play: !!b.querySelector('[data-x="play"]'), voice: !!(b.querySelector('[data-x="voice"]') || {}).checked }; }, id);

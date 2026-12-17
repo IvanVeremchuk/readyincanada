@@ -11,7 +11,7 @@
    manual: true = no "Play all steps": only Back and Next step, and the computer voice starts off.
    Extra part kinds: "road" (w, h, lanes; dashed lines between lanes). A car with lamp:1 shows its front.
    An on entry may have a 5th value: the turn in degrees (90 = the car's front points down).
-   asks:   which questions show this explainer under their explanation: {d:[areas], re:/words in the question or its answer/ or a list that must all match}. */
+   asks:   which questions show this explainer under their explanation: {d:[areas], re:/words in the question or its answer/ or a list that must all match, not:/words that rule it out/}. */
 const EXPLAINERS=[
 {id:"oap-map",d:"auto",
  title:"OAP 1 on one page: zoom in to any part",
@@ -327,7 +327,103 @@ const EXPLAINERS=[
   steps:["The 4-week wait applies to everyone: nothing for the first 4 weeks (s. 12 (3) (a)).","The age wait is only for people under 18 (s. 12 (3) (b)). At 22 it doesn't apply.","So it can start <b>after the first four weeks</b>. One week is the income replacement wait, not this one."]},
  note:"The line is drawn roughly to scale: 104 weeks is about two years. The 17-year-old is our practice question (exam 2).",
  source:{t:"Statutory Accident Benefits Schedule, O. Reg. 34/10 (e-Laws, version from July 1, 2026), section 12 (3)",
-  u:"https://www.ontario.ca/laws/regulation/100034"}}
+  u:"https://www.ontario.ca/laws/regulation/100034"}},
+{id:"coinsurance-math",d:"hab",manual:true,
+ title:"Co-insurance: insured too low, paid less",
+ sub:"Home and commercial property, co-insurance clause",
+ about:"A $400,000 home, an 80% clause, insured for $240,000, and a $100,000 loss: the insurer pays $75,000. Step by step, and the two wrong ways to do it.",
+ asks:{d:["hab","com"],re:[/co-?insurance/i,/\$\d/]},
+ height:220,
+ parts:{
+  head:{kind:"text",size:"l"},val:{kind:"box",w:300,h:36,tone:"plain"},req:{kind:"box",w:240,h:36,tone:"other"},car:{kind:"box",w:180,h:36,tone:"a"},
+  valL:{kind:"text",size:"s"},reqL:{kind:"text",size:"s"},carL:{kind:"text",size:"s",tone:"a"},
+  pay:{kind:"box",w:225,h:40,tone:"a"},own:{kind:"box",w:75,h:40,tone:"b"},payL:{kind:"text",size:"s",tone:"a"},ownL:{kind:"text",size:"s",tone:"b"},sum:{kind:"text",size:"m"}},
+ steps:[
+  {say:"A home is worth $400,000. Its policy has an 80% co-insurance clause, and the owner insured it for $240,000. A fire causes a $100,000 loss.",
+   on:{head:[180,28,"Worth $400,000"],val:[180,78,"$400,000"],valL:[180,110,"value of the home"],car:[120,150,"$240,000"],carL:[120,182,"insured for"]}},
+  {say:"The clause sets the insurance required: 80% of $400,000 is $320,000.",
+   on:{head:[180,28,"Required: 80%"],val:[180,78,"$400,000"],valL:[180,110,"value of the home"],req:[150,150,"$320,000"],reqL:[150,182,"required: 80% × $400,000"]}},
+  {say:"She carried $240,000. That is 3/4 of the $320,000 required.",
+   on:{head:[180,28,"Carried: 3/4"],req:[150,78,"$320,000"],reqL:[150,110,"required"],car:[120,150,"$240,000"],carL:[180,182,"carried: $240,000 ÷ $320,000 = 3/4"]}},
+  {say:"So the insurer pays only 3/4 of the loss: 3/4 of $100,000 is $75,000.",
+   on:{head:[180,28,"Paid: 3/4 of the loss"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"insurer pays $75,000"],sum:[180,190,"loss: $100,000"]}},
+  {say:"She pays the other $25,000 herself. That is the penalty for insuring too low.",
+   on:{head:[180,28,"She pays $25,000"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"insurer"],ownL:[292.5,140,"she pays"],sum:[180,190,"the penalty"]}},
+  {say:"Two traps. 80% of the loss, $80,000, is wrong: the 80% sets the insurance required, not the share paid. $240,000 divided by the full $400,000 value, which gives $60,000, is wrong too: divide by the $320,000 required.",
+   on:{head:[180,28,"Not $80,000, not $60,000"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"carried ÷ required × loss"],sum:[180,190,"$240,000 ÷ $320,000 × $100,000"]}}],
+ quiz:{
+  q:"A building worth $1,000,000 is insured for $600,000 under a policy with an 80% coinsurance clause. A $80,000 fire loss occurs. Ignoring the deductible, how much does the insurer pay?",
+  o:["$48,000","$60,000","$64,000","$80,000"],a:1,
+  yes:"Right: $60,000.",no:"Not yet. Try again, or look at the steps.",
+  steps:["Required: 80% × $1,000,000 = $800,000.","Carried: $600,000 ÷ $800,000 = 3/4.","Paid: 3/4 × $80,000 = <b>$60,000</b>."]},
+ note:"The example is the one in Lesson 4 and on the night-before page; the question is mock exam 1, #4. Deductibles are left out here. Co-insurance clauses differ by policy, so read the wording.",
+ source:{t:"general insurance principle (not in RIBO's exam book)"}},
+{id:"cancel-notice",d:"auto",manual:true,
+ title:"When the insurer cancels: the reason, the notice days, the refund",
+ sub:"OAP 1, section 1.7, and Statutory Condition 11",
+ about:"Why an insurer may cancel in and after the first 60 days, how many days' notice it gives by registered mail and by other ways, when the count starts, and what you get back.",
+ asks:{d:["auto"],re:[/\bcancel|\bterminat/i,/\b(insurer|registered mail|notice|non-payment|refund|short rate|in force|in effect)\b/i]},
+ height:230,
+ parts:{
+  head:{kind:"text",size:"l"},ins:{kind:"box",w:120,h:44,tone:"other"},arr:{kind:"text",size:"l"},you:{kind:"person",tone:"a"},youL:{kind:"text",size:"s"},
+  d60:{kind:"box",w:100,h:34,tone:"other"},aft:{kind:"box",w:200,h:34,tone:"a"},d60L:{kind:"text",size:"s"},aftL:{kind:"text",size:"s",tone:"a"},
+  r30:{kind:"box",w:240,h:30,tone:"a"},p10:{kind:"box",w:80,h:30,tone:"b"},r15:{kind:"box",w:120,h:30,tone:"a"},p5:{kind:"box",w:40,h:30,tone:"b"},
+  rL:{kind:"text",size:"s",tone:"a"},pL:{kind:"text",size:"s",tone:"b"},
+  m0:{kind:"box",w:96,h:40,tone:"plain"},m1:{kind:"box",w:96,h:40,tone:"plain"},m2:{kind:"box",w:96,h:40,tone:"a"},g1:{kind:"text",size:"s"},g2:{kind:"text",size:"s",tone:"a"},
+  line1:{kind:"text",size:"s"},line2:{kind:"text",size:"s"}},
+ steps:[
+  {say:"Your insurer wants to cancel your auto policy. Two things set the rules: why it cancels, and how it sends you the notice.",
+   on:{head:[180,28,"The insurer cancels"],ins:[90,110,"Insurer"],arr:[180,118,"→"],you:[270,106],youL:[270,152,"You"]}},
+  {say:"Why. In the first 60 days, it may cancel only for a reason it has filed with FSRA. After 60 days, only for four reasons: non-payment, false particulars of the car, knowingly misrepresenting or not disclosing what the application asked, or a material change in risk. OAP 1, 1.7.2.",
+   on:{head:[180,28,"Why: the 60-day line"],d60:[80,96,"60 days"],aft:[230,96,"after"],d60L:[80,136,"a reason filed"],line1:[80,154,"with FSRA"],aftL:[230,136,"only 4 reasons"],line2:[230,154,"(1.7.2)"]}},
+  {say:"A missed payment, first or second notice: 30 days by registered mail; 10 days in person, by prepaid courier, or electronically if you agreed to that. OAP 1, 1.7.3; Statutory Condition 11 (1.2).",
+   on:{head:[180,28,"Missed payment"],r30:[160,90,"30 days"],rL:[160,124,"registered mail"],p10:[80,162,"10"],pL:[220,162,"in person, courier, electronic"]}},
+  {say:"To keep the policy, pay what is due plus the administration fee by noon on the business day before the last day. If not, it ends at 12:01 a.m. on the last day. OAP 1, 1.7.3; Statutory Condition 11 (1.3), (1.5).",
+   on:{head:[180,28,"Pay by noon"],r30:[160,90,"30 days"],rL:[160,124,"registered mail"],line1:[180,166,"pay by 12:00 noon, the business day before"],line2:[180,190,"or it ends 12:01 a.m. on the last day"]}},
+  {say:"Any other reason, or a third missed payment after two notices: 15 days by registered mail; 5 days in person, by prepaid courier, or electronically. OAP 1, 1.7.4; Statutory Condition 11 (1.1), (1.7).",
+   on:{head:[180,28,"Other reasons"],r15:[100,90,"15 days"],rL:[100,124,"registered mail"],p5:[60,162,"5"],pL:[200,162,"in person, courier, electronic"]}},
+  {say:"When the count starts. Registered mail counts as given the day after mailing, so the period starts on the second day after mailing. Courier: the day after the delivery record. Electronic: the day after it is sent. OAP 1, 1.7.3 and 1.7.4; Statutory Condition 11 (5), (5.1).",
+   on:{head:[180,28,"Registered mail clock"],m0:[64,100,"mailed"],m1:[180,100,"+1 day"],m2:[296,100,"+2 days"],g1:[180,140,"counts as given"],g2:[296,140,"count starts"],line1:[180,176,"courier: day after the delivery record"],line2:[180,198,"electronic: day after it is sent"]}},
+  {say:"The refund. When the insurer cancels, you pay only for the days you were covered: proportionate. When you cancel, it is short rate: what you owe includes the insurer's handling costs. A minimum premium on the Certificate is not refunded. OAP 1, 1.7.1 and 1.7.2; Statutory Condition 11 (3), (4).",
+   on:{head:[180,28,"The refund"],d60:[90,100,"Insurer"],aft:[250,100,"You"],d60L:[90,140,"proportionate"],aftL:[250,140,"short rate"],line1:[90,162,"days covered"],line2:[250,162,"+ handling costs"]}}],
+ quiz:{
+  q:"An insurer cancels an auto policy for a material change in risk and delivers the notice personally to the insured. What is the minimum notice?",
+  o:["5 days","10 days","15 days","30 days"],a:0,
+  yes:"Right: 5 days.",no:"Not yet. Try again, or look at the steps.",
+  steps:["A material change in risk is not a missed payment, so the 'other reasons' row applies (1.7.4).","Delivered in person: <b>5 days</b>. By registered mail it would be 15."]},
+ note:"The day counts are the same in and after the first 60 days; what changes is why the insurer may cancel. The question is mock exam 1, #46.",
+ source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 1.7.1 to 1.7.4 and Statutory Condition 11",
+  u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
+{id:"uninsured-car-damage",d:"auto",manual:true,
+ title:"Uninsured driver hits your car: $25,000 at most, $300 deductible",
+ sub:"OAP 1, section 5.2.3",
+ about:"An identified driver with no insurance damages your car: Section 5 pays, less $300, up to $25,000. A hit-and-run driver who is never found: Section 5 pays nothing for the car.",
+ asks:{d:["auto"],re:[/\b(uninsured|unidentified|hit-and-run)\b/i,/\b(car|automobile|vehicle)\b[^?]*\bdamage|\bdamages?\b[^?]*\b(car|automobile|vehicle)\b/i],not:/\binjur|\b9[05]%/i},
+ height:220,
+ parts:{
+  head:{kind:"text",size:"l"},mine:{kind:"car",tone:"a",lamp:1},them:{kind:"car",tone:"other",lamp:1},hit:{kind:"burst"},
+  mineL:{kind:"text",size:"s",tone:"a"},themL:{kind:"text",size:"s"},
+  dmg:{kind:"box",w:300,h:40,tone:"plain"},pay:{kind:"box",w:285,h:40,tone:"a"},ded:{kind:"box",w:15,h:40,tone:"b"},
+  payL:{kind:"text",size:"s",tone:"a"},dedL:{kind:"text",size:"s",tone:"b"},line1:{kind:"text",size:"s"},line2:{kind:"text",size:"s"}},
+ steps:[
+  {say:"An identified driver with no insurance hits your client's car: $6,000 of damage. The client has only the mandatory coverages.",
+   on:{head:[180,28,"Identified, no insurance"],mine:[220,110],them:[130,110],hit:[176,96],mineL:[220,150,"your client"],themL:[120,150,"no insurance"],line1:[180,186,"damage: $6,000"]}},
+  {say:"Section 5, Uninsured Automobile, pays what your client could legally recover from that owner or driver: damage to the car, loss of its use, and its contents. OAP 1, 5.2.3.",
+   on:{head:[180,28,"Section 5 pays"],mine:[220,110],them:[130,110],hit:[176,96],mineL:[220,150,"your client"],themL:[120,150,"identified"],line1:[180,180,"the car, its use and its contents"]}},
+  {say:"It pays up to $25,000, after a $300 deductible. Here: $6,000 minus $300 is $5,700.",
+   on:{head:[180,28,"Paid: $5,700"],dmg:[180,80,"$6,000 damage"],pay:[172.5,140,"$5,700"],ded:[322.5,140,""],payL:[172.5,180,"Section 5 pays"],dedL:[300,110,"$300"],line2:[180,204,"most it pays: $25,000"]}},
+  {say:"Now a hit-and-run: the driver is never identified. Section 5 does not pay for the car. Optional Loss or Damage coverage, if your client bought it, may pay. OAP 1, 5.2.3, note.",
+   on:{head:[180,28,"Hit-and-run: not Section 5"],mine:[220,110],them:[60,110],hit:[176,96],mineL:[220,150,"your client"],themL:[60,150,"never found"],line1:[180,180,"car: optional Loss or Damage only"]}},
+  {say:"Injuries are different: Section 5 also covers your client's injuries caused by an uninsured or an unidentified car. When injuries and car damage are both claimed, see the 95% and 5% explainer. OAP 1, 5.2.1 and 5.5.",
+   on:{head:[180,28,"Injuries: still Section 5"],mine:[220,110],them:[60,110],mineL:[220,150,"your client"],themL:[60,150,"never found"],line1:[180,180,"injuries: Section 5 (5.2.1)"],line2:[180,204,"car: not Section 5"]}}],
+ quiz:{
+  q:"A hit-and-run driver who is never identified damages your client's parked car. Which coverage can pay for the damage to the car?",
+  o:["Optional Loss or Damage Coverage, if bought","Direct Compensation - Property Damage","Uninsured Automobile Coverage, less $300","Accident Benefits"],a:0,
+  yes:"Right: only optional Loss or Damage.",no:"Not yet. Try again, or look at the steps.",
+  steps:["The driver is never identified, so Section 5 doesn't pay for the car (5.2.3, note).","DCPD needs another car that is insured, which can't be shown here (6.1). Accident Benefits are for injuries.","So: <b>optional Loss or Damage Coverage, if bought</b>."]},
+ note:"The $6,000 example is mock exam 1, #79; the question is #82.",
+ source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 5.2.1, 5.2.3 and 5.5",
+  u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}}
 ];
 
 (function(){
@@ -572,6 +668,7 @@ ${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer vo
 
 function foot(box,x){
   const f=document.createElement("p");f.className="xsrc";f.textContent=(x.note?x.note+" ":"")+"Source: ";
+  if(!x.source.u){f.append(x.source.t+".");box.appendChild(f);return}   // a principle with no document to link to
   const a=document.createElement("a");a.href=x.source.u;a.target="_blank";a.rel="noopener";a.textContent=x.source.t;f.append(a,".");box.appendChild(f)}
 
 /* ---------- the question under it ---------- */
@@ -601,7 +698,7 @@ function film(box,f,det){
 
 /* ---------- under a question's explanation: "Show me step by step", folded, mounted on first open ---------- */
 function qlink(host,q){if(!q||!host)return;const t=q.q+" "+q.o[q.a];
-  const x=EXPLAINERS.find(z=>z.asks&&z.asks.d.includes(q.d)&&[].concat(z.asks.re).every(r=>r.test(t)));   // re: one pattern, or a list that must all match
+  const x=EXPLAINERS.find(z=>z.asks&&z.asks.d.includes(q.d)&&[].concat(z.asks.re).every(r=>r.test(t))&&!(z.asks.not&&z.asks.not.test(t)));   // re: one pattern, or a list that must all match
   if(!x||host.querySelector(":scope > .qxpl"))return;
   const d=document.createElement("details");d.className="qxpl";d.innerHTML='<summary>Show me step by step: <b></b></summary><div></div>';d.querySelector("b").textContent=x.title;
   d.addEventListener("toggle",()=>{if(d.open)mount(d.lastElementChild,x)});
