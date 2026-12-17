@@ -175,6 +175,9 @@ table.mini .y{color:var(--ok);font-weight:700} table.mini .n{color:var(--bad);fo
 .fcard .fback{font-size:17px;line-height:1.45;max-width:36ch}
 .fcard .fhint{font-size:13px;color:var(--muted)}
 .fcard.flipped{border-top-color:var(--ok)}
+.ctrrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.opcflink{border:0;background:none;padding:0;font:600 13px var(--body,inherit);color:var(--accent);cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.opcflink:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 .fbtns .btn{flex:1}
 .btn:disabled{opacity:.4;cursor:default}
 .fstat{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
@@ -1998,8 +2001,10 @@ function nextCard(){curCard=queue.shift()||null;flipped=false;const f=$("#fcard"
   if(!curCard)$("#fhint").textContent="Pick a deck or reset to go again.";else $("#fhint").textContent="Tap to show the answer";
   const d=DECKS[deckKey].c,known=d.filter(c=>((cardMem[cid(c)]||{}).k||0)>=2).length;
   $("#fcount").textContent=`${known} of ${d.length} known · ${queue.length+(curCard?1:0)} left in this round`;$("#fbar").style.width=(known/d.length*100)+"%"}
-$("#fcard").onclick=()=>{if(!curCard||flipped)return;flipped=true;$("#fcard").classList.add("flipped");$("#fback").hidden=false;$("#fhint").hidden=true;$("#fAgain").disabled=$("#fGot").disabled=false;$("#fGot").focus()};
-function grade(ok){if(!curCard)return;const m=cardMem[cid(curCard)]||{k:0};m.k=ok?(m.k||0)+1:0;m.t=Date.now();cardMem[cid(curCard)]=m;store.set("ribo-cards",cardMem);
+let flipAt=0;
+$("#fcard").onclick=()=>{if(!curCard||flipped)return;flipped=true;flipAt=Date.now();$("#fcard").classList.add("flipped");$("#fback").hidden=false;$("#fhint").hidden=true;$("#fAgain").disabled=$("#fGot").disabled=false;$("#fGot").focus()};
+function grade(ok){if(!curCard||Date.now()-flipAt<400)return;   // a double tap or held key right after the flip must not grade the card
+  const m=cardMem[cid(curCard)]||{k:0};m.k=ok?(m.k||0)+1:0;m.t=Date.now();cardMem[cid(curCard)]=m;store.set("ribo-cards",cardMem);
   if(!ok)queue.splice(Math.min(3,queue.length),0,curCard);   // missed cards come back after a few others
   buildDeckChips();nextCard()}
 $("#fGot").onclick=()=>grade(true);$("#fAgain").onclick=()=>grade(false);
@@ -2171,7 +2176,9 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
 /* ---------- Practice on a phone: topic, size, drills and 'Show answers' fold into one 'Round settings' row ---------- */
 (()=>{const ui=$("#practiceUI"),f=$("#filters"),row=$("#restart").parentNode,ctr=$("#counter");if(!ui||!f||!row)return;
   const d=document.createElement("details");d.className="rset";d.innerHTML='<summary><b>Round settings</b><span id="rsetSum"></span></summary>';
-  ui.insertBefore(d,f);d.appendChild(f);d.appendChild(row);if(ctr)ui.insertBefore(ctr,ui.querySelector(".bar"));
+  ui.insertBefore(d,f);d.appendChild(f);d.appendChild(row);if(ctr){const cr=document.createElement("div");cr.className="ctrrow";ui.insertBefore(cr,ui.querySelector(".bar"));cr.appendChild(ctr);
+    const ol=document.createElement("button");ol.type="button";ol.className="opcflink";ol.dataset.noabbr="";ol.textContent="OPCF list ›";ol.title="All OPCF endorsements, in the side panel";
+    ol.onclick=()=>window.SIDE&&SIDE.open("opcf",null,ol);cr.appendChild(ol)}
   const sum=()=>{const sel=[...f.querySelectorAll("select")].map(x=>x.options[x.selectedIndex]?x.options[x.selectedIndex].text:"").filter(Boolean);
     const rv=$("#reveal").getAttribute("aria-pressed")==="true";$("#rsetSum").textContent=sel.join(" · ")+(rv?" · answers shown":"")};
   const wide=()=>innerWidth>640,sync=()=>{const w=wide();if(d._w!==w){d._w=w;d.open=w}};sync();addEventListener("resize",sync);
