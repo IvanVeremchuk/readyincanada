@@ -24,7 +24,7 @@ const css=`
 .sideback{align-self:flex-start;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 15px var(--body,inherit);cursor:pointer}
 .side .qfig{margin:0}
 .side .bigmap{order:2}
-@media (min-width:1100px){body.sideopen{padding-right:var(--sidew,min(480px,100vw))}}
+@media (min-width:1100px){body.sideopen{padding-right:var(--sidepush,var(--sidew,min(480px,100vw)))}}   /* only as much as the panel covers: see setW() */
 @media (max-width:640px){
  .side{width:100vw;flex-direction:column;border-left:0}
  .sidetabs{order:0;flex-direction:row;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;border-left:0;border-bottom:1px solid var(--line)}
@@ -113,18 +113,35 @@ function show(t,arg){if(t!=="big")giveBigBack();tab=t;
 const grip=side.querySelector(".sidegrip"),tabsEl=side.querySelector(".sidetabs"),peek=side.querySelector(".sidepeek");
 const WKEY="ribo-side-w",wide=()=>innerWidth>640;
 const minW=()=>Math.min(320,innerWidth),maxW=()=>Math.round(innerWidth*.75);
-const defW=()=>Math.round(Math.min(maxW(),Math.max(320,innerWidth*.45,Math.min(480,innerWidth))));
+/* Opening the panel must not move what the student is reading (task 183). On a wide screen the default width leaves the reading column
+   (.wrap, 860px) its full width, so no line rewraps: 400 to 640px, the room the column doesn't need. The page is pushed only as far as
+   the panel would cover the column, so on very wide screens it barely moves. Whatever still changes, keep() holds the element being
+   read at the same height on the screen. */
+const colW=()=>{const w=document.querySelector(".wrap");return w&&parseFloat(getComputedStyle(w).maxWidth)||860};
+const pageW=()=>document.documentElement.clientWidth||innerWidth;
+const defW=()=>innerWidth>=1100?Math.round(Math.max(400,Math.min(640,pageW()-colW()))):Math.round(Math.min(maxW(),Math.max(320,innerWidth*.45,Math.min(480,innerWidth))));
 const clampW=w=>Math.round(Math.min(maxW(),Math.max(minW(),w)));
 let sideW=null;try{const v=+localStorage.getItem(WKEY);if(v>0)sideW=v}catch(e){}
 function setW(w,save){const px=clampW(w==null?defW():w);document.documentElement.style.setProperty("--sidew",px+"px");
+  document.documentElement.style.setProperty("--sidepush",Math.min(px,Math.max(0,2*px+colW()-pageW()))+"px");   // the centred column's right edge stops at the panel
   grip.setAttribute("aria-valuemin",minW());grip.setAttribute("aria-valuemax",maxW());grip.setAttribute("aria-valuenow",px);
   if(save){sideW=w==null?null:px;try{w==null?localStorage.removeItem(WKEY):localStorage.setItem(WKEY,px)}catch(e){}}
   return px}
 const resized=()=>dispatchEvent(new CustomEvent("ribo-sideresize"));
 setW(sideW);addEventListener("resize",()=>setW(sideW));
-let drag=null;
-grip.addEventListener("pointerdown",e=>{if(e.button!==0||!wide())return;e.preventDefault();grip.setPointerCapture(e.pointerId);drag=e.pointerId;document.body.classList.add("sidedrag")});
-grip.addEventListener("pointermove",e=>{if(drag!==e.pointerId)return;setW(innerWidth-e.clientX)});
+/* keep(fn, el): run fn (it changes the page's width) and scroll so that el, or the line being read, stays at the same height on the screen */
+function readingEl(from){const ok=e=>e&&e.nodeType===1&&e.isConnected&&e!==document.body&&e!==document.documentElement&&!e.matches(".wrap,main")&&!e.closest("#side")&&e.getClientRects().length;
+  if(ok(from)){const b=from.closest("p,li,.qcard,.fb,details,section")||from;return ok(b)?b:from}
+  const w=document.querySelector(".wrap"),r=w&&w.getBoundingClientRect(),x=r?r.left+Math.min(r.width/2,200):innerWidth/3;
+  for(const y of [innerHeight*.35,innerHeight*.5,innerHeight*.2]){const e=document.elementFromPoint(x,y);if(ok(e)&&e!==document.body&&e!==w)return e.closest("p,li,h2,h3,h4,.qcard,figure,div")||e}
+  return null}
+function keep(fn,el){if(document.documentElement.dataset.noanchor||!wide())return fn();   /* noanchor: only for the task 183 measurements */
+  const t0=el&&el.isConnected?el.getBoundingClientRect().top:null;fn();if(t0===null)return;
+  const fix=()=>{if(!el.isConnected)return;const d=el.getBoundingClientRect().top-t0;if(Math.abs(d)>=1)scrollBy(0,d)};
+  fix();requestAnimationFrame(()=>{fix();requestAnimationFrame(fix)})}   // again after the browser's own scroll anchoring and late layout
+let drag=null,dragEl=null;
+grip.addEventListener("pointerdown",e=>{if(e.button!==0||!wide())return;e.preventDefault();grip.setPointerCapture(e.pointerId);drag=e.pointerId;dragEl=readingEl(opener);document.body.classList.add("sidedrag")});
+grip.addEventListener("pointermove",e=>{if(drag!==e.pointerId)return;keep(()=>setW(innerWidth-e.clientX),dragEl)});
 const endDrag=e=>{if(drag!==e.pointerId)return;drag=null;document.body.classList.remove("sidedrag");setW(innerWidth-e.clientX,true);resized()};
 grip.addEventListener("pointerup",endDrag);grip.addEventListener("pointercancel",endDrag);
 grip.addEventListener("dblclick",()=>{setW(null,true);resized()});
@@ -158,10 +175,10 @@ side.addEventListener("wheel",unpin,{passive:true});
 side.addEventListener("keydown",e=>{if(/^(Arrow|Page|Home$|End$| $)/.test(e.key)&&!e.target.closest(".sidetabs"))unpin()});
 side.addEventListener("pointerdown",e=>{if(!e.target.closest(".sidetabs,.sidepeek"))unpin()});
 
-function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;side.hidden=false;document.body.classList.add("sideopen");
-    setW(sideW);tabsIn();headH();pinned=wide()}
+function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;
+    keep(()=>{setW(sideW);side.hidden=false;document.body.classList.add("sideopen")},readingEl(opener));tabsIn();headH();pinned=wide()}
   show(t,arg);head.focus({preventScroll:true})}
-function close(){if(side.hidden)return;giveBigBack();side.hidden=true;document.body.classList.remove("sideopen");
+function close(){if(side.hidden)return;giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
   if(opener&&opener.isConnected&&opener.focus)opener.focus({preventScroll:true});opener=null}
 
 side.addEventListener("click",e=>{const tb=e.target.closest("[data-stab]");if(tb){show(tb.dataset.stab);headH();if(!canHover())tabsOutSoon(1200);return}

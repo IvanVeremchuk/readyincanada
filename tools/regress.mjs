@@ -690,6 +690,32 @@ const FEATURES = {
     }
   },
 
+  // task 183: opening or closing the side panel must not move what the student is reading
+  "Side panel: opening and closing it keeps the paragraph being read in place": async (p, s, bad) => {
+    if (isPhone(s)) return;   // on a phone the panel covers the screen: nothing moves underneath
+    const vp = p.viewportSize();
+    for (const width of [1440, 1180]) {
+      await p.setViewportSize({ width, height: 900 }); await go(p, "#course");
+      const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+        document.querySelectorAll("details.lesson").forEach(d => d.open = true); await W(600);
+        const a = [...document.querySelectorAll("#v-course a.cite[data-law=oap]")].find(x => x.closest("p,li") && x.closest("p,li").textContent.length > 160);
+        if (!a) return { err: "no lesson paragraph with an OAP 1 cite" };
+        const blk = a.closest("p,li"); scrollTo(0, scrollY + blk.getBoundingClientRect().top - 400); await W(300);
+        const y = () => blk.getBoundingClientRect().top, w = () => blk.getBoundingClientRect().width, c = CITES.find("oap", a.dataset.sec);
+        const y0 = y(), w0 = w(); a.focus();
+        await SOURCE.cite("oap1", a.dataset.sec, c && c.quote); await W(1200);
+        const y1 = y(), w1 = w(), pw = document.querySelector("#side").getBoundingClientRect().width;
+        SIDE.close(); await W(500); const y2 = y();
+        return { open: Math.round(Math.abs(y1 - y0)), close: Math.round(Math.abs(y2 - y1)), rewrap: Math.round(w0) !== Math.round(w1), pw: Math.round(pw) }; });
+      if (r.err) { bad(r.err); break; }
+      if (r.open > 4) bad(`${width}px: the paragraph moved ${r.open}px when the panel opened`);
+      if (r.close > 4) bad(`${width}px: the paragraph moved ${r.close}px when the panel closed`);
+      if (width >= 1280 && r.rewrap) bad(`${width}px: the reading column narrowed (its lines rewrap)`);
+      if (width >= 1280 && (r.pw < 400 || r.pw > 640)) bad(`${width}px: the panel opened ${r.pw}px wide (want 400 to 640)`);
+    }
+    await p.setViewportSize(vp);
+  },
+
   // task 147 (Fable round 4 #1): a reload mid-mock opens on the mock; Today says Resume; Start asks twice before erasing the run
   "Mocks: a reload keeps the unfinished mock, Start asks before erasing it": async (p, s, bad) => {
     await go(p, "#practice");
