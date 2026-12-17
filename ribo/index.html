@@ -349,6 +349,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .today .next{font-size:16px} .today .next b{display:block;font:800 18px var(--display);margin-bottom:2px}
 .final{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:14px}.final li{font-size:15.5px;line-height:1.45}.final li b{display:block;font-size:16.5px}.final .btn{margin-top:6px}
 .today .vtime{margin:0}
+.wnh{margin:12px 0 4px;font-weight:700}.wnl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.wnl li{padding:6px 0 6px 10px;border-left:3px solid var(--line);line-height:1.45}.wnl li.mine{border-left-color:var(--accent)}.wnl .wk{font-weight:800;margin-right:6px}.wnl .wo{font-weight:700}.wnl .wy{font-style:normal;font-size:.85em;font-weight:700;color:var(--accent);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
 .rset>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:15px}
 .rset>summary #rsetSum{color:var(--muted)}.rset>summary::-webkit-details-marker{display:none}.rset>summary{list-style:none;position:relative;padding-right:92px}.rset>summary::after{content:"Change \25BE";position:absolute;right:14px;top:10px;color:var(--accent);font-weight:700}.rset[open]>summary::after{content:"Close \25B4"}.rset[open]>summary{margin-bottom:12px}.rset{display:flex;flex-direction:column}.rset>.controls+.controls{margin-top:12px}
 @media (min-width:641px){.rset>summary{display:none}}
@@ -1698,6 +1699,32 @@ function pick(btn,q,opts){if(answered)return;answered=true;
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
   $("#next").focus();
 }
+/* 'Why not the others: “option”: reason; “option”: reason…' becomes one line per wrong option.
+   null when the text doesn't split into exactly the wrong options: then the paragraph is shown as before. */
+function whyNot(q){const e=String(q.e||""),k=e.indexOf("Why not the others:");if(k<0)return null;
+  const main=e.slice(0,k).trim(),rest=e.slice(k+19).trim();
+  const ms=[...rest.matchAll(/(^|[;.]\s+)((?:“[^”]+”(?:,\s*and\s+|,\s*or\s+|\s+and\s+|\s+or\s+|,\s*)?)+)(:\s*|\s+)/g)];
+  if(!ms.length)return null;
+  const norm=x=>String(x).toLowerCase().replace(/[^a-z0-9$%]/g,""),used=new Set(),items=[];
+  const find=t=>{const whole=norm(t),parts=t.split(/…|\.\.\./).map(norm).filter(Boolean);
+    let oi=q.o.findIndex((o,x)=>x!==q.a&&!used.has(x)&&norm(o)===whole);if(oi>=0)return oi;
+    if(parts.join("").length<4)return -1;
+    return q.o.findIndex((o,x)=>{if(x===q.a||used.has(x))return false;const n=norm(o);let at=0;for(const p of parts){const f=n.indexOf(p,at);if(f<0)return false;at=f+p.length}return true})};
+  for(let j=0;j<ms.length;j++){const m=ms[j],qs=[...m[2].matchAll(/“([^”]+)”/g)].map(x=>x[1]),ois=[];
+    for(const t of qs){const oi=find(t);if(oi<0)return null;used.add(oi);ois.push(oi)}
+    let r=rest.slice(m.index+m[0].length,j+1<ms.length?ms[j+1].index:rest.length).trim().replace(/;\s*$/,"").trim();if(!r)return null;if(!/[.!?)]$/.test(r))r+=".";
+    items.push({ois,r,colon:/:/.test(m[3])})}
+  if(used.size!==q.o.length-1)return null;
+  return {main,items}}
+/* the list itself; picked = the option the student chose (its line first), letter(oi) = its letter on screen, or null */
+function whyNotList(w,q,picked,letter){const box=document.createElement("div");box.className="wn";
+  box.innerHTML=`<p class="wnh">Why not the others</p><ul class="wnl"></ul>`;const ul=box.querySelector("ul");
+  w.items.slice().sort((x,y)=>y.ois.includes(picked)-x.ois.includes(picked)).forEach(it=>{const li=document.createElement("li"),mine=it.ois.includes(picked);if(mine)li.className="mine";
+    it.ois.forEach((oi,n)=>{if(n){li.append(" · ")}const L=letter?letter(oi):"";if(L){const k=document.createElement("span");k.className="wk";k.textContent=L;li.appendChild(k)}
+      const o=document.createElement("span");o.className="wo";o.textContent=q.o[oi];li.appendChild(o);
+      if(oi===picked){const y=document.createElement("em");y.className="wy";y.textContent="Your answer";li.appendChild(y)}});
+    const r=document.createElement("span");r.className="wr";r.textContent=(it.colon?": ":" ")+it.r;li.appendChild(r);ul.appendChild(li)});
+  return box}
 function showAnswer(q,opts,btn,ok){
   opts.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(+b.dataset.oi===q.a)b.classList.add("right")});
   if(btn&&!ok)btn.classList.add("wrong");
@@ -1706,7 +1733,10 @@ function showAnswer(q,opts,btn,ok){
   const label=btn?(ok?"Correct.":"Not quite. Correct answer: "+q.o[q.a]+"."):"Answer: "+q.o[q.a]+".";
   fb.innerHTML=`<div class="explain"><b class="${btn&&!ok?"no":"ok"}"></b> <span></span></div><div style="margin-top:12px"><button class="btn" type="button" id="next">${i+1<deck.length?"Next question":(reveal?"Finish":"See score")}</button></div>`;
   fb.querySelector(".explain b").textContent=label;
-  fb.querySelector(".explain span").textContent=q.e;
+  const w=whyNot(q);
+  if(w){fb.querySelector(".explain span").textContent=w.main;
+    fb.querySelector(".explain").appendChild(whyNotList(w,q,btn?+btn.dataset.oi:-1,oi=>{const k=opts.querySelector(`.opt[data-oi="${oi}"] .k`);return k?k.textContent:""}))}
+  else fb.querySelector(".explain span").textContent=q.e;
   addFigLink(fb,q,false);
   $("#next").onclick=()=>{i++;render();const c=$("#quiz .qcard"),nav=document.querySelector("nav.tabs");if(!c)return;
     const top=c.getBoundingClientRect().top,nb=nav?nav.getBoundingClientRect().bottom:0;if(top<nb||c.getBoundingClientRect().bottom>innerHeight)scrollTo({top:scrollY+top-nb-8})};
@@ -1850,7 +1880,9 @@ function mockResult(r){
     el.querySelector(".mq").textContent=q.q;
     el.querySelector(".yours").textContent="Your answer: "+(a===null?"(no answer)":q.o[a]);
     el.querySelector(".corr").textContent="Correct: "+q.o[q.a];
-    el.querySelector(".ex").textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(el,q,true);host.appendChild(el)});
+    const w=whyNot(q),ex=el.querySelector(".ex");
+    if(w){ex.textContent=w.main;ex.appendChild(whyNotList(w,q,a===null?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
+    else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(el,q,true);host.appendChild(el)});
   if(wrong.length)list($("#mMiss"),wrong);if(skipped.length)list($("#mSkip"),skipped);
   const under=el=>{if(!el)return;const nav=document.querySelector("nav.tabs"),top=el.getBoundingClientRect().top,nb=nav?nav.getBoundingClientRect().bottom:0;if(Math.abs(top-nb-8)>4)scrollTo({top:scrollY+top-nb-8})};   // just under the tab bar
   const redo=items=>{mock=null;redoDeck=items.map(x=>x[0]);topic="mockredo";setMode("practice");buildFilters();start();under($("#quiz .qcard"))};
