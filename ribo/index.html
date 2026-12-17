@@ -365,7 +365,9 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .today{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .today h2{margin:0;font-size:20px}
 .today .next{font-size:16px} .today .next b{display:block;font:800 18px var(--display);margin-bottom:2px}
-.final{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:14px}.final li{font-size:15.5px;line-height:1.45}.final li b{display:block;font-size:16.5px} .final li.fdone>b{color:var(--muted)} .final .fdtick{display:table;margin:2px 0 4px;padding:1px 10px;border-radius:999px;background:#e3f1ec;color:#0f5e56;font-weight:700;font-size:13.5px}.final .btn{margin-top:6px}
+.final{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:14px}.final li{font-size:15.5px;line-height:1.45}.final li b{display:block;font-size:16.5px}
+/* phones: once answered, "Next question" stays at the bottom of the screen while the answer is read (round 3 #8) */
+@media (max-width:640px){#quiz .fb .nextrow{position:sticky;bottom:0;z-index:5;margin:12px -16px 0!important;padding:10px 76px calc(10px + env(safe-area-inset-bottom,0px)) 16px;background:var(--paper);box-shadow:0 -8px 12px -10px rgba(0,0,0,.3)} #quiz .fb .nextrow .btn{width:100%}} .final li.fdone>b{color:var(--muted)} .final .fdtick{display:table;margin:2px 0 4px;padding:1px 10px;border-radius:999px;background:#e3f1ec;color:#0f5e56;font-weight:700;font-size:13.5px}.final .btn{margin-top:6px}
 .today .vtime{margin:0}
 .wnh{margin:12px 0 4px;font-weight:700}.wnl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.wnl li{padding:6px 0 6px 10px;border-left:3px solid var(--line);line-height:1.45}.wnl li.mine{border-left-color:var(--accent)}.wnl .wk{font-weight:800;margin-right:6px}.wnl .wo{font-weight:700}.wnl .wy{font-style:normal;font-size:.85em;font-weight:700;color:var(--accent);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
 .rset>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:15px}
@@ -1779,7 +1781,7 @@ function showAnswer(q,opts,btn,ok){
   if(btn&&!btn.querySelector(".yours")){const y=document.createElement("span");y.className="yours";y.textContent="Your answer";btn.appendChild(y)}
   const fb=document.querySelector(".fb");fb.hidden=false;
   const label=btn?(ok?"Correct.":"Not quite. Correct answer: "+q.o[q.a]+"."):"Answer: "+q.o[q.a]+".";
-  fb.innerHTML=`<div class="explain"><b class="${btn&&!ok?"no":"ok"}"></b> <span></span></div><div style="margin-top:12px"><button class="btn" type="button" id="next" data-key-next>${i+1<deck.length?"Next question":(reveal?"Finish":"See score")}</button></div>`;
+  fb.innerHTML=`<div class="explain"><b class="${btn&&!ok?"no":"ok"}"></b> <span></span></div><div class="nextrow" style="margin-top:12px"><button class="btn" type="button" id="next" data-key-next>${i+1<deck.length?"Next question":(reveal?"Finish":"See score")}</button></div>`;
   fb.querySelector(".explain b").textContent=label;
   const w=whyNot(q);
   if(w){fb.querySelector(".explain span").textContent=w.main;

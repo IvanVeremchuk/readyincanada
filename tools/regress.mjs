@@ -90,6 +90,9 @@ const FEATURES = {
         await W(400);
         const v = await p.evaluate(() => { const b = document.querySelector("#quiz .explain b").getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; });
         if (v.top < 0 || v.bottom > 844) { bad(`answer ${k + 1}: the verdict is off the screen (top ${v.top}px)`); break; }
+        // round 3 #8: "Next question" is on screen right after the answer
+        const nx = await p.evaluate(() => { const r = document.getElementById("next").getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; });
+        if (nx.top < 0 || nx.bottom > 844) { bad(`answer ${k + 1}: 'Next question' is off the screen (top ${nx.top}px)`); break; }
       }
     } else {
       await p.mouse.click(5, 300); await p.keyboard.press("b"); await W(250);
