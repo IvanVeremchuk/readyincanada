@@ -61,6 +61,15 @@ const FEATURES = {
     if (r.filter(x => x.primary).length !== 1) bad(`${r.filter(x => x.primary).length} filled buttons`);
     await setDays(5);
     if (!(await p.evaluate(() => /Your mistakes \(\d+\)/.test(document.querySelector("ol.final").innerText)))) bad("4+ days: no 'Your mistakes (N)' step with mistakes on the list");
+    // round 3 #6 part 4: in the last week the rest of Today folds into one closed "About the exam"; outside it, everything is back in place
+    const st = async n => { await setDays(n); return p.evaluate(() => { const d = document.querySelector("details.aboutfold"), road = document.getElementById("road");
+      return { shown: !!d && !d.hidden, open: !!d && d.open, roadIn: !!d && d.contains(road), roadVis: road.getBoundingClientRect().height > 0,
+        h: Math.round(document.getElementById("v-plan").getBoundingClientRect().height), order: [...document.querySelectorAll("#v-plan > h2")].map(h => h.textContent.slice(0, 12)).join("|") }; }); };
+    const far = await st(30), near = await st(3), back = await st(30);
+    if (far.shown || far.roadIn || !far.roadVis) bad("30 days out: 'About the exam' fold is showing");
+    if (!near.shown || near.open || !near.roadIn) bad("3 days out: the road is not inside a closed 'About the exam'");
+    if (near.h > far.h * 0.7) bad(`3 days out the Today tab is ${near.h}px, was ${far.h}px`);
+    if (back.order !== far.order || back.roadIn) bad("after the last week the Today tab is not back in its order");
   },
 
   "Today: countdown box agrees with the Today card": async (p, s, bad) => {

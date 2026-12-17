@@ -377,7 +377,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
  body:not([data-tab="plan"]) .wrap>.eyebrow,body:not([data-tab="plan"]) .wrap>h1,body:not([data-tab="plan"]) .searchbar,#v-practice>p.cap{display:none}
  #nightPractice{display:none}body.exam3 #nightPractice{display:flex;padding:10px 14px}body.exam3 #nightPractice>span{display:none}
 }
-.planfold>summary{cursor:pointer;list-style-position:outside}.planfold>summary h2{display:inline;margin:0}.planfold .pfnote{color:var(--muted);font-size:15px}
+.planfold>summary,.aboutfold>summary{cursor:pointer;list-style-position:outside}.planfold>summary h2,.aboutfold>summary h2{display:inline;margin:0}.aboutfold{margin-top:28px}.planfold .pfnote,.aboutfold .pfnote{color:var(--muted);font-size:15px}
 .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .goal{font-size:12.5px;color:var(--muted)} .goal b{display:block;font:700 15px var(--display);color:var(--ink)}
 .goal .gb{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px} .goal .gb i{display:block;height:100%;background:var(--ok)}
@@ -2266,6 +2266,20 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
   const d=document.createElement("details");d.className="planfold";d.open=true;d.innerHTML=`<summary><h2>${h.innerHTML}</h2><span class="pfnote"></span></summary>`;
   let n=h.nextElementSibling;while(n&&n.tagName!=="H2"){const nx=n.nextElementSibling;d.appendChild(n);n=nx}h.replaceWith(d)})();
 
+/* ---------- the last 7 days: the intro, the "real questions" note, the road, what the exam covers and what it costs fold into one
+   closed "About the exam" block at the end of the Today tab; a placeholder keeps each one's place, and they go back outside the last week ---------- */
+(()=>{const v=document.getElementById("v-plan");if(!v)return;
+  const sec=t=>{const h=[...v.children].find(x=>x.tagName==="H2"&&x.textContent.trim().startsWith(t));if(!h)return null;
+    const g=[h];let n=h.nextElementSibling;while(n&&n.tagName!=="H2"&&!n.matches("details.planfold,details.aboutfold")){g.push(n);n=n.nextElementSibling}return g};
+  const groups=[document.getElementById("introSlot"),v.querySelector(":scope > .note"),sec("Road to your exam"),sec("What the exam covers"),sec("What it costs")]
+    .filter(Boolean).map(g=>Array.isArray(g)?g:[g]);
+  const marks=groups.map(g=>{const c=document.createComment("about the exam");g[0].before(c);return c});
+  const d=document.createElement("details");d.className="aboutfold";d.hidden=true;
+  d.innerHTML='<summary><h2>About the exam</h2><span class="pfnote"> The road, what it covers, what it costs. Folded for your last week: tap to open.</span></summary>';v.appendChild(d);
+  let on=false;window.ABOUTFOLD=fin=>{if(fin===on)return;on=fin;
+    if(fin){groups.forEach(g=>g.forEach(e=>d.appendChild(e)));d.open=false;d.hidden=false}
+    else{groups.forEach((g,k)=>{let at=marks[k];g.forEach(e=>{at.after(e);at=e})});d.hidden=true}}})();
+
 /* ---------- the last 7 days: a fixed order of things that already exist, one button each ---------- */
 function finalDays(box,left,mist){
   const go={mock:k=>{location.hash="#practice";setMode("mock");mockStart(k)},
@@ -2318,6 +2332,7 @@ function renderToday(){const box=$("#today");if(!box)return;
   const fin=cal!=null&&cal>=0&&cal<=7,pf=document.querySelector(".planfold");
   document.body.classList.toggle("exam3",cal!=null&&cal>=0&&cal<=3);
   if(pf&&pf._fin!==fin){pf._fin=fin;pf.open=!fin;pf.querySelector(".pfnote").textContent=fin?" Folded for your last week: tap to open.":""}
+  if(window.ABOUTFOLD)ABOUTFOLD(fin);
   if(fin){finalDays(box,cal,mist);return}
   let next;
   if(!seen)next=["Start with Lesson 1, then a 20-question round","About 15 minutes. Mixed topics picks questions for you.","course","Open Lesson 1"];
