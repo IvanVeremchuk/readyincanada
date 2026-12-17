@@ -65,12 +65,12 @@ async function pageText(id,n){const k=id+":"+n;if(pages[k])return pages[k];
   const p=await (await getDoc(id)).getPage(n),tc=await p.getTextContent();let s="",owner=[];
   tc.items.forEach((it,i)=>{const q=squash(it.str||"");s+=q;for(let c=0;c<q.length;c++)owner.push(i)});return pages[k]={s,owner,items:tc.items}}
 const found={};   // entry -> {page, items}
-async function locate(m){if(found[m.id+"|"+m.quote])return found[m.id+"|"+m.quote];
+async function locate(m){if(m.at)return m.at;if(found[m.id+"|"+m.quote])return found[m.id+"|"+m.quote];
   const d=await getDoc(m.doc),q=squash(m.quote);
   for(let n=1;n<=d.numPages;n++){const t=await pageText(m.doc,n),at=t.s.indexOf(q);
     if(at>=0)return found[m.id+"|"+m.quote]={page:n,items:[...new Set(t.owner.slice(at,at+q.length))]}}
   return found[m.id+"|"+m.quote]={page:0,items:[]}}
-async function onPage(doc,n){const out=[];for(const [id,list] of Object.entries(BY))for(const m of list)if(m.doc===doc){const f=await locate(m);if(f.page===n)out.push({id,m,f})}return out}
+async function onPage(doc,n){const out=[];for(const [id,list] of Object.entries(BY))for(const m of list)if(m.doc===doc&&(!id.startsWith("cite:")||id===cur)){const f=await locate(m);if(f.page===n)out.push({id,m,f})}return out}
 
 /* ---------- view: the whole document; pages are drawn when they scroll near and dropped when far ---------- */
 let cur=null,body=null,headEl=null,shown=null,want=null;   // shown: {doc, d, pages:[div], io, pre}
@@ -90,12 +90,12 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   const hostedIds=Object.keys(DOCS).filter(k=>DOCS[k].file&&!DOCS[k].pending);
   const doc=(link&&!pre&&link.doc)||want||(shown&&shown.doc)||hostedIds[0];
   if(!doc){head.textContent="Source";b.innerHTML="<p>No document is available yet.</p>";return}
-  const D=DOCS[doc];head.textContent=link&&!pre?`${D.short||doc}, s. ${link.sec}`:(D.short||doc);
+  const D=DOCS[doc];head.textContent=link&&!pre?`${D.short||doc}, ${/^section/i.test(link.sec)?link.sec:"s. "+link.sec}`:(D.short||doc);
   if(!shown||shown.doc!==doc||!b.contains(shown.pages[0]))await build(b,doc);
   shown.pre=pre;
   const n=b.querySelector(".srcnote");
   if(pre)n.textContent=link?"This question has a link to the document. Answer it first; then the matching part is highlighted here.":`No document link for this question yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
-  else if(link)n.textContent=`Highlighted: the part this item teaches (${D.short||doc}, s. ${link.sec}).`;
+  else if(link)n.textContent=cur.startsWith("cite:")?`${D.short||doc}, ${/^section/i.test(link.sec)?link.sec:"s. "+link.sec}: highlighted below.`:`Highlighted: the part this item teaches (${D.short||doc}, s. ${link.sec}).`;
   else if(cur)n.textContent=`No document link for this ${cur.startsWith("q:")?"question":"part"} yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
   else n.textContent=`The whole ${D.short||doc}. Parts you've studied are marked in blue.`;
   await refresh();
@@ -197,5 +197,15 @@ if(typeof render==="function"&&typeof deck!=="undefined"){const _r=render;render
   try{if(!document.body.classList.contains("inmock")&&!answered&&deck[i]){const id="q:"+deck[i].id;load().then(()=>follow(id,true))}}catch(e){}return out}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",decorate);else decorate();
 
-window.SOURCE={view,load,openItem,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
+// a section cite (from cites.js): open the document at that section, by its quote if known, else at its heading
+async function heading(doc,sec){const d=await getDoc(doc),whole=/^section\s*\d/i.test(sec),num=whole?sec.replace(/\D+/g,""):sec.replace(/\s*\(.*$/,"");
+  for(let n=1;n<=d.numPages;n++){const t=await pageText(doc,n);if(t.items.some(it=>/\.{6,}/.test(it.str||"")))continue;   // skip the contents pages
+    for(let k=0;k<t.items.length;k++){const s=(t.items[k].str||"").trim();
+      if(whole?new RegExp("^SECTION\\s*"+num+"\\b","i").test(s):(s===num||s.startsWith(num+" ")))return {page:n,items:[k,k+1,k+2].filter(x=>x<t.items.length)}}}
+  return {page:0,items:[]}}
+async function cite(doc,sec,quote){await load();const id="cite:"+doc+":"+sec;
+  if(!BY[id]){const m={id,doc,sec,quote:quote||""};if(!quote)m.at=await heading(doc,sec);else{const f=await locate(m);if(!f.page)m.at=await heading(doc,sec)}BY[id]=[m]}
+  cur=id;window.SIDE&&SIDE.source(id)}
+
+window.SOURCE={view,load,openItem,cite,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
 })();

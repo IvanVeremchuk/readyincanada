@@ -1,0 +1,130 @@
+/* Cite links: section cites in the text ("s. 19 (3)", "1.7.3", "OAP 1, 6.4.2", "Section 6, DCPD", "sections 3 to 7")
+   become links. Hover (mouse) or first tap (touch) shows a small box with the document, section, title and a short summary;
+   a click (or "Open") shows the section: OAP 1 in the Source panel, other laws in the Laws tab until their PDF is hosted.
+   No give-aways: question stems and answer options get links only after the answer (mock exams: only on the review).
+   Data: src/cites-<law>.json ({law, sec, title, summary, quote?}); src/terms-oap.json for the Term panel. */
+(function(){
+const LAWS={oap:{name:"OAP 1",doc:"oap1"},sabs:{name:"SABS"},fdr:{name:"Fault Determination Rules (Reg. 668)"},rib:{name:"RIB Act"},reg991:{name:"Reg. 991"}};
+const IDX={};let TERMS={},ready=null;
+const norm=s=>String(s).toLowerCase().replace(/\s+/g,"");
+function load(){return ready=ready||Promise.all(Object.keys(LAWS).map(l=>fetch("src/cites-"+l+".json").then(r=>r.ok?r.json():[]).catch(()=>[])))
+  .then(ls=>{ls.flat().forEach(c=>{if(c&&c.law&&c.sec)IDX[c.law+"|"+norm(c.sec)]=c});return fetch("src/terms-oap.json").then(r=>r.ok?r.json():{}).catch(()=>({}))})
+  .then(t=>{TERMS=t||{}})}
+function find(law,sec){let k=norm(sec);
+  for(;;){if(IDX[law+"|"+k])return IDX[law+"|"+k];
+    if(/\([^()]*\)$/.test(k))k=k.replace(/\([^()]*\)$/,"");else if(law==="oap"&&/\.\d+$/.test(k))k=k.replace(/\.\d+$/,"");else return null}}
+
+const css=`
+a.cite{color:inherit;text-decoration:underline dotted;text-decoration-color:var(--accent);text-underline-offset:3px;cursor:pointer}
+a.cite:hover,a.cite:focus-visible{color:var(--accent)}
+.citepop{position:fixed;z-index:90;max-width:min(340px,calc(100vw - 20px));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px;font:15px/1.4 var(--body)}
+.citepop b{display:block;font:700 15px var(--display)}
+.citepop .ct{color:var(--muted);font-size:13px;margin:0 0 4px}
+.citepop p{margin:4px 0 0}
+.citepop button{margin-top:8px;min-height:40px;padding:4px 14px;border:1px solid var(--accent);border-radius:999px;background:var(--accent);color:var(--paper);font:600 14px var(--body);cursor:pointer}
+.citelist{font-size:14px;color:var(--muted);margin:6px 0 0}
+.termsrc{align-self:flex-start;display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--accent);font:600 14px var(--body);cursor:pointer}
+`;
+const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+
+/* ---------- find cites in text ---------- */
+const LAWRX="(OAP|SABS|Statutory Accident Benefits|Reg(?:ulation)?\\.?\\s?668|Fault Determination Rules|RIB Act|Registered Insurance Brokers Act|Reg(?:ulation)?\\.?\\s?991|By-?Laws?)";
+const RX=new RegExp(LAWRX+
+  "|\\b(Sections?)\\s+(\\d)\\b(?:\\s*(?:to|and|–|-)\\s*(\\d)\\b)?"+
+  "|\\b(?:ss?\\.|subsection|section)\\s*(\\d+(?:\\.\\d+)*)((?:\\s?\\([0-9a-z.]+\\))*)"+
+  "|(?<![\\d$.,\\w])(\\d\\.\\d{1,2}(?:\\.\\d{1,2})?)(?![\\d%]|\\s?(?:minutes|seconds|hours|%|percent))((?:\\s?\\([0-9a-z.]+\\))*)","gi");
+const lawOf=t=>/^OAP/i.test(t)?"oap":/SABS|Statutory/i.test(t)?"sabs":/668|Fault/i.test(t)?"fdr":/RIB Act|Registered/i.test(t)?"rib":/991/.test(t)?"reg991":"bylaw";
+const SKIP="a,button,select,option,textarea,script,style,svg,abbr .abx,.abx,.cite,.citepop,[data-nocite],h1,h2,h3,summary";
+const BLOCK="p,li,td,th,dd,figcaption,.explain,.what,.cap,div";
+
+function scan(root,defLaw){if(!root)return;defLaw=defLaw===undefined?lawFor(root):defLaw;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>!n.nodeValue.trim()||n.parentElement.closest(SKIP)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  let law=null,block=null;
+  for(const n of nodes){const b=n.parentElement.closest(BLOCK);if(b!==block){block=b;law=defLaw}
+    const t=n.nodeValue;RX.lastIndex=0;let m,last=0,parts=[];
+    while((m=RX.exec(t))){
+      if(m[1]){law=lawOf(m[1]);continue}
+      let L=law,sec,label=m[0];
+      if(m[2]){if(L&&L!=="oap")continue;L="oap";sec="Section "+m[3]}                       // "Section 6", "sections 3 to 7" (links the first)
+      else if(m[5]){if(!L||L==="bylaw")continue;sec=(m[5]+(m[6]||"")).trim()}                // "s. 19 (3)": needs a law named before it
+      else if(m[7]){if(L&&L!=="oap")continue;if(/para\.?\s*$/i.test(t.slice(Math.max(0,m.index-6),m.index)))continue;
+        if(!L&&!/[(,]\s*$/.test(t.slice(Math.max(0,m.index-3),m.index)))continue;           // a bare "1.7.3" counts only after "OAP" or inside brackets
+        L="oap";sec=(m[7]+(m[8]||"")).trim()}
+      else continue;
+      if(L!=="oap"&&!find(L,sec))continue;                                                   // other laws: only sections we can explain
+      parts.push([m.index,m.index+label.length,L,sec]);}
+    if(!parts.length)continue;
+    const f=document.createDocumentFragment();
+    for(const [a,z,L,sec] of parts){if(a>last)f.appendChild(document.createTextNode(t.slice(last,a)));
+      const el=document.createElement("a");el.className="cite";el.href="#";el.dataset.law=L;el.dataset.sec=sec;el.textContent=t.slice(a,z);f.appendChild(el);last=z}
+    if(last<t.length)f.appendChild(document.createTextNode(t.slice(last)));n.replaceWith(f)}}
+
+// inside a Practice question, a bare "s. 19 (3)" belongs to the question's own law
+function lawFor(root){try{if(root.closest("#quiz")&&typeof deck!=="undefined"&&deck[i]){const l=deck[i].law;return {sabs:"sabs",fdr:"fdr",rib:"rib",reg991:"reg991",oap:"oap"}[l]||null}}catch(e){}return null}
+// after an answer: the cites in the question and its options (they are buttons, so no links inside them) listed under the explanation
+function citeList(){const quiz=document.querySelector("#quiz"),fb=quiz&&quiz.querySelector(".fb");if(!fb||fb.querySelector(".citelist")||!answeredNow())return;
+  const tmp=document.createElement("div");tmp.textContent=[...quiz.querySelectorAll(".qtext,.opts button")].map(x=>[...x.childNodes].map(c=>c.textContent).join(" ")).join(" · ");   // keep the A-D badge apart from the text
+  scan(tmp,lawFor(quiz));
+  const seen=new Set(),as=[...tmp.querySelectorAll("a.cite")].filter(a=>{const k=a.dataset.law+a.dataset.sec;if(seen.has(k))return false;seen.add(k);return true});
+  if(!as.length)return;const p=document.createElement("p");p.className="citelist";p.textContent="In this question: ";
+  as.forEach((a,k)=>{if(k)p.append(" · ");a.textContent=(LAWS[a.dataset.law]||{}).name&&a.dataset.law!=="oap"?`${LAWS[a.dataset.law].name} s. ${a.dataset.sec}`:/^section/i.test(a.dataset.sec)?a.dataset.sec:`OAP 1, ${a.dataset.sec}`;p.append(a)});
+  const ex=fb.querySelector(".explain");(ex||fb).after(p)}
+
+/* ---------- where links are allowed (no give-aways) ---------- */
+const answeredNow=()=>{try{return typeof answered!=="undefined"&&answered}catch(e){return false}};
+const mockDone=()=>{try{return typeof mock!=="undefined"&&mock&&mock.done}catch(e){return false}};
+const R="details.lesson .body,#fback,#side .sidecard,#side .sidefull,#side .sidenote,#quiz .fb,#quiz .qtext,#quiz .opts,#mockUI";
+const allowed=r=>r.matches("#quiz .qtext,#quiz .opts")?answeredNow():r.matches("#mockUI")?mockDone():true;
+function rootsIn(n){const el=n&&(n.nodeType===1?n:n.parentElement);if(!el||!el.isConnected||el.closest(".cite,.citepop"))return [];
+  const out=new Set();const c=el.closest(R);if(c)out.add(c);el.querySelectorAll&&el.querySelectorAll(R).forEach(x=>out.add(x));return [...out].filter(allowed)}
+const dirty=new Set();let queued=false;
+function rescan(nodes){(nodes||[document.body]).forEach(n=>rootsIn(n).forEach(r=>dirty.add(r)));if(queued)return;queued=true;
+  requestAnimationFrame(()=>{queued=false;load().then(()=>{mo.disconnect();try{const l=[...dirty];dirty.clear();l.forEach(r=>scan(r));citeList();termButton()}finally{watch()}})})}
+const mo=new MutationObserver(ms=>{const n=[];for(const m of ms){if(m.target.closest&&m.target.closest("#mockUI")&&!mockDone())continue;n.push(m.target)}if(n.length)rescan(n)});
+const watch=()=>mo.observe(document.body,{childList:true,subtree:true});
+
+/* ---------- popover ---------- */
+const fine=matchMedia("(hover: hover) and (pointer: fine)");
+let pop=null,popFor=null,hideT=0;
+function info(a){const L=a.dataset.law,c=find(L,a.dataset.sec),D=LAWS[L]||{name:L},whole=/^section/i.test(a.dataset.sec);
+  return {L,c,head:`${D.name}, ${whole?a.dataset.sec:"s. "+a.dataset.sec}`,pdf:L==="oap"}}
+function show(a){const x=info(a);clearTimeout(hideT);
+  if(!pop){pop=document.createElement("div");pop.className="citepop";pop.setAttribute("role","tooltip");pop.setAttribute("data-noabbr","");pop.setAttribute("data-nocite","");document.body.appendChild(pop);
+    pop.addEventListener("mouseenter",()=>clearTimeout(hideT));pop.addEventListener("mouseleave",()=>{hideT=setTimeout(hide,250)});
+    pop.addEventListener("click",e=>{if(e.target.closest("button")&&popFor)open(popFor)})}
+  pop.innerHTML=`<p class="ct">${x.head}</p>${x.c?`<b>${esc(x.c.title||"")}</b><p>${esc(x.c.summary||"")}</p>`:""}<button type="button">${x.pdf?"Open in the document":"Open in Laws (PDF coming)"}</button>`;
+  popFor=a;pop.hidden=false;const r=a.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=Math.min(Math.max(10,r.left),innerWidth-pw-10),top=r.bottom+6;if(top+ph>innerHeight-10)top=Math.max(10,r.top-ph-6);
+  pop.style.left=left+"px";pop.style.top=top+"px"}
+function hide(){if(pop)pop.hidden=true;popFor=null}
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function open(a){const x=info(a);hide();
+  if(x.pdf&&window.SOURCE&&SOURCE.cite){SOURCE.cite("oap1",a.dataset.sec,x.c&&x.c.quote);return}
+  const parts=a.dataset.sec.replace(/^section\s*/i,"").match(/[0-9a-z.]+/gi)||[];
+  const at=[...(x.c&&x.c.at?[x.c.at]:[]),...parts.map((_,i)=>"lw-"+x.L+"-"+parts.slice(0,parts.length-i).join("-").replace(/[^A-Za-z0-9]+/g,"-")),
+    "lw-"+x.L+"-map","lw-"+x.L+"-toc"].join("|");   // the entry's own anchor if given, else the section, else the top of that law's page
+  const l=document.createElement("a");l.href="#laws";l.dataset.openLaw=x.L;l.dataset.at=at;l.hidden=true;document.body.appendChild(l);l.click();l.remove()}
+document.addEventListener("mouseover",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches)show(a)});
+document.addEventListener("mouseout",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches)hideT=setTimeout(hide,250)});
+document.addEventListener("focusin",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a)show(a)});
+document.addEventListener("click",e=>{const a=e.target.closest("a.cite");
+  if(!a){if(pop&&!pop.hidden&&!e.target.closest(".citepop"))hide();return}
+  e.preventDefault();if(fine.matches||popFor===a)open(a);else show(a)},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")hide()});
+addEventListener("scroll",()=>{if(pop&&!pop.hidden&&!fine.matches)return;hide()},{passive:true,capture:true});
+
+/* ---------- Term panel: "See it in OAP 1" ---------- */
+function termButton(){const side=document.querySelector("#side");if(!side||side.hidden)return;
+  const tab=side.querySelector('[data-stab="term"][aria-selected="true"]'),body=side.querySelector(".sidebody"),h=side.querySelector("#sideT");
+  if(!tab||!body||!h||body.querySelector(".termsrc"))return;
+  const key=Object.keys(TERMS).find(k=>k.toLowerCase()===h.textContent.trim().toLowerCase());if(!key)return;
+  const sec=TERMS[key],b=document.createElement("button");b.type="button";b.className="termsrc";b.setAttribute("data-noabbr","");
+  b.textContent=`📄 See it in OAP 1 (${/^section/i.test(sec)?sec:"s. "+sec})`;
+  b.onclick=()=>{const c=find("oap",sec);window.SOURCE&&SOURCE.cite("oap1",sec,c&&c.quote)};body.prepend(b)}
+
+// Practice: switch the question and options on once answered
+if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(){const r=_sa.apply(this,arguments);setTimeout(()=>rescan([document.querySelector("#quiz")]),0);return r}}
+load().then(()=>{watch();rescan([document.body])});
+window.CITES={scan,find,load,citeList};
+})();
