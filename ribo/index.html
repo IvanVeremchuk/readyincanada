@@ -2142,7 +2142,7 @@ function figNodes(title){const heads=[...document.querySelectorAll("#v-map h3, #
   const plain=x=>{const c=x.cloneNode(true);c.querySelectorAll(".abx,.srcbtn").forEach(e=>e.remove());return c.textContent.replace(/\s+/g," ").trim()};   // headings get "(…)" added by the abbreviation helper
   const h=heads.find(x=>plain(x)===title);if(!h)return null;
   const out=[];let el=h.nextElementSibling;
-  while(el&&!el.matches("h2,h3,h4.figt,.traps,.onemin,.rowbtns")){out.push(el);el=el.nextElementSibling}
+  while(el&&!el.matches("h2,h3,h4.figt,.traps,.onemin,.rowbtns,.pfold,.pfhint")){out.push(el);el=el.nextElementSibling}
   return out}
 function cloneFig(title){const nodes=figNodes(title);if(!nodes||!nodes.length)return null;const frag=document.createElement("div");
   nodes.forEach(n=>{const c=n.cloneNode(true);figN++;
