@@ -99,14 +99,14 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   const hostedIds=Object.keys(DOCS).filter(k=>DOCS[k].file&&!DOCS[k].pending);
   const doc=(link&&!pre&&link.doc)||want||(shown&&shown.doc)||hostedIds[0];
   if(!doc){head.textContent="Source";b.innerHTML="<p>No document is available yet.</p>";return}
-  const D=DOCS[doc];head.textContent=link&&!pre?`${D.short||doc}, ${/^section/i.test(link.sec)?link.sec:"s. "+link.sec}`:(D.short||doc);
+  const D=DOCS[doc];head.textContent=link&&!pre?`${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}`:(D.short||doc);
   headLink=link&&!pre?{text:head.textContent,page:0}:null;
   if(!shown||shown.doc!==doc||!b.contains(shown.pages[0]))await build(b,doc);
   shown.pre=pre;
   const n=b.querySelector(".srcnote");
   if(pre&&NOSRC[cur])n.textContent=`No document for this question: ${reasonFor(cur)}. The OAP 1 is below.`;
   else if(pre)n.textContent=link?"This question has a link to the document. Answer it first; then the matching part is highlighted here.":`No document link for this question yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
-  else if(link)n.textContent=cur.startsWith("cite:")?`${D.short||doc}, ${/^section/i.test(link.sec)?link.sec:"s. "+link.sec}: highlighted below.`:`Highlighted: the part this item teaches (${D.short||doc}, s. ${link.sec}).`;
+  else if(link)n.textContent=cur.startsWith("cite:")?`${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}: highlighted below.`:`Highlighted: the part this item teaches (${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}).`;
   else if(away&&cur.startsWith("q:")&&(()=>{try{return typeof answered!=="undefined"&&!answered&&!(typeof mock!=="undefined"&&mock&&!mock.done)&&deck[i]&&"q:"+deck[i].id===cur}catch(e){return false}})())
     n.textContent=`This question has a source in ${(DOCS[away.doc]||{}).short||"a law"}. Answer it first; then the section is named here. The OAP 1 is below.`;
   else if(away){const A=DOCS[away.doc]||{},sec=String(away.sec||"").trim(),L={reg668:"fdr",ribact:"rib",reg991:"reg991",sabs:"sabs"}[away.doc];
