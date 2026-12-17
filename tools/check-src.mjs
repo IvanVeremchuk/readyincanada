@@ -27,9 +27,12 @@ for (const f of files) {
   if (!Array.isArray(list)) { console.log(`BAD  ${f}: must be a JSON array`); bad++; continue; }
   for (const [k, m] of list.entries()) {
     const where = `${f} #${k + 1} ${m.id || "(no id)"}`;
-    const miss = ["id", "doc", "sec", "quote"].filter(x => !m[x] || typeof m[x] !== "string");
+    const cite = DOCS[m.doc] && DOCS[m.doc].citeOnly;   // e.g. the By-laws: section cite only, never a quote
+    const miss = ["id", "doc", "sec", ...(cite ? [] : ["quote"])].filter(x => !m[x] || typeof m[x] !== "string");
+    if (cite && m.quote) { console.log(`BAD  ${where}: ${m.doc} is cite-only; remove the quote`); bad++; continue; }
     if (miss.length) { console.log(`BAD  ${where}: missing ${miss.join(", ")}`); bad++; continue; }
     if (!ids.has(m.id)) { console.log(`BAD  ${where}: no such item on the site (see node tools/src-items.mjs <area>)`); bad++; continue; }
+    if (cite) { if (!ids.has(m.id)) { console.log(`BAD  ${where}: no such item on the site`); bad++; } else ok++; continue; }
     if (seen.has(m.id + "|" + m.quote)) { console.log(`BAD  ${where}: duplicate`); bad++; continue; } seen.add(m.id + "|" + m.quote);
     if (!DOCS[m.doc]) { console.log(`BAD  ${where}: unknown doc "${m.doc}" (known: ${Object.keys(DOCS).join(", ")})`); bad++; continue; }
     const words = m.quote.trim().split(/\s+/).length;

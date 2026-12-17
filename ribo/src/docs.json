@@ -31,5 +31,13 @@
   "short": "Reg. 991",
   "file": null,
   "pending": true
+ },
+ "bylaws": {
+  "title": "RIBO By-Laws (No. 1, 2 and 3)",
+  "short": "RIBO By-Law",
+  "file": null,
+  "citeOnly": true,
+  "note": "Not hosted (RIBO's terms need written consent). Map with a section cite only, e.g. \"sec\": \"By-Law No. 3, s. 4.3 (c)\", and no quote.",
+  "official": "https://www.ribo.com"
  }
 }

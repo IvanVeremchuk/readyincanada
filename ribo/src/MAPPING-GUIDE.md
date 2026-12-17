@@ -35,7 +35,7 @@ The Source tab shows the real document (OAP 1 first) next to the study material.
 1. **One item can have 1 to 3 entries.** The first is the main one and gets highlighted first.
 2. **Map only what the item really teaches.**
    - If the document doesn't cover it (most home, commercial and travel questions, and OPCF forms), leave the item out. Leaving it out is better than a weak link.
-   - By-law facts: leave them out too. RIBO's By-laws aren't hosted.
+   - By-law facts: use doc `"bylaws"` with a section cite and **no quote**, e.g. `{"id": "q:…", "doc": "bylaws", "sec": "By-Law No. 3, s. 4.3 (c)"}`. RIBO's By-laws aren't hosted, so they're never quoted.
 3. **Don't change site text** to make a quote fit. If the site text is wrong, write it down for HQ instead.
 4. **Run the checker before you commit:**
    ```
