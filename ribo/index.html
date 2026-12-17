@@ -349,6 +349,13 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .today .next{font-size:16px} .today .next b{display:block;font:800 18px var(--display);margin-bottom:2px}
 .final{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:14px}.final li{font-size:15.5px;line-height:1.45}.final li b{display:block;font-size:16.5px}.final .btn{margin-top:6px}
 .today .vtime{margin:0}
+.rset>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:15px}
+.rset>summary #rsetSum{color:var(--muted)}.rset>summary::-webkit-details-marker{display:none}.rset>summary{list-style:none;position:relative;padding-right:92px}.rset>summary::after{content:"Change \25BE";position:absolute;right:14px;top:10px;color:var(--accent);font-weight:700}.rset[open]>summary::after{content:"Close \25B4"}.rset[open]>summary{margin-bottom:12px}.rset{display:flex;flex-direction:column}.rset>.controls+.controls{margin-top:12px}
+@media (min-width:641px){.rset>summary{display:none}}
+@media (max-width:640px){
+ body:not([data-tab="plan"]) .wrap>.eyebrow,body:not([data-tab="plan"]) .wrap>h1,body:not([data-tab="plan"]) .searchbar,#v-practice>p.cap{display:none}
+ #nightPractice{display:none}body.exam3 #nightPractice{display:flex;padding:10px 14px}body.exam3 #nightPractice>span{display:none}
+}
 .planfold>summary{cursor:pointer;list-style-position:outside}.planfold>summary h2{display:inline;margin:0}.planfold .pfnote{color:var(--muted);font-size:15px}
 .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .goal{font-size:12.5px;color:var(--muted)} .goal b{display:block;font:700 15px var(--display);color:var(--ink)}
@@ -1612,6 +1619,7 @@ let lastView=null;
 function route(){const h=location.hash.replace("#","");const v=views.includes(h)?h:"plan";
   if(lastView&&lastView!==v)window.scrollTo(0,0);lastView=v;document.body.dataset.tab=v;
   views.forEach(n=>{$("#v-"+n).hidden=n!==v});
+  if(v==="practice")setTimeout(()=>{const c=document.querySelector("#quiz .qcard");if(c&&$("#mockUI").hidden&&(i>0||answered))underNav(c)},200);
   document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(v==="progress"&&typeof renderProgress==="function")renderProgress();
   if(v==="plan"&&typeof renderReadiness==="function"){renderReadiness();renderRoad();renderToday()}
@@ -2126,6 +2134,20 @@ document.querySelectorAll("#v-plan .week").forEach((w,wi)=>{const lis=w.querySel
     cb.onchange=()=>{planTicks[key]=cb.checked;store.set("ribo-plan",planTicks);li.classList.toggle("ticked",cb.checked);upd()}});upd()});
 
 
+/* put an element right under the sticky tab bar */
+function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs"),top=el.getBoundingClientRect().top,nb=nav?nav.getBoundingClientRect().bottom:0;if(Math.abs(top-nb-8)>4)scrollTo({top:scrollY+top-nb-8})}
+/* ---------- Practice on a phone: topic, size, drills and 'Show answers' fold into one 'Round settings' row ---------- */
+(()=>{const ui=$("#practiceUI"),f=$("#filters"),row=$("#restart").parentNode,ctr=$("#counter");if(!ui||!f||!row)return;
+  const d=document.createElement("details");d.className="rset";d.innerHTML='<summary><b>Round settings</b><span id="rsetSum"></span></summary>';
+  ui.insertBefore(d,f);d.appendChild(f);d.appendChild(row);if(ctr)ui.insertBefore(ctr,ui.querySelector(".bar"));
+  const sum=()=>{const sel=[...f.querySelectorAll("select")].map(x=>x.options[x.selectedIndex]?x.options[x.selectedIndex].text:"").filter(Boolean);
+    const rv=$("#reveal").getAttribute("aria-pressed")==="true";$("#rsetSum").textContent=sel.join(" · ")+(rv?" · answers shown":"")};
+  const wide=()=>innerWidth>640,sync=()=>{const w=wide();if(d._w!==w){d._w=w;d.open=w}};sync();addEventListener("resize",sync);
+  d.addEventListener("change",sum);
+  d.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;setTimeout(sum,0);
+    if(!wide()&&b.id!=="reveal"){d.open=false;setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}});
+  const bf=buildFilters;buildFilters=function(){const r=bf.apply(this,arguments);sum();return r};sum()})();
+
 /* ---------- the four-week plan folds away in the last week ---------- */
 (()=>{const h=[...document.querySelectorAll("#v-plan h2")].find(x=>/^Four-week plan/.test(x.textContent));if(!h)return;
   const d=document.createElement("details");d.className="planfold";d.open=true;d.innerHTML=`<summary><h2>${h.innerHTML}</h2><span class="pfnote"></span></summary>`;
@@ -2174,6 +2196,7 @@ function renderToday(){const box=$("#today");if(!box)return;
   const ed=$("#examDate").value,left=ed?Math.ceil((new Date(ed+"T09:00")-new Date())/864e5):null;
   const noon=new Date();noon.setHours(12,0,0,0);const cal=ed?Math.round((new Date(ed+"T12:00")-noon)/864e5):null;   // calendar days, so exam morning counts as exam day
   const fin=cal!=null&&cal>=0&&cal<=7,pf=document.querySelector(".planfold");
+  document.body.classList.toggle("exam3",cal!=null&&cal>=0&&cal<=3);
   if(pf&&pf._fin!==fin){pf._fin=fin;pf.open=!fin;pf.querySelector(".pfnote").textContent=fin?" Folded for your last week: tap to open.":""}
   if(fin){finalDays(box,cal,mist);return}
   let next;
