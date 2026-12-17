@@ -94,8 +94,12 @@ const FEATURES = {
       await tap(p, s, "#quiz .opts .opt");
       // tapping an answer must not scroll the verdict off the screen (round 3, #1): 8 answers in a row
       for (let k = 0; k < 8; k++) {
-        if (k) { await p.evaluate(() => { const n = document.getElementById("next"); if (n) n.click(); }); await W(400);
+        if (k) { await p.evaluate(() => { const n = document.getElementById("next"); if (n) n.click(); }); if (!(await p.waitForSelector("#quiz .opts .opt:not([disabled])", { timeout: 5000 }).catch(() => null))) {
+            bad(`answer ${k + 1}: no new question after Next (${JSON.stringify(await p.evaluate(() => ({ i, n: deck.length, answered })))})`); break; }
           await tap(p, s, "#quiz .opts .opt:not([disabled])"); }
+        if (!(await p.waitForSelector("#quiz .explain b", { timeout: 5000 }).catch(() => null))) {   // wait for the answer
+          const st = await p.evaluate(() => ({ answered, i, n: deck.length, hash: location.hash, top: document.elementFromPoint(195, 600)?.className }));
+          bad(`answer ${k + 1}: no verdict after the tap (${JSON.stringify(st)})`); break; }
         await W(400);
         const v = await p.evaluate(() => { const b = document.querySelector("#quiz .explain b").getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; });
         if (v.top < 0 || v.bottom > 844) { bad(`answer ${k + 1}: the verdict is off the screen (top ${v.top}px)`); break; }
