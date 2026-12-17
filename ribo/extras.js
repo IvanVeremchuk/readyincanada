@@ -12,8 +12,9 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-lesson]");
 let customPool=null,customLabel="";
 const _pool=pool;pool=function(){return topic==="custom"&&customPool?shuffle(customPool):_pool()};
 const _bf=buildFilters;buildFilters=function(){_bf();if(!customPool)return;const sel=$("#topicSel");if(!sel)return;
-  sel.prepend(new Option(`This topic: ${customLabel} (${customPool.length})`,"custom"));if(topic==="custom")sel.value="custom"};
-function practiseSet(qs,label){customPool=qs;customLabel=label;topic="custom";setMode("practice");location.hash="#practice";buildFilters();start();window.scrollTo(0,0)}
+  sel.prepend(new Option(`This topic: ${customLabel} (${customPool.length})`,"custom"));if(topic==="custom")sel.value="custom";
+  if(typeof window.RSET_SUM==="function")RSET_SUM()};   // the phone's "Round settings" line was written before this option existed
+function practiseSet(qs,label){customPool=qs;customLabel=label;topic="custom";setMode("practice");location.hash="#practice";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}   // the first question just under the tab bar
 const qText=q=>q.q+" "+q.o.join(" ");
 function matches(f){const re=f.re||f,d=f.d;return Q.filter(q=>(!d||q.d===d)&&re.test(qText(q)))}
 
@@ -22,7 +23,8 @@ function matches(f){const re=f.re||f,d=f.d;return Q.filter(q=>(!d||q.d===d)&&re.
    (3+ different questions); items whose questions are almost the same as a weaker one already listed are skipped. */
 function weakSpots(){const out=[],qIds=new Set(Q.map(q=>q.id)),mOnly=(typeof allQs==="function"?allQs():Q).filter(q=>!qIds.has(q.id));
   TOPICS.forEach(t=>t.groups.forEach(g=>g.items.forEach(it=>{const re=it[3].re||it[3],d=it[3].d,mq=mOnly.filter(q=>(!d||q.d===d)&&re.test(qText(q)));
-    const pq=matches(it[3]);let a=0,c=0,sn=0;
+    const pq=matches(it[3]);if(pq.length>80)return;   // too wide to be a "spot"
+    let a=0,c=0,sn=0;
     pq.concat(mq).forEach(q=>{const s=stats[q.id];if(s&&s.s){sn++;a+=s.s;c+=s.c}});
     // the round: missed mock questions on this topic first, then the Practice questions as before
     const qs=mq.filter(needsReview).concat(pq);
@@ -40,8 +42,11 @@ function renderWeak(){const v=document.getElementById("v-progress"),h=[...(v?v.q
   const l=box.querySelector(".wkl");ws.forEach(w=>{const p=Math.round(w.p*100),r=document.createElement("div");r.className="wkrow";
     r.innerHTML=`<span class="wkn"><b></b> <small></small></span><span class="track"><i class="${p<75?"low":""}" style="width:${p}%"></i></span><span class="num">${p}% <small>${w.c}/${w.a}</small></span><button type="button" class="btn ghost">Practise this (${w.qs.length})</button>`;
     r.querySelector("b").textContent=w.label;r.querySelector("small").textContent=w.area;
-    r.querySelector("button").onclick=()=>{const mm=w.qs.filter(q=>!w.pq.includes(q));   // missed mock questions stay first
-      practiseSet(shuffle(mm).concat(shuffle(w.pq.filter(needsReview)),shuffle(w.pq.filter(q=>!needsReview(q)))),w.label)};l.appendChild(r)})}
+    r.querySelector("button").onclick=()=>practiseWeak(w);l.appendChild(r)})}
+// one weak spot's round (Progress and Today): missed mock questions stay first, then this topic's misses, then the rest
+function practiseWeak(w){const mm=w.qs.filter(q=>!w.pq.includes(q));
+  practiseSet(shuffle(mm).concat(shuffle(w.pq.filter(needsReview)),shuffle(w.pq.filter(q=>!needsReview(q)))),w.label)}
+window.weakSpots=weakSpots;window.practiseWeak=practiseWeak;   // for Today's last-days plan (index.html finalDays)
 if(typeof renderProgress==="function"){const _rp=renderProgress;renderProgress=function(){const r=_rp.apply(this,arguments);try{renderWeak()}catch(e){console.error(e)}return r}}
 
 /* ================= topic map: every item is a button ================= */
@@ -108,7 +113,8 @@ const glossary=[...document.querySelectorAll("details.lesson")].find(d=>/Abbrevi
 if(glossary)glossary.setAttribute("data-noabbr","");
 const _nc=nextCard;nextCard=function(){$("#fcard").toggleAttribute("data-noabbr",(deckKey==="abbr"||deckKey==="book"));_nc()};
 $("#fcard").toggleAttribute("data-noabbr",(deckKey==="abbr"||deckKey==="book"));
-const _sa=showAnswer;showAnswer=function(){_sa.apply(this,arguments);const c=$("#quiz .qcard");if(c)c.classList.add("done")};
+const _sa=showAnswer;showAnswer=function(){_sa.apply(this,arguments);const c=$("#quiz .qcard");if(c)c.classList.add("done");
+  const o=c&&c.querySelector(".opts[data-noabbr]");if(o&&!c.closest("#mockUI")){o.removeAttribute("data-noabbr");processTree(o)}};   // the meanings come back with the answer
 const pending=new Set();let sched=false;
 const mo=new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>pending.add(n)));if(!sched){sched=true;requestAnimationFrame(flush)}});
 function flush(){sched=false;mo.disconnect();pending.forEach(n=>{if(n.isConnected)processTree(n)});pending.clear();mo.observe(document.body,{childList:true,subtree:true})}
@@ -289,3 +295,5 @@ const tc=$("#topicsCourse"),tm=$("#topicsMap");
 const _route=route;route=function(){_route();if(!guide.on)fab.hidden=!synth||document.body.dataset.tab==="listen"};
 removeEventListener("hashchange",_route);addEventListener("hashchange",route);route();
 })();
+// Today was drawn before this file and topics.js loaded: draw it again so its last-days steps can use them (task 147 #3)
+if(typeof renderToday==="function")try{renderToday()}catch(e){console.error(e)}

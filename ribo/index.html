@@ -523,7 +523,7 @@ body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock
 .rowbtns{display:flex;gap:8px;flex-wrap:wrap}
 .miss{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px}
 /* a mock result's misses: folded, the summary shows the question and both answers; the filter chips sit above the lists */
-details.miss{display:block}
+details.miss{display:block} details.rmiss{margin-top:14px} details.rmiss>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center} .rmlist{display:flex;flex-direction:column;gap:10px}
 details.miss>summary{display:flex;flex-direction:column;gap:6px;cursor:pointer;list-style:none}
 details.miss>summary::-webkit-details-marker{display:none}
 details.miss>summary::after{content:"Show why";color:var(--accent);font:600 14px var(--body);text-decoration:underline;text-underline-offset:3px}
@@ -1671,7 +1671,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
 <script src="mock/exam4.js?v=1"></script>
 <script src="mock/gaps.js?v=2"></script>
 <script src="tracks.js?v=7"></script>
-<script src="bookdeck.js?v=3"></script>
+<script src="bookdeck.js?v=4"></script>
 <script>
 const DOMAINS={gen:"General",auto:"Auto",hab:"Habitational",com:"Commercial",trv:"Travel"};
 
@@ -1716,14 +1716,14 @@ function route(){const h=location.hash.replace("#","");const v=views.includes(h)
 addEventListener("hashchange",route);
 
 /* practice */
-let topic="smart",deck=[],i=0,right=0,answered=false,redoDeck=[];   // redoDeck: the questions of a "Redo from your mock" round
+let topic="smart",deck=[],i=0,right=0,answered=false,redoDeck=[],roundMiss=[],redoFrom="mock";   // roundMiss: [id, your answer] of this round's wrong answers   // redoDeck: the questions of a "Redo from your mock" round
 const best=store.get("ribo-best",{});
 function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
 let roundSize=+store.get("ribo-round",20);
 function buildFilters(){const f=$("#filters");
   const nReview=mistakes().length,nUnseen=Q.filter(unseen).length;
   const opts=[["smart","Mixed topics (weak spots first)"],["all","All topics ("+Q.length+")"],...Object.entries(DOMAINS).map(([k,v])=>[k,v+" ("+Q.filter(q=>q.d===k).length+")"]),
-   ["review","My mistakes ("+nReview+")"],["unseen","Not seen yet ("+nUnseen+")"],["weak","Weak-spot drill (20)"],["weak10","Weak-spot drill, morning (10)"],...(topic==="mockredo"?[["mockredo","Redo from your mock exam ("+redoDeck.length+")"]]:[])];
+   ["review","My mistakes ("+nReview+")"],["unseen","Not seen yet ("+nUnseen+")"],["weak","Hard-topics drill (20)"],["weak10","Hard-topics drill, morning (10)"],...(topic==="mockredo"?[["mockredo",(redoFrom==="round"?"Redo from your last round":"Redo from your mock exam")+" ("+redoDeck.length+")"]]:[])];
   f.className="practicebar";
   f.innerHTML=`<label class="sr" for="topicSel">Topic</label><select id="topicSel">${opts.map(([k,l])=>`<option value="${k}"${k===topic?" selected":""}>${l}</option>`).join("")}</select>
     <label class="sr" for="roundSel">Questions per round</label><select id="roundSel">${[10,20,50,0].map(n=>`<option value="${n}"${n===roundSize?" selected":""}>${n?n+" questions":"All"}</option>`).join("")}</select><span class="weakbtns"><button type="button" class="btn ghost" data-weak="weak">Hard-topics drill · 20</button><button type="button" class="btn ghost" data-weak="weak10">Quick 10</button></span>`;
@@ -1752,7 +1752,7 @@ function weakPool(n){const used=new Set(),out=[];
     pick.slice(0,c).forEach(q=>{used.add(q);out.push(q)})});
   return shuffle(out)}
 function pool(){if(topic==="mockredo")return shuffle(redoDeck);if(topic==="weak")return weakPool(20);if(topic==="weak10")return weakPool(10);if(topic==="smart")return smartPool();if(topic==="all")return shuffle(Q);if(topic==="review")return shuffle(mistakes());if(topic==="unseen")return shuffle(Q.filter(unseen));return shuffle(Q.filter(q=>q.d===topic))}
-function start(){roundSeed=(Math.random()*2147483647)|0;figSeen.clear();deck=pool();if(roundSize&&!/^(weak|mockredo)/.test(topic))deck=deck.slice(0,roundSize);if(topic==="smart")deck=shuffle(deck);i=0;right=0;
+function start(){roundSeed=(Math.random()*2147483647)|0;figSeen.clear();deck=pool();if(roundSize&&!/^(weak|mockredo)/.test(topic))deck=deck.slice(0,roundSize);if(topic==="smart")deck=shuffle(deck);i=0;right=0;roundMiss=[];
   if(!deck.length){$("#quiz").innerHTML=`<div class="qcard"><div class="qtext">${topic==="review"?"No mistakes to review right now.":"You've seen every question."}</div><p>${topic==="review"?"A question leaves this list once you answer it right twice in a row. Practise a topic to find new ones.":"Pick a topic or review your mistakes instead."}</p></div>`;$("#counter").textContent="";$("#progress").style.width="0";return}
   render()}
 let roundSeed=(Math.random()*2147483647)|0;
@@ -1765,13 +1765,25 @@ function render(){
   if(i>=deck.length){store.set("ribo-round-run",null);const pct=Math.round(right/deck.length*100);
     {const d=dayEntry();d.r=d.r||[];if(!d.r.includes(topic))d.r.push(topic);store.set("ribo-log",log)}   // rounds finished today, for Today's final-days ticks
     if(!best[topic]||pct>best[topic]){best[topic]=pct;store.set("ribo-best",best)}
-    box.innerHTML=`<div class="qcard"><div class="eyebrow">Set complete</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${pct>=85?"Exam-ready on this topic. Keep it fresh with a mixed set.":pct>=75?"A pass, but too close. Aim for 85% in practice before exam day.":"Below the 75% pass mark. Re-read the matching lesson and the source document, then try again."}</p><div class="rowbtns"><button class="btn" type="button" id="again">Next round</button><a class="btn ghost" href="#plan">Back to Today</a></div></div>`;
-    $("#again").onclick=start;$("#counter").textContent="";drawScores();buildFilters();return}
+    // task 147 #4: redo what this round missed; the misses folded below; a redo round never says "exam-ready"
+    const byId={};deck.forEach(q=>{byId[q.id]=q});const ms=roundMiss.map(([id,a])=>[byId[id],a]).filter(m=>m[0]),n=ms.length,isRedo=topic==="mockredo",oneArea=!!DOMAINS[topic];
+    const byArea=Object.keys(DOMAINS).map(d=>[d,ms.filter(m=>m[0].d===d).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([d,k])=>`${k} ${DOMAINS[d]}`).join(", ");
+    const say=isRedo?(n?`${n} still wrong. Redo them again, or go back to mixed practice.`:"All right this time. Back to mixed practice for new questions.")
+      :(pct>=85?"Exam-ready on this topic. Keep it fresh with a mixed set.":pct>=75?"A pass, but too close. Aim for 85% in practice before exam day.":oneArea?"Below the 75% pass mark. Re-read the matching lesson and the source document, then try again.":"Below the 75% pass mark.")
+      +(n&&!oneArea&&!isRedo?` Missed: ${byArea}.`:"");
+    const b1=n?`<button class="btn" type="button" id="redoRound">${isRedo?`Redo again (${n})`:`Redo the ${n} I got wrong`}</button>`:"";
+    const b2=isRedo?`<button class="btn${n?" ghost":""}" type="button" id="toMixed">Back to mixed practice</button>`:`<button class="btn${n?" ghost":""}" type="button" id="again">Next round</button>`;
+    box.innerHTML=`<div class="qcard"><div class="eyebrow">${isRedo?"Redo complete":"Set complete"}</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${say}</p><div class="rowbtns">${b1}${b2}<a class="btn ghost" href="#plan">Back to Today</a></div>${n?`<details class="rmiss"><summary>The ${n} you got wrong</summary><div class="rmlist"></div></details>`:""}</div>`;
+    if(n){const l=box.querySelector(".rmlist");ms.forEach(([q,a])=>l.appendChild(missEl(q,a,false)));
+      $("#redoRound").onclick=()=>{redoDeck=ms.map(m=>m[0]);redoFrom="round";topic="mockredo";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}}
+    if($("#again"))$("#again").onclick=start;
+    if($("#toMixed"))$("#toMixed").onclick=()=>{topic="smart";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)};
+    $("#counter").textContent="";drawScores();buildFilters();return}
   const q=deck[i];answered=false;saveRound(null);
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
   const order=orderFor(q);
   box.innerHTML=`<div class="qcard"><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
-    <div class="qtext"></div><div class="opts"></div><div class="fb" hidden></div></div>`;
+    <div class="qtext"></div><div class="opts" data-noabbr></div><div class="fb" hidden></div></div>`;   // no glossary links inside unanswered options: a tap there must pick (task 147 #8); they come back with the answer
   box.querySelector(".qtext").textContent=q.q;
   const opts=box.querySelector(".opts");
   order.forEach((oi,n)=>{const b=document.createElement("button");b.type="button";b.className="opt";b.dataset.oi=oi;
@@ -1780,14 +1792,15 @@ function render(){
   if(reveal){answered=true;showAnswer(q,opts,null,false);$("#counter").textContent=`Question ${i+1} of ${deck.length} · answers shown`}
 }
 function pick(btn,q,opts){if(answered)return;answered=true;
-  const ok=+btn.dataset.oi===q.a;if(ok)right++;
+  const ok=+btn.dataset.oi===q.a;if(ok)right++;else roundMiss.push([q.id,+btn.dataset.oi]);
   record(q,ok);saveRound(+btn.dataset.oi);
   showAnswer(q,opts,btn,ok);
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
   $("#next").focus({preventScroll:true});   // the answer grew: never scroll the verdict off the screen
   // if the verdict lands below the screen (options low on a phone), bring it up to mid-screen; the options stay in view above it
-  const v=document.querySelector("#quiz .explain b");if(v){const r=v.getBoundingClientRect();
-    if(r.bottom>innerHeight-16)scrollBy({top:r.top-innerHeight*0.5,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
+  // the line under it is the sticky Next bar: keep the verdict and about 4 lines of the explanation above that bar (task 147 #8)
+  const v=document.querySelector("#quiz .explain b");if(v){const r=v.getBoundingClientRect(),nr=document.querySelector("#quiz .nextrow"),lim=Math.min(innerHeight,nr?nr.getBoundingClientRect().top:innerHeight)-120;
+    if(r.bottom>lim)scrollBy({top:r.top-Math.min(innerHeight*0.5,lim-r.height),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
 }
 /* 'Why not the others: “option”: reason; “option”: reason…' becomes one line per wrong option.
    null when the text doesn't split into exactly the wrong options: then the paragraph is shown as before. */
@@ -1832,10 +1845,21 @@ function showAnswer(q,opts,btn,ok){
     const top=c.getBoundingClientRect().top,nb=nav?nav.getBoundingClientRect().bottom:0;if(top<nb||c.getBoundingClientRect().bottom>innerHeight)scrollTo({top:scrollY+top-nb-8})};
 }
 /* the round in progress is kept on this device, so leaving the page or reloading never loses it */
-function saveRound(p){if(!deck.length)return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed})}
+/* one missed question, folded: area tag, question, your answer, the correct one; open for the explanation (mock result and Practice round end) */
+function missEl(q,a,f){const el=document.createElement("details");el.className="miss";el.dataset.d=q.d;if(f)el.dataset.flag="1";
+  el.innerHTML=`<summary><span class="mtags"><span class="tag">${DOMAINS[q.d]}</span>${f?'<span class="tag flag">Flagged</span>':""}</span><b class="mq"></b><span class="yours"></span><span class="corr"></span></summary><div class="mbody"><span class="ex"></span></div>`;
+  el.querySelector(".mq").textContent=q.q;
+  el.querySelector(".yours").textContent="Your answer: "+(a===null?"(no answer)":q.o[a]);
+  if(a===null)el.querySelector(".yours").hidden=true;   // its list already says "you didn't answer"
+  if(a===q.a)el.querySelector(".yours").className="corr";
+  el.querySelector(".corr:last-child").textContent="Correct: "+q.o[q.a];
+  const body=el.querySelector(".mbody"),w=whyNot(q),ex=el.querySelector(".ex");
+  if(w){ex.textContent=w.main;ex.appendChild(whyNotList(w,q,a===null?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
+  else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(body,q,true);if(window.XPL)XPL.qlink(body,q);return el}
+function saveRound(p){if(!deck.length)return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom})}
 function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
   const byId={};Q.concat(MQ).forEach(q=>{byId[q.id]=q});const d=r.ids.map(id=>byId[id]);if(d.some(x=>!x))return false;
-  topic=r.topic||"smart";deck=d;if(topic==="mockredo")redoDeck=d.slice();i=r.i;right=r.right||0;if(r.seed!=null)roundSeed=r.seed;buildFilters();render();
+  topic=r.topic||"smart";deck=d;if(topic==="mockredo"){redoDeck=d.slice();redoFrom=r.from||"mock"}i=r.i;right=r.right||0;roundMiss=Array.isArray(r.miss)?r.miss.filter(m=>byId[m[0]]):[];if(r.seed!=null)roundSeed=r.seed;buildFilters();render();
   if(r.p!=null&&!reveal){const opts=$("#quiz .opts"),q=deck[i],b=opts&&opts.querySelector(`.opt[data-oi="${r.p}"]`);
     if(b){answered=true;showAnswer(q,opts,b,+r.p===q.a);saveRound(+r.p)}}
   return true}
@@ -1843,7 +1867,7 @@ let reveal=!!store.get("ribo-reveal",false);
 $("#reveal").setAttribute("aria-pressed",reveal);
 $("#reveal").onclick=()=>{reveal=!reveal;store.set("ribo-reveal",reveal);$("#reveal").setAttribute("aria-pressed",reveal);start()};
 function drawScores(){const s=$("#scores");s.innerHTML="";
-  [["mock","Mock exam"],["all","All topics"],...Object.entries(DOMAINS),["weak","Weak spots"],["weak10","Weak spots (10)"]].forEach(([k,v])=>{const d=document.createElement("div");const p=best[k];
+  [["mock","Mock exam"],["all","All topics"],...Object.entries(DOMAINS),["weak","Hard-topics drill"],["weak10","Hard-topics drill (10)"]].forEach(([k,v])=>{const d=document.createElement("div");const p=best[k];
     d.innerHTML=`<b class="${p==null?"":p>=75?"pass":"fail"}">${p==null?"—":p+"%"}</b><span>${v}</span>`;s.appendChild(d)});}
 $("#restart").onclick=start;
 
@@ -2023,16 +2047,7 @@ function mockResult(r){
   const dom=$("#mDom");Object.entries(by).forEach(([d,v])=>{if(!v.t)return;const p=Math.round(v.r/v.t*100);const el=document.createElement("div");
     el.innerHTML=`<b class="${p>=75?"pass":"fail"}">${p}%</b><span>${DOMAINS[d]} · ${v.r}/${v.t}</span>`;dom.appendChild(el)});
   // each question folded: the summary shows the area (and a flag), the question and both answers; opening it shows the explanation
-  const list=(host,items)=>items.forEach(([q,a,f])=>{const el=document.createElement("details");el.className="miss";el.dataset.d=q.d;if(f)el.dataset.flag="1";
-    el.innerHTML=`<summary><span class="mtags"><span class="tag">${DOMAINS[q.d]}</span>${f?'<span class="tag flag">Flagged</span>':""}</span><b class="mq"></b><span class="yours"></span><span class="corr"></span></summary><div class="mbody"><span class="ex"></span></div>`;
-    el.querySelector(".mq").textContent=q.q;
-    el.querySelector(".yours").textContent="Your answer: "+(a===null?"(no answer)":q.o[a]);
-    if(a===null)el.querySelector(".yours").hidden=true;   // its list already says "you didn't answer"
-    if(a===q.a)el.querySelector(".yours").className="corr";
-    el.querySelector(".corr:last-child").textContent="Correct: "+q.o[q.a];
-    const body=el.querySelector(".mbody"),w=whyNot(q),ex=el.querySelector(".ex");
-    if(w){ex.textContent=w.main;ex.appendChild(whyNotList(w,q,a===null?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
-    else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(body,q,true);if(window.XPL)XPL.qlink(body,q);host.appendChild(el)});
+  const list=(host,items)=>items.forEach(([q,a,f])=>host.appendChild(missEl(q,a,f)));
   if(wrong.length)list($("#mMiss"),wrong);if(skipped.length)list($("#mSkip"),skipped);if(flagOk.length)list($("#mFlagOk"),flagOk);
   // the filters: All, one chip per area with misses, Flagged (also the flagged ones you got right); the area tiles above do the same
   const filt=$("#mFilt");
@@ -2045,7 +2060,7 @@ function mockResult(r){
       const go=()=>{show(d);filt.scrollIntoView({block:"nearest"})};el.onclick=go;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}});
     show("all")}
   const under=el=>{if(!el)return;const nav=document.querySelector("nav.tabs"),top=el.getBoundingClientRect().top,nb=nav?nav.getBoundingClientRect().bottom:0;if(Math.abs(top-nb-8)>4)scrollTo({top:scrollY+top-nb-8})};   // just under the tab bar
-  const redo=items=>{mock=null;redoDeck=items.map(x=>x[0]);topic="mockredo";setMode("practice");buildFilters();start();under($("#quiz .qcard"))};
+  const redo=items=>{mock=null;redoDeck=items.map(x=>x[0]);topic="mockredo";redoFrom="mock";setMode("practice");buildFilters();start();under($("#quiz .qcard"))};
   if(wrong.length)$("#mRedoW").onclick=()=>redo(wrong);
   if(skipped.length)$("#mRedoS").onclick=()=>redo(skipped);
   $("#mAgain").onclick=()=>{mock=null;mockIntro()};
@@ -2155,16 +2170,23 @@ function buildDeckChips(){const box=$("#deckChips");box.innerHTML="";Object.entr
   b.onclick=()=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue()};box.appendChild(b)});
   // the book deck names its documents by their short names: say once what OAP 1 is
   let n=$("#deckNote");if(!n){n=document.createElement("p");n.id="deckNote";n.className="cap";n.setAttribute("data-noabbr","");box.after(n)}
-  n.textContent=deckKey==="book"?"OAP 1 = Ontario Automobile Policy, the car policy in the exam book. Each card asks where a rule is.":"";n.hidden=deckKey!=="book"}
+  n.hidden=deckKey!=="book";bookNote()}
+// task 147 #6: the book deck shows the OAP 1 reader's "Exam favourite" sections first (tag in bookdeck.js, from laws/oap.js)
+function bookNote(){const n=$("#deckNote");if(!n||deckKey!=="book")return;const fav=DECKS.book.c.filter(c=>c[4]==="high"),seen=fav.filter(c=>cardMem["book|"+c[0]]).length;
+  n.textContent=`OAP 1 = Ontario Automobile Policy, the car policy in the exam book. Each card asks where a rule is. Exam favourites first: ${seen} of ${fav.length} seen.`}
 function newQueue(){const d=DECKS[deckKey].c;const unknown=shuffle(d.filter(c=>((cardMem[cid(c)]||{}).k||0)<2)),known=shuffle(d.filter(c=>((cardMem[cid(c)]||{}).k||0)>=2));
-  const D=DECKS[deckKey];if(D.round){const oapFirst=a=>[...a.filter(c=>c[2]==="oap"),...a.filter(c=>c[2]!=="oap")];queue=[...oapFirst(unknown),...oapFirst(known)].slice(0,D.round)}
+  const D=DECKS[deckKey];if(D.round){   // book deck: exam favourites, then "often on the exam", then the rest; 7 OAP 1 + 3 RIB Act / Reg. 991 a round
+    const rank=c=>c[4]==="high"?0:c[4]==="med"?1:2,byTag=a=>[0,1,2].flatMap(r=>a.filter(c=>rank(c)===r)),oap=a=>a.filter(c=>c[2]==="oap"),law=a=>a.filter(c=>c[2]!=="oap");
+    const uo=byTag(oap(unknown)),ub=law(unknown),nb=Math.round(D.round*0.3),pick=[...uo.slice(0,D.round-nb),...ub.slice(0,nb)];
+    [...uo,...ub,...byTag(oap(known)),...law(known)].forEach(c=>{if(pick.length<D.round&&!pick.includes(c))pick.push(c)});queue=shuffle(pick)}
   else queue=[...unknown,...known];nextCard()}
 function nextCard(){curCard=queue.shift()||null;flipped=false;const f=$("#fcard");f.classList.remove("flipped");f.classList.toggle("bookc",deckKey==="book");$("#fsee").hidden=true;$("#fback").hidden=true;$("#fhint").hidden=false;
   $("#fAgain").disabled=$("#fGot").disabled=true;$("#fdeck").textContent=DECKS[deckKey].n;
   $("#ffront").textContent=curCard?curCard[0]:"Deck finished";$("#fback").textContent=curCard?curCard[1]:"";
   if(!curCard)$("#fhint").textContent=DECKS[deckKey].round?`Round of ${DECKS[deckKey].round} done. Tap the card for the next ${DECKS[deckKey].round}.`:"Pick a deck or reset to go again.";else $("#fhint").textContent="Tap to show the answer";
   const d=DECKS[deckKey].c,known=d.filter(c=>((cardMem[cid(c)]||{}).k||0)>=2).length;
-  $("#fcount").textContent=`${known} of ${d.length} known · ${queue.length+(curCard?1:0)} left in this round`;$("#fbar").style.width=(known/d.length*100)+"%"}
+  const once=d.filter(c=>((cardMem[cid(c)]||{}).k||0)===1).length;   // a card counts as known after two right in a row: show the first right too
+  $("#fcount").textContent=`${known} of ${d.length} known${once?` · ${once} right once`:""} · ${queue.length+(curCard?1:0)} left in this round`;$("#fbar").style.width=(known/d.length*100)+"%";bookNote()}
 let flipAt=0;
 $("#fcard").onclick=()=>{if(!curCard&&DECKS[deckKey].round){newQueue();return}if(!curCard||flipped)return;flipped=true;flipAt=Date.now();
   if(curCard[3]){const a=document.createElement("a");a.href="#";a.dataset.openLaw=curCard[2];a.dataset.at=curCard[3];a.textContent=(curCard[2]==="oap"?"See it in the policy":"See it in the law")+" ›";const fs=$("#fsee");fs.textContent="";fs.appendChild(a);fs.hidden=false}$("#fcard").classList.add("flipped");$("#fback").hidden=false;$("#fhint").hidden=true;$("#fAgain").disabled=$("#fGot").disabled=false;$("#fGot").focus()};
@@ -2354,7 +2376,7 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
   d.addEventListener("change",sum);
   d.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;setTimeout(sum,0);
     if(!wide()&&b.id!=="reveal"){d.open=false;setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}});
-  const bf=buildFilters;buildFilters=function(){const r=bf.apply(this,arguments);sum();return r};sum()})();
+  const bf=buildFilters;buildFilters=function(){const r=bf.apply(this,arguments);sum();return r};sum();window.RSET_SUM=sum})();   // extras.js adds "This topic" after this runs: it calls RSET_SUM again
 
 /* ---------- the four-week plan folds away in the last week ---------- */
 (()=>{const h=[...document.querySelectorAll("#v-plan h2")].find(x=>/^Four-week plan/.test(x.textContent));if(!h)return;
@@ -2390,11 +2412,21 @@ function finalDays(box,left,mist){
   // what is already done today (from the saved log): a step = [title, text, button, action, done label or null]
   const td=today(),dd=log.days[td]||{},isToday=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")===td};
   const mockToday=k=>(log.mocks||[]).filter(m=>(k?m.set===k:true)&&isToday(m.t)).pop(),roundToday=t=>(dd.r||[]).includes(t),cardsToday=k=>((dd.kd||{})[k]||0)>=10;
+  // task 147 #3: the area answered least for its exam share (the weights in topics.js, as in the exam table); once every area has 20+ answers, the lowest accuracy
+  const areaStep=()=>{if(typeof TOPICS==="undefined")return null;const w=Object.fromEntries(TOPICS.map(t=>[t.d,t.w])),n={},tot={};
+    Object.keys(DOMAINS).forEach(d=>{n[d]=0;tot[d]=0});Q.forEach(q=>{if(q.d in tot){tot[q.d]++;if(stats[q.id])n[q.d]++}});
+    const ds=Object.keys(DOMAINS).filter(d=>w[d]&&tot[d]);if(!ds.length)return null;let d,txt;
+    if(ds.every(x=>n[x]>=20)){const acc=domainAcc(),pc=x=>acc[x].a?acc[x].c/acc[x].a:1;d=ds.slice().sort((a,b)=>pc(a)-pc(b)||w[b]-w[a])[0];
+      txt=`Your lowest area: ${Math.round(pc(d)*100)}% right so far. It is ${w[d]}% of the exam.`}
+    else{d=ds.slice().sort((a,b)=>n[a]/w[a]-n[b]/w[b]||w[b]-w[a])[0];txt=`You have answered ${n[d]} of ${tot[d]}. It is ${w[d]}% of the exam.`}
+    return[`${DOMAINS[d]} questions`,txt,roundToday(d)?"Another round":`Practise ${DOMAINS[d]}`,()=>go.topic(d),roundToday(d)?"Done today":null]};
+  const spotStep=()=>{const ws=typeof weakSpots==="function"?weakSpots():[];if(!ws.length||typeof practiseWeak!=="function")return null;const x=ws[0];
+    return[`Your weakest spot: ${x.label}`,`${x.area} · ${Math.round(x.p*100)}% right (${x.c} of ${x.a}). From Progress, lowest accuracy first.`,`Practise this (${x.qs.length})`,()=>practiseWeak(x),null]};
   let head,sub="Do these in order.",steps=[];
   if(left<=0){head="Exam day. Good luck!";sub="From Lesson 8:"}
   else if(left===1){head="One day to go: the last read";
     steps=[["The night-before page","Deadlines, numbers, OPCFs and the short list for home, commercial and travel. Printable.","Open it",()=>{location.href="night-before.html"}],
-      ["A 10-question morning drill","Questions from your weak spots. Stop after it.","Quick 10",()=>go.topic("weak10")],
+      ["A 10-question morning drill",`10 questions on the hard topics: ${WEAK.map(w=>w[0].replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())).join(", ").replace(/, ([^,]*)$/," and $1")}. Stop after it.`,"Quick 10",()=>go.topic("weak10")],
       ["The exam-day list","From Lesson 8: when to arrive, what to bring, pacing.","Open the list",go.examday]]}
   else if(left<=3){head=`${left} days to go: close the gaps`;
     const gm=gapsK&&mockToday(gapsK);
@@ -2404,6 +2436,7 @@ function finalDays(box,left,mist){
       ["Hard-topics drill","20 questions on the hard topics.",roundToday("weak")?"Another round":"Start the drill",()=>go.topic("weak"),roundToday("weak")?"Done today":null],
       ["Numbers cards","Limits, deadlines and fees to know by heart.","Open Numbers",()=>go.deck("num"),cardsToday("num")?"Done today":null],
       ["Endorsement (OPCF) cards","Every OPCF the course teaches.","Open OPCFs",()=>go.deck("opcf"),cardsToday("opcf")?"Done today":null]);
+    {const at=steps.findIndex(x=>x[0]==="Your mistakes")+1;steps.splice(at,0,...[areaStep(),spotStep()].filter(Boolean))}
     if(todo)steps.push([`Have 3 hours? ${SETS[todo].title||todo}`,"Optional: a full mock you haven't done yet, 115 questions.",`Start ${SETS[todo].title||todo}`,()=>go.mock(todo),null])}
   else{head=`${left} days to go: one full mock, then its misses`;
     steps.push(todo?[`Take ${SETS[todo].title||todo}`,"A full mock you haven't done: 115 questions, 3 hours. Every answer has its source.",`Start ${SETS[todo].title||todo}`,()=>go.mock(todo)]
@@ -2411,7 +2444,8 @@ function finalDays(box,left,mist){
     {const fm=(log.mocks||[]).filter(m=>isToday(m.t)&&(!m.set||nq(m.set)>=100)).pop();if(fm)steps[0]=[fm.set&&SETS[fm.set]?(SETS[fm.set].title||fm.set):"A random mock exam","Done for today. Another full mock can wait for tomorrow.",null,null,`Done today: ${fm.pct}%`]}   // name the mock that was done, not the next one to do
     steps.push(lastK?["Then redo what you missed",`Your last result (${lastK==="random"?"random mock":(SETS[lastK].title||lastK)}, ${lastAll[lastK].pct}%) lists what you got wrong, with a button to redo just those.`,"Review your last result",()=>go.last(lastK)]
                     :["Then redo what you missed","When you finish, the result screen has a button to redo just the ones you got wrong.",null,null]);
-    if(mist)steps.push([`Your mistakes (${mist})`,"Each leaves the list after two right answers in a row.","Review mistakes",()=>go.topic("review"),null])}
+    if(mist)steps.push([`Your mistakes (${mist})`,"Each leaves the list after two right answers in a row.","Review mistakes",()=>go.topic("review"),null]);
+    steps.push(...[areaStep(),spotStep()].filter(Boolean))}
   {const sm=left>0&&savedMock();if(sm){const v=mockSavedLine(sm);   // an unfinished mock comes first; its own "Start" step goes (starting it again would erase it)
     steps=steps.filter(x=>!(x[2]&&!x[4]&&x[0].includes(sm.set&&SETS[sm.set]?(SETS[sm.set].title||sm.set):"random mock")));
     steps.unshift([`Resume ${v.t}: ${v.n} of ${v.m} answered, ${v.left} left`,"The clock kept running while you were away.","Resume",go.resume,null])}}
@@ -2540,8 +2574,8 @@ buildFilters();if(!restoreRound())start();drawScores();mockBanner();route();
 if(savedMock()&&document.body.dataset.tab==="practice"){mockResumeSaved();setTimeout(mockToCard,300)}   // a reload during a mock opens on the mock, not on a Practice question
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
-<script src="topics.js?v=11"></script>
-<script src="extras.js?v=9"></script>
+<script src="topics.js?v=12"></script>
+<script src="extras.js?v=10"></script>
 <script src="side.js?v=6"></script>
 <script src="opcf.js?v=8"></script>
 <script src="source.js?v=13"></script>

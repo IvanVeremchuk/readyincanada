@@ -1,5 +1,6 @@
 // Everything on the exam, by topic. Each item: [chip label, title, plain-English meaning, questions that test it, lesson].
-// The test filter is a regex on question text (+ options), optionally limited to one domain.
+// The test filter is a regex on question text (+ options), optionally limited to one domain: {re:/.../, d:"hab"}.
+// Whole words where a short word hides in others ("lien" is in "client"); the regress run (tools/regress.mjs) flags filters that match too widely.
 const TOPICS=[
 {d:"gen",name:"General",w:25,groups:[
  {h:"Principles",note:"The rules every policy is built on.",items:[
@@ -56,7 +57,7 @@ const TOPICS=[
   ["20 · Rental car after a loss","OPCF 20: Loss of Use","Pays for a rental car or other transportation while your car is being repaired after a covered loss.",/(OPCF|form) ?20\b|loss of use|transportation replacement/i,3],
   ["27 · Cars you rent or borrow","OPCF 27: Liability for Damage to Non-owned Automobiles","Covers damage to a car you rent or borrow for personal use.",/(OPCF|form) ?27(?!B)\b|non-owned/i,3],
   ["27B · Business renting cars","OPCF 27B: business version of 27","Covers a business for damage to cars it or its employees rent for business.",/27B/i,5],
-  ["23A · Lender's clause","OPCF 23A: Lienholder (Mortgage) Clause","Protects the bank or finance company that holds a loan on the car: it gets paid on a loss.",/23A|lienholder|lien/i,3],
+  ["23A · Lender's clause","OPCF 23A: Lienholder (Mortgage) Clause","Protects the bank or finance company that holds a loan on the car: it gets paid on a loss.",/\b23A\b|lienholder|\bliens?\b/i,3],
   ["39 · Accident waiver","OPCF 39: Accident Waiver","Under the insurer's rules, the client's first at-fault accident doesn't raise their rate. OPCF 39 isn't in FSRA's current form list.",/(OPCF|form) ?39\b|accident (rating )?waiver|forgiveness/i,3],
   ["44R · Family Protection","OPCF 44R: Family Protection","If the at-fault driver has too little liability insurance, your own policy tops it up, to your own liability limit.",/44R|family protection|underinsured/i,3],
   ["47R · Optional benefits","OPCF 47R: Optional accident benefits","Buys back accident benefits that stopped being mandatory in July 2026, such as income replacement.",/47R|optional (accident )?benefit/i,3],
@@ -69,8 +70,8 @@ const TOPICS=[
   ["One policy, two names","One policy, two named insureds (OAP 1, section 3.3.4)","Two people are both named on one policy and sue each other. The insurer protects both, as if each had a separate policy. But they share one limit. Legal costs and post-judgment interest come on top.",/more than one named insured|(sue|suing|claims? (made )?against) each other/i,3,"one-policy-two-names"],
   ["Rented car: who pays first","A rented car: whose policy pays first (OAP 1, section 3.3.5)","Liability claims after an accident in a rented car: the renter's policy pays first, then the driver's, then the owner's (the rental company). Each pays up to its own limit.",/rent(ed|er|al)? (car|automobile)|rental company/i,3,"rented-car"],
   ["95% injuries, 5% car","Uninsured driver: 95% for injuries, 5% for the car (OAP 1, section 5.5)","A claim under Uninsured Automobile coverage for both injuries and car damage: injuries come first on 95% of the money, the car on 5%. Book example: $200,000 gives $190,000 and $10,000.",/95 ?%|5 ?% .*(car|automobile|property)|priority/i,3,"uninsured-95-5"],
-  ["Who pays what","Who pays what after an accident (OAP 1, sections 3 to 7)","Liability pays others for what you caused. Accident Benefits pay your injuries whoever caused it. DCPD pays your car for the part you didn't cause; Collision, if bought, for your part. Uninsured Automobile is for a driver with no insurance or a hit and run.",/who pays|which coverage/i,3,"who-pays-what"],
-  ["Statutory conditions","Statutory conditions","Rules written into every auto policy by law. Report material changes and cooperate on claims. To cancel for a missed payment, the insurer gives 10 days' notice in person or 30 days by registered mail; for any other reason, 5 or 15 days (OAP 1, 1.7.3 and 1.7.4). Proof of loss for the car within 90 days.",/statutory condition|registered mail|proof of loss|cancel/i,3]]},
+  ["Who pays what","Who pays what after an accident (OAP 1, sections 3 to 7)","Liability pays others for what you caused. Accident Benefits pay your injuries whoever caused it. DCPD pays your car for the part you didn't cause; Collision, if bought, for your part. Uninsured Automobile is for a driver with no insurance or a hit and run.",{re:/who pays|which coverage/i,d:"auto"},3,"who-pays-what"],
+  ["Statutory conditions","Statutory conditions","Rules written into every auto policy by law. Report material changes and cooperate on claims. To cancel for a missed payment, the insurer gives 10 days' notice in person or 30 days by registered mail; for any other reason, 5 or 15 days (OAP 1, 1.7.3 and 1.7.4). Proof of loss for the car within 90 days.",{re:/statutory condition|registered mail|proof of loss|cancel/i,d:"auto"},3]]},
  {h:"Laws and 2026 changes",note:"The laws behind the auto policy, including the July 2026 reform.",items:[
   ["$200,000 minimum","$200,000 minimum liability","The lowest third-party liability limit allowed in Ontario. Most people buy $1 million or $2 million.",/\$200,000|minimum (liability|limit)/i,3],
   ["Mandatory benefits (2026)","Mandatory accident benefits since July 2026","Only medical, rehabilitation and attendant care are mandatory: $65,000 for most injuries, $1,000,000 for catastrophic ones. Other benefits are optional.",/mandatory|\$65,000|catastrophic|2026/i,3],
@@ -85,12 +86,12 @@ const TOPICS=[
   ["Comprehensive · all risks","Comprehensive form: all risks","All risks on both building and contents: everything is covered unless the policy excludes it. Widest.",/comprehensive form|all risks/i,4]]},
  {h:"Policy types",note:"Which policy fits which person.",items:[
   ["Homeowners","Homeowners policy","For an owner who lives in the home: the house (A), detached structures (B), contents (C), living expenses (D), plus liability (E to H).",/homeowner/i,4],
-  ["Tenant · no building","Tenant policy","For renters: contents, additional living expense and liability. No Coverage A, because the landlord insures the building.",/tenant|renter/i,4],
+  ["Tenant · no building","Tenant policy","For renters: contents, additional living expense and liability. No Coverage A, because the landlord insures the building.",{re:/tenant|renter/i,d:"hab"},4],
   ["Condo unit owner","Condo unit owner policy","The condo corporation insures the building. The unit owner insures contents, improvements they made (betterments), and their share of a loss assessment or the corporation's deductible.",/condo|unit owner|betterment|loss assessment/i,4],
   ["Seasonal / secondary","Seasonal and secondary homes","Cottages and second homes. Coverage is often narrower because nobody lives there full time, and vacancy rules matter more.",/seasonal|cottage|secondary/i,4]]},
  {h:"Coverages A to H",note:"A to D pay for property, E to H pay for liability to others. The deductible applies to A to D only.",items:[
-  ["A · The house","Coverage A: Dwelling","The house itself and anything attached to it, including an attached garage.",/coverage a\b|dwelling/i,4],
-  ["B · Garage, shed, fence","Coverage B: Detached private structures","Buildings not attached to the house: a detached garage, shed or fence.",/coverage b\b|detached/i,4],
+  ["A · The house","Coverage A: Dwelling","The house itself and anything attached to it, including an attached garage.",{re:/coverage a\b|dwelling/i,d:"hab"},4],
+  ["B · Garage, shed, fence","Coverage B: Detached private structures","Buildings not attached to the house: a detached garage, shed or fence.",{re:/coverage b\b|detached/i,d:"hab"},4],
   ["C · Belongings","Coverage C: Personal property (contents)","Furniture, clothes, electronics and other belongings, at home and, with limits, away from home.",/coverage c\b|personal property|contents/i,4],
   ["D · Hotel after a loss","Coverage D: Additional Living Expense (ALE)","The extra cost of living elsewhere, such as a hotel, while the home can't be lived in after a covered loss. Also lost rent if part of the home is rented out.",/coverage d\b|additional living|\bALE\b|fair rental/i,4],
   ["E · Liability","Coverage E: Legal liability","Injury or damage you accidentally cause to other people, at home or anywhere in the world. Never covers your own household.",/coverage e\b|legal liability|personal liability/i,4],
@@ -117,7 +118,7 @@ const TOPICS=[
   ["Equipment breakdown","Equipment breakdown","Sudden mechanical or electrical breakdown of boilers, machinery and electrical equipment. Most property policies exclude it.",/equipment breakdown|boiler|mechanical breakdown/i,5],
   ["Crime","Crime coverage","Money and securities, burglary, robbery, and employee dishonesty (3-D policy or fidelity bond). An employee stealing is never burglary or robbery coverage.",/crime|3-D|employee dishonesty|fidelity|burglary|robbery|forgery/i,5]]},
  {h:"Liability side",note:"Claims from other people against the business.",items:[
-  ["CGL","CGL: Commercial General Liability","The main business liability policy. It excludes owned vehicles and professional advice.",/CGL|commercial general liability/i,5],
+  ["CGL","CGL: Commercial General Liability","The main business liability policy. It excludes owned vehicles and professional advice.",{re:/CGL|commercial general liability/i,d:"com"},5],
   ["A · Injury and damage","CGL Coverage A: Bodily injury and property damage","Injury to people or damage to their property caused by the business's premises, operations or products.",{d:"com",re:/coverage a\b|bodily injury/i},5],
   ["B · Personal and advertising","CGL Coverage B: Personal and advertising injury","Libel, slander, false arrest, invasion of privacy, copying someone's advertising idea.",/personal and advertising|libel|slander|false arrest/i,5],
   ["C · Medical payments","CGL Coverage C: Medical payments","Medical costs of people hurt on the business's premises, paid without proving fault.",{d:"com",re:/coverage c\b|medical payments/i},5],

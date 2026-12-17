@@ -21,7 +21,11 @@ th{font-weight:bold}tr{break-inside:avoid}
  table{display:block;overflow-x:auto}}
 @media print{.bar,.scr{display:none!important}} .intro{background:#eef5f3;border-left:4px solid #0f5e56;padding:8px 12px;border-radius:4px}
 .bar #testme[aria-pressed="true"]{background:#0f5e56;color:#fff} #testhint{align-self:center;font:600 14px Helvetica,Arial,sans-serif;color:#0f5e56}
-@media screen{body.testme .ans{color:transparent;background:#d9e6e4;border-radius:4px;user-select:none} body.testme .shown .ans,body.testme .ans.shown{color:inherit;background:#fff3c4;user-select:auto} body.testme tr:has(.ans),body.testme li:has(.ans),body.testme p .ans{cursor:pointer}} #testcount{align-self:center;font:600 14px Helvetica,Arial,sans-serif;color:#555}</style></head><body><div class="bar"><a href="./#plan">← Back to the course</a><button type="button" class="main" onclick="print()">Print this page</button><a href="night-before.pdf" download>Download the PDF</a><button type="button" id="testme" aria-pressed="false">Test me</button><span id="testhint" hidden>Answers hidden. Tap a row to see its answer.</span></div><div class="cols">
+@media screen{body.testme .ans{color:transparent;background:#d9e6e4;border-radius:4px;user-select:none} body.testme .shown .ans,body.testme .ans.shown{color:inherit;background:#fff3c4;user-select:auto} body.testme tr:has(.ans),body.testme li:has(.ans),body.testme p .ans{cursor:pointer}} #testcount{align-self:center;font:600 14px Helvetica,Arial,sans-serif;color:#555}
+@media screen{.bar{position:sticky;top:0;z-index:2;background:#fff;padding:8px 0;border-bottom:1px solid #d9e6e4}
+ body.testme .missed{box-shadow:inset 4px 0 0 #b3261e} body.testme p .ans.missed{box-shadow:inset 3px 0 0 #b3261e}
+ body.missedonly tr:has(.ans):not(.missed),body.missedonly li:has(.ans):not(.missed),body.missedonly p .ans:not(.missed){opacity:.35;pointer-events:none}}
+#onlymissed[aria-pressed="true"]{background:#b3261e;border-color:#b3261e;color:#fff}</style></head><body><div class="bar"><a href="./#plan">← Back to the course</a><button type="button" class="main" onclick="print()">Print this page</button><a href="night-before.pdf" download>Download the PDF</a><button type="button" id="testme" aria-pressed="false">Test me</button><span id="testhint" hidden>Answers hidden. Tap a row to see its answer; didn't know it? Tap again to mark it missed.</span><button type="button" id="onlymissed" aria-pressed="false" hidden>Test only my missed</button></div><div class="cols">
 <h1>RIBO Level 1: the night before</h1>
 <p class="scr intro"><b>What this page is:</b> the numbers and rules to read the night before, on two pages. The <b>Book</b> column says where each one is in the exam book: OAP 1 = Ontario Automobile Policy, Stat. Cond. = Statutory Condition, Reg. = Regulation, s. = section. Tap <b>Test me</b> to hide the answers and quiz yourself.</p>
 <p>Exam: 3 hours, 115 questions (100 scored + 15 unscored pilot), pass = 75 of the 100 scored (RIBO Level 1 exam page). The exam book (OAP 1, RIB Act, Reg. 991, By-Laws) is available during the exam: know where things are.</p>
@@ -121,10 +125,24 @@ mark(next(H("Travel health")),/\b212 days\b/g);
 // what one tap shows: a table row or list item; in a paragraph (the OPCF list, the worked example) each hidden answer on its own
 const b=document.getElementById("testme"),hint=document.getElementById("testhint"),rows=()=>[...document.querySelectorAll("tr,li")].filter(r=>r.querySelector(".ans")).concat([...document.querySelectorAll("p .ans")].filter(a=>!a.closest("tr,li")));
 const cnt=document.createElement("span");cnt.id="testcount";hint.after(cnt);
-const count=()=>{const on=document.body.classList.contains("testme"),rs=rows();cnt.hidden=!on;cnt.textContent=`${rs.filter(r=>r.classList.contains("shown")).length} of ${rs.length} shown`};
-const set=on=>{document.body.classList.toggle("testme",on);b.setAttribute("aria-pressed",on);b.textContent=on?"Show all answers":"Test me";hint.hidden=!on;
+// "missed": a second tap on a shown row marks it (red edge), a third clears it and hides the row; the marks are kept on this device
+const om=document.getElementById("onlymissed"),MK="ribo-nb-missed",all=rows();
+const keep=()=>{try{localStorage.setItem(MK,JSON.stringify(all.map((r,k)=>r.classList.contains("missed")?k:-1).filter(k=>k>=0)))}catch(e){}};
+try{(JSON.parse(localStorage.getItem(MK)||"[]")||[]).forEach(k=>{if(all[k])all[k].classList.add("missed")})}catch(e){}
+const count=()=>{const on=document.body.classList.contains("testme"),rs=all,nm=rs.filter(r=>r.classList.contains("missed")).length,only=document.body.classList.contains("missedonly");
+  cnt.hidden=!on;cnt.textContent=`${rs.filter(r=>r.classList.contains("shown")).length} of ${rs.length} shown`+(nm?` · ${nm} missed`:"");
+  if(only&&!nm){document.body.classList.remove("missedonly");om.setAttribute("aria-pressed","false")}
+  om.hidden=!on||!nm;om.textContent=document.body.classList.contains("missedonly")?"All rows again":`Test only my ${nm} missed`};
+const set=on=>{document.body.classList.toggle("testme",on);if(!on)document.body.classList.remove("missedonly");om.setAttribute("aria-pressed",document.body.classList.contains("missedonly"));
+  b.setAttribute("aria-pressed",on);b.textContent=on?"Show all answers":"Test me";hint.hidden=!on;
   document.querySelectorAll(".shown").forEach(x=>x.classList.remove("shown"));try{localStorage.setItem("ribo-nb-testme",on?"1":"")}catch(e){}count()};
 b.onclick=()=>set(!document.body.classList.contains("testme"));
-document.addEventListener("click",e=>{if(!document.body.classList.contains("testme"))return;if(e.target.closest(".bar"))return;const a=e.target.closest("p .ans"),r=a&&!a.closest("tr,li")?a:e.target.closest("tr,li");if(r&&(r===a||r.querySelector(".ans"))){r.classList.toggle("shown");count()}});
+om.onclick=()=>{const only=!document.body.classList.contains("missedonly");document.body.classList.toggle("missedonly",only);om.setAttribute("aria-pressed",only);
+  document.querySelectorAll(".shown").forEach(x=>x.classList.remove("shown"));count();if(only){const f=all.find(r=>r.classList.contains("missed"));if(f)f.scrollIntoView({block:"center"})}};
+document.addEventListener("click",e=>{if(!document.body.classList.contains("testme"))return;if(e.target.closest(".bar"))return;const a=e.target.closest("p .ans"),r=a&&!a.closest("tr,li")?a:e.target.closest("tr,li");if(!r||!(r===a||r.querySelector(".ans")))return;
+  if(!r.classList.contains("shown"))r.classList.add("shown");
+  else if(!r.classList.contains("missed"))r.classList.add("missed");
+  else r.classList.remove("shown","missed");
+  keep();count()});
 let on0=false;try{on0=localStorage.getItem("ribo-nb-testme")==="1"}catch(e){}set(on0)})();
 </script></body></html>

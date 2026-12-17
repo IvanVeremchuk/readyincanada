@@ -276,6 +276,21 @@ const FEATURES = {
     if (!/^1 of \d+ shown$/.test(r.count)) bad(`counter reads '${r.count}' after one tap`);
     await p.reload(); await W(500);
     if (!(await p.evaluate(() => document.body.classList.contains("testme")))) bad("Test me is off again after a reload");
+    // task 147 #7: the bar stays in view; a second tap marks a row missed; "Test only my N missed" dims the rest; the marks survive a reload
+    await p.evaluate(() => { localStorage.removeItem("ribo-nb-missed"); }); await p.reload(); await W(500);
+    await p.evaluate(() => scrollTo(0, document.body.scrollHeight * 0.6)); await W(200);
+    const barTop = await p.evaluate(() => Math.round(document.querySelector(".bar").getBoundingClientRect().top));
+    if (barTop < -2 || barTop > 30) bad(`Test me bar not in view after scrolling (top ${barTop}px)`);
+    await tap(p, s, "tr:has(.ans)"); await W(120); await tap(p, s, "tr:has(.ans)"); await W(120);
+    const m1 = await p.evaluate(() => ({ count: document.getElementById("testcount").textContent, btn: !document.getElementById("onlymissed").hidden && document.getElementById("onlymissed").textContent }));
+    if (!/^1 of \d+ shown · 1 missed$/.test(m1.count)) bad(`after two taps the counter reads '${m1.count}'`);
+    if (m1.btn !== "Test only my 1 missed") bad(`missed-only button: '${m1.btn}'`);
+    await tap(p, s, "#onlymissed"); await W(150);
+    const m2 = await p.evaluate(() => ({ only: document.body.classList.contains("missedonly"), dim: getComputedStyle([...document.querySelectorAll("tr:has(.ans)")][1]).opacity, shown: document.querySelectorAll(".shown").length }));
+    if (!m2.only || m2.dim !== "0.35" || m2.shown) bad(`missed-only pass: on ${m2.only}, other rows opacity ${m2.dim}, ${m2.shown} still shown`);
+    await p.reload(); await W(500);
+    if (!(await p.evaluate(() => document.querySelector("tr:has(.ans)").classList.contains("missed")))) bad("the missed mark is gone after a reload");
+    await p.evaluate(() => localStorage.removeItem("ribo-nb-missed"));
   },
 
   "Progress: weakest spots": async (p, s, bad) => {
@@ -345,8 +360,110 @@ const FEATURES = {
     if (!q) bad("no step-by-step link under the gaps#16 answer"); else if (q.open || !q.before) bad(`step-by-step link: open ${q.open}, before Next ${q.before}`);
   },
 
+  // task 147 #2: a topic-map filter is a "spot" only if it is narrow: at most 15% of Practice, and (20+ matches) mostly in its own area.
+  // "lien" matched "client" and put a fake weakest spot on Progress.
+  "Progress: topic filters stay narrow": async (p, s, bad) => {
+    if (isPhone(s)) return;   // data only, once
+    await go(p, "#progress");
+    const wide = await p.evaluate(() => { const out = [], P = Q.filter(q => !q.law), matches = f => { const re = f.re || f, d = f.d; return P.filter(q => (!d || q.d === d) && re.test(q.q + " " + q.o.join(" "))); };   // the Practice bank: law sets are on-topic by design
+      TOPICS.forEach(t => t.groups.forEach(g => g.items.forEach(it => { const m = matches(it[3]), off = m.filter(q => q.d !== t.d).length;
+        if (m.length > 0.15 * P.length || (m.length >= 20 && off * 2 > m.length)) out.push(`${it[0]}: ${m.length} (${off} outside ${t.d})`); })));
+      return out; });
+    if (wide.length) bad("too wide: " + wide.join("; "));
+    const lien = await p.evaluate(() => { const it = TOPICS.flatMap(t => t.groups.flatMap(g => g.items)).find(x => /^23A/.test(x[0])), f = it && it[3], re = f && (f.re || f);
+      return it ? Q.filter(q => (!f.d || q.d === f.d) && re.test(q.q + " " + q.o.join(" "))).filter(q => /client/i.test(q.q) && !/\b23A\b|lienholder|\bliens?\b/i.test(q.q + " " + q.o.join(" "))).length : -1; });
+    if (lien !== 0) bad(`23A filter still matches ${lien} questions only through "client"`);
+  },
+
   // round 3, #3: the question must start right under the sticky timer (from the intro, after Next, Previous and a grid jump),
   // and nothing but the mock is around it: no hard-rules explainers, best scores, night-before card, or Term/OPCFs/Big picture tabs
+  // task 147 #3: the last days add the area answered least (by exam share) and the weakest topic; the drill has one name
+  "Today: last days add an area step and the weakest spot": async (p, s, bad) => {
+    await go(p, "#plan");
+    const setDays = n => p.evaluate(n => { const d = new Date(Date.now() + n * 864e5), z = x => String(x).padStart(2, "0");
+      const v = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; store.set("ribo-examdate", v); $("#examDate").value = v; renderToday(); }, n);
+    const steps = () => p.evaluate(() => [...document.querySelectorAll("ol.final li")].map(li => li.innerText.replace(/\s+/g, " ")));
+    await setDays(3);
+    const w = await p.evaluate(() => Object.fromEntries(TOPICS.map(t => [t.name, t.w])));
+    let r = await steps(); const area = r.find(t => /^(General|Auto|Habitational|Commercial|Travel) questions/.test(t));
+    if (!area) bad("3 days: no area step"); else { const nm = area.split(" ")[0], m = area.match(/You have answered 0 of (\d+)\. It is (\d+)% of the exam\./);
+      if (!m || +m[2] !== w[nm]) bad(`3 days, fresh profile: area step reads '${area.slice(0, 120)}'`); }
+    if (r.findIndex(t => /questions/.test(t) && t === area) !== r.findIndex(t => /^Your mistakes/.test(t)) + 1) bad("the area step is not right after 'Your mistakes'");
+    // three Indemnity questions answered wrong twice each: Indemnity becomes the weakest spot
+    await p.evaluate(() => { const it = TOPICS.flatMap(t => t.groups.flatMap(g => g.items)).find(x => x[0] === "Indemnity");
+      Q.filter(q => !q.law && it[3].test(q.q + " " + q.o.join(" "))).slice(0, 3).forEach(q => { stats[q.id] = { s: 2, c: 0 }; }); });
+    await setDays(3); r = await steps();
+    if (!r.some(t => /^Your weakest spot: Indemnity General · 0% right \(0 of 6\)/.test(t))) bad("no 'Your weakest spot: Indemnity' step: " + r.map(t => t.slice(0, 40)).join(" | "));
+    await setDays(6); r = await steps();
+    if (!r.some(t => /questions You have answered|questions Your lowest area/.test(t)) || !r.some(t => /^Your weakest spot/.test(t))) bad("4+ days: area or weakest-spot step missing");
+    await p.evaluate(() => [...document.querySelectorAll("ol.final [data-fd]")].find(b => /^Practise this/.test(b.textContent)).click()); await W(600);
+    const t = await p.evaluate(() => ({ hash: location.hash, topic, sel: $("#topicSel") && $("#topicSel").selectedOptions[0].text, sum: $("#rsetSum").textContent }));
+    if (t.hash !== "#practice" || t.topic !== "custom" || !/^This topic: Indemnity/.test(t.sel)) bad("Practise this from Today: " + JSON.stringify(t));
+    if (!/^This topic: Indemnity/.test(t.sum)) bad(`Round settings line still reads '${t.sum}'`);   // #2.4: written before the option existed
+    await go(p, "#plan"); await setDays(1); r = await steps();
+    if (!r.some(t => /10 questions on the hard topics: OPCFs( \(Ontario Policy Change Forms\))?, driving other cars, agent vs broker and deductible by fault\. Stop after it\./.test(t)) || r.some(t => /your weak spots/i.test(t))) bad("1 day: the morning drill does not say what it is: " + r.join(" | ").slice(0, 400));
+    const names = await p.evaluate(() => [...document.querySelectorAll("#topicSel option, #v-progress *")].map(x => x.textContent).filter(x => /Weak-spot drill|^Weak spots/.test(x)));
+    if (names.length) bad("old drill names left: " + names.join("; "));
+  },
+
+  // task 147 #4: a Practice round ends with "Redo the N I got wrong" and the misses folded; a redo round never says exam-ready
+  "Practice: round end redoes what was missed": async (p, s, bad) => {
+    await go(p, "#practice");
+    const play = wrongIdx => p.evaluate(wrongIdx => { const n = deck.length; for (let k = 0; k < n; k++) { const q = deck[i];
+        [...document.querySelectorAll("#quiz .opts .opt")].find(b => (+b.dataset.oi === q.a) !== wrongIdx.includes(k)).click(); document.getElementById("next").click(); } }, wrongIdx);
+    await p.evaluate(() => { topic = "all"; roundSize = 10; buildFilters(); start(); });
+    await play([0, 4, 7]); await W(300);
+    let e = await p.evaluate(() => ({ eb: $("#quiz .eyebrow").textContent, b: [...document.querySelectorAll("#quiz .rowbtns .btn")].map(x => x.textContent + (x.classList.contains("ghost") ? "~" : "")),
+      p: $("#quiz .qcard p").textContent, n: document.querySelectorAll("#quiz details.rmiss details.miss").length, open: document.querySelector("#quiz details.rmiss").open }));
+    if (e.b[0] !== "Redo the 3 I got wrong" || e.b[1] !== "Next round~") bad("round end buttons: " + e.b.join(" | "));
+    if (e.n !== 3 || e.open) bad(`folded miss list: ${e.n} items, open ${e.open}`);
+    if (!/^Below the 75% pass mark\. Missed: \d+ \w+/.test(e.p) || /matching lesson/.test(e.p)) bad(`mixed round text: '${e.p}'`);
+    await tap(p, s, "#redoRound"); await W(400);
+    const r = await p.evaluate(() => ({ topic, n: deck.length, sel: $("#topicSel").selectedOptions[0].text, top: Math.round($("#quiz .qcard").getBoundingClientRect().top) }));
+    if (r.topic !== "mockredo" || r.n !== 3 || r.sel !== "Redo from your last round (3)") bad("redo round: " + JSON.stringify(r));
+    await play([1]); await W(300);
+    e = await p.evaluate(() => ({ eb: $("#quiz .eyebrow").textContent, b: [...document.querySelectorAll("#quiz .rowbtns .btn")].map(x => x.textContent), p: $("#quiz .qcard p").textContent }));
+    if (e.eb !== "Redo complete" || e.b[0] !== "Redo again (1)" || e.b[1] !== "Back to mixed practice" || /exam-ready/i.test(e.p)) bad("redo end: " + JSON.stringify(e));
+    await tap(p, s, "#toMixed"); await W(400);
+    if ((await p.evaluate(() => topic)) !== "smart") bad("'Back to mixed practice' did not start a mixed round");
+  },
+
+  // task 147 #6: the book deck shows exam favourites first, 7 OAP 1 + 3 broker law a round, and counts "right once"
+  "Cards: book deck exam favourites first": async (p, s, bad) => {
+    if (isPhone(s)) return;
+    await go(p, "#cards");
+    await p.evaluate(() => { deckKey = "book"; buildDeckChips(); newQueue(); });
+    const r = await p.evaluate(() => { const all = [curCard, ...queue]; return { n: all.length, oap: all.filter(c => c[2] === "oap").length, high: all.filter(c => c[4] === "high").length,
+      note: $("#deckNote").textContent, total: DECKS.book.c.filter(c => c[4] === "high").length }; });
+    if (r.n !== 10 || r.oap !== 7 || r.high !== 7) bad(`first round: ${r.n} cards, ${r.oap} OAP 1, ${r.high} exam favourites`);
+    if (!new RegExp(`Exam favourites first: 0 of ${r.total} seen\\.$`).test(r.note)) bad(`deck note: '${r.note}'`);
+    await p.evaluate(() => { flipped = true; grade(true); }); await W(100);
+    const c = await p.evaluate(() => ({ f: $("#fcount").textContent, note: $("#deckNote").textContent }));
+    if (!/^0 of \d+ known · 1 right once · 9 left in this round$/.test(c.f)) bad(`counter after one 'Got it': '${c.f}'`);
+    if (!/: 1 of \d+ seen\.$/.test(c.note)) bad(`deck note after one card: '${c.note}'`);
+  },
+
+  // task 147 #8: an unanswered option has no glossary links (a tap there picks it); they come back with the answer; the verdict clears the Next bar
+  "Practice: options pick on any tap, verdict above the Next bar": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const q = Q.find(q => q.o.some(o => /\b(RIBO|FSRA|OPCF|DCPD)\b/.test(o))); topic = "custom"; customPool = [q]; customLabel = "t"; deck = [q]; i = 0; render();
+      const o = $("#quiz .opts"), before = { attr: o.hasAttribute("data-noabbr"), n: o.querySelectorAll("abbr,.abx").length };
+      [...o.querySelectorAll(".opt")].find(b => +b.dataset.oi === q.a).click();
+      return { before, after: { attr: o.hasAttribute("data-noabbr"), n: o.querySelectorAll("abbr,.abx").length } }; });
+    if (!r.before.attr || r.before.n) bad("an unanswered option has glossary links: " + JSON.stringify(r.before));
+    if (r.after.attr || !r.after.n) bad("the glossary links did not come back with the answer: " + JSON.stringify(r.after));
+    if (!isPhone(s)) return;
+    await p.evaluate(() => { topic = "all"; roundSize = 20; buildFilters(); start(); });
+    for (let k = 0; k < 8; k++) {
+      if (k) { await p.evaluate(() => document.getElementById("next").click()); await W(300); }
+      await tap(p, s, "#quiz .opts .opt:not([disabled])"); await W(900);
+      const v = await p.evaluate(() => { const b = document.querySelector("#quiz .explain b"), n = document.querySelector("#quiz .nextrow"); if (!b || !n) return null;
+        return { gap: Math.round(n.getBoundingClientRect().top - b.getBoundingClientRect().bottom), top: Math.round(b.getBoundingClientRect().top) }; });
+      if (!v) { bad(`answer ${k + 1}: no verdict`); break; }
+      if (v.gap < 60 || v.top < 0) { bad(`answer ${k + 1}: verdict ${v.gap}px above the Next bar (top ${v.top}px)`); break; }
+    }
+  },
+
   "Mocks: question under the timer, nothing around it": async (p, s, bad) => {
     await go(p, "#practice");
     await tap(p, s, "#m-mock"); await W(300);
