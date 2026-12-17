@@ -1,0 +1,122 @@
+/* A small calculator for math questions in Practice and the mocks (task 160).
+   Math question: 3+ options that start with a dollar amount or a percent, and a dollar amount or percent in the question.
+   Computer (mouse, and room left of the question): it opens by itself on an unanswered math question and closes when it is answered.
+   Phones and narrow windows: it never opens by itself; the small "Calculator" button on a math question opens it.
+   Its result is display only: it never picks, fills or marks an answer. It is fixed in place, so nothing on the page moves.
+   Keys: + - * / = % . and the number pad work while it is open; after a click on it, digits, Enter, Backspace, C and Esc do too. */
+(()=>{
+const AMT=/\$\s?\d[\d,]*(?:\.\d+)?|\b\d+(?:\.\d+)?\s?%/g;
+const numOpt=o=>/^\s*(?:\$\s?\d[\d,]*(?:\.\d+)?|\d+(?:\.\d+)?\s?%)/.test(o);
+const needsMath=(stem,opts)=>opts.filter(numOpt).length>=3&&(stem.match(AMT)||[]).length>=1;
+const fine=matchMedia("(hover:hover) and (pointer:fine)"),CW=196,GAP=16;
+
+const css=document.createElement("style");css.textContent=`
+.calc{position:fixed;z-index:60;width:${CW}px;box-sizing:border-box;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:8px 10px 10px}
+.calc[hidden]{display:none}
+.calc .chead{display:flex;justify-content:space-between;align-items:center;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.calc .cx{border:0;background:none;color:var(--muted);font:600 18px/1 var(--body);padding:4px 6px;margin-right:-6px;cursor:pointer;border-radius:6px}
+.calc .cexpr{font:13px var(--mono);color:var(--muted);min-height:18px;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:rtl;margin-top:4px}
+.calc .cexpr span{direction:ltr;unicode-bidi:isolate}
+.calc .cres{display:block;font:600 21px var(--mono);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:28px;margin-bottom:8px;-webkit-user-select:none;user-select:none}
+.calc .cres.live{color:var(--muted);font-weight:500}
+.calc .ckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.calc .ckeys button{min-height:36px;font:600 16px var(--mono);border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer;padding:0}
+.calc .ckeys button:hover{border-color:var(--accent)}
+.calc .ckeys .op{color:var(--accent)}
+.calc .ckeys .eq{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.calc .ckeys .z{grid-column:span 2}
+.calc .chint{margin:7px 0 0;font-size:12px;line-height:1.3;color:var(--muted)}
+.calc.dock{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+body.calcdock{padding-bottom:330px}
+.calcbtn{border:1px solid var(--line);background:var(--paper);color:var(--accent);font:600 12px/13px var(--mono);text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:0 9px;cursor:pointer;margin:-1px 0 -1px auto}   /* no taller than the tags: the row must not grow */
+.calcbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+@media print{.calc,.calcbtn{display:none}}`;
+document.head.appendChild(css);
+
+const box=document.createElement("section");box.className="calc";box.hidden=true;box.setAttribute("aria-label","Calculator");box.setAttribute("data-noabbr","");
+const K=[["C","clear"],["⌫","back"],["%","op"],["÷","op"],["7"],["8"],["9"],["×","op"],["4"],["5"],["6"],["−","op"],["1"],["2"],["3"],["+","op"],["0","z"],["."],["=","eq"]];
+box.innerHTML=`<div class="chead"><span>Calculator</span><button type="button" class="cx" aria-label="Close the calculator">×</button></div>
+<div class="cexpr" aria-hidden="true"><span></span></div><output class="cres" aria-live="polite">0</output>
+<div class="ckeys">${K.map(([t,c])=>`<button type="button" data-k="${t}"${c?` class="${c==="clear"||c==="back"?"op":c}"`:""}>${t}</button>`).join("")}</div>
+${fine.matches?'<p class="chint">Click it, then type. Esc closes.</p>':""}`;
+document.body.appendChild(box);
+const exprEl=box.querySelector(".cexpr span"),resEl=box.querySelector(".cres");
+
+/* ---- the arithmetic: numbers, + − × ÷ with the usual order, % = divide by 100 ---- */
+let ex="",done=false;   // ex: what was typed, with the signs + − × ÷; done: "=" was pressed
+const OPS="+−×÷";
+function calc(s){const t=s.match(/\d*\.?\d+%?|\d+\.|[+−×÷]/g)||[];if(!t.length)return null;
+  if(OPS.includes(t[t.length-1]))t.pop();
+  const v=x=>{const p=x.endsWith("%");const n=parseFloat(p?x.slice(0,-1):x);return p?n/100:n};
+  let terms=[],cur=null,op=null,sign=1;
+  for(const x of t){if(OPS.includes(x)){if(cur===null&&x==="−"){sign=-sign;continue}
+      if(x==="+"||x==="−"){terms.push(cur);cur=null;sign=x==="−"?-1:1;op=null}else op=x;continue}
+    const n=sign*v(x);sign=1;
+    if(cur===null)cur=n;else if(op==="×")cur*=n;else if(op==="÷"){if(n===0)return NaN;cur/=n}else cur=n;op=null}
+  if(cur!==null)terms.push(cur);const r=terms.reduce((a,b)=>a+(b||0),0);return Number.isFinite(r)?+r.toPrecision(12):NaN}
+const show=n=>n===null?"0":Number.isNaN(n)?"Can't divide by 0":n.toLocaleString("en-CA",{maximumFractionDigits:6});
+function paint(){exprEl.textContent=ex.replace(/[+−×÷]/g," $& ").replace(/\d+(\.\d*)?/g,m=>{const [a,b]=m.split(".");return (+a).toLocaleString("en-CA")+(b!==undefined?"."+b:"")});
+  const r=calc(ex);resEl.textContent=show(r);resEl.classList.toggle("live",!done&&/[+−×÷%]/.test(ex))}
+function press(k){
+  if(k==="C"){ex="";done=false}
+  else if(k==="⌫"){if(done)done=false;ex=ex.slice(0,-1)}
+  else if(k==="="){const r=calc(ex);if(r===null||Number.isNaN(r)){paint();return}done=true;paint();ex=(Math.abs(r)<1e-9?"0":String(+r.toFixed(9))).replace("-","−");return}
+  else if(OPS.includes(k)){done=false;if(!ex&&k!=="−")ex="0";if(OPS.includes(ex.slice(-1)))ex=ex.slice(0,-1);ex+=k}
+  else if(k==="%"){done=false;if(/\d$/.test(ex))ex+="%"}
+  else{if(done){ex="";done=false}const last=(ex.match(/[\d.]*$/)||[""])[0];if(ex.endsWith("%"))ex+="×";
+    if(k==="."&&last.includes("."))return;if(k==="."&&!last)ex+="0";if(ex.length<40)ex+=k}
+  paint()}
+box.querySelector(".ckeys").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(b)press(b.dataset.k)});
+
+/* ---- open, close, place ---- */
+let isOpen=false,auto=false,cur=null,wasAns=false,lastIn=false;
+const btnFor=()=>document.querySelector(".qcard .calcbtn");
+function room(c){const r=c.getBoundingClientRect();return r.left-GAP-CW>=8?r.left-GAP-CW:null}
+function place(){const c=card();if(!c)return;const x=room(c);
+  if(x!==null){box.classList.remove("dock");dockPad(false);box.style.left=x+"px";box.style.bottom="";box.style.top=Math.max(8,Math.min(150,innerHeight-box.offsetHeight-12))+"px";return}
+  if(auto){close();return}   // no room left of the question any more: a calculator nobody asked for goes away
+  box.classList.add("dock");box.style.left="";box.style.top="";dockPad(true)}
+/* touch body's class only on a real change: the observer below watches it, and a no-op write still counts as a change */
+function dockPad(on){if(document.body.classList.contains("calcdock")!==on)document.body.classList.toggle("calcdock",on)}
+function open(byItself){if(!isOpen){ex="";done=false;paint()}isOpen=true;auto=byItself;box.hidden=false;place();sync()}
+function close(){if(!isOpen)return;isOpen=false;auto=false;lastIn=false;box.hidden=true;box.classList.remove("dock");dockPad(false);
+  if(box.contains(document.activeElement))document.activeElement.blur();sync()}
+function sync(){const b=btnFor();if(b){b.setAttribute("aria-pressed",String(isOpen));b.title=isOpen?"Hide the calculator":"Show a calculator"}}
+box.querySelector(".cx").onclick=close;
+
+/* ---- the question on screen: the mock's if one runs, else Practice's ---- */
+function card(){for(const s of ["#mockUI .qcard","#quiz .qcard"]){const c=document.querySelector(s);if(c&&c.getClientRects().length)return c}return null}
+function read(c){const t=c.querySelector(".qtext"),os=[...c.querySelectorAll(".opts .opt")];if(!t||!os.length)return null;
+  const texts=os.map(o=>(o.children[1]||o).textContent);
+  return {stem:t.textContent,math:needsMath(t.textContent,texts),answered:os.some(o=>o.disabled||o.classList.contains("sel"))}}
+function check(){const c=card(),q=c&&read(c);
+  if(!q){cur=null;close();return}
+  const meta=c.querySelector(".qmeta");
+  if(q.math&&meta&&!meta.querySelector(".calcbtn")){const b=document.createElement("button");b.type="button";b.className="calcbtn";b.textContent="Calculator";
+    b.onclick=e=>{e.stopPropagation();isOpen?close():open(false)};meta.appendChild(b);sync()}
+  const fresh=q.stem!==cur||(wasAns&&!q.answered);cur=q.stem;
+  if(fresh){wasAns=q.answered;if(q.math&&!q.answered&&fine.matches&&room(c)!==null)open(true);else close();if(isOpen){ex="";done=false;paint()}return}
+  if(q.answered&&!wasAns)close();
+  wasAns=q.answered;if(isOpen)place()}
+let queued=false;const soon=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;check()})};
+const mo=new MutationObserver(soon);
+["#quiz","#mockUI"].forEach(s=>{const el=document.querySelector(s);if(el)mo.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:["disabled","class","hidden"]})});
+mo.observe(document.body,{attributes:true,attributeFilter:["class","data-tab"]});
+addEventListener("hashchange",soon);addEventListener("resize",()=>{if(isOpen)place()});
+
+/* ---- keys: in capture, ahead of the answer keys (A-D, 1-4, Enter), which skip a key whose default is prevented ---- */
+document.addEventListener("pointerdown",e=>{lastIn=box.contains(e.target)},true);
+document.addEventListener("keydown",e=>{if(!isOpen||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  const t=e.target,inside=box.contains(t)||(lastIn&&(t===document.body||!t.closest));
+  if(!inside&&t.closest&&t.closest("input,select,textarea,[contenteditable],.side,dialog"))return;
+  const k=e.key,pad=/^Numpad/.test(e.code);
+  let v=null;
+  if(k.length===1&&"+-*/=%".includes(k))v={"*":"×","/":"÷","-":"−"}[k]||k;   // signs only the calculator uses: always
+  else if(inside||pad){if(/^[0-9.]$/.test(k))v=k;else if(k==="Enter")v="=";else if(k==="Backspace")v="⌫"}   // digits, Enter: the number pad, or after a click on it
+  if(inside&&!v){if(k==="x"||k==="X")v="×";else if(k==="c"||k==="C"||k==="Delete")v="C"}
+  if(k==="Escape"&&inside){e.preventDefault();e.stopPropagation();close();return}
+  if(!v)return;e.preventDefault();if(!e.repeat||v!=="=")press(v)},true);
+
+window.CALC={needsMath,calc,isOpen:()=>isOpen,check};   // read by tools/regress.mjs
+check();
+})();

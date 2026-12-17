@@ -733,6 +733,59 @@ const FEATURES = {
     const inMock = await p.evaluate(() => { const q = MQ.find(q => /A warehouse worth \$500,000 is insured for \$450,000/.test(q.q)); const el = missEl(q, 0, false); return !!el.querySelector(".mbody > .think"); });
     if (!inMock) bad("no How to think block in a missed mock question");
   },
+  "Calculator: opens on math questions on a computer, not by itself on a phone": async (p, s, bad) => {
+    // task 160: a math question (dollar or percent options) opens it on a computer and answering closes it; phones get only the button
+    await go(p, "#practice");
+    const show = () => p.evaluate(() => { const b = document.querySelector(".calc"), c = document.querySelector(".qcard:not([hidden]) .opts") && [...document.querySelectorAll("#mockUI .qcard, #quiz .qcard")].find(x => x.getClientRects().length);
+      const r = b.getBoundingClientRect(), q = c ? c.getBoundingClientRect() : null;
+      return { open: CALC.isOpen(), vis: !b.hidden && r.width > 0, btn: !!(c && c.querySelector(".calcbtn")), dock: b.classList.contains("dock"),
+        right: Math.round(r.right), left: Math.round(r.left), top: Math.round(r.top), bottom: Math.round(r.bottom), cardLeft: q ? Math.round(q.left) : null,
+        meta: c ? c.querySelector(".qmeta").offsetHeight : 0 }; });
+    const practice = () => p.evaluate(() => { const m = Q.find(q => CALC.needsMath(q.q, q.o)), n = Q.find(q => !CALC.needsMath(q.q, q.o));
+      setMode("practice"); deck = [m, n]; i = 0; right = 0; render(); });
+    await practice(); await W(300);
+    let a = await show();
+    if (!isPhone(s)) {
+      if (!a.open || !a.vis) bad("a math question in Practice did not open the calculator");
+      else if (a.right > a.cardLeft) bad(`the calculator covers the question (its right edge ${a.right}px, the question starts at ${a.cardLeft}px)`);
+      // keys after a click on it: 420000/480000*90000 Enter = 78,750, and no answer is picked
+      await p.click(".calc .ckeys [data-k='C']");
+      await p.keyboard.type("420000/480000*90000"); await p.keyboard.press("Enter"); await W(150);
+      const r = await p.evaluate(() => ({ res: document.querySelector(".calc .cres").textContent, answered }));
+      if (r.res !== "78,750") bad(`typed 420000/480000*90000 Enter, the calculator shows "${r.res}"`);
+      if (r.answered) bad("typing into the calculator answered the question");
+      const h0 = a.meta;
+      await p.click("#quiz .opts .opt"); await W(300);
+      if ((await show()).open) bad("answering did not close the calculator");
+      await p.click("#next"); await W(300); a = await show();
+      if (a.open || a.btn) bad("a question with no math opened the calculator or got its button");
+      if (a.meta !== h0) bad(`the Calculator button changes the question's top row height (${h0}px vs ${a.meta}px)`);
+      // a mock: opens on a math question, closes on the answer, stays shut when you come back to it
+      await p.evaluate(() => { setMode("mock"); mockStart("exam4"); const k = SETS.exam4.q.findIndex(q => CALC.needsMath(q.q, q.o)); mock.cur = k; mockRender(); window.__k = k; }); await W(300);
+      if (!(await show()).open) bad("a math question in the mock did not open the calculator");
+      await p.click("#mockUI .opts .opt"); await W(300);
+      if ((await show()).open) bad("answering in the mock did not close the calculator");
+      await p.evaluate(() => { mock.cur = window.__k + 1; mockRender(); }); await W(200);
+      await p.evaluate(() => { mock.cur = window.__k; mockRender(); }); await W(200);
+      if ((await show()).open) bad("going back to an answered math question reopened the calculator");
+      // a narrow window has no room beside the question: no auto-open, the button still works
+      await p.setViewportSize({ width: 1000, height: 800 }); await practice(); await W(300);
+      if ((await show()).open) bad("at 1000 px wide the calculator opened by itself over the page");
+      await p.setViewportSize({ width: 1440, height: 900 });
+    } else {
+      if (a.open || a.vis) bad("the calculator opened by itself on a phone");
+      if (!a.btn) bad("no Calculator button on a math question on a phone");
+      await tap(p, s, "#quiz .calcbtn"); await W(250); a = await show();
+      if (!a.open || !a.vis || !a.dock) bad("the Calculator button did not open it at the bottom of the phone screen");
+      else if (a.left < 0 || a.bottom > 844) bad(`the calculator is off the phone screen (${a.left}, ${a.bottom})`);
+      await tap(p, s, ".calc .ckeys [data-k='9']"); await tap(p, s, ".calc .ckeys [data-k='×']"); await tap(p, s, ".calc .ckeys [data-k='5']"); await tap(p, s, ".calc .ckeys [data-k='=']"); await W(100);
+      const res = await p.evaluate(() => document.querySelector(".calc .cres").textContent); if (res !== "45") bad(`9 × 5 = shows "${res}"`);
+      await tap(p, s, ".calc .cx"); await W(200);
+      if ((await show()).open) bad("the close button did not close the calculator");
+      await p.evaluate(() => { setMode("mock"); mockStart("exam4"); mock.cur = SETS.exam4.q.findIndex(q => CALC.needsMath(q.q, q.o)); mockRender(); }); await W(300);
+      if ((await show()).open) bad("the calculator opened by itself in a mock on a phone");
+    }
+  },
 };
 
 /* ---------- helpers and the shared checks ---------- */
