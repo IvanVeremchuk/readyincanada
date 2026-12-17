@@ -199,6 +199,23 @@ const FEATURES = {
     if ((await p.evaluate(() => topic)) !== "custom") bad("'Practise this' did not start that topic");
   },
 
+  "Progress counts mock answers": async (p, s, bad) => {
+    // round 3 #2: after a mock (and nothing else) Progress said 0 seen, accuracy "—", and "Am I ready?" used the Gaps mock as the last exam
+    await go(p, "#practice");
+    await p.evaluate(() => { setMode("mock"); mockStart("gaps"); mock.ans = mock.ans.map(() => 0); mockFinish(); }); await W(500);
+    await p.evaluate(() => { location.hash = "#progress"; }); await W(800);
+    const r = await p.evaluate(() => ({ tiles: document.getElementById("pTiles").innerText.replace(/\s+/g, " "),
+      topics: [...document.querySelectorAll("#pDomains .num")].map(x => x.textContent.trim()),
+      ready: document.getElementById("readiness").innerText.replace(/\s+/g, " ") }));
+    if (/— accuracy/.test(r.tiles) || !/mock questions answered: [1-9]/.test(r.tiles)) bad("Progress tiles ignore the mock: " + r.tiles.slice(0, 160));
+    if (r.topics.every(t => /^—/.test(t))) bad("every topic bar is still — after a mock");
+    if (!/Take a full timed mock/.test(r.ready)) bad("'Am I ready?' shows the short Gaps mock as the last exam");
+    // weakest spots from mock answers alone
+    await p.evaluate(() => { for (const q of MQ.slice(0, 200)) stats[q.id] = { s: 1, c: /cancel|OPCF/i.test(q.q + q.o.join(" ")) ? 0 : 1, t: Date.now() }; renderProgress(); });
+    await W(200);
+    if (!(await p.$$eval("#pWeak .wkrow", x => x.length))) bad("no weakest spots from mock answers");
+  },
+
   "Course: Lesson 3 folds and poster": async (p, s, bad) => {
     await go(p, "#course");
     await p.evaluate(() => { [...document.querySelectorAll("details.lesson")].find(d => /^3\./.test(d.querySelector("summary h3").textContent.trim())).open = true; });

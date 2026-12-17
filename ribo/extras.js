@@ -20,23 +20,28 @@ function matches(f){const re=f.re||f,d=f.d;return Q.filter(q=>(!d||q.d===d)&&re.
 /* ================= Progress: the 5 weakest spots, by topic-map item (task 118, #9) =================
    Uses the topic map's own question filters (topics.js): no new tags or facts. An item counts once you have 4+ answers on it
    (3+ different questions); items whose questions are almost the same as a weaker one already listed are skipped. */
-function weakSpots(){const out=[];
-  TOPICS.forEach(t=>t.groups.forEach(g=>g.items.forEach(it=>{const qs=matches(it[3]);let a=0,c=0,sn=0;
-    qs.forEach(q=>{const s=stats[q.id];if(s&&s.s){sn++;a+=s.s;c+=s.c}});if(a>=4&&sn>=3)out.push({label:it[0],area:t.name,qs,a,c,p:c/a})})));
+function weakSpots(){const out=[],qIds=new Set(Q.map(q=>q.id)),mOnly=(typeof allQs==="function"?allQs():Q).filter(q=>!qIds.has(q.id));
+  TOPICS.forEach(t=>t.groups.forEach(g=>g.items.forEach(it=>{const re=it[3].re||it[3],d=it[3].d,mq=mOnly.filter(q=>(!d||q.d===d)&&re.test(qText(q)));
+    const pq=matches(it[3]);let a=0,c=0,sn=0;
+    pq.concat(mq).forEach(q=>{const s=stats[q.id];if(s&&s.s){sn++;a+=s.s;c+=s.c}});
+    // the round: missed mock questions on this topic first, then the Practice questions as before
+    const qs=mq.filter(needsReview).concat(pq);
+    if(a>=4&&sn>=3)out.push({label:it[0],area:t.name,qs,pq,a,c,p:c/a})})));
   out.sort((x,y)=>x.p-y.p||y.a-x.a);const pick=[];
   for(const w of out){if(w.p>=0.9)break;const ids=new Set(w.qs.map(q=>q.id));
-    if(pick.some(o=>{const n=o.qs.filter(q=>ids.has(q.id)).length;return n>=0.8*Math.min(o.qs.length,w.qs.length)}))continue;
+    if(pick.some(o=>{const n=o.qs.filter(q=>ids.has(q.id)).length;return n>=0.8*Math.min(o.qs.length,w.qs.length)}))continue;   // mostly the same questions as a weaker item
     pick.push(w);if(pick.length===5)break}
   return pick}
 function renderWeak(){const v=document.getElementById("v-progress"),h=[...(v?v.querySelectorAll("h3"):[])].find(x=>x.textContent.trim()==="Accuracy by topic");if(!h)return;
   let box=document.getElementById("pWeak");if(!box){box=document.createElement("div");box.id="pWeak";h.before(box)}
   const ws=weakSpots();
-  box.innerHTML=`<h3>Your weakest spots</h3>`+(ws.length?`<p class="cap">From the topic map, lowest accuracy first (only topics with 4 or more answers).</p><div class="wkl"></div>`
-    :`<p class="cap">Answer a few more Practice questions: a topic shows here once you have 4 or more answers on it and get under 90% right.</p>`);
+  box.innerHTML=`<h3>Your weakest spots</h3>`+(ws.length?`<p class="cap">From the topic map, lowest accuracy first (only topics with 4 or more answers, practice and mocks).</p><div class="wkl"></div>`
+    :`<p class="cap">Answer a few more questions (practice or a mock): a topic shows here once you have 4 or more answers on it and get under 90% right.</p>`);
   const l=box.querySelector(".wkl");ws.forEach(w=>{const p=Math.round(w.p*100),r=document.createElement("div");r.className="wkrow";
     r.innerHTML=`<span class="wkn"><b></b> <small></small></span><span class="track"><i class="${p<75?"low":""}" style="width:${p}%"></i></span><span class="num">${p}% <small>${w.c}/${w.a}</small></span><button type="button" class="btn ghost">Practise this (${w.qs.length})</button>`;
     r.querySelector("b").textContent=w.label;r.querySelector("small").textContent=w.area;
-    r.querySelector("button").onclick=()=>practiseSet(shuffle(w.qs.filter(needsReview)).concat(shuffle(w.qs.filter(q=>!needsReview(q)))),w.label);l.appendChild(r)})}
+    r.querySelector("button").onclick=()=>{const mm=w.qs.filter(q=>!w.pq.includes(q));   // missed mock questions stay first
+      practiseSet(shuffle(mm).concat(shuffle(w.pq.filter(needsReview)),shuffle(w.pq.filter(q=>!needsReview(q)))),w.label)};l.appendChild(r)})}
 if(typeof renderProgress==="function"){const _rp=renderProgress;renderProgress=function(){const r=_rp.apply(this,arguments);try{renderWeak()}catch(e){console.error(e)}return r}}
 
 /* ================= topic map: every item is a button ================= */

@@ -206,6 +206,7 @@ button .abx,.node .abx{font-size:.85em}
 .btn .abx,.node.sel .abx,.chip[aria-pressed="true"] .abx{color:inherit;opacity:.8}
 #quiz .qcard:not(.done) :is(.qtext,.opts) .abx,#mockUI :is(.qtext,.opts) .abx{display:none}
 .abx.rep{display:none!important}
+#pTiles .tsub{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted)}
 .wkl{display:flex;flex-direction:column;gap:10px} .wkrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(80px,1fr) auto auto;align-items:center;gap:10px} .wkrow .wkn small{color:var(--muted)} .wkrow .track{height:10px;background:var(--line);border-radius:5px;overflow:hidden} .wkrow .track i{display:block;height:100%;background:var(--accent)} .wkrow .track i.low{background:var(--bad)} .wkrow .btn{min-height:40px;padding:6px 12px;font-size:14px}
 @media (max-width:640px){.wkrow{grid-template-columns:1fr auto;gap:6px 10px} .wkrow .track{grid-column:1/-1;grid-row:2} .wkrow .btn{grid-column:1/-1}} .abxset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;font-size:14px;color:var(--muted)}
 .abtip{position:absolute;z-index:60;max-width:min(320px,calc(100vw - 16px));background:var(--ink);color:var(--paper);font-size:14px;line-height:1.35;padding:7px 10px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
@@ -1650,6 +1651,10 @@ function record(q,ok){const s=stats[q.id]||(stats[q.id]={s:0,c:0,w:0,k:0,l:0});
   s.s++;s.l=Date.now();if(ok){s.c++;s.k++}else{s.w++;s.k=0}
   const d=dayEntry();d.a++;if(ok)d.c++;store.set("ribo-stats",stats);store.set("ribo-log",log)}
 const needsReview=q=>{const s=stats[q.id];return s&&s.w>0&&s.k<2};
+// every question a student can answer: Practice plus the mock exams, once each (mock answers count on Progress and "Am I ready?" too)
+const allQs=()=>{const seen=new Set();return Q.concat(MQ).filter(q=>!seen.has(q.id)&&seen.add(q.id))};
+// the last full-length mock (100+ questions): a short Gaps mock isn't an exam score
+function lastFullMock(){for(let k=log.mocks.length-1;k>=0;k--){const m=log.mocks[k];if(!m.set||(SETS[m.set]&&(SETS[m.set].q||[]).length>=100))return m}return null}
 const mistakes=()=>{const seen=new Set(),out=[];Q.concat(MQ).forEach(q=>{if(!seen.has(q.id)&&needsReview(q)){seen.add(q.id);out.push(q)}});return out};
 const unseen=q=>!stats[q.id];
 
@@ -1958,13 +1963,14 @@ function pctTxt(c,t){return t?Math.round(c/t*100)+"%":"—"}
 function streakDays(){let n=0;const d=new Date();for(;;){const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   const e=log.days[k];if(e&&(e.a>0||e.m>=60)){n++;d.setDate(d.getDate()-1)}else if(n===0&&k===today()){d.setDate(d.getDate()-1)}else break}return n}
 function renderProgress(){
-  let att=0,cor=0,seen=0;Q.forEach(q=>{const s=stats[q.id];if(s){seen++;att+=s.s;cor+=s.c}});
+  let att=0,cor=0,seen=0;Q.forEach(q=>{if(stats[q.id])seen++});allQs().forEach(q=>{const s=stats[q.id];if(s){att+=s.s;cor+=s.c}});
+  const mIds=new Set(Q.map(q=>q.id)),mOnly=allQs().filter(q=>!mIds.has(q.id)),mSeen=mOnly.filter(q=>stats[q.id]).length;
   const nReview=mistakes().length;
-  const lastMock=log.mocks.length?log.mocks[log.mocks.length-1].pct+"%":"—";
-  $("#pTiles").innerHTML=[[`${seen}/${Q.length}`,"questions seen"],[pctTxt(cor,att),"accuracy (all answers)"],[nReview,"mistakes to review"],[lastMock,"last mock exam"],[(n=>n+(n===1?" day":" days"))(streakDays()),"study streak"]]
+  const lf=lastFullMock(),lastMock=lf?lf.pct+"%":"—";
+  $("#pTiles").innerHTML=[[`${seen}/${Q.length}`,`questions seen<small class="tsub">mock questions answered: ${mSeen} of ${mOnly.length}</small>`],[pctTxt(cor,att),"accuracy (all answers)"],[nReview,"mistakes to review"],[lastMock,"last full mock exam"],[(n=>n+(n===1?" day":" days"))(streakDays()),"study streak"]]
     .map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join("");
   const dom=$("#pDomains");dom.innerHTML="";
-  Object.entries(DOMAINS).forEach(([d,name])=>{let a=0,c=0,sn=0;const all=Q.filter(q=>q.d===d);all.forEach(q=>{const s=stats[q.id];if(s){sn++;a+=s.s;c+=s.c}});
+  Object.entries(DOMAINS).forEach(([d,name])=>{let a=0,c=0,sn=0;const all=allQs().filter(q=>q.d===d);all.forEach(q=>{const s=stats[q.id];if(s){sn++;a+=s.s;c+=s.c}});
     const p=a?Math.round(c/a*100):0;const el=document.createElement("div");el.className="dombar";
     el.innerHTML=`<span>${name}</span><span class="track" title="${sn} of ${all.length} seen"><i class="${a&&p<75?"low":""}" style="width:${p}%"></i></span><span class="num">${a?p+"%":"—"} <small>${sn}/${all.length}</small></span>`;dom.appendChild(el)});
   const ab={gen:"gen",auto:"auto",hab:"hab",com:"com",trv:"trv"};
@@ -2191,13 +2197,13 @@ function drawMockChart(){const box=$("#pChart");const ms=log.mocks.slice(-12);if
 /* ---------- study plan: readiness rings ---------- */
 function ringSvg(p,cls){const r=26,c=2*Math.PI*r,v=Math.max(0,Math.min(1,p||0));
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="${r}"/><circle class="fg ${cls}" cx="32" cy="32" r="${r}" stroke-dasharray="${(c*v).toFixed(1)} ${c.toFixed(1)}"/><text x="32" y="33">${p==null?"—":Math.round(v*100)+"%"}</text></svg>`}
-function renderReadiness(){let att=0,cor=0,seen=0;Q.forEach(q=>{const st=stats[q.id];if(st){seen++;att+=st.s;cor+=st.c}});
-  const acc=att?cor/att:null,lastMock=log.mocks.length?log.mocks[log.mocks.length-1].pct/100:null;
+function renderReadiness(){let att=0,cor=0,seen=0;Q.forEach(q=>{if(stats[q.id])seen++});allQs().forEach(q=>{const st=stats[q.id];if(st){att+=st.s;cor+=st.c}});
+  const lf=lastFullMock(),acc=att?cor/att:null,lastMock=lf?lf.pct/100:null;
   let cTot=0,cKnown=0;Object.entries(DECKS).forEach(([k,d])=>d.c.forEach(c=>{cTot++;if(((cardMem[k+"|"+c[0]]||{}).k||0)>=2)cKnown++}));
   const cls=(v,good,ok)=>v==null?"low":v>=good?"ok":v>=ok?"mid":"low";
   const items=[[seen/Q.length,"Questions seen",`${seen} of ${Q.length}`,cls(seen/Q.length,.6,.3)],
-    [acc,"Practice accuracy",att?`${cor} of ${att} answers right`:"Answer some questions",cls(acc,.8,.7)],
-    [lastMock,"Last mock exam",lastMock==null?"Take a timed mock":"Goal: 85% or more",cls(lastMock,.85,.75)],
+    [acc,"Accuracy (practice and mocks)",att?`${cor} of ${att} answers right`:"Answer some questions",cls(acc,.8,.7)],
+    [lastMock,"Last full mock exam",lastMock==null?"Take a full timed mock":"Goal: 85% or more",cls(lastMock,.85,.75)],
     [cTot?cKnown/cTot:0,"Flashcards known",`${cKnown} of ${cTot}`,cls(cKnown/cTot,.7,.4)]];
   $("#readiness").innerHTML=items.map(([p,t,sub,c])=>`<div class="ring">${ringSvg(p,c)}<div><b>${t}</b><span>${sub}</span></div></div>`).join("");
   let v,vc;if(lastMock!=null&&lastMock>=.85&&acc!=null&&acc>=.8){v="Exam-ready. Keep it fresh with a mock every few days.";vc="ok"}
@@ -2404,7 +2410,7 @@ buildFilters();if(!restoreRound())start();drawScores();mockBanner();route();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 <script src="topics.js?v=11"></script>
-<script src="extras.js?v=8"></script>
+<script src="extras.js?v=9"></script>
 <script src="side.js?v=6"></script>
 <script src="opcf.js?v=8"></script>
 <script src="source.js?v=13"></script>
