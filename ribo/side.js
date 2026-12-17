@@ -40,13 +40,14 @@ const css=`
  .sidegrip:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
  body.sidedrag{cursor:col-resize;user-select:none;-webkit-user-select:none}
  body.sidedrag .side .sidebody{pointer-events:none}
- .sidebox{padding-right:20px}
+ .sidebox{padding-right:20px;transition:padding-right .22s ease}
+ .side:not(.tabsout) .sidebox{padding-right:calc(var(--tabw,64px) + 4px)}
  .sidetabs{position:absolute;right:0;top:var(--sidehd,64px);bottom:auto;z-index:3;padding:8px 6px;border:1px solid var(--line);border-right:0;border-radius:12px 0 0 12px;box-shadow:-6px 4px 18px rgba(0,0,0,.14);transition:transform .22s ease,visibility 0s}
  .side.tabsout .sidetabs{transform:translateX(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
  .sidepeek{display:flex;align-items:center;justify-content:center;position:absolute;right:0;top:var(--sidehd,64px);z-index:2;width:20px;height:96px;padding:0;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:var(--card);color:var(--muted);font:700 12px var(--body,inherit);writing-mode:vertical-rl;cursor:pointer}
  .sidepeek:hover,.sidepeek:focus-visible{color:var(--accent);border-color:var(--accent)}
 }
-@media (min-width:641px) and (prefers-reduced-motion:reduce){.sidetabs,.side.tabsout .sidetabs{transition:none}}
+@media (min-width:641px) and (prefers-reduced-motion:reduce){.sidetabs,.side.tabsout .sidetabs,.sidebox{transition:none}}
 @media (prefers-reduced-motion:no-preference){.side:not([hidden]){animation:sidein .2s ease-out}@keyframes sidein{from{transform:translateX(24px);opacity:.6}}}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -133,21 +134,32 @@ grip.addEventListener("keydown",e=>{const now=+grip.getAttribute("aria-valuenow"
   e.preventDefault();setW(w,true);resized()});
 
 /* ---------- the tabs slide out to the right; they come back near the right edge, on focus, or from the small Tabs handle ---------- */
-let hideT=null;const canHover=()=>matchMedia("(hover:hover)").matches;
-function headH(){const r=side.querySelector(".sidehead").getBoundingClientRect();side.style.setProperty("--sidehd",Math.round(r.height+8)+"px")}
-function tabsIn(){clearTimeout(hideT);hideT=null;side.classList.remove("tabsout")}
-function tabsOutSoon(ms){clearTimeout(hideT);hideT=setTimeout(()=>{hideT=null;if(side.hidden||!wide())return;
+let hideT=null,dwellT=null,pinned=false;const canHover=()=>matchMedia("(hover:hover)").matches;
+function headH(){const r=side.querySelector(".sidehead").getBoundingClientRect();side.style.setProperty("--sidehd",Math.round(r.height+8)+"px");
+  const w=tabsEl.offsetWidth;if(w)side.style.setProperty("--tabw",w+"px")}
+function tabsIn(){clearTimeout(hideT);hideT=null;clearTimeout(dwellT);dwellT=null;side.classList.remove("tabsout")}
+function tabsOutSoon(ms){clearTimeout(hideT);hideT=setTimeout(()=>{hideT=null;if(side.hidden||!wide()||pinned)return;
   if((canHover()&&tabsEl.matches(":hover"))||tabsEl.querySelector(":focus-visible"))return;side.classList.add("tabsout")},ms==null?700:ms)}
+// Tabs come out only when the mouse RESTS ~0.8 s in the 20 px strip right of the panel's scroll bar,
+// with no button held (so passing by or dragging the scroll bar never opens them).
+const EDGE=20,DWELL=800;
+function unpin(){if(!pinned)return;pinned=false;tabsOutSoon(400)}
 document.addEventListener("mousemove",e=>{if(side.hidden||!wide()||drag!==null)return;
-  const near=innerWidth-e.clientX<=40&&e.clientY>=side.querySelector(".sidehead").getBoundingClientRect().bottom;
-  if(near)tabsIn();else if(!side.classList.contains("tabsout")&&hideT===null&&!tabsEl.matches(":hover"))tabsOutSoon()});
+  const near=e.buttons===0&&innerWidth-e.clientX<=EDGE&&e.clientY>=side.querySelector(".sidehead").getBoundingClientRect().bottom;
+  if(near){if(side.classList.contains("tabsout")&&dwellT===null)dwellT=setTimeout(()=>{dwellT=null;tabsIn()},DWELL);return}
+  clearTimeout(dwellT);dwellT=null;
+  if(!pinned&&!side.classList.contains("tabsout")&&hideT===null&&!tabsEl.matches(":hover"))tabsOutSoon()});
 tabsEl.addEventListener("focusin",tabsIn);
 tabsEl.addEventListener("focusout",()=>tabsOutSoon());
 tabsEl.addEventListener("mouseleave",()=>tabsOutSoon());
 peek.addEventListener("click",()=>{tabsIn();const b=tabsEl.querySelector('[aria-selected="true"]')||tabsEl.querySelector("button");if(b)b.focus({preventScroll:true});tabsOutSoon(2500)});
+// when the panel opens the tabs stay out until the student scrolls or clicks inside the panel
+side.addEventListener("wheel",unpin,{passive:true});
+side.addEventListener("keydown",e=>{if(/^(Arrow|Page|Home$|End$| $)/.test(e.key)&&!e.target.closest(".sidetabs"))unpin()});
+side.addEventListener("pointerdown",e=>{if(!e.target.closest(".sidetabs,.sidepeek"))unpin()});
 
 function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;side.hidden=false;document.body.classList.add("sideopen");
-    setW(sideW);headH();tabsIn();tabsOutSoon(1800)}
+    setW(sideW);tabsIn();headH();pinned=wide()}
   show(t,arg);head.focus({preventScroll:true})}
 function close(){if(side.hidden)return;giveBigBack();side.hidden=true;document.body.classList.remove("sideopen");
   if(opener&&opener.isConnected&&opener.focus)opener.focus({preventScroll:true});opener=null}
