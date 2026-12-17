@@ -108,7 +108,7 @@ async function build(b,doc){const D=DOCS[doc];if(shown&&shown.io)shown.io.discon
     <p class="srcnote" role="status"></p>
     <p class="srctip">Tip: tap <b>📄 See it in the policy</b> under a lesson, explainer or Practice answer to jump to that part.</p>
     <p class="srckey"><span><i style="background:rgba(255,190,0,.6)"></i>this part</span><span><i style="background:rgba(40,120,255,.3)"></i>studied</span><span><i style="outline:1px dashed rgba(40,120,255,.6)"></i>tap to study</span></p>
-    <p class="srccred">${D.title}.${D.version?` Version: ${D.version}.`:""} ${D.credit||""} ${D.official?`<a href="${D.official}" target="_blank" rel="noopener">${D.officialName||"official source"}</a>.`:""}</p>
+    <p class="srccred">${D.title}.${D.version?` Version: ${D.version}.`:""} ${D.credit||""} ${D.official?`<a href="${D.official}" target="_blank" rel="noopener">${D.officialName||"official source"}</a>.`:""} <a href="#" onclick="window.VOTES&&VOTES.exportFile();return false">Export my votes and gaps</a>.</p>
     <div class="srcpages"><p class="srcload">Opening the document…</p></div></div>`;
   const d=await getDoc(doc),vp1=(await d.getPage(1)).getViewport({scale:1});
   const wrap=b.querySelector(".srcpages");wrap.innerHTML="";const pages=[];

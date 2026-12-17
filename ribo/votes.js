@@ -1,0 +1,78 @@
+/* 👍/👎 on every study part: lesson parts, explainers, Practice answers, flashcard backs.
+   Stored in localStorage "ribo-votes" as {id:{v:1|-1, why:[...], note, t}}.
+   "Export my votes and gaps" downloads them, plus the Source tab's gap list ("ribo-gaps"), as one JSON file. */
+(function(){
+const KEY="ribo-votes",WHY=["Confusing","Too long","Wrong","Needs a picture","Missing source","Other"];
+const get=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return {}}};
+const put=o=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+const slug=t=>t.toLowerCase().replace(/&[a-z]+;/g," ").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+function lessonId(h){const d=h.closest("details.lesson"),t=d&&d.querySelector("summary h3"),n=t&&(t.textContent.match(/^(\d)\./)||[])[1];
+  if(!n)return null;const c=h.cloneNode(true);c.querySelectorAll(".abx,.srcbtn,.cite").forEach(x=>x.replaceWith(...(x.matches(".cite")?[x.textContent]:[])));
+  return `lesson:${n}:${slug(c.textContent)}`}
+
+const css=document.createElement("style");css.textContent=`
+.vote{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px;font-size:14px;color:var(--muted)}
+.vote>button{min-width:44px;min-height:36px;border:1px solid var(--line,#ccd);border-radius:18px;background:transparent;font-size:17px;cursor:pointer;padding:0 10px}
+.vote>button[aria-pressed=true]{background:var(--soft,#eef3ff);border-color:var(--acc,#2a5bd7)}
+.vote .vwhy{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.vote .vwhy[hidden]{display:none}
+.vote .vwhy button{min-height:34px;padding:0 12px;border:1px solid var(--line,#ccd);border-radius:17px;background:transparent;font-size:14px;cursor:pointer;color:inherit}
+.vote .vwhy button[aria-pressed=true]{background:var(--soft,#eef3ff);border-color:var(--acc,#2a5bd7);color:var(--ink,inherit)}
+.vote .vwhy input{flex:1 1 180px;min-width:0;min-height:34px;padding:0 10px;border:1px solid var(--line,#ccd);border-radius:8px;font:inherit;background:transparent;color:inherit}
+.vote .vok{flex-basis:100%;font-size:13px}`;
+document.head.appendChild(css);
+
+function row(id,label){const box=document.createElement("div");box.className="vote";box.dataset.vote=id;box.dataset.nocite="";
+  const v=get()[id]||{};
+  box.innerHTML=`<span>${label||"Was this clear?"}</span><button type="button" class="vup" aria-label="Yes, clear" aria-pressed="${v.v===1}">👍</button><button type="button" class="vdn" aria-label="Not clear" aria-pressed="${v.v===-1}">👎</button>
+  <div class="vwhy" ${v.v===-1?"":"hidden"}>${WHY.map(w=>`<button type="button" aria-pressed="${(v.why||[]).includes(w)}">${w}</button>`).join("")}<input type="text" maxlength="200" placeholder="What was wrong? (optional)" aria-label="What was wrong? (optional)" value="${(v.note||"").replace(/"/g,"&quot;")}"></div>
+  <span class="vok" role="status"></span>`;
+  const up=box.querySelector(".vup"),dn=box.querySelector(".vdn"),why=box.querySelector(".vwhy"),ok=box.querySelector(".vok"),inp=why.querySelector("input");
+  const save=f=>{const all=get(),cur=all[id]||{};f(cur);cur.t=Date.now();if(!cur.v)delete all[id];else all[id]=cur;put(all);
+    up.setAttribute("aria-pressed",cur.v===1);dn.setAttribute("aria-pressed",cur.v===-1);why.hidden=cur.v!==-1;
+    ok.textContent=!cur.v?"":cur.v===1?"Thanks!":"Thanks. Pick a reason if you like: it's saved for the next update.";count()};
+  up.onclick=()=>save(c=>{c.v=c.v===1?0:1;if(c.v===1){delete c.why;delete c.note}});
+  dn.onclick=()=>save(c=>{c.v=c.v===-1?0:-1});
+  why.querySelectorAll("button").forEach(b=>b.onclick=()=>save(c=>{const s=new Set(c.why||[]);s.has(b.textContent)?s.delete(b.textContent):s.add(b.textContent);c.why=[...s];b.setAttribute("aria-pressed",s.has(b.textContent))}));
+  inp.onchange=()=>save(c=>{c.note=inp.value.trim().slice(0,200)});
+  return box}
+
+/* ---------- where the rows go ---------- */
+function lessons(){document.querySelectorAll("details.lesson .body > h4.figt").forEach(h=>{const id=lessonId(h);if(!id)return;
+  let n=h.nextElementSibling,last=h;while(n&&!n.matches("h4.figt")){last=n;n=n.nextElementSibling}
+  if(last.matches(`.vote[data-vote="${id}"]`))return;last.after(row(id,"Was this part clear?"))})}
+function explainers(){document.querySelectorAll("[data-explainer]").forEach(x=>{const id="x:"+x.dataset.explainer;
+  const nx=x.nextElementSibling;if(nx&&nx.matches(`.vote[data-vote="${id}"]`))return;x.after(row(id,"Was this picture clear?"))})}
+function practice(q){try{if(typeof mock!=="undefined"&&mock&&!mock.done)return}catch(e){}
+  const fb=document.querySelector("#quiz .fb");if(!fb||!q||typeof qid!=="function")return;const id="q:"+qid(q.q);
+  const old=fb.querySelector(".vote");if(old&&old.dataset.vote===id)return;if(old)old.remove();fb.appendChild(row(id,"Was this explanation clear?"))}
+function card(){const box=document.querySelector(".cardbox"),f=document.querySelector("#fback");if(!box||!f)return;
+  let r=box.querySelector(".vote");const front=(document.querySelector("#ffront")||{}).textContent||"",dk=typeof deckKey!=="undefined"?deckKey:"";
+  const id="card:"+dk+"|"+front;
+  if(f.hidden||!front||front==="Deck finished"){if(r)r.hidden=true;return}
+  if(!r||r.dataset.vote!==id){const n=row(id,"Was this card clear?");r?r.replaceWith(n):document.querySelector("#fcard").after(n);r=n}r.hidden=false}
+
+/* ---------- export ---------- */
+function count(){const n=Object.keys(get()).length,g=(window.SOURCE&&SOURCE.gaps?SOURCE.gaps():[]).length,e=document.querySelector("#vCount");
+  if(e)e.textContent=n||g?`${n} vote${n===1?"":"s"} and ${g} gap${g===1?"":"s"} saved in this browser.`:"No votes yet. Use 👍/👎 under lesson parts, pictures, answers and cards."}
+function exportFile(){const data={app:"ribo-prep",kind:"feedback",v:1,saved:new Date().toISOString(),votes:get(),gaps:window.SOURCE&&SOURCE.gaps?SOURCE.gaps():[]};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
+  a.download=`ribo-feedback-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();
+  const m=document.querySelector("#vMsg");if(m)m.textContent="Saved to your downloads. Send that file to the course team."}
+function progress(){const b=document.querySelector("#pExport");if(!b||document.querySelector("#vExport"))return;
+  const anchor=b.closest(".rowbtns");const h=document.createElement("h3");h.textContent="Your feedback on the course";
+  const p=document.createElement("p");p.id="vCount";const r=document.createElement("div");r.className="rowbtns";
+  r.innerHTML=`<button class="btn ghost" type="button" id="vExport">Export my votes and gaps</button>`;const m=document.createElement("p");m.id="vMsg";m.className="eyebrow";m.setAttribute("role","status");
+  const after=anchor.nextElementSibling&&anchor.nextElementSibling.id==="pMsg"?anchor.nextElementSibling:anchor;after.after(h,p,r,m);
+  r.querySelector("button").onclick=exportFile;count()}
+
+/* ---------- hooks ---------- */
+if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){const r=_sa.apply(this,arguments);try{practice(q)}catch(e){}return r}}
+const fc=document.querySelector("#fcard");if(fc){fc.addEventListener("click",()=>setTimeout(card,0));
+  ["#fAgain","#fGot","#fReset"].forEach(s=>{const b=document.querySelector(s);b&&b.addEventListener("click",()=>setTimeout(card,0))});
+  document.addEventListener("click",e=>{if(e.target.closest("#deckChips"))setTimeout(card,0)})}
+function all(){explainers();lessons();progress();card()}   // explainers first, so a part that ends in a picture gets both rows
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",all);else all();
+setTimeout(all,1500);   // explainers and lessons that mount late
+window.VOTES={get,exportFile,count,row};
+})();
