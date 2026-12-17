@@ -213,6 +213,35 @@ const FEATURES = {
       return [t, n.reduce((a, e) => a + (e.outerHTML || "").length, 0)]; }).filter(x => x[1] > 20000).map(x => x[0]));
     if (big.length) bad("picture copies over 20 KB: " + big.join("; "));
   },
+
+  // round 3, #3: the question must start right under the sticky timer (from the intro, after Next, Previous and a grid jump),
+  // and nothing but the mock is around it: no hard-rules explainers, best scores, night-before card, or Term/OPCFs/Big picture tabs
+  "Mocks: question under the timer, nothing around it": async (p, s, bad) => {
+    await go(p, "#practice");
+    await tap(p, s, "#m-mock"); await W(300);
+    await tap(p, s, '#mSets button:has-text("Gaps")'); await W(500);
+    const gap = () => p.evaluate(() => { const c = document.querySelector("#mockUI .qcard").getBoundingClientRect(), h = document.querySelector("#mockUI .mockhead").getBoundingClientRect();
+      return { d: Math.round(c.top - h.bottom), top: Math.round(c.top), next: Math.round(document.getElementById("mNext").getBoundingClientRect().bottom) }; });
+    const under = async what => { const g = await gap();
+      if (g.d < 0 || g.d > 16) bad(`${what}: the question's top is ${g.d < 0 ? -g.d + "px under the timer" : g.d + "px below the timer"}`);
+      return g; };
+    const g0 = await under("start from the intro");
+    if (!isPhone(s) && g0.next > 900) bad(`desktop start: Next is below the screen (${g0.next}px)`);
+    for (let k = 1; k <= 4; k++) { await tap(p, s, "#mockUI .opts .opt"); await W(200);
+      if (k === 1 && (await gap()).d < -2) bad("tapping an answer scrolled the question under the timer");
+      await tap(p, s, "#mNext"); await W(300); await under(`after Next to question ${k + 1}`); }
+    await tap(p, s, "#mPrev"); await W(300); await under("after Previous");
+    await tap(p, s, ".navgrid button:nth-child(20)"); await W(300); await under("after a grid jump to 20");
+    const shown = await p.evaluate(() => ["#xplHead", "#xplList", "#scores", "#nightPractice"].filter(q => { const e = document.querySelector(q); return e && e.getClientRects().length; }));
+    if (shown.length) bad("still shown during the mock: " + shown.join(", "));
+    await tap(p, s, "#mBook"); await W(800);
+    const tabs = await p.evaluate(() => [...document.querySelectorAll(".sidetabs [data-stab]")].filter(b => b.getClientRects().length).map(b => b.dataset.stab).join(","));
+    if (tabs !== "src") bad(`side panel tabs during the mock: ${tabs || "none"} (want only the exam book)`);
+    await p.evaluate(() => SIDE.close()); await W(200);
+    await tap(p, s, "#mLeave"); await W(150); await tap(p, s, "#mLeave"); await W(300);
+    const back = await p.evaluate(() => ["#xplHead", "#scores"].every(q => document.querySelector(q).getClientRects().length));
+    if (!back) bad("the explainers and best scores did not come back after leaving the mock");
+  },
 };
 
 /* ---------- helpers and the shared checks ---------- */

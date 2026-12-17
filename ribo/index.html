@@ -494,6 +494,8 @@ td:first-child .abx{display:block;white-space:normal;font-family:var(--body);fon
 .res li{margin:6px 0}
 /* mock exam */
 .mockhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,0px));z-index:5}
+/* during a timed mock: no hard-rules explainers, best scores or night-before card under it, and the side panel keeps only the exam book */
+body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock #v-practice>p.cap,body.inmock #scores,body.inmock #nightPractice,body.inmock .sidetabs [data-stab]:not([data-stab="src"]){display:none}
 .timer{font:700 22px var(--display);font-variant-numeric:tabular-nums}
 .timer.low{color:var(--bad)}
 .mtime{display:flex;flex-direction:column;line-height:1.15} .mpace{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1808,7 +1810,7 @@ function mockBanner(){let b=$("#mockBack");const s=!mock&&savedMock();
   if(!b){b=document.createElement("div");b.id="mockBack";b.className="mockback";$("#m-practice").closest("div").before(b)}
   const n=s.ans.filter(a=>a!==null).length;
   b.innerHTML=`<span>You have an unfinished mock exam: ${n} of ${s.qs.length} answered, ${fmt(s.end-Date.now())} left.</span> <button class="btn" type="button">Resume mock exam</button>`;
-  b.querySelector("button").onclick=()=>{mock=savedMock();if(!mock){mockBanner();return}setMode("mock");runTimer();mockRender()}}
+  b.querySelector("button").onclick=()=>{mock=savedMock();if(!mock){mockBanner();return}setMode("mock");runTimer();mockRender();mockToCard()}}
 $("#m-practice").onclick=()=>setMode("practice");
 $("#m-mock").onclick=()=>setMode("mock");
 
@@ -1832,7 +1834,7 @@ function mockIntro(){
   $("#mStart").onclick=()=>mockStart();
   Object.entries(SETS).forEach(([k,x])=>{const b=document.createElement("button");b.className="btn ghost";b.type="button";const last=(log.mocks||[]).filter(m=>m.set===k).pop();
     const nq=(x.q||[]).length;b.textContent=(nq&&nq<115?`${(x.title||k).replace(/ mini mock$/i," mock")} · ${nq}`:(x.title||k))+(last?` (last: ${last.pct}%)`:"");b.onclick=()=>mockStart(k);$("#mSets").appendChild(b)});
-  if(resume)$("#mResume").onclick=()=>{mock=saved;document.body.classList.add("inmock");mockBanner();runTimer();mockRender()};
+  if(resume)$("#mResume").onclick=()=>{mock=saved;document.body.classList.add("inmock");mockBanner();runTimer();mockRender();mockToCard()};
   const lastAll=mockLastAll(),keys=Object.keys(lastAll).filter(k=>k==="random"||SETS[k]).sort((a,b)=>lastAll[b].t-lastAll[a].t);
   if(keys.length){const w=$("#mLast");w.innerHTML=`<p style="margin:16px 0 6px"><b>Review your last result</b>: your score, what you got wrong, and redo buttons.</p><div class="rowbtns"></div>`;
     keys.forEach(k=>{const r=lastAll[k],b=document.createElement("button");b.className="btn ghost";b.type="button";
@@ -1852,7 +1854,7 @@ function mockStart(set){
   if(set&&SETS[set])qs=SETS[set].q.map((q,k)=>k);
   else{const ids=[];Object.entries(MOCK_COUNTS).forEach(([d,n])=>{shuffle(Q.map((q,k)=>k).filter(k=>Q[k].d===d)).slice(0,n).forEach(k=>ids.push(k))});qs=shuffle(ids);set=null}
   mock={set,qs,orders:qs.map(()=>shuffle([0,1,2,3])),ans:qs.map(()=>null),flags:qs.map(()=>false),cur:0,ms:(set&&SETS[set]&&SETS[set].minutes?SETS[set].minutes*60000:MOCK_MS),done:false,armed:false};mock.end=Date.now()+mock.ms;
-  saveMock();document.body.classList.add("inmock");mockBanner();runTimer();mockRender();
+  saveMock();document.body.classList.add("inmock");mockBanner();runTimer();mockRender();mockToCard();
 }
 function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`}
 function runTimer(){clearInterval(tickId);tickId=setInterval(()=>{if(!mock||mock.done){clearInterval(tickId);return}
@@ -1879,14 +1881,20 @@ function mockRender(){
   mock.qs.forEach((_,j)=>{const b=document.createElement("button");b.type="button";b.textContent=j+1;
     b.className=(mock.ans[j]!==null?"done ":"")+(mock.flags[j]?"flag ":"")+(j===k?"cur":"");
     b.setAttribute("aria-label",`Question ${j+1}${mock.ans[j]!==null?", answered":""}${mock.flags[j]?", flagged":""}`);
-    b.onclick=()=>{mock.cur=j;mock.armed=false;saveMock();mockRender()};grid.appendChild(b)});
-  $("#mPrev").onclick=()=>{mock.cur--;mock.armed=false;saveMock();mockRender()};
-  $("#mNext").onclick=()=>{if(k+1<n){mock.cur++;mock.armed=false;saveMock();mockRender()}else{$("#mFinish").focus()}};
+    b.onclick=()=>{mock.cur=j;mock.armed=false;saveMock();mockRender();mockToCard()};grid.appendChild(b)});
+  $("#mPrev").onclick=()=>{mock.cur--;mock.armed=false;saveMock();mockRender();mockToCard()};
+  $("#mNext").onclick=()=>{if(k+1<n){mock.cur++;mock.armed=false;saveMock();mockRender();mockToCard()}else{$("#mFinish").focus()}};
   $("#mFlag").onclick=()=>{mock.flags[k]=!mock.flags[k];saveMock();mockRender()};
   $("#mFinish").onclick=()=>{if(mock.armed)mockFinish();else{mock.armed=true;mockRender();$("#mFinish").focus()}};
   $("#mLeave").onclick=()=>{if(arming)mockLeave();else{leaveArm=true;mockRender();$("#mLeave").focus()}};
   $("#mBook").onclick=e=>{const b=e.currentTarget;if(window.SOURCE&&SOURCE.book)SOURCE.book(b);else if(window.SIDE)SIDE.source(null,b)};
 }
+/* after start, Resume, Next, Previous or a grid jump (never an answer tap): put the question's top 8 px under the sticky timer
+   when it is hidden under it, or when it sits lower and the card runs off the screen. Also shut a Term, OPCFs or Big picture panel. */
+function mockToCard(){const c=$("#mockUI .qcard"),h=$("#mockUI .mockhead");if(!c||!h)return;
+  const open=document.querySelector('#side:not([hidden]) [data-stab][aria-selected="true"]');if(open&&open.dataset.stab!=="src"&&window.SIDE)SIDE.close();
+  const want=(parseFloat(getComputedStyle(h).top)||0)+h.offsetHeight+8,r=c.getBoundingClientRect();
+  if(r.top<want-2||(r.top>want+2&&r.bottom>innerHeight))scrollTo({top:scrollY+r.top-want})}
 /* leave a mock: nothing is scored, recorded or kept */
 function mockLeave(){clearInterval(tickId);mock=null;store.set("ribo-mock-run",null);document.body.classList.remove("inmock");mockBanner();mockIntro();
   const u=$("#mockUI"),nav=document.querySelector("nav.tabs");if(u)scrollTo({top:scrollY+u.getBoundingClientRect().top-(nav?nav.getBoundingClientRect().bottom:0)-8})}
