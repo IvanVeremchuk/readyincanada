@@ -2,7 +2,7 @@
 // Usage (repo root):  node tools/check-src.mjs                 check every map file
 //                     node tools/check-src.mjs map-lesson3.json check one file
 // For each entry: the item id exists on the site, the doc is known, the quote is found in the PDF
-// (spaces and line breaks ignored), and the section number is printed on that page or the page before.
+// (spaces and line breaks ignored), and the section number is printed on that page or up to 3 pages before.
 // Entries for a document whose PDF isn't in the repo yet are counted as "waiting", not as errors.
 // Exit code 1 if anything is wrong.
 import fs from "fs"; import path from "path"; import { fileURLToPath } from "url"; import { execFileSync } from "child_process";
@@ -40,8 +40,8 @@ for (const f of files) {
     if (!DOCS[m.doc].file || !fs.existsSync(path.join(root, DOCS[m.doc].file))) { wait++; continue; }
     const t = await text(m.doc), q = squash(m.quote), n = t.findIndex(s => s.includes(q));
     if (n < 0) { console.log(`MISS ${where}: quote not found in ${m.doc}: "${m.quote.slice(0, 70)}…"`); bad++; continue; }
-    const secOk = [t[n], t[n - 1] || ""].some(s => s.includes(squash(m.sec)));
-    if (!secOk) { console.log(`SECTION? ${where}: quote is on page ${n + 1}, but "${m.sec}" isn't printed there or on the page before`); bad++; continue; }
+    const secOk = [t[n], t[n - 1] || "", t[n - 2] || "", t[n - 3] || ""].some(s => s.includes(squash(m.sec)));   // a long section can start up to 3 pages earlier
+    if (!secOk) { console.log(`SECTION? ${where}: quote is on page ${n + 1}, but "${m.sec}" isn't printed there or on the 3 pages before`); bad++; continue; }
     ok++;
   }
 }

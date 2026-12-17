@@ -5,5 +5,26 @@
   "sec": "6.4.2",
   "quote": "The deductible, if any, is the amount shown on the Certificate of Automobile Insurance, multiplied by the percentage to which you or the driver of the automobile were not at fault for the accident.",
   "what": "DCPD: who pays for your car"
+ },
+ {
+  "id": "lesson:3:driving-a-car-that-isn-t-yours",
+  "doc": "oap1",
+  "sec": "2.2.3",
+  "quote": "For Direct Compensation - Property Damage Coverage the other automobile cannot be a described automobile in a motor vehicle liability policy.",
+  "what": "no DCPD in a friend's insured car"
+ },
+ {
+  "id": "lesson:3:fault-determination-rules-at-a-glance",
+  "doc": "oap1",
+  "sec": "6.4.1",
+  "quote": "Responsibility for an accident is determined by the Insurance Act (Ontario) and the Fault Determination Rules.",
+  "what": "fault comes from the Fault Determination Rules"
+ },
+ {
+  "id": "lesson:3:deadlines-and-numbers",
+  "doc": "oap1",
+  "sec": "1.4.4",
+  "quote": "you need to report it to your insurance agent, broker, or insurance company within seven days, regardless of who is at fault.",
+  "what": "report any accident within 7 days"
  }
 ]

@@ -1,1 +1,51 @@
-[]
+[
+ {
+  "id": "x:two-policies",
+  "doc": "oap1",
+  "sec": "2.3.2",
+  "quote": "The amount we will pay under this policy for any incident will be a fraction of the highest policy limit.",
+  "what": "two policies: each pays its share of the highest limit"
+ },
+ {
+  "id": "x:one-policy-two-names",
+  "doc": "oap1",
+  "sec": "3.3.4",
+  "quote": "We will protect you and others named as insured by this policy, for claims made against each other.",
+  "what": "named insureds suing each other"
+ },
+ {
+  "id": "x:one-policy-two-names",
+  "doc": "oap1",
+  "sec": "3.3.4",
+  "quote": "In such cases, we will act as if a separate policy was issued to each named insured.",
+  "what": "as if a separate policy"
+ },
+ {
+  "id": "x:rented-car",
+  "doc": "oap1",
+  "sec": "3.3.5",
+  "quote": "If insurance is available to the person who rented the automobile, the policy providing that insurance responds first.",
+  "what": "renter's policy first"
+ },
+ {
+  "id": "x:uninsured-95-5",
+  "doc": "oap1",
+  "sec": "5.5",
+  "quote": "In that case, payments for bodily injury and death have priority on 95% of the total amount payable.",
+  "what": "95% injuries, 5% car"
+ },
+ {
+  "id": "x:uninsured-95-5",
+  "doc": "oap1",
+  "sec": "5.2.3",
+  "quote": "Subject to the $300 deductible, we will pay up to $25,000.",
+  "what": "uninsured car damage: $25,000, $300 deductible"
+ },
+ {
+  "id": "x:who-pays-what",
+  "doc": "oap1",
+  "sec": "3.3",
+  "quote": "You or other insured persons may be legally responsible for the bodily injury to, or death of others, or for damage to the property of others as a result of owning, leasing or operating the automobile or renting or leasing another automobile.",
+  "what": "Liability pays for harm to others"
+ }
+]

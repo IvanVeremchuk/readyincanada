@@ -20,6 +20,14 @@ const css=`
 .srchl.cur{background:rgba(255,190,0,.42);mix-blend-mode:multiply}
 .srchl.done{background:rgba(40,120,255,.20);mix-blend-mode:multiply}
 .srchl.map{outline:1px dashed rgba(40,120,255,.45)}
+.srcwrap .srcbar{display:flex;gap:8px;margin:0 0 8px;font-size:13px;color:var(--muted)}
+.srcwrap .srcbar label{flex:1 1 0;min-width:0}
+.srcwrap .srcbar select{width:100%}
+.srcwrap .srcbar select{display:block;margin-top:2px;min-height:40px;max-width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:500 14px var(--body)}
+.srcwrap .srcnote{font-size:14.5px;margin:0 0 6px;font-weight:600}
+.srcwrap .srctip{font-size:13px;color:var(--muted);margin:0 0 8px}
+.srcpages{display:flex;flex-direction:column;gap:10px}
+.srcpage{min-height:120px}
 .srctoast{position:sticky;bottom:8px;margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--ink,#222);color:#fff;font-size:14px}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -64,43 +72,87 @@ async function locate(m){if(found[m.id+"|"+m.quote])return found[m.id+"|"+m.quot
   return found[m.id+"|"+m.quote]={page:0,items:[]}}
 async function onPage(doc,n){const out=[];for(const [id,list] of Object.entries(BY))for(const m of list)if(m.doc===doc){const f=await locate(m);if(f.page===n)out.push({id,m,f})}return out}
 
-/* ---------- view ---------- */
-let cur=null,body=null,headEl=null;
-async function view(head,b,ref){headEl=head;body=b;await load();
+/* ---------- view: the whole document; pages are drawn when they scroll near and dropped when far ---------- */
+let cur=null,body=null,headEl=null,shown=null,want=null;   // shown: {doc, d, pages:[div], io, pre}
+const panelOpen=()=>{const s=$("#side");return !!(s&&!s.hidden&&s.querySelector('[data-stab="src"][aria-selected="true"]')&&body)};
+function reasonFor(id){   // why an item has no document link, when we can tell
+  if(!id||!id.startsWith("q:")||typeof Q==="undefined")return "";
+  const q=Q.find(x=>x.id===id.slice(2));if(!q)return "";
+  const m=(q.q+" "+(q.o||[]).join(" ")).match(/OPCF\s?(\d+[A-Z]?)/i);
+  if(m)return `OPCF ${m[1].toUpperCase()} is a separate form, not part of OAP 1`;
+  if(["hab","com","trv"].includes(q.d))return "home, commercial and travel wordings belong to each insurer, so they aren't hosted here";
+  const law={fdr:"reg668",rib:"ribact",reg991:"reg991",sabs:"sabs"}[q.law];
+  if(law&&DOCS[law]&&!DOCS[law].file)return `${DOCS[law].short||law}: PDF coming`;
+  return ""}
+async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   if(typeof ref==="string")cur=ref;else if(ref&&ref.id)cur=ref.id;
-  if(!cur||!has(cur)){head.textContent="Source";b.innerHTML=`<p>Tap <b>📄 See it in the policy</b> under a lesson part, an explainer or a Practice answer. The real document opens here, with that part highlighted.</p>`;return}
-  const m=BY[cur].find(x=>DOCS[x.doc]&&DOCS[x.doc].file),D=DOCS[m.doc];
-  head.textContent=`${D.short||m.doc}, s. ${m.sec}`;
-  b.innerHTML=`<div class="srcwrap"><p class="srccred">${D.title}.${D.version?` Version: ${D.version}.`:""} ${D.credit} <a href="${D.official}" target="_blank" rel="noopener">${D.officialName}</a>.</p>
-    <p class="srcstat" role="status">Opening the document…</p>
-    <p class="srckey"><span><i style="background:rgba(255,190,0,.6)"></i>this part</span><span><i style="background:rgba(40,120,255,.3)"></i>studied</span><span><i style="outline:1px dashed rgba(40,120,255,.6)"></i>tap to study</span></p>
-    <div class="srcnav" hidden><button type="button" data-p="-1">← Page</button><span class="srcpn"></span><button type="button" data-p="1">Page →</button></div><div class="srcbox"></div></div>`;
-  const stat=b.querySelector(".srcstat"),nav=b.querySelector(".srcnav"),box=b.querySelector(".srcbox"),pn=b.querySelector(".srcpn"),mine=cur;
-  try{const d=await getDoc(m.doc),f=await locate(m);if(mine!==cur)return;
-    let n=f.page||1;stat.textContent=f.page?`Highlighted: the part this item teaches (page ${f.page} of ${d.numPages}).`:"This part wasn't found in the document. Showing page 1.";
-    const go=async k=>{n=Math.min(d.numPages,Math.max(1,k));pn.textContent=`Page ${n} of ${d.numPages}`;const y=await drawPage(box,m.doc,n);if(y!==null&&n===f.page)b.scrollTop=Math.max(0,box.offsetTop+y-80)};
-    nav.hidden=false;nav.onclick=e=>{const x=e.target.closest("[data-p]");if(x)go(n+ +x.dataset.p)};await go(n);
-  }catch(e){stat.textContent="The document couldn't open here. You can read it at the official source above.";console.warn(e)}}
+  const link=cur&&has(cur)?BY[cur].find(x=>DOCS[x.doc]&&DOCS[x.doc].file):null,pre=!!opt.pre;
+  const hostedIds=Object.keys(DOCS).filter(k=>DOCS[k].file&&!DOCS[k].pending);
+  const doc=(link&&!pre&&link.doc)||want||(shown&&shown.doc)||hostedIds[0];
+  if(!doc){head.textContent="Source";b.innerHTML="<p>No document is available yet.</p>";return}
+  const D=DOCS[doc];head.textContent=link&&!pre?`${D.short||doc}, s. ${link.sec}`:(D.short||doc);
+  if(!shown||shown.doc!==doc||!b.contains(shown.pages[0]))await build(b,doc);
+  shown.pre=pre;
+  const n=b.querySelector(".srcnote");
+  if(pre)n.textContent=link?"This question has a link to the document. Answer it first; then the matching part is highlighted here.":`No document link for this question yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
+  else if(link)n.textContent=`Highlighted: the part this item teaches (${D.short||doc}, s. ${link.sec}).`;
+  else if(cur)n.textContent=`No document link for this ${cur.startsWith("q:")?"question":"part"} yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
+  else n.textContent=`The whole ${D.short||doc}. Parts you've studied are marked in blue.`;
+  await refresh();
+  if(link&&!pre){const f=await locate(link);if(f.page)await goPage(f.page,true)}}
 
-async function drawPage(box,doc,n){
-  const L=await pdfjs(),p=await (await getDoc(doc)).getPage(n);
-  const w=Math.max(280,box.clientWidth-2),scale=w/p.getViewport({scale:1}).width,vp=p.getViewport({scale}),dpr=Math.min(2,devicePixelRatio||1);
-  const page=document.createElement("div");page.className="srcpage";const cv=document.createElement("canvas");
-  cv.width=Math.floor(vp.width*dpr);cv.height=Math.floor(vp.height*dpr);page.appendChild(cv);box.innerHTML="";box.appendChild(page);
-  await p.render({canvasContext:cv.getContext("2d"),viewport:vp,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null}).promise;
-  const t=await pageText(doc,n),rect=i=>{const it=t.items[i];if(!it||!it.str||!it.str.trim())return null;
-    const m=L.Util.transform(vp.transform,it.transform),h=Math.hypot(m[2],m[3]);return {x:m[4]/vp.width,y:(m[5]-h)/vp.height,w:it.width*scale/vp.width,h:h*1.15/vp.height}};
-  const marks=[];let top=null;
-  for(const {id,f} of await onPage(doc,n)){const cls=id===cur?"cur":studied(id)?"done":"map";
-    f.items.forEach(i=>{const r=rect(i);if(!r)return;marks.push({id,r});const el=document.createElement("div");el.className="srchl "+cls;
-      Object.assign(el.style,{left:r.x*100+"%",top:r.y*100+"%",width:r.w*100+"%",height:r.h*100+"%"});page.appendChild(el);
-      if(cls==="cur"&&(top===null||r.y<top))top=r.y})}
-  page.onclick=e=>{const b=page.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
-    const hit=marks.find(k=>x>=k.r.x-.01&&x<=k.r.x+k.r.w+.01&&y>=k.r.y-.005&&y<=k.r.y+k.r.h+.005);
-    if(hit){openItem(hit.id);return}
-    let near=null,best=1e9;t.items.forEach((it,i)=>{const r=rect(i);if(!r)return;const dx=Math.max(r.x-x,0,x-r.x-r.w),dy=Math.max(r.y-y,0,y-r.y-r.h),dd=dx+dy*2;if(dd<best){best=dd;near=it.str}});
-    gap(doc,n,near||"")};
-  return top===null?null:top*page.clientHeight}
+async function build(b,doc){const D=DOCS[doc];if(shown&&shown.io)shown.io.disconnect();
+  const pick=Object.entries(DOCS).filter(([k,x])=>!x.citeOnly).map(([k,x])=>`<option value="${k}"${k===doc?" selected":""}${x.file&&!x.pending?"":" disabled"}>${x.short||k}${x.file&&!x.pending?"":" (PDF coming)"}</option>`).join("");
+  b.innerHTML=`<div class="srcwrap">
+    <div class="srcbar"><label>Document <select class="srcdoc">${pick}</select></label><label>Go to <select class="srcsec"><option value="">Section…</option></select></label></div>
+    <p class="srcnote" role="status"></p>
+    <p class="srctip">Tip: tap <b>📄 See it in the policy</b> under a lesson, explainer or Practice answer to jump to that part.</p>
+    <p class="srckey"><span><i style="background:rgba(255,190,0,.6)"></i>this part</span><span><i style="background:rgba(40,120,255,.3)"></i>studied</span><span><i style="outline:1px dashed rgba(40,120,255,.6)"></i>tap to study</span></p>
+    <p class="srccred">${D.title}.${D.version?` Version: ${D.version}.`:""} ${D.credit||""} ${D.official?`<a href="${D.official}" target="_blank" rel="noopener">${D.officialName||"official source"}</a>.`:""}</p>
+    <div class="srcpages"><p class="srcload">Opening the document…</p></div></div>`;
+  const d=await getDoc(doc),vp1=(await d.getPage(1)).getViewport({scale:1});
+  const wrap=b.querySelector(".srcpages");wrap.innerHTML="";const pages=[];
+  for(let n=1;n<=d.numPages;n++){const el=document.createElement("div");el.className="srcpage";el.dataset.n=n;el.style.aspectRatio=`${vp1.width} / ${vp1.height}`;
+    el.setAttribute("aria-label",`Page ${n} of ${d.numPages}`);el.onclick=e=>tapPage(el,e);wrap.appendChild(el);pages.push(el)}
+  const io=new IntersectionObserver(es=>es.forEach(en=>{const k=+en.target.dataset.n;if(en.isIntersecting)paint(k);else unpaint(k)}),{root:b,rootMargin:"900px 0px"});
+  pages.forEach(p=>io.observe(p));shown={doc,d,pages,io,pre:false};
+  b.querySelector(".srcdoc").onchange=e=>{want=e.target.value;cur=null;shown=null;view(headEl,b,null)};
+  const sel=b.querySelector(".srcsec");sel.onchange=()=>{if(sel.value)goPage(+sel.value)};
+  try{let out=await d.getOutline()||[];if(out.length===1&&out[0].items&&out[0].items.length)out=out[0].items;   // skip a single title bookmark
+    const flat=[];const walk=(l,dep)=>l.forEach(o=>{flat.push([o,dep]);if(o.items&&dep<1)walk(o.items,dep+1)});walk(out,0);
+    for(const [o,dep] of flat){let dest=o.dest;if(typeof dest==="string")dest=await d.getDestination(dest);if(!dest)continue;
+      const pi=typeof dest[0]==="object"?await d.getPageIndex(dest[0]):dest[0];if(!(pi>=0))continue;
+      const op=document.createElement("option");op.value=pi+1;op.textContent=(dep?"   ":"")+o.title.replace(/\s+/g," ").trim().slice(0,58)+` · p. ${pi+1}`;sel.appendChild(op)}}catch(e){}}
+
+async function goPage(n,toMark){const S=shown;if(!S)return;const el=S.pages[n-1];if(!el)return;
+  const jump=y=>{body.scrollTop+=el.getBoundingClientRect().top-body.getBoundingClientRect().top+y-70};
+  jump(0);const y=await paint(n);if(toMark&&y!==null)jump(y)}
+
+async function paint(n){const S=shown;if(!S)return null;const el=S.pages[n-1];if(!el)return null;
+  if(!el._done)el._done=(async()=>{const L=await pdfjs(),p=await S.d.getPage(n);
+    const w=Math.max(260,el.clientWidth),scale=w/p.getViewport({scale:1}).width,vp=p.getViewport({scale}),dpr=Math.min(2,devicePixelRatio||1);
+    const cv=document.createElement("canvas");cv.width=Math.floor(vp.width*dpr);cv.height=Math.floor(vp.height*dpr);
+    await p.render({canvasContext:cv.getContext("2d"),viewport:vp,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null}).promise;
+    if(shown!==S)return;el.prepend(cv);el._vp=vp;el._scale=scale;el._L=L})();
+  await el._done;return marks(n)}
+function unpaint(n){const S=shown;const el=S&&S.pages[n-1];if(!el||!el._vp)return;el.innerHTML="";el._done=null;el._vp=null;el._marks=null}
+async function refresh(){const S=shown;if(!S)return;for(const el of S.pages)if(el._vp)await marks(+el.dataset.n)}
+
+async function marks(n){const S=shown,el=S&&S.pages[n-1];if(!el||!el._vp)return null;
+  const t=await pageText(S.doc,n),vp=el._vp,scale=el._scale,L=el._L;
+  const rect=i=>{const it=t.items[i];if(!it||!it.str||!it.str.trim())return null;const m=L.Util.transform(vp.transform,it.transform),h=Math.hypot(m[2],m[3]);
+    return {x:m[4]/vp.width,y:(m[5]-h)/vp.height,w:it.width*scale/vp.width,h:h*1.15/vp.height}};
+  el.querySelectorAll(".srchl").forEach(x=>x.remove());const list=[];let top=null;
+  for(const {id,f} of await onPage(S.doc,n)){const cls=id===cur&&!S.pre?"cur":studied(id)?"done":"map";
+    f.items.forEach(i=>{const r=rect(i);if(!r)return;list.push({id,r});const h=document.createElement("div");h.className="srchl "+cls;
+      Object.assign(h.style,{left:r.x*100+"%",top:r.y*100+"%",width:r.w*100+"%",height:r.h*100+"%"});el.appendChild(h);if(cls==="cur"&&(top===null||r.y<top))top=r.y})}
+  el._marks=list;el._rect=rect;el._t=t;return top===null?null:top*el.clientHeight}
+
+function tapPage(el,e){if(!el._rect)return;const b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
+  const hit=(el._marks||[]).find(k=>x>=k.r.x-.01&&x<=k.r.x+k.r.w+.01&&y>=k.r.y-.005&&y<=k.r.y+k.r.h+.005);
+  if(hit){openItem(hit.id);return}
+  let near=null,best=1e9;el._t.items.forEach((it,i)=>{const r=el._rect(i);if(!r)return;const dx=Math.max(r.x-x,0,x-r.x-r.w),dy=Math.max(r.y-y,0,y-r.y-r.h),dd=dx+dy*2;if(dd<best){best=dd;near=it.str}});
+  gap(shown.doc,+el.dataset.n,near||"")}
 
 /* ---------- gaps ---------- */
 function gap(doc,page,text){let g=[];try{g=JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){}
@@ -126,8 +178,7 @@ function openItem(id){
 function button(id,label){const b=document.createElement("button");b.type="button";b.className="srcbtn";b.dataset.srcId=id;b.setAttribute("data-noabbr","");
   const m=BY[id][0];b.innerHTML=`📄 ${label} <small>(${(DOCS[m.doc]||{}).short||m.doc}, s. ${m.sec})</small>`;return b}
 document.addEventListener("click",e=>{const b=e.target.closest(".srcbtn[data-src-id]");if(!b)return;cur=b.dataset.srcId;window.SIDE&&SIDE.source(cur,b)});
-function follow(id){if(!id||!has(id))return;cur=id;const side=$("#side");
-  if(side&&!side.hidden&&side.querySelector('[data-stab="src"][aria-selected="true"]')&&headEl)view(headEl,body,id)}
+function follow(id,pre){if(!id)return;if(!pre&&!has(id)&&!id.startsWith("q:"))return;cur=id;if(panelOpen())view(headEl,body,id,{pre})}
 async function decorate(){await load();
   document.querySelectorAll("details.lesson h4.figt").forEach(h=>{const id=lessonId(h);if(!id||!has(id)||h.nextElementSibling&&h.nextElementSibling.matches(".srcbtn"))return;h.after(button(id,"See it in the policy"))});
   document.querySelectorAll("[data-explainer]").forEach(e=>{const id="x:"+e.dataset.explainer;if(!has(id)||e.previousElementSibling&&e.previousElementSibling.matches(".srcbtn"))return;e.before(button(id,"See it in the policy"))});
@@ -139,8 +190,11 @@ async function decorate(){await load();
 // Practice: after an answer, a button under the explanation, and the pane follows the question
 if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){_sa.apply(this,arguments);try{
   const id="q:"+q.id;load().then(()=>{if(!has(id))return;const fb=document.querySelector("#quiz .fb");
-    if(fb&&!fb.querySelector(".srcbtn")){const ex=fb.querySelector(".explain");(ex||fb).after(button(id,"See it in the policy"))}
-    follow(id)})}catch(e){}}}
+    if(has(id)&&fb&&!fb.querySelector(".srcbtn")){const ex=fb.querySelector(".explain");(ex||fb).after(button(id,"See it in the policy"))}
+    if(!document.body.classList.contains("inmock"))follow(id)})}catch(e){}}}
+// Practice: while the panel is open it follows each new question (the matching part is highlighted only after answering)
+if(typeof render==="function"&&typeof deck!=="undefined"){const _r=render;render=function(){const out=_r.apply(this,arguments);
+  try{if(!document.body.classList.contains("inmock")&&!answered&&deck[i]){const id="q:"+deck[i].id;load().then(()=>follow(id,true))}}catch(e){}return out}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",decorate);else decorate();
 
 window.SOURCE={view,load,openItem,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
