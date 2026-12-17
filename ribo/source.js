@@ -29,7 +29,7 @@ const css=`
 .srcwrap .srctip{font-size:13px;color:var(--muted);margin:0 0 8px}
 .srcpages{display:flex;flex-direction:column;gap:10px}
 .srcpage{min-height:120px}
-.srctoast{position:sticky;bottom:8px;margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--ink,#222);color:#fff;font-size:14px}
+.srctoast{position:sticky;bottom:8px;margin:8px 0 0;padding:12px 14px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--accent);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:15px;line-height:1.45}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
@@ -100,6 +100,7 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   const doc=(link&&!pre&&link.doc)||want||(shown&&shown.doc)||hostedIds[0];
   if(!doc){head.textContent="Source";b.innerHTML="<p>No document is available yet.</p>";return}
   const D=DOCS[doc];head.textContent=link&&!pre?`${D.short||doc}, ${/^section/i.test(link.sec)?link.sec:"s. "+link.sec}`:(D.short||doc);
+  headLink=link&&!pre?{text:head.textContent,page:0}:null;
   if(!shown||shown.doc!==doc||!b.contains(shown.pages[0]))await build(b,doc);
   shown.pre=pre;
   const n=b.querySelector(".srcnote");
@@ -117,7 +118,19 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   else if(cur)n.textContent=`No document link for this ${cur.startsWith("q:")?"question":"part"} yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
   else n.textContent=`The whole ${D.short||doc}. Parts you've studied are marked in blue.`;
   await refresh();
-  if(link&&!pre){const f=await locate(link);if(f.page)await goPage(f.page,true)}}
+  if(link&&!pre){const f=await locate(link);if(f.page){if(headLink)headLink.page=f.page;await goPage(f.page,true)}}
+  if(!b._srcScroll){b._srcScroll=true;let q=false;b.addEventListener("scroll",()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;followHead()})},{passive:true})}}
+
+/* the header names the section shown: the item's own while its page is in view, otherwise the section of the page in view */
+let headLink=null;
+function secOf(n){const os=[...body.querySelectorAll(".srcsec option")].filter(o=>o.value).map(o=>({p:+o.value,t:o.textContent.replace(/\s*·\s*p\.\s*\d+\s*$/,"").trim()}));
+  const at=os.filter(o=>o.p===n),before=os.filter(o=>o.p<n),o=at.length?at[0]:before[before.length-1];if(!o)return "";
+  const m=o.t.match(/^(\d+(?:\.\d+)+)\s/);if(m)return "s. "+m[1];const sct=o.t.match(/^Section \d+/i);if(sct)return sct[0];return o.t.length<=34?o.t:""}
+function followHead(){const S=shown;if(!S||!body||!headEl||!body.contains(S.pages[0]))return;
+  const top=body.getBoundingClientRect().top+body.clientHeight*.3;const el=S.pages.find(e=>e.getBoundingClientRect().bottom>top);if(!el)return;
+  const n=+el.dataset.n,D=DOCS[S.doc]||{};
+  if(headLink&&headLink.page&&Math.abs(n-headLink.page)<=1){headEl.textContent=headLink.text;return}
+  const sec=secOf(n);headEl.textContent=sec?`${D.short||S.doc}, ${sec}`:(D.short||S.doc)}
 
 async function build(b,doc){const D=DOCS[doc];if(shown&&shown.io)shown.io.disconnect();
   const pick=Object.entries(DOCS).filter(([k,x])=>!x.citeOnly).map(([k,x])=>`<option value="${k}"${k===doc?" selected":""}${x.file&&!x.pending?"":" disabled"}>${x.short||k}${x.file&&!x.pending?"":" (PDF coming)"}</option>`).join("");
@@ -181,7 +194,7 @@ function gap(doc,page,text){let g=[];try{g=JSON.parse(localStorage.getItem("ribo
   g.push({doc,page,text:String(text).slice(0,200),t:Date.now()});try{localStorage.setItem("ribo-gaps",JSON.stringify(g.slice(-500)))}catch(e){}
   const old=body&&body.querySelector(".srctoast");if(old)old.remove();if(!body)return;
   const el=document.createElement("p");el.className="srctoast";el.setAttribute("role","status");
-  el.textContent=`No study material for this part yet ("${String(text).trim().slice(0,60)}"). Saved to your gap list.`;body.querySelector(".srcwrap").appendChild(el);setTimeout(()=>el.remove(),5000)}
+  el.textContent="No lesson or question covers this line yet. That's OK: not every line is on the exam. We saved it so we can add one if it's useful.";body.querySelector(".srcwrap").appendChild(el);setTimeout(()=>el.remove(),9000)}
 
 /* ---------- open the study item for a mapped part ---------- */
 function openItem(id){
