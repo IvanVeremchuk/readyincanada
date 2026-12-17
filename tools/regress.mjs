@@ -321,6 +321,29 @@ const FEATURES = {
     if (big.length) bad("picture copies over 20 KB: " + big.join("; "));
   },
 
+  // task 142: three step-only explainers (DCPD + Collision at 50%, fault rules as the cars move, non-earner timing):
+  // no "Play all steps", voice off at first, every step reachable with Next; and a matching Practice answer offers one, folded, before "Next"
+  "Course: step-only explainers, and their link under an answer": async (p, s, bad) => {
+    await go(p, "#course");
+    for (const [id, n] of [["dcpd-collision-50", 6], ["fault-moves", 9], ["non-earner-18", 6]]) {
+      const r0 = await p.evaluate(id => { const h = document.querySelector(`[data-explainer="${id}"]`); if (!h) return null;
+        for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView();
+        const b = h.querySelector(".xbox"); return b && { play: !!b.querySelector('[data-x="play"]'), voice: !!(b.querySelector('[data-x="voice"]') || {}).checked }; }, id);
+      if (!r0) { bad(`${id}: not in a lesson`); continue; }
+      if (r0.play || r0.voice) bad(`${id}: play button ${r0.play}, voice on ${r0.voice}`);
+      for (let k = 1; k < n; k++) await p.click(`[data-explainer="${id}"] [data-x="next"]`);
+      const last = await p.evaluate(id => document.querySelector(`[data-explainer="${id}"] .xn`).textContent, id);
+      if (last !== `Step ${n} of ${n}`) bad(`${id}: after Next × ${n - 1}: "${last}"`);
+    }
+    await go(p, "#practice");
+    const a = await p.evaluate(() => { const q = MQ.find(q => /^Mia is 50% at fault/.test(q.q)); if (!q) return null; deck = [q]; i = 0; answered = false; render(); return q.a; });
+    if (a == null) return bad("gaps#16 (Mia, 50% at fault) not found");
+    await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
+    const q = await p.evaluate(() => { const d = document.querySelector("#quiz .fb > .qxpl"), nr = document.querySelector("#quiz .fb > .nextrow");
+      return d && { open: d.open, before: !!nr && !!(d.compareDocumentPosition(nr) & Node.DOCUMENT_POSITION_FOLLOWING) }; });
+    if (!q) bad("no step-by-step link under the gaps#16 answer"); else if (q.open || !q.before) bad(`step-by-step link: open ${q.open}, before Next ${q.before}`);
+  },
+
   // round 3, #3: the question must start right under the sticky timer (from the intro, after Next, Previous and a grid jump),
   // and nothing but the mock is around it: no hard-rules explainers, best scores, night-before card, or Term/OPCFs/Big picture tabs
   "Mocks: question under the timer, nothing around it": async (p, s, bad) => {

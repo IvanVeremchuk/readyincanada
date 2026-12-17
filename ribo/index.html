@@ -253,6 +253,9 @@ details.lesson h4.figt{scroll-margin-top:calc(var(--navh,110px) + 10px)}
 .xposter{position:relative;display:block;padding:0;border:0;background:none;cursor:pointer} .xposter,.xfilm video{width:min(100%,300px);aspect-ratio:9/16;border-radius:12px;overflow:hidden} .xposter img,.xfilm video{display:block;width:100%;height:100%;object-fit:cover;background:#0f161c} .xfilm video{width:min(100%,300px);height:auto}
 .xplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;background:rgba(15,22,28,.82);display:grid;place-items:center} .xplay svg{width:34px;height:34px;fill:#fff;margin-left:4px} .xposter:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .xsrc{margin:0;font-size:14px;color:var(--muted)}
+.xroad{fill:var(--line)} .xlane{stroke:var(--card);stroke-width:2.5;stroke-dasharray:10 8} .xlamp{fill:#ffd54a;stroke:var(--ink);stroke-width:1} .xtail{fill:var(--bad)}
+.xctl.xman{grid-template-columns:1fr 1.6fr}
+.qxpl{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--paper)} .qxpl > summary{cursor:pointer;min-height:44px;padding:11px 0;font-weight:600;color:var(--accent)} .qxpl > summary b{color:var(--ink)} .qxpl[open]{padding-bottom:12px} .qxpl .xbox{padding:10px}
 #xplList{display:flex;flex-direction:column;gap:8px} .xdet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;scroll-margin-top:calc(var(--navh,110px) + 10px)} .xdet summary{cursor:pointer;padding:12px 0;min-height:44px} .xdet .xtt{font-weight:700} .xdet .w{display:block;color:var(--muted);font-size:14px} .xdet[open]{padding-bottom:14px} .xdet .xbox{border:0;padding:0}
 .xtool{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px} .xtool h4{margin:0;font:700 16px var(--display)} .xtool p{margin:0} .xhint{color:var(--muted);font-size:15px}
 .xsl{display:flex;flex-direction:column;gap:2px} .xsl input{width:100%;min-height:36px;accent-color:var(--accent);margin:0}
@@ -824,6 +827,10 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
     <div class="splitkey"><span><i class="s-ok"></i>Part you didn't cause → <b>DCPD</b> (Section 6), minus that % of the DCPD deductible</span><span><i class="s-warn"></i>Your at-fault part → only <b>Collision or All Perils</b> pays it (optional cover for your own car), minus that % of its deductible (the part you pay yourself). If you don't have either one, you pay it.</span></div>
     <p class="cap"><b>Deductible</b> = the amount you agree to pay yourself toward each claim. It is shown on your Certificate. The insurer pays only the damage above it. (OAP 1, 6.4.2 and 7.3)</p>
 
+    <h4 class="figt">50% at fault: DCPD and Collision split the bill</h4>
+    <p class="cap"><b>Rule:</b> DCPD pays the part you didn't cause, minus its deductible × your not-at-fault %. Collision pays your part, minus its deductible × your at-fault %. (OAP 1, 6.4.2 and 7.3)</p>
+    <div data-explainer="dcpd-collision-50"></div>
+
     <h4 class="figt">Fault Determination Rules at a glance</h4>
     <div class="faults">
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Rear-end: the following car is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
@@ -848,6 +855,9 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
         <path d="M76 52 L92 62" class="arr"/><text x="54" y="55" class="ctxt" text-anchor="middle">B</text><text x="112" y="75" class="ctxt" text-anchor="middle">A</text></svg>
         <figcaption><b>Parked car</b> B hits A, which is parked: <b>B 100%</b>, A 0% (s. 17 (1)).</figcaption></figure>
     </div>
+
+    <h4 class="figt">Fault rules as the cars move: rear-end, backing, lane change</h4>
+    <div data-explainer="fault-moves"></div>
 
     <h4 class="figt">Driving a car that isn't yours</h4>
     <p class="cap">Your policy is mainly for your own car. When you drive a car you don't own, some of your coverages still protect you. Which ones depends on whose car it is.</p>
@@ -916,6 +926,9 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
         </tbody>
       </table></div>
       <div class="note"><b>July 1, 2026 change:</b> only <b>medical, rehabilitation and attendant care</b> accident benefits stay mandatory ($65,000 combined for non-catastrophic injuries, $1,000,000 for catastrophic). Income replacement, non-earner, caregiver, death and funeral and the other benefits became optional. Optional benefits apply only to the named insured, spouse, dependants and listed drivers. Auto insurance is now first payer for medical and rehab (not medication), ahead of workplace and individual health plans (SABS s. 47 (2.1)). Exam items may still be updating, so read FSRA's summary and check which version your exam provider tests.</div>
+      <h4 class="figt">Non-earner benefit: the 4-week wait and age 18</h4>
+      <p class="cap"><b>Rule:</b> no non-earner benefit for the first 4 weeks after the complete inability starts, none before age 18, and none more than 104 weeks after the accident. (SABS s. 12 (3))</p>
+      <div data-explainer="non-earner-18"></div>
       <h3>Endorsements (OPCFs) to know by number</h3>
       <div class="tbl"><table>
         <thead><tr><th>OPCF</th><th>Purpose</th></tr></thead>
@@ -1794,7 +1807,7 @@ function showAnswer(q,opts,btn,ok){
   if(w){fb.querySelector(".explain span").textContent=w.main;
     fb.querySelector(".explain").appendChild(whyNotList(w,q,btn?+btn.dataset.oi:-1,oi=>{const k=opts.querySelector(`.opt[data-oi="${oi}"] .k`);return k?k.textContent:""}))}
   else fb.querySelector(".explain span").textContent=q.e;
-  addFigLink(fb,q,false);
+  addFigLink(fb,q,false);if(window.XPL)XPL.qlink(fb,q);
   $("#next").onclick=()=>{i++;render();const c=$("#quiz .qcard"),nav=document.querySelector("nav.tabs");if(!c)return;
     const top=c.getBoundingClientRect().top,nb=nav?nav.getBoundingClientRect().bottom:0;if(top<nb||c.getBoundingClientRect().bottom>innerHeight)scrollTo({top:scrollY+top-nb-8})};
 }
@@ -1980,7 +1993,7 @@ function mockResult(r){
     el.querySelector(".corr").textContent="Correct: "+q.o[q.a];
     const w=whyNot(q),ex=el.querySelector(".ex");
     if(w){ex.textContent=w.main;ex.appendChild(whyNotList(w,q,a===null?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
-    else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(el,q,true);host.appendChild(el)});
+    else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(el,q,true);if(window.XPL)XPL.qlink(el,q);host.appendChild(el)});
   if(wrong.length)list($("#mMiss"),wrong);if(skipped.length)list($("#mSkip"),skipped);
   const under=el=>{if(!el)return;const nav=document.querySelector("nav.tabs"),top=el.getBoundingClientRect().top,nb=nav?nav.getBoundingClientRect().bottom:0;if(Math.abs(top-nb-8)>4)scrollTo({top:scrollY+top-nb-8})};   // just under the tab bar
   const redo=items=>{mock=null;redoDeck=items.map(x=>x[0]);topic="mockredo";setMode("practice");buildFilters();start();under($("#quiz .qcard"))};
@@ -2478,7 +2491,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="cites.js?v=5"></script>
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
-<script src="explainers.js?v=20"></script>
+<script src="explainers.js?v=21"></script>
 <script src="laws/laws.js?v=6"></script>
 <script src="laws/ui.js?v=1"></script>
 <script src="laws/oap.js?v=4"></script>

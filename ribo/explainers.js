@@ -7,7 +7,11 @@
    The picture is 360 wide; x and y are the middle of each part. Tones: a, b, other, plain.
    film:   optional short video (src, poster, t = heading, info). It loads only when someone taps play.
    tool:   optional "try it yourself" part below the steps; type names a function in TOOLS (oapmap, priority, fault). An explainer can be only a tool, with no steps.
-   quiz:   one question with its steps hidden until asked. Answers here are not saved in the learner's progress. */
+   quiz:   one question with its steps hidden until asked. Answers here are not saved in the learner's progress.
+   manual: true = no "Play all steps": only Back and Next step, and the computer voice starts off.
+   Extra part kinds: "road" (w, h, lanes; dashed lines between lanes). A car with lamp:1 shows its front.
+   An on entry may have a 5th value: the turn in degrees (90 = the car's front points down).
+   asks:   which questions show this explainer under their explanation: {d:[areas], re:/words in the question or its answer/ or a list that must all match}. */
 const EXPLAINERS=[
 {id:"oap-map",d:"auto",
  title:"OAP 1 on one page: zoom in to any part",
@@ -221,7 +225,109 @@ const EXPLAINERS=[
   steps:["You were 25% at fault, so 75% was not your fault.","DCPD pays for the part you didn't cause: 75% × $8,000 = <b>$6,000</b> (6.4.1).","Your own 25% ($2,000) is for Collision, if you bought it (7.1.1).","A deductible may come off each one (6.4.2, 7.3)."]},
  note:"This shows which coverage answers, not amounts. Fault comes from the Fault Determination Rules (6.4.1).",
  source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 1, 3.3, 4, 5.2, 6, 7.1 and 7.3",
-  u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}}
+  u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
+{id:"dcpd-collision-50",d:"auto",manual:true,
+ title:"50% at fault: DCPD and Collision split the bill",
+ sub:"OAP 1, sections 6.4.1, 6.4.2 and 7.3",
+ about:"Mia is 50% at fault and her car has $8,000 of damage. DCPD pays the part she didn't cause, Collision pays her part, and each deductible is cut to its share: $3,850 + $3,750 = $7,600.",
+ asks:{d:["auto"],re:[/\b(DC-?PD|Direct Compensation)\b/i,/\bcollision (or upset )?(coverage|deductible)|\bcollision\b[^?.]*\bdeductible\b/i,/\b\d+% (at fault|responsible)\b/i]},
+ height:230,
+ parts:{
+  head:{kind:"text",size:"l"},car:{kind:"car",tone:"a"},hit:{kind:"burst"},carL:{kind:"text",size:"m"},dedL:{kind:"text",size:"s"},
+  dc:{kind:"box",w:148,h:44,tone:"a"},co:{kind:"box",w:148,h:44,tone:"other"},
+  dcL:{kind:"text",size:"s",tone:"a"},coL:{kind:"text",size:"s"},
+  dcD:{kind:"text",size:"s"},coD:{kind:"text",size:"s"},sum:{kind:"text",size:"m"}},
+ steps:[
+  {say:"Mia is in a collision in Ontario. She is 50% at fault. Her car has $8,000 of damage. Her DCPD deductible is $300, and her Collision deductible is $500.",
+   on:{head:[180,30,"50% at fault"],car:[150,112],hit:[198,96],carL:[180,165,"Damage: $8,000"],dedL:[180,196,"Deductibles: DCPD $300 · Collision $500"]}},
+  {say:"Fault splits the damage in two. DCPD pays the part she didn't cause: 50% of $8,000 is $4,000. Collision pays her own 50%: another $4,000.",
+   on:{head:[180,30,"Split by fault"],dc:[105,100,"$4,000"],co:[255,100,"$4,000"],dcL:[105,144,"DCPD: not her fault"],coL:[255,144,"Collision: her fault"]}},
+  {say:"Each deductible is cut to the same share. DCPD's $300 is multiplied by the 50% she was not at fault: $150. So DCPD pays $4,000 minus $150: $3,850.",
+   on:{head:[180,30,"DCPD: 50% of $300"],dc:[105,100,"$3,850"],co:[255,100,"$4,000"],dcL:[105,144,"DCPD: not her fault"],coL:[255,144,"Collision: her fault"],dcD:[105,172,"− $150 (50% of $300)"]}},
+  {say:"Collision's $500 is multiplied by the 50% she was at fault: $250. So Collision pays $4,000 minus $250: $3,750.",
+   on:{head:[180,30,"Collision: 50% of $500"],dc:[105,100,"$3,850"],co:[255,100,"$3,750"],dcL:[105,144,"DCPD: not her fault"],coL:[255,144,"Collision: her fault"],dcD:[105,172,"− $150 (50% of $300)"],coD:[255,172,"− $250 (50% of $500)"]}},
+  {say:"Together: $3,850 plus $3,750 is $7,600. Mia pays the rest herself: $150 plus $250, which is $400.",
+   on:{head:[180,30,"Paid: $7,600"],dc:[105,100,"$3,850"],co:[255,100,"$3,750"],dcL:[105,144,"DCPD"],coL:[255,144,"Collision"],dcD:[105,172,"− $150"],coD:[255,172,"− $250"],sum:[180,208,"Mia pays $400"]}},
+  {say:"The trap: taking off both deductibles in full gives $8,000 minus $300 minus $500, which is $7,200. That is wrong: each deductible is cut to its share of fault.",
+   on:{head:[180,30,"Not $7,200"],dc:[105,100,"$3,850"],co:[255,100,"$3,750"],dcL:[105,144,"DCPD"],coL:[255,144,"Collision"],sum:[180,190,"$8,000 − $300 − $500 = $7,200 ✗"]}}],
+ quiz:{
+  q:"The policy's own example: you are 25% at fault and your car has $5,000 of damage. Your DCPD deductible is $300 and your Collision deductible is $500. How much do DCPD and Collision pay together?",
+  o:["$4,200","$4,500","$4,650","$4,700"],a:2,
+  yes:"Right: $4,650.",no:"Not yet. Try again, or look at the steps.",
+  steps:["DCPD pays the 75% you didn't cause: 75% × $5,000 = $3,750, less 75% of $300 ($225) = <b>$3,525</b> (6.4.2).","Collision pays your 25%: 25% × $5,000 = $1,250, less 25% of $500 ($125) = <b>$1,125</b> (7.3).","Together: $3,525 + $1,125 = <b>$4,650</b>. You pay $225 + $125 = $350."]},
+ note:"The $8,000 example is our practice question (Gaps mock); the $5,000 one is the policy's own Example #4 in 7.3.",
+ source:{t:"OAP 1, Ontario Automobile Policy (FSRA, PDF), OAP 1-EN.5 (07-2026), sections 6.4.1, 6.4.2 and 7.3",
+  u:"https://www.fsrao.ca/media/14931/download"}},
+{id:"fault-moves",d:"auto",manual:true,
+ title:"Fault rules as the cars move: rear-end, backing, lane change",
+ sub:"Fault Determination Rules (Reg. 668), sections 6 (2), 19 (a) and 10 (4)",
+ about:"Three common crashes, one step at a time: who was where, how the cars moved, and the rule that sets the fault.",
+ asks:{d:["auto"],re:/\brear-?end|\bfrom (behind|the rear)\b|\bbacking\b|\bbacks? (up|out)\b|\breversing\b|\bchang(e|es|ing) lanes?\b|\blane change\b/i},
+ height:240,
+ parts:{
+  road:{kind:"road",w:360,h:96,lanes:2},drv:{kind:"box",w:44,h:70,tone:"plain"},
+  head:{kind:"text",size:"l"},A:{kind:"car",tone:"a",lamp:1},B:{kind:"car",tone:"b",lamp:1},hit:{kind:"burst"},
+  aL:{kind:"text",size:"m",tone:"a"},bL:{kind:"text",size:"m",tone:"b"},go:{kind:"text",size:"s"},rule:{kind:"text",size:"s"}},
+ steps:[
+  {say:"Rear-end. A and B drive the same way, in the same lane. B is behind A.",
+   on:{head:[180,28,"Rear-end"],road:[180,122],A:[240,152],B:[90,152],aL:[240,112,"A"],bL:[90,112,"B"],go:[180,190,"both going →"]}},
+  {say:"A stops. B doesn't stop in time and hits A from behind.",
+   on:{head:[180,28,"Rear-end"],road:[180,122],A:[250,152],B:[174,152],hit:[212,138],aL:[250,112,"A"],bL:[174,112,"B"],go:[180,190,"A stopped, B hits it"]}},
+  {say:"The rule: the car behind is 100% at fault. A is not at fault, whether A was stopped or moving forward. Fault Determination Rules, section 6 (2).",
+   on:{head:[180,28,"B 100% · A 0%"],road:[180,122],A:[250,152],B:[174,152],hit:[212,138],aL:[250,112,"A 0%"],bL:[174,112,"B 100%"],rule:[180,200,"Reg. 668, s. 6 (2)"]}},
+  {say:"Backing. A backs out of a driveway into the road. B is driving along the road.",
+   on:{head:[180,28,"Backing up"],road:[180,122],drv:[262,205,""],A:[262,212,null,null,90],B:[60,152],aL:[300,205,"A"],bL:[60,112,"B"],go:[120,200,"A backs up ↑"]}},
+  {say:"A backs into B's lane, and they collide.",
+   on:{head:[180,28,"Backing up"],road:[180,122],drv:[262,205,""],A:[262,158,null,null,90],B:[198,152],hit:[238,140],aL:[300,170,"A"],bL:[198,112,"B"],go:[120,200,"A backs up ↑"]}},
+  {say:"The rule: the car that is backing up is 100% at fault. B is not at fault. Fault Determination Rules, section 19 (a).",
+   on:{head:[180,28,"A 100% · B 0%"],road:[180,122],drv:[262,205,""],A:[262,158,null,null,90],B:[198,152],hit:[238,140],aL:[308,170,"A 100%"],bL:[198,112,"B 0%"],rule:[100,205,"Reg. 668, s. 19 (a)"]}},
+  {say:"Lane change. A and B drive the same way, in lanes side by side.",
+   on:{head:[180,28,"Lane change"],road:[180,122],A:[230,104],B:[110,152],aL:[230,66,"A"],bL:[110,192,"B"],go:[290,192,"both going →"]}},
+  {say:"B changes lanes into A's lane, and they collide.",
+   on:{head:[180,28,"Lane change"],road:[180,122],A:[262,104],B:[190,124,null,null,-14],hit:[226,114],aL:[262,66,"A"],bL:[190,178,"B"],go:[290,192,"B moves over"]}},
+  {say:"The rule: the car changing lanes is 100% at fault. A is not at fault. Fault Determination Rules, section 10 (4).",
+   on:{head:[180,28,"B 100% · A 0%"],road:[180,122],A:[262,104],B:[190,124,null,null,-14],hit:[226,114],aL:[262,66,"A 0%"],bL:[190,178,"B 100%"],rule:[290,200,"Reg. 668, s. 10 (4)"]}}],
+ quiz:{
+  q:"Car A slows and turns left into a driveway. Car B, behind it in the same lane, hits A from the rear. How is fault shared?",
+  o:["A 100%, B 0%","A 0%, B 100%","A 50%, B 50%","A 75%, B 25%"],a:1,
+  yes:"Right: the car behind is 100% at fault.",no:"Not yet. Try again, or look at the steps.",
+  steps:["Same lane, same direction, and B hits A from behind: a rear-end.","A was turning into a driveway. The rule covers that too: A is not at fault (s. 6 (3)).","So <b>B 100%, A 0%</b>."]},
+ note:"Weather and road conditions don't change these rules. The Laws page shows every rule as a small crash.",
+ source:{t:"Fault Determination Rules, R.R.O. 1990, Reg. 668 (e-Laws, current to Nov 27, 2026), sections 6, 10 and 19",
+  u:"https://www.ontario.ca/laws/regulation/900668"}},
+{id:"non-earner-18",d:"auto",manual:true,
+ title:"Non-earner benefit: the 4-week wait and age 18",
+ sub:"SABS, section 12 (3)",
+ about:"A student is 17 at the accident and turns 18 ten months later. Two waits apply, and the later one decides when the non-earner benefit can start.",
+ asks:{d:["auto"],re:/\bnon-earner\b/i},
+ height:220,
+ parts:{
+  head:{kind:"text",size:"l"},line:{kind:"box",w:300,h:6,tone:"plain"},
+  t0:{kind:"box",w:3,h:36,tone:"plain"},t18:{kind:"box",w:3,h:36,tone:"plain"},t104:{kind:"box",w:3,h:36,tone:"plain"},
+  l0:{kind:"text",size:"s"},l18:{kind:"text",size:"s"},l104:{kind:"text",size:"s"},
+  wait:{kind:"box",w:12,h:30,tone:"other"},age:{kind:"box",w:126,h:30,tone:"other"},pay:{kind:"box",w:174,h:30,tone:"a"},pay22:{kind:"box",w:288,h:30,tone:"a"},
+  wL:{kind:"text",size:"s"},aL:{kind:"text",size:"s"},pL:{kind:"text",size:"s",tone:"a"},who:{kind:"person",tone:"b"}},
+ steps:[
+  {say:"A full-time student is 17 when the accident happens. From that day she can't carry on a normal life. Her policy has the optional non-earner benefit.",
+   on:{head:[180,28,"17 at the accident"],who:[60,80],line:[180,120],t0:[30,120],l0:[40,160,"Accident"]}},
+  {say:"First wait: nothing is paid for the first 4 weeks after the complete inability starts. SABS section 12 (3) (a).",
+   on:{head:[180,28,"Wait 1: 4 weeks"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],wait:[36,120],wL:[120,190,"first 4 weeks: not paid"]}},
+  {say:"Second wait: nothing is paid before she is 18. Section 12 (3) (b). She turns 18 ten months after the accident.",
+   on:{head:[180,28,"Wait 2: age 18"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],age:[93,120],t18:[156,120],l18:[156,160,"18th birthday"],aL:[180,190,"before 18: not paid (10 months)"]}},
+  {say:"Both waits apply. The 4 weeks end long before her birthday, so the later date wins: the benefit can start on her 18th birthday.",
+   on:{head:[180,28,"Starts at 18"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],age:[93,120],t18:[156,120],l18:[156,160,"18th birthday"],pay:[243,120],pL:[243,88,"can be paid"],aL:[180,190,"the later wait wins"]}},
+  {say:"And it ends: no non-earner benefit is paid for more than 104 weeks after the accident. Section 12 (3) (c).",
+   on:{head:[180,28,"Ends at 104 weeks"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],age:[93,120],t18:[156,120],l18:[156,160,"18th birthday"],pay:[243,120],pL:[243,88,"can be paid"],t104:[330,120],l104:[318,160,"104 weeks"]}},
+  {say:"Compare a student who is 22. The age wait doesn't apply, so only the 4 weeks count: the benefit can start after the first 4 weeks.",
+   on:{head:[180,28,"Age 22: after 4 weeks"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],wait:[36,120],pay22:[186,120],pL:[186,88,"can be paid"],t104:[330,120],l104:[318,160,"104 weeks"],wL:[120,190,"first 4 weeks: not paid"]}}],
+ quiz:{
+  q:"A 22-year-old full-time university student, covered by a policy with the optional non-earner benefit, now has a complete inability to carry on a normal life. When may the benefit start?",
+  o:["After the first week of disability","After the first four weeks after the onset of the complete inability","Only after 104 weeks","Only once the student turns 25"],a:1,
+  yes:"Right: after the first 4 weeks.",no:"Not yet. Try again, or look at the steps.",
+  steps:["The 4-week wait applies to everyone: nothing for the first 4 weeks (s. 12 (3) (a)).","The age wait is only for people under 18 (s. 12 (3) (b)). At 22 it doesn't apply.","So it can start <b>after the first four weeks</b>. One week is the income replacement wait, not this one."]},
+ note:"The line is drawn roughly to scale: 104 weeks is about two years. The 17-year-old is our practice question (exam 2).",
+ source:{t:"Statutory Accident Benefits Schedule, O. Reg. 34/10 (e-Laws, version from July 1, 2026), section 12 (3)",
+  u:"https://www.ontario.ca/laws/regulation/100034"}}
 ];
 
 (function(){
@@ -232,7 +338,9 @@ const players=[];
 
 /* ---------- picture: parts that move from step to step ---------- */
 function shape(p){
-  if(p.kind==="car")return '<rect class="xf" x="-38" y="-12" width="76" height="17" rx="6"/><path class="xf" d="M-24 -10 L-16 -26 H12 L24 -10 Z"/><circle class="xw" cx="-21" cy="6" r="7.5"/><circle class="xw" cx="21" cy="6" r="7.5"/>';
+  if(p.kind==="car")return '<rect class="xf" x="-38" y="-12" width="76" height="17" rx="6"/><path class="xf" d="M-24 -10 L-16 -26 H12 L24 -10 Z"/><circle class="xw" cx="-21" cy="6" r="7.5"/><circle class="xw" cx="21" cy="6" r="7.5"/>'+(p.lamp?'<rect class="xlamp" x="33" y="-9" width="6" height="6" rx="1.5"/><rect class="xtail" x="-39" y="-9" width="4" height="6" rx="1"/>':"");
+  if(p.kind==="road"){let d="";for(let i=1;i<(p.lanes||1);i++){const y=-p.h/2+p.h*i/p.lanes;d+=`<line class="xlane" x1="${-p.w/2}" y1="${y}" x2="${p.w/2}" y2="${y}"/>`}
+    return `<rect class="xroad" x="${-p.w/2}" y="${-p.h/2}" width="${p.w}" height="${p.h}"/>${d}`}
   if(p.kind==="box")return `<rect class="xf" x="${-p.w/2}" y="${-p.h/2}" width="${p.w}" height="${p.h}" rx="5"/><text class="xbt" text-anchor="middle" dy=".35em"></text>`;
   if(p.kind==="brace")return `<path class="xbr" d="M${-p.w/2} -6 V4 H${p.w/2} V-6"/>`;
   if(p.kind==="person")return '<circle class="xf" cx="0" cy="-12" r="10"/><path class="xf" d="M-18 24 V14 a12 12 0 0 1 12 -12 H6 a12 12 0 0 1 12 12 V24 Z"/>';
@@ -243,11 +351,11 @@ function picture(parts,height){
   const els={};Object.entries(parts).forEach(([id,p])=>{const g=document.createElementNS(NS,"g");g.innerHTML=shape(p);svg.appendChild(g);els[id]=g});
   return {svg,show(on){
     // a part that comes into view is put in its place first and only fades in; one that stays on slides there
-    let fresh=false;Object.keys(parts).forEach(id=>{const s=on[id],g=els[id];if(s&&!g.matches(".xp:not(.off)")){g.setAttribute("class","xp off");g.style.transform=`translate(${s[0]}px,${s[1]}px)`;fresh=true}});
+    let fresh=false;Object.keys(parts).forEach(id=>{const s=on[id],g=els[id];if(s&&!g.matches(".xp:not(.off)")){g.setAttribute("class","xp off");g.style.transform=`translate(${s[0]}px,${s[1]}px)`+(s[4]?` rotate(${s[4]}deg)`:"");fresh=true}});
     if(fresh)svg.getBoundingClientRect();
     Object.entries(parts).forEach(([id,p])=>{const g=els[id],s=on[id];
     g.setAttribute("class","xp t-"+((s&&s[3])||g.dataset.tone||p.tone||"plain")+(s?"":" off"));if(!s)return;
-    if(s[3])g.dataset.tone=s[3];g.style.transform=`translate(${s[0]}px,${s[1]}px)`;
+    if(s[3])g.dataset.tone=s[3];g.style.transform=`translate(${s[0]}px,${s[1]}px)`+(s[4]?` rotate(${s[4]}deg)`:"");
     const t=g.querySelector("text");if(t&&s[2]!=null)t.textContent=s[2]})}}}
 
 /* ---------- "try it yourself" parts: tool.type picks one ---------- */
@@ -422,14 +530,14 @@ function mount(host,x){
   const pic=picture(x.parts,x.height),n=x.steps.length;
   box.innerHTML=`<div class="xstage"></div>
 <p class="xcap" aria-live="polite"><span class="xn"></span><span class="xsay"></span></p>
-<div class="xctl"><button type="button" class="btn" data-x="play"></button><button type="button" class="btn ghost" data-x="back">Back</button><button type="button" class="btn ghost" data-x="next">Next</button></div>
+${x.manual?`<div class="xctl xman"><button type="button" class="btn ghost" data-x="back">Back</button><button type="button" class="btn" data-x="next">Next step</button></div>`:`<div class="xctl"><button type="button" class="btn" data-x="play"></button><button type="button" class="btn ghost" data-x="back">Back</button><button type="button" class="btn ghost" data-x="next">Next</button></div>`}
 ${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer voice</label><button type="button" class="xlink" data-x="panel">Voice and speed</button></div>`:""}`;
   box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);if(x.pace)box.style.setProperty("--xdur",(0.9*x.pace).toFixed(2)+"s");
   const el=k=>box.querySelector(`[data-x="${k}"]`),say=box.querySelector(".xsay"),num=box.querySelector(".xn");
   let k=0,playing=false,timer=0,run=0;
-  const voiceOn=()=>!!V&&store.get("ribo-xpl-voice",true);
+  const VK=x.manual?"ribo-xpl-voice-manual":"ribo-xpl-voice",voiceOn=()=>!!V&&store.get(VK,!x.manual);   // step-only explainers start muted
   function draw(){pic.show(x.steps[k].on);const s=x.steps[k].say;if(say.textContent!==s){num.textContent=`Step ${k+1} of ${n}`;say.textContent=s}
-    el("play").textContent=playing?"Pause":k===n-1?"Play all steps again":"Play all steps";
+    if(el("play"))el("play").textContent=playing?"Pause":k===n-1?"Play all steps again":"Play all steps";
     el("back").setAttribute("aria-disabled",String(k===0));el("next").setAttribute("aria-disabled",String(k===n-1));
     if(V)el("voice").checked=voiceOn()}
   function quiet(){run++;clearTimeout(timer);if(V)V.hush(me)}
@@ -449,7 +557,7 @@ ${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer vo
   box.addEventListener("click",e=>{const b=e.target.closest("button[data-x]");if(!b)return;const a=b.dataset.x;
     if(a==="play"){if(playing){playing=false;quiet();draw();return}others();if(k===n-1)k=0;playing=true;go()}
     else if(a==="back")move(-1);else if(a==="next")move(1);else if(a==="panel")V.panel()});
-  if(V)el("voice").onchange=()=>{store.set("ribo-xpl-voice",el("voice").checked);if(playing)go();else quiet()};
+  if(V)el("voice").onchange=()=>{store.set(VK,el("voice").checked);if(playing)go();else if(el("voice").checked)go();else quiet()};
   box.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||!e.target.closest(".xctl"))return;
     if(e.key==="ArrowRight"){e.preventDefault();move(1)}else if(e.key==="ArrowLeft"){e.preventDefault();move(-1)}});
   const det=host.closest("details");for(let dd=det;dd;dd=dd.parentElement&&dd.parentElement.closest("details")){const D=dd;D.addEventListener("toggle",()=>{if(!D.open)stop()})}
@@ -491,6 +599,14 @@ function film(box,f,det){
     b.replaceWith(v);const p=v.play();if(p)p.catch(()=>{});v.focus({preventScroll:true})};
   box.appendChild(d)}
 
+/* ---------- under a question's explanation: "Show me step by step", folded, mounted on first open ---------- */
+function qlink(host,q){if(!q||!host)return;const t=q.q+" "+q.o[q.a];
+  const x=EXPLAINERS.find(z=>z.asks&&z.asks.d.includes(q.d)&&[].concat(z.asks.re).every(r=>r.test(t)));   // re: one pattern, or a list that must all match
+  if(!x||host.querySelector(":scope > .qxpl"))return;
+  const d=document.createElement("details");d.className="qxpl";d.innerHTML='<summary>Show me step by step: <b></b></summary><div></div>';d.querySelector("b").textContent=x.title;
+  d.addEventListener("toggle",()=>{if(d.open)mount(d.lastElementChild,x)});
+  const nr=host.querySelector(":scope > .nextrow");if(nr)host.insertBefore(d,nr);else host.appendChild(d)}   // before "Next question", so it reads as part of the answer
+
 /* ---------- where they appear ---------- */
 document.querySelectorAll("[data-explainer]").forEach(h=>mount(h,byId(h.dataset.explainer)));
 const list=document.querySelector("#xplList");
@@ -503,5 +619,5 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-open-expla
 EXPLAINERS.forEach(x=>SEARCH.push({k:"Step by step",t:x.title,a:x.sub+". "+x.about,go:()=>openExplainer(x.id)}));
 addEventListener("hashchange",()=>players.forEach(p=>p.stop()));
 // for the Laws page (laws/*.js): the same players, tools and question box
-window.XPL={mount,TOOLS,picture,quiz,foot,money,openExplainer,reducedMotion,stopAll:()=>players.forEach(p=>p.stop())};
+window.XPL={mount,TOOLS,picture,quiz,foot,money,openExplainer,qlink,reducedMotion,stopAll:()=>players.forEach(p=>p.stop())};
 })();
