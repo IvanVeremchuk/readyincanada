@@ -14,8 +14,8 @@ const D=[
   "Suspends coverage while the car is stored and not driven, usually keeping comprehensive so it's still protected against things like theft or fire.","A client stores a car for months, like a convertible over the winter.","use","pause"],
  ["17","Reinstatement of Coverage","Turn coverage back on",
   "Reinstates the coverage that OPCF 16 suspended, so the car can be driven again.","The stored car goes back on the road.","use","play"],
- ["19",null,"Limit payment to a stated value",
-  "Limits the amount paid for loss or damage to a stated amount. Often used for older or unusual vehicles.","An older or unusual car whose value is hard to set.","value","tag"],
+ ["19",null,"Old form: limit payment to a stated value",
+  "Not in FSRA's current OPCF table (checked Dec 2026). It limited the amount paid for loss or damage to a stated amount, often for older or unusual vehicles.","Not a current form. To set a car's value ahead of time, use OPCF 19A, agreed value.","value","tag"],
  ["19A","Agreed Value of Automobiles","Agreed value",
   "The insurer and the client agree on the car's value ahead of time, usually from an appraisal.","A classic, antique or customised car with a value that depreciation tables don't reflect.","value","tagok"],
  ["20","Coverage for Transportation Replacement","Rental car after a loss",
@@ -30,8 +30,8 @@ const D=[
   "Reduces the coverage when the person it names drives the car.","A household member is a high risk, and the client agrees to reduced coverage when that person drives.","who","person-"],
  ["28A","Excluded Driver","Exclude a named driver",
   "Excludes the named driver. If that person drives the car anyway, the policy gives no coverage, not even for passengers, except the Accident Benefits the law requires (OAP 1, 1.8.2). Explain this clearly and document it.","A high-risk household member must not drive the car, for example to make the policy affordable.","who","personx"],
- ["39",null,"Accident waiver",
-  "Under the insurer's rules, the client's first at-fault accident doesn't raise their premium.","A client with a clean record who wants to protect their rate.","prot","star"],
+ ["39",null,"Old form: accident waiver",
+  "Not in FSRA's current OPCF table (checked Dec 2026). It was the accident waiver form: under the insurer's rules, the client's first at-fault accident didn't raise their premium.","Not a current form. Any accident waiver depends on the insurer's own rules.","prot","star"],
  ["40","Fire Deductible","Fire deductible",
   "Applies a deductible to fire losses, which may lower the premium.","A client who wants a lower premium and accepts paying the first part of a fire loss.","value","fire"],
  ["43","Removing Depreciation Deduction","No depreciation (new car)",
@@ -95,7 +95,7 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 function card(n){const o=BY[String(n).toUpperCase()];if(!o)return null;
   return `<div class="occ" id="oc-${esc(o.n)}" data-noabbr><div class="ocn"><b>OPCF ${esc(o.n)}</b><span>${esc(o.name)}</span></div>
 <div class="ocbody"><p class="ocdoes">${esc(o.does)}</p><p class="ocsell"><b>When you'd sell it:</b> ${esc(o.sell)}</p>
-<p class="ocfsra">${o.fsra?`FSRA form title: ${esc(o.fsra)}`:"Not in FSRA's current list of standard forms."}</p></div>${pic(o.pic,o.n)}</div>`}
+<p class="ocfsra">${o.fsra?`FSRA form title: ${esc(o.fsra)}`:"Not in FSRA's current OPCF table (checked Dec 2026)."}</p></div>${pic(o.pic,o.n)}</div>`}
 function mini(n){const o=BY[String(n).toUpperCase()];if(!o)return null;
   return `<div class="ocmini" data-noabbr>${pic(o.pic,o.n)}<p><b>OPCF ${esc(o.n)}</b> ${esc(o.name)}: ${esc(o.does.split(". ")[0].replace(/\.$/,""))}.</p><button type="button" data-opcf="${esc(o.n)}">More</button></div>`}
 function list(){let h=`<p class="sidenote">An OPCF (Ontario Policy Change Form) is an endorsement: a change form added to the auto policy (OAP 1). It adds, removes or changes coverage. These are the ones the exam uses.</p>

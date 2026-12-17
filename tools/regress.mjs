@@ -813,6 +813,20 @@ const FEATURES = {
       if ((await show()).open) bad("the calculator opened by itself in a mock on a phone");
     }
   },
+
+  // task 162: OPCF 19 and 39 are not in FSRA's current OPCF table (checked Dec 2026). No question may treat them as current forms.
+  "OPCF 19 and 39 only as old forms, never as a current key": async (p, s, bad) => {
+    if (isPhone(s)) return;
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const out = [], old = /OPCF ?(19|39)(?![0-9A-Z])/,
+        banks = Q.concat(MQ).concat(Object.values(window.RIBO_MOCKS || {}).flatMap(m => m.q || []));
+      banks.forEach(q => { const all = q.q + " " + q.o.join(" ") + " " + q.e;
+        if (old.test(q.o[q.a]) && !/not in FSRA's current/.test(q.o[q.a])) out.push("keys on it: " + q.q.slice(0, 70));
+        if (old.test(all) && !/not in FSRA's current OPCF table/.test(q.e)) out.push("no 'not in FSRA's current OPCF table' note: " + q.q.slice(0, 70)); });
+      ["19", "39"].forEach(n => { const c = window.OPCFREF && OPCFREF.card(n) || ""; if (!/checked Dec 2026/.test(c)) out.push(`OPCF ${n} card lacks the note`); });
+      return out; });
+    r.forEach(bad);
+  },
   "Exam day card from Today and the mock start; the behind-pace line": async (p, s, bad) => {
     // task 90: the card opens from Today and from "Before you start"; more than 10 questions behind, the pace line says so without blocking anything
     await go(p, "#plan");
