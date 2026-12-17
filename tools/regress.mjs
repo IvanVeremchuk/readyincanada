@@ -663,6 +663,23 @@ const FEATURES = {
     if (!r.pane.seen) bad("the side panel's sketch is not in view");
   },
 
+  // task 176: four Map pictures (trust account, extra expense vs BI, CGL covered / not covered, Lloyd's / MGA / reinsurance)
+  "Map: trust, extra expense, CGL and Lloyd's pictures, found by title, no sideways overflow": async (p, s, bad) => {
+    await go(p, "#map");
+    const r = await p.evaluate(() => ["Trust account: the rules in one picture", "Extra expense or business interruption?", "CGL: covered and not covered", "Lloyd's, MGAs and reinsurance: who is who"].map(t => {
+      const n = typeof figNodes === "function" ? figNodes(t) : null, vw = document.documentElement.clientWidth;
+      const wide = (n || []).filter(e => e.getBoundingClientRect().right > vw + 1 || e.scrollWidth > e.clientWidth + 1).length;
+      const dup = (n || []).flatMap(e => [...e.querySelectorAll(".steps li > b:first-child")]).filter(b => /^\d/.test(b.textContent)).length;
+      return { t, n: n ? n.length : 0, wide, dup }; }));
+    for (const x of r) {
+      if (x.n < 3) bad(`'${x.t}': ${x.n} parts found by its title`);
+      if (x.wide) bad(`'${x.t}': ${x.wide} part(s) wider than the screen`);
+      if (x.dup) bad(`'${x.t}': a step title starts with a number (the step badge already numbers it)`);
+    }
+    const sw = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (sw > 1) bad(`the Map page scrolls sideways by ${sw}px`);
+  },
+
   // task 147 (Fable round 4 #1): a reload mid-mock opens on the mock; Today says Resume; Start asks twice before erasing the run
   "Mocks: a reload keeps the unfinished mock, Start asks before erasing it": async (p, s, bad) => {
     await go(p, "#practice");
