@@ -1,6 +1,6 @@
 // Offline support: keeps the app and question bank on the phone. Audio and video stream from the network and are never stored.
-const CACHE = "ribo-prep-v57";
-const SHELL = ["./", "index.html", "questions.js", "tracks.js", "topics.js", "extras.js", "side.js", "opcf.js", "cardpics.js", "explainers.js", "laws/laws.js", "laws/laws.css", "laws/ui.js", "laws/oap.js", "laws/oap2.js", "laws/rib.js", "laws/reg991.js", "laws/fsra.js", "laws/sabs.js", "laws/fdr.js", "laws/sabs-play.js", "laws/fsra-play.js", "laws/fdr-play.js", "laws/rib-play.js", "laws/reg991-play.js", "laws/drill-play.js", "mock/exam1.js", "mock/exam2.js", "mock/exam3.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "ribo-prep-v58";
+const SHELL = ["./", "index.html", "questions.js", "tracks.js", "topics.js", "extras.js", "side.js", "source.js", "opcf.js", "cardpics.js", "explainers.js", "laws/laws.js", "laws/laws.css", "laws/ui.js", "laws/oap.js", "laws/oap2.js", "laws/rib.js", "laws/reg991.js", "laws/fsra.js", "laws/sabs.js", "laws/fdr.js", "laws/sabs-play.js", "laws/fsra-play.js", "laws/fdr-play.js", "laws/rib-play.js", "laws/reg991-play.js", "laws/drill-play.js", "mock/exam1.js", "mock/exam2.js", "mock/exam3.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -16,7 +16,7 @@ self.addEventListener("fetch", e => {
   // Network first so updates arrive quickly; fall back to the cached copy when offline.
   e.respondWith(
     fetch(e.request, { cache: "no-cache" }).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+      if (res.status === 200) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
       return res;
     }).catch(() => caches.match(e.request).then(r => r || caches.match(e.request, { ignoreSearch: true })).then(r => r || caches.match("index.html")))
   );

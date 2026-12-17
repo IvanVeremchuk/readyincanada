@@ -14,7 +14,7 @@ const squash = s => s.normalize("NFKC").replace(/[’‘]/g, "'").replace(/[“�
 let pdfjs = null; const pages = {};
 async function text(id) {
   if (pages[id]) return pages[id];
-  pdfjs = pdfjs || await import(path.join(root, "vendor/pdfjs/pdf.min.mjs"));
+  if (!pdfjs) { pdfjs = await import(path.join(here, "vendor/pdfjs-legacy/pdf.min.mjs")); pdfjs.GlobalWorkerOptions.workerSrc = path.join(here, "vendor/pdfjs-legacy/pdf.worker.min.mjs"); }
   const data = new Uint8Array(fs.readFileSync(path.join(root, DOCS[id].file)));
   const d = await pdfjs.getDocument({ data, isEvalSupported: false, useSystemFonts: false }).promise;
   const out = [];
