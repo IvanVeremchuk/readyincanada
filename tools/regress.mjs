@@ -1,0 +1,227 @@
+// Regression run for the RIBO study site: clicks through every feature on a phone (390 px, touch) and a desktop (1440 px),
+// headless and muted, and reports pass/fail per feature. Run it before every push.
+//
+//   PLAYWRIGHT_DIR=<folder whose node_modules has playwright> node tools/regress.mjs [base URL]
+//   base URL defaults to http://127.0.0.1:8791/ribo/ (serve the repo root, e.g. `python3 -m http.server 8791`)
+//   REGRESS_LOCK=<folder path>: optional; taken with mkdir before the browser starts and removed at the end,
+//   so only one browser job runs at a time when several tools share a machine.
+//
+// Every feature, on both screens, also checks: no page errors, no sideways scroll, and no element inside an answer,
+// explanation or attached picture taller than 3,000 px (this is how the folded-lesson picture bug would have shown).
+import fs from "fs";
+import { createRequire } from "module";
+
+const BASE = (process.argv[2] || "http://127.0.0.1:8791/ribo/").replace(/\/?$/, "/");
+const req = createRequire(process.env.PLAYWRIGHT_DIR ? process.env.PLAYWRIGHT_DIR.replace(/\/?$/, "/") : import.meta.url);
+const { chromium } = req("playwright");
+const LOCK = process.env.REGRESS_LOCK;
+const W = ms => new Promise(r => setTimeout(r, ms));
+const TALL = 3000;
+
+if (LOCK) { while (true) { try { fs.mkdirSync(LOCK); break; } catch (e) { await W(5000); } } }
+const unlock = () => { if (LOCK) try { fs.rmdirSync(LOCK); } catch (e) {} };
+process.on("exit", unlock); process.on("SIGINT", () => process.exit(130)); process.on("SIGTERM", () => process.exit(143));
+
+const SCREENS = {
+  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  desktop: { viewport: { width: 1440, height: 900 } },
+};
+const isPhone = s => s === "phone";
+
+/* ---------- the features: each gets a fresh page; throw (or call bad) to fail ---------- */
+const FEATURES = {
+  "Today: final-days card": async (p, s, bad) => {
+    await go(p, "#plan");
+    await p.evaluate(() => { const d = new Date(Date.now() + 2 * 864e5), z = n => String(n).padStart(2, "0");
+      const v = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; store.set("ribo-examdate", v); $("#examDate").value = v; renderToday(); });
+    await W(300);
+    const n = await p.$$eval("ol.final [data-fd]", b => b.length);
+    if (!n) bad("no final-days steps with 2 days to go");
+    await tap(p, s, "ol.final [data-fd]"); await W(800);
+    if (!(await p.evaluate(() => location.hash))) bad("first final-days button went nowhere");
+  },
+
+  "Practice: answer, keys, why-not list": async (p, s, bad) => {
+    await go(p, "#practice");
+    if (!(await p.$("#quiz .opts .opt"))) return bad("no question on the Practice tab");
+    if (isPhone(s)) {
+      const top = await p.evaluate(() => Math.round(document.querySelector("#quiz .qcard").getBoundingClientRect().top));
+      if (top > 600) bad(`question starts at ${top}px on the phone`);
+      await tap(p, s, "#quiz .opts .opt");
+    } else {
+      await p.mouse.click(5, 300); await p.keyboard.press("b"); await W(250);
+      if (!(await p.evaluate(() => answered))) bad("key B did not answer");
+      const i0 = await p.evaluate(() => i); await p.keyboard.press("Enter"); await W(300);
+      if ((await p.evaluate(() => i)) !== i0 + 1) bad("Enter did not go to the next question");
+      await p.focus("#q"); await p.keyboard.type("ab"); await W(200);
+      if (await p.evaluate(() => answered)) bad("typing in search answered the question");
+      await p.evaluate(() => { const q = document.getElementById("q"); q.value = ""; q.dispatchEvent(new Event("input")); q.blur(); });
+    }
+    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)); const q = Q.find(x => whyNot(x));
+      deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(400);
+      return { list: document.querySelectorAll("#quiz .wnl li").length, n: q.o.length }; });
+    if (r.list !== r.n - 1) bad(`why-not list has ${r.list} items for ${r.n} options`);
+    // one answer per picture an answer can attach: nothing in the answer may grow past the tall limit
+    const tall = await p.evaluate(async TALL => { const W = ms => new Promise(r => setTimeout(r, ms)), seen = new Set(), out = [];
+      for (const q of Q) { const r = ruleFor(q); if (!r || seen.has(r[1])) continue; seen.add(r[1]); figSeen.clear();
+        deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(150);
+        document.querySelectorAll("#quiz .fb > *").forEach(e => { const h = e.getBoundingClientRect().height; if (h > TALL) out.push(`'${r[1]}' picture: ${e.className} is ${Math.round(h)}px`); }); }
+      return { n: seen.size, out }; }, TALL);
+    if (tall.n < 5) bad(`only ${tall.n} pictures attach to answers`);
+    tall.out.forEach(bad);
+  },
+
+  "Source pane": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => { const q = Q.find(x => x.id === "4oj0q0") || Q[0]; deck = [q]; i = 0; right = 0; answered = false; render();
+      document.querySelector("#quiz .opts .opt").click(); });
+    await W(500); await p.evaluate(() => SIDE.source()); await W(5000);
+    if (isPhone(s)) {
+      const c = await p.evaluate(() => { const q = document.querySelector(".srcquote"); return q && q.getBoundingClientRect().height > 0 ? q.innerText : ""; });
+      if (!/says:/.test(c)) bad("phone: no readable quote card");
+      if (!(await p.$(".srczoom [data-z='2']"))) bad("phone: no 2x button");
+    } else {
+      if (!(await p.evaluate(() => document.querySelectorAll(".srchl.cur").length))) bad("desktop: the item's part is not highlighted");
+      const sx = await p.evaluate(() => { const r = document.querySelector(".side").getBoundingClientRect(); return r.left + r.width / 2; });
+      await p.mouse.move(sx, 500); await p.mouse.wheel(0, 200); await W(900);
+      const out = () => p.evaluate(() => !document.querySelector(".side").classList.contains("tabsout"));
+      if (await out()) bad("desktop: tabs still out after scrolling");
+      await p.mouse.move(1434, 500); await W(300); const early = await out(); await W(900);
+      if (early) bad("desktop: tabs came out before the 0.8 s rest");
+      if (!(await out())) bad("desktop: tabs did not come out after resting at the edge");
+      const w0 = await p.evaluate(() => document.querySelector(".side").getBoundingClientRect().width);
+      const g = await p.evaluate(() => { const r = document.querySelector(".sidegrip").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(g.x - 120, g.y, { steps: 6 }); await p.mouse.up(); await W(300);
+      const w1 = await p.evaluate(() => document.querySelector(".side").getBoundingClientRect().width);
+      if (w1 < w0 + 60) bad(`desktop: dragging the grip did not widen the panel (${Math.round(w0)} -> ${Math.round(w1)})`);
+      await p.evaluate(() => localStorage.removeItem("ribo-side-w"));
+    }
+    await p.evaluate(() => SIDE.close());
+  },
+
+  "Mocks: exam book, pace, leave, unfinished, redo, My mistakes": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => { setMode("mock"); mockStart("gaps"); }); await W(500);
+    if (!/On pace/.test(await p.textContent("#mPace").catch(() => ""))) bad("no pace line");
+    await tap(p, s, "#mBook"); await W(2500);
+    const head = await p.evaluate(() => (document.querySelector(".srcnote") || {}).textContent || "");
+    if (!/Exam book/.test(head)) bad("Exam book button did not open the book");
+    await p.evaluate(() => SIDE.close()); await W(200);
+    if (!isPhone(s)) { await p.mouse.click(5, 300); await p.keyboard.press("a"); await W(200);
+      if ((await p.evaluate(() => mock.ans[0])) === null) bad("key A did not answer in the mock"); }
+    await tap(p, s, "#mLeave"); await W(150); await tap(p, s, "#mLeave"); await W(300);
+    if (await p.evaluate(() => !!mock)) bad("Leave without scoring did not leave");
+    // unfinished: 2 answers then finish
+    await p.evaluate(() => { mockStart("gaps"); mock.ans[0] = 0; mock.ans[1] = 1; mockFinish(); }); await W(400);
+    if (!(await p.evaluate(() => (log.unfinished || []).length))) bad("a 2-answer mock was not kept as unfinished");
+    // a scored run: answer all, then redo the wrong ones
+    await p.evaluate(() => { mockStart("gaps"); mock.ans = mock.ans.map(() => 0); mockFinish(); }); await W(500);
+    if (!(await p.$("#mRedoW"))) return bad("no 'Redo the ones I got wrong' button after a scored mock");
+    const before = await p.evaluate(() => mistakes().length);
+    await tap(p, s, "#mRedoW"); await W(500);
+    const r = await p.evaluate(() => ({ topic, n: deck.length, mode: document.querySelector("#practiceUI") && getComputedStyle(document.querySelector("#practiceUI")).display }));
+    if (r.topic !== "mockredo" || !r.n) bad(`redo did not start a round (topic ${r.topic}, ${r.n} questions)`);
+    if (!before) bad("mock misses did not reach My mistakes");
+  },
+
+  "Cards, incl. the book deck": async (p, s, bad) => {
+    await go(p, "#cards");
+    const chip = p.locator("#deckChips button", { hasText: "Where is it in the book?" });
+    if (!(await chip.count())) return bad("no 'Where is it in the book?' deck");
+    await (isPhone(s) ? chip.tap() : chip.click()); await W(300);
+    if ((await p.evaluate(() => queue.length + 1)) !== 10) bad("book deck round is not 10 cards");
+    await tap(p, s, "#fcard"); await W(200);
+    if (!(await p.evaluate(() => !document.getElementById("fsee").hidden))) bad("no 'See it in the policy' after the flip");
+    const f0 = await p.textContent("#ffront"); await p.evaluate(() => document.getElementById("fGot").click()); await W(100);
+    if ((await p.textContent("#ffront")) !== f0) bad("Got it right after the flip graded the card");
+    await W(500); await tap(p, s, "#fGot"); await W(200);
+    if ((await p.textContent("#ffront")) === f0) bad("Got it did not move on");
+  },
+
+  "Laws: OAP 1 folds + Continue": async (p, s, bad) => {
+    await go(p, "#laws");
+    await p.evaluate(() => LAWS.open("oap")); await W(1500);
+    const n = await p.$$eval("#law-oap details.lw-oap-part", d => d.length);
+    if (n !== 8) bad(`${n} folded Sections, expected 8`);
+    await p.evaluate(() => LAWS.open("oap", "lw-oap-3-3-4|lw-oap-3")); await W(1500);
+    const st = await p.evaluate(() => ({ open: [...document.querySelectorAll("details.lw-oap-part[open]")].map(d => d.dataset.s).join(","),
+      top: Math.round(document.getElementById("lw-oap-3-3-4").getBoundingClientRect().top) }));
+    if (st.open !== "3") bad(`open Sections: '${st.open}', expected '3'`);
+    if (st.top < 0 || st.top > 400) bad(`3.3.4 is at ${st.top}px after the jump`);
+    await W(3000); await p.reload(); await W(1500);
+    if (!(await p.evaluate(() => { const c = document.querySelector(".lw-continue"); return c && !c.hidden && /3\.3\.4/.test(c.textContent); })))
+      bad("no 'Continue in OAP 1: 3.3.4' after reading it");
+  },
+
+  "Night-before page + Test me": async (p, s, bad) => {
+    await p.goto(BASE + "night-before.html"); await W(600);
+    // hidden answers are drawn in transparent ink: rgba(r, g, b, 0)
+    const col = () => p.evaluate(() => /rgba\(.*,\s*0\)$/.test(getComputedStyle(document.querySelector("td .ans")).color) ? "0)" : "shown");
+    await tap(p, s, "#testme"); await W(200);
+    if ((await col()) !== "0)") bad("Test me did not hide the answers");
+    await tap(p, s, "tr:has(.ans)"); await W(150);
+    if ((await col()) === "0)") bad("tapping a row did not show its answer");
+    await p.emulateMedia({ media: "print" });
+    if ((await col()) === "0)") bad("answers hidden in print");
+    await p.emulateMedia({ media: "screen" });
+  },
+
+  "Progress: weakest spots": async (p, s, bad) => {
+    await go(p, "#progress");
+    await p.evaluate(() => { let n = 0; for (const q of Q) { if (n++ > 260) break; const bad = /cancel|OPCF|co-?insurance/i.test(q.q + " " + q.o.join(" "));
+      stats[q.id] = { s: 2, c: bad ? 0 : 2, t: Date.now() }; } renderProgress(); });
+    await W(300);
+    const rows = await p.$$eval("#pWeak .wkrow", r => r.length);
+    if (rows < 1) return bad("no weak spots listed");
+    await tap(p, s, "#pWeak .wkrow button"); await W(700);
+    if ((await p.evaluate(() => topic)) !== "custom") bad("'Practise this' did not start that topic");
+  },
+
+  "Course: Lesson 3 folds and poster": async (p, s, bad) => {
+    await go(p, "#course");
+    await p.evaluate(() => { [...document.querySelectorAll("details.lesson")].find(d => /^3\./.test(d.querySelector("summary h3").textContent.trim())).open = true; });
+    await W(600);
+    const r = await p.evaluate(() => ({ folds: document.querySelectorAll(".pfold").length, open: document.querySelectorAll(".pfold[open]").length,
+      list: !!document.querySelector('[data-explainer="oap-map"] .omlist') && getComputedStyle(document.querySelector('[data-explainer="oap-map"] .omlist')).display !== "none" }));
+    if (r.folds !== 9) bad(`${r.folds} folds in Lesson 3, expected 9`);
+    if (isPhone(s) && (r.open || !r.list)) bad(`phone: ${r.open} folds open / poster list shown: ${r.list}`);
+    if (!isPhone(s) && r.open !== 9) bad(`desktop: ${r.open} of 9 folds open`);
+    // every picture a Practice answer can attach stays picture-sized
+    const big = await p.evaluate(() => [...document.querySelectorAll("#v-course h4.figt")].map(h => { const t = h.textContent.trim(), n = figNodes(t) || [];
+      return [t, n.reduce((a, e) => a + (e.outerHTML || "").length, 0)]; }).filter(x => x[1] > 20000).map(x => x[0]));
+    if (big.length) bad("picture copies over 20 KB: " + big.join("; "));
+  },
+};
+
+/* ---------- helpers and the shared checks ---------- */
+async function go(p, hash) { await p.goto(BASE + hash); await W(1200); }
+async function tap(p, s, sel) { const l = p.locator(sel).first(); if (isPhone(s)) await l.tap(); else await l.click(); }
+async function shared(p) {
+  return p.evaluate(TALL => {
+    const out = [];
+    if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`sideways scroll: page is ${document.documentElement.scrollWidth}px wide`);
+    document.querySelectorAll(".fb > *, .qfig, .explain, .wnl, #mockUI .ex, #mockUI .qfig").forEach(e => {
+      const h = e.getBoundingClientRect().height; if (h > TALL) out.push(`${e.className || e.tagName} inside an answer is ${Math.round(h)}px tall`); });
+    return out;
+  }, TALL);
+}
+
+const browser = await chromium.launch({ args: ["--mute-audio"] });
+const results = [];
+for (const [name, fn] of Object.entries(FEATURES)) {
+  for (const s of Object.keys(SCREENS)) {
+    const ctx = await browser.newContext({ ...SCREENS[s], serviceWorkers: "block" });
+    const p = await ctx.newPage(), errs = [], fails = [];
+    p.on("pageerror", e => errs.push(e.message));
+    const bad = m => fails.push(m);
+    try { await fn(p, s, bad); fails.push(...await shared(p)); } catch (e) { fails.push("crashed: " + String(e.message || e).split("\n")[0]); }
+    errs.forEach(e => fails.push("page error: " + e));
+    results.push({ name, s, fails });
+    console.log(`${fails.length ? "FAIL" : "pass"}  ${name} · ${s}${fails.length ? "\n      - " + fails.join("\n      - ") : ""}`);
+    await ctx.close();
+  }
+}
+await browser.close();
+const f = results.filter(r => r.fails.length).length;
+console.log(`\n${results.length - f} of ${results.length} passed${f ? `, ${f} failed` : ""}.`);
+process.exit(f ? 1 : 0);
