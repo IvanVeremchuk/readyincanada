@@ -570,6 +570,31 @@ const FEATURES = {
     if (r.mock || !/Mock exam 4: 115 questions, 3 hours/.test(r.txt)) bad(`Mock exam 4 intro reads "${r.txt}"`);
   },
 
+  // task 165: Mock exam 5 (the final mock) is listed right after Mock exam 4; 115 questions in blueprint proportions,
+  // each why-not list splits into one line per wrong option, and its intro opens without starting the timer
+  "Mocks: Mock exam 5 listed after Mock exam 4, 115 questions, why-nots split": async (p, s, bad) => {
+    await go(p, "#practice");
+    await tap(p, s, "#m-mock"); await W(300);
+    const names = await p.$$eval("#mSets button", b => b.map(x => x.textContent));
+    const i4 = names.findIndex(n => /^Mock exam 4/.test(n)), i5 = names.findIndex(n => /^Mock exam 5/.test(n));
+    if (i5 < 0) return bad("no 'Mock exam 5' button: " + names.join(", "));
+    if (i4 < 0 || i5 !== i4 + 1) bad("Mock exam 5 isn't right after Mock exam 4: " + names.join(", "));
+    const probs = await p.evaluate(() => { const out = [], x = SETS.exam5, c = {};
+      if (!x || x.q.length !== 115) return ["exam5 has " + (x ? x.q.length : 0) + " questions"];
+      if (x.minutes !== 180 || x.pass !== 75) out.push(`minutes ${x.minutes}, pass ${x.pass}`);
+      x.q.forEach((q, i) => { c[q.d] = (c[q.d] || 0) + 1; const w = whyNot(q);
+        if (!w || w.items.length !== 3) out.push(`exam5#${i + 1}: why-not list ` + (w ? w.items.length : "not split"));
+        if (!q.s) out.push(`exam5#${i + 1}: no source`); });
+      const want = { gen: 29, auto: 29, hab: 29, com: 23, trv: 5 };
+      for (const d in want) if (c[d] !== want[d]) out.push(`exam5 ${d}: ${c[d] || 0}, want ${want[d]}`);
+      const ids = new Set(Q.map(q => q.id)); x.q.forEach((q, i) => { if (ids.has(q.id)) out.push(`exam5#${i + 1}: same id as a Practice question`); });
+      return out; });
+    if (probs.length) bad(probs.slice(0, 8).join("; "));
+    await tap(p, s, '#mSets button:has-text("Mock exam 5")'); await W(400);
+    const r = await p.evaluate(() => ({ mock: !!mock, txt: (document.querySelector("#mockUI .qtext") || {}).textContent || "" }));
+    if (r.mock || !/Mock exam 5: 115 questions, 3 hours/.test(r.txt)) bad(`Mock exam 5 intro reads "${r.txt}"`);
+  },
+
   // task 147 (Fable round 4 #1): a reload mid-mock opens on the mock; Today says Resume; Start asks twice before erasing the run
   "Mocks: a reload keeps the unfinished mock, Start asks before erasing it": async (p, s, bad) => {
     await go(p, "#practice");
