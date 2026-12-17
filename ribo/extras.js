@@ -78,8 +78,8 @@ function processTree(root){if(root.nodeType===3){processText(root);return}if(roo
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[];let n;while((n=w.nextNode()))list.push(n);list.forEach(processText)}
 const glossary=[...document.querySelectorAll("details.lesson")].find(d=>/Abbreviations and names/.test(d.querySelector("summary").textContent));
 if(glossary)glossary.setAttribute("data-noabbr","");
-const _nc=nextCard;nextCard=function(){$("#fcard").toggleAttribute("data-noabbr",deckKey==="abbr");_nc()};
-$("#fcard").toggleAttribute("data-noabbr",deckKey==="abbr");
+const _nc=nextCard;nextCard=function(){$("#fcard").toggleAttribute("data-noabbr",(deckKey==="abbr"||deckKey==="book"));_nc()};
+$("#fcard").toggleAttribute("data-noabbr",(deckKey==="abbr"||deckKey==="book"));
 const _sa=showAnswer;showAnswer=function(){_sa.apply(this,arguments);const c=$("#quiz .qcard");if(c)c.classList.add("done")};
 const pending=new Set();let sched=false;
 const mo=new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>pending.add(n)));if(!sched){sched=true;requestAnimationFrame(flush)}});

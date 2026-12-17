@@ -174,6 +174,8 @@ table.mini .y{color:var(--ok);font-weight:700} table.mini .n{color:var(--bad);fo
 .fcard .ffront{font:800 clamp(24px,7vw,34px)/1.15 var(--display);overflow-wrap:anywhere}
 .fcard .fback{font-size:17px;line-height:1.45;max-width:36ch}
 .fcard .fhint{font-size:13px;color:var(--muted)}
+.fcard.bookc .ffront{font:600 clamp(17px,4.6vw,20px)/1.45 var(--body)} .fcard.bookc .fback{font:700 18px/1.35 var(--display)}
+.fsee{margin:10px 0 0;text-align:center} .fsee a{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font:600 15px var(--body);text-decoration:none}
 .fcard.flipped{border-top-color:var(--ok)}
 .ctrrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .opcflink{border:0;background:none;padding:0;font:600 13px var(--body,inherit);color:var(--accent);cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
@@ -1501,6 +1503,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
         <span class="fback" id="fback" hidden></span>
         <span class="fhint" id="fhint">Tap to show the answer</span>
       </button>
+      <p class="fsee" id="fsee" hidden data-noabbr></p>
       <div class="rowbtns fbtns">
         <button class="btn ghost" type="button" id="fAgain" disabled>Again</button>
         <button class="btn" type="button" id="fGot" disabled>Got it</button>
@@ -1620,6 +1623,7 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid va
 <script src="mock/exam3.js?v=2"></script>
 <script src="mock/gaps.js?v=2"></script>
 <script src="tracks.js?v=6"></script>
+<script src="bookdeck.js?v=1"></script>
 <script>
 const DOMAINS={gen:"General",auto:"Auto",hab:"Habitational",com:"Commercial",trv:"Travel"};
 
@@ -2027,6 +2031,8 @@ const DECKS={
  term:{n:"Principles and terms",c:[["Indemnity","Back to where you were before the loss, no profit"],["Contribution","Two policies share the same loss"],["Insurable interest","You must lose money; for property, at the time of loss"],["Utmost good faith","Both sides must disclose material facts"],["Subrogation","After paying, the insurer recovers from whoever caused the loss"],["Proximate cause","The dominant, effective cause of the loss"],["Deductible","The amount you agree to pay yourself toward each claim. The insurer pays only the loss above it (OAP 1, 6.4.2 and 7.3)"],["Peril","A cause of loss: fire, theft, hail"],["Physical hazard","A tangible condition: old wiring, oily rags"],["Moral hazard","A person's dishonesty or motives"],["Co-insurance formula","Carried ÷ required × loss"],["DCPD formula","Damage × % not at fault"],["Loss ratio","Claims incurred ÷ premiums earned"],["Occurrence policy","Covers injury that happens during the policy"],["Claims-made policy","Covers claims made during the policy, after the retro date"],["Tail","Extended reporting period after a claims-made policy ends"],["3-D policy (3-D bond)","Dishonesty, Disappearance, Destruction: employee dishonesty + money and securities"],["Surety bond parties","Principal, obligee, surety"],["Performance bond","Guarantees the work will be finished"],["Tied selling","Forcing one product to get another: prohibited"],["Negative option billing","Charging unless the client says no: prohibited"]]}
 };
 if((window.LAWCARDS||[]).length)DECKS.laws={n:"Laws",c:window.LAWCARDS.map(c=>[c[0],c[1]])};
+/* "Where is it in the book?": front = a checked cite summary, back = its section and heading (bookdeck.js, built and checked by tools/build-bookdeck.mjs); 10 a round, policy first */
+if((window.BOOKCARDS||[]).length)DECKS.book={n:"Where is it in the book?",c:window.BOOKCARDS,round:10};
 const cardMem=store.get("ribo-cards",{});   // "deck|front" -> {k: times known in a row, t: last seen}
 let deckKey=store.get("ribo-deck","abbr"),queue=[],curCard=null,flipped=false;
 function cid(c){return deckKey+"|"+c[0]}
@@ -2034,15 +2040,17 @@ function buildDeckChips(){const box=$("#deckChips");box.innerHTML="";Object.entr
   const known=d.c.filter(c=>(cardMem[k+"|"+c[0]]||{}).k>=2).length;b.textContent=`${d.n} (${known}/${d.c.length})`;b.setAttribute("aria-pressed",k===deckKey);
   b.onclick=()=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue()};box.appendChild(b)})}
 function newQueue(){const d=DECKS[deckKey].c;const unknown=shuffle(d.filter(c=>((cardMem[cid(c)]||{}).k||0)<2)),known=shuffle(d.filter(c=>((cardMem[cid(c)]||{}).k||0)>=2));
-  queue=[...unknown,...known];nextCard()}
-function nextCard(){curCard=queue.shift()||null;flipped=false;const f=$("#fcard");f.classList.remove("flipped");$("#fback").hidden=true;$("#fhint").hidden=false;
+  const D=DECKS[deckKey];if(D.round){const oapFirst=a=>[...a.filter(c=>c[2]==="oap"),...a.filter(c=>c[2]!=="oap")];queue=[...oapFirst(unknown),...oapFirst(known)].slice(0,D.round)}
+  else queue=[...unknown,...known];nextCard()}
+function nextCard(){curCard=queue.shift()||null;flipped=false;const f=$("#fcard");f.classList.remove("flipped");f.classList.toggle("bookc",deckKey==="book");$("#fsee").hidden=true;$("#fback").hidden=true;$("#fhint").hidden=false;
   $("#fAgain").disabled=$("#fGot").disabled=true;$("#fdeck").textContent=DECKS[deckKey].n;
   $("#ffront").textContent=curCard?curCard[0]:"Deck finished";$("#fback").textContent=curCard?curCard[1]:"";
-  if(!curCard)$("#fhint").textContent="Pick a deck or reset to go again.";else $("#fhint").textContent="Tap to show the answer";
+  if(!curCard)$("#fhint").textContent=DECKS[deckKey].round?`Round of ${DECKS[deckKey].round} done. Tap the card for the next ${DECKS[deckKey].round}.`:"Pick a deck or reset to go again.";else $("#fhint").textContent="Tap to show the answer";
   const d=DECKS[deckKey].c,known=d.filter(c=>((cardMem[cid(c)]||{}).k||0)>=2).length;
   $("#fcount").textContent=`${known} of ${d.length} known · ${queue.length+(curCard?1:0)} left in this round`;$("#fbar").style.width=(known/d.length*100)+"%"}
 let flipAt=0;
-$("#fcard").onclick=()=>{if(!curCard||flipped)return;flipped=true;flipAt=Date.now();$("#fcard").classList.add("flipped");$("#fback").hidden=false;$("#fhint").hidden=true;$("#fAgain").disabled=$("#fGot").disabled=false;$("#fGot").focus()};
+$("#fcard").onclick=()=>{if(!curCard&&DECKS[deckKey].round){newQueue();return}if(!curCard||flipped)return;flipped=true;flipAt=Date.now();
+  if(curCard[3]){const a=document.createElement("a");a.href="#";a.dataset.openLaw=curCard[2];a.dataset.at=curCard[3];a.textContent=(curCard[2]==="oap"?"See it in the policy":"See it in the law")+" ›";const fs=$("#fsee");fs.textContent="";fs.appendChild(a);fs.hidden=false}$("#fcard").classList.add("flipped");$("#fback").hidden=false;$("#fhint").hidden=true;$("#fAgain").disabled=$("#fGot").disabled=false;$("#fGot").focus()};
 function grade(ok){if(!curCard||Date.now()-flipAt<400)return;   // a double tap or held key right after the flip must not grade the card
   const m=cardMem[cid(curCard)]||{k:0};m.k=ok?(m.k||0)+1:0;m.t=Date.now();cardMem[cid(curCard)]=m;store.set("ribo-cards",cardMem);
   if(!ok)queue.splice(Math.min(3,queue.length),0,curCard);   // missed cards come back after a few others
@@ -2379,7 +2387,7 @@ buildFilters();if(!restoreRound())start();drawScores();mockBanner();route();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 <script src="topics.js?v=11"></script>
-<script src="extras.js?v=5"></script>
+<script src="extras.js?v=6"></script>
 <script src="side.js?v=6"></script>
 <script src="opcf.js?v=8"></script>
 <script src="source.js?v=11"></script>
