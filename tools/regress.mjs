@@ -384,9 +384,11 @@ const FEATURES = {
     await tap(p, s, "#mockUI .qtext"); await W(300);
     if (await p.evaluate(() => !document.getElementById("side").hidden)) bad("tapping the mock question opened the side panel");
     await p.evaluate(() => { mock.ans = mock.qs.map((x, k) => { const a = mq(k).a; return k === 12 ? (a + 1) % 4 : a; }); mockFinish(); }); await W(800);
-    const n = await p.evaluate(() => document.querySelectorAll("#mMiss abbr.ab").length);
+    // the misses are folded (task 147): a tap on the summary opens the fold, so the Term check uses the opened explanation
+    await p.evaluate(() => document.querySelectorAll("#mMiss details.miss").forEach(d => { d.open = true; })); await W(300);
+    const n = await p.evaluate(() => document.querySelectorAll("#mMiss .mbody abbr.ab").length);
     if (!n) return bad("the mock result shows no abbreviation underlines");
-    await tap(p, s, "#mMiss abbr.ab"); await W(500);
+    await tap(p, s, "#mMiss .mbody abbr.ab"); await W(500);
     const t = await p.evaluate(() => !document.getElementById("side").hidden && document.getElementById("sideT").textContent);
     if (!t) bad("tapping an abbreviation on the result screen did not open the Term panel");
     await p.evaluate(() => SIDE.close());
@@ -449,6 +451,82 @@ const FEATURES = {
     await tap(p, s, '#mSets button:has-text("Mock exam 4")'); await W(400);
     const r = await p.evaluate(() => ({ mock: !!mock, txt: (document.querySelector("#mockUI .qtext") || {}).textContent || "" }));
     if (r.mock || !/Mock exam 4: 115 questions, 3 hours/.test(r.txt)) bad(`Mock exam 4 intro reads "${r.txt}"`);
+  },
+
+  // task 147 (Fable round 4 #1): a reload mid-mock opens on the mock; Today says Resume; Start asks twice before erasing the run
+  "Mocks: a reload keeps the unfinished mock, Start asks before erasing it": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => { setMode("mock"); mockStart("exam1"); mock.ans[0] = 0; mock.ans[1] = 1; mock.ans[2] = 2; saveMock(); });
+    await p.reload(); await W(1500);
+    const a = await p.evaluate(() => { const c = document.querySelector("#mockUI .qcard"), b = c && c.getBoundingClientRect();
+      return { set: mock && mock.set, n: mock ? mock.ans.filter(x => x !== null).length : 0, ui: !$("#mockUI").hidden, top: b ? Math.round(b.top) : -999, h: innerHeight }; });
+    if (a.set !== "exam1" || a.n !== 3 || !a.ui) bad(`after a reload on Practice: mock ${a.set}, ${a.n} answers, mock shown ${a.ui}`);
+    else if (a.top < 0 || a.top > a.h - 200) bad(`after a reload the mock question starts at ${a.top}px`);
+    // Today (4+ days and 2 days out): step 1 is Resume, and it goes back into the run
+    await go(p, "#plan");
+    const setDays = n => p.evaluate(n => { const d = new Date(Date.now() + n * 864e5), z = x => String(x).padStart(2, "0");
+      const v = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; store.set("ribo-examdate", v); $("#examDate").value = v; renderToday(); }, n);
+    for (const n of [5, 2]) { await setDays(n); await W(200);
+      const f = await p.evaluate(() => { const li = document.querySelector("ol.final li"); return li ? { t: li.innerText.replace(/\s+/g, " "), btn: (li.querySelector(".btn:not(.ghost)") || {}).textContent } : null; });
+      if (!f || !/^Resume Mock exam 1: 3 of 115 answered, \d:\d\d left/.test(f.t) || f.btn !== "Resume") bad(`${n} days out, Today's step 1 reads "${f && f.t.slice(0, 90)}"`);
+      if (await p.evaluate(() => [...document.querySelectorAll("ol.final li")].some(li => /Start Mock exam 1/.test(li.innerText)))) bad(`${n} days out, Today still offers "Start Mock exam 1"`); }
+    await tap(p, s, "ol.final [data-fd]"); await W(700);
+    const t = await p.evaluate(() => { const c = document.querySelector("#mockUI .qcard"), b = c && c.getBoundingClientRect(); return { n: mock ? mock.ans.filter(x => x !== null).length : -1, top: b ? Math.round(b.top) : -999, h: innerHeight }; });
+    if (t.n !== 3) bad(`Today's Resume: ${t.n} answers`); else if (t.top < 0 || t.top > t.h - 200) bad(`after Today's Resume the question starts at ${t.top}px`);
+    // the list's Mock exam 1 -> "Before you start": the unfinished run is on screen; one tap on Start over keeps it, two erase it
+    await go(p, "#plan"); await p.reload(); await W(1500);   // a hash-only goto doesn't reload: reload for real, on Today
+    if (await p.evaluate(() => !!mock)) bad("a reload on Today resumed the mock by itself");
+    await p.evaluate(() => { location.hash = "#practice"; }); await W(500);
+    await tap(p, s, "#m-mock"); await W(300);
+    await tap(p, s, '#mSets button:has-text("Mock exam 1")'); await W(400);
+    const r = await p.evaluate(() => { const u = document.getElementById("mUnf"), b = u && u.getBoundingClientRect();
+      return { mock: !!mock, txt: u ? u.textContent : "", top: b ? Math.round(b.top) : -999, h: innerHeight, go: (document.getElementById("mGo") || {}).textContent, res: !!document.getElementById("mResumeR") }; });
+    if (r.mock) bad("opening Mock exam 1 from the list started something");
+    if (!/unfinished Mock exam 1: 3 of 115 answered/.test(r.txt) || !r.res) bad(`"Before you start" does not offer the unfinished run: "${r.txt}"`);
+    else if (r.top < 0 || r.top > r.h - 120) bad(`the unfinished-run line is at ${r.top}px`);
+    if (!/^Start over/.test(r.go || "")) bad(`the start button reads "${r.go}"`);
+    await tap(p, s, "#mGo"); await W(300);
+    const one = await p.evaluate(() => ({ mock: !!mock, n: savedMock() ? savedMock().ans.filter(x => x !== null).length : -1, go: document.getElementById("mGo").textContent }));
+    if (one.mock || one.n !== 3 || !/Tap again/.test(one.go)) bad(`one tap on Start over: mock ${one.mock}, saved answers ${one.n}, button "${one.go}"`);
+    await tap(p, s, "#mGo"); await W(400);
+    const two = await p.evaluate(() => ({ set: mock && mock.set, n: mock ? mock.ans.filter(x => x !== null).length : -1 }));
+    if (two.set !== "exam1" || two.n !== 0) bad(`two taps on Start over: mock ${two.set}, ${two.n} answers`);
+  },
+
+  // task 147 (Fable round 4 #5): a full mock's result is a summary, folded misses and filters, not 40 screens
+  "Mocks: result folded, area and flagged filters": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => { setMode("mock"); mockStart("exam2"); mock.ans = mock.ans.map((_, k) => k % 4 === 3 ? null : mock.orders[k][0]); mock.flags[1] = mock.flags[5] = mock.flags[9] = true; mockFinish(); });
+    await W(800);
+    const r = await p.evaluate(() => { const ds = [...document.querySelectorAll("#mockUI details.miss")];
+      const avg = ds.length ? ds.reduce((t, d) => t + d.getBoundingClientRect().height, 0) / ds.length : 0;
+      return { n: ds.filter(d => !d.hidden).length, open: ds.filter(d => d.open).length, avg: Math.round(avg), h: document.documentElement.scrollHeight,
+        sum: (document.getElementById("mSum") || {}).textContent || "", chips: [...document.querySelectorAll("#mFilt .chip")].map(b => b.textContent),
+        saved: ((store.get("ribo-mock-last", {}).exam2 || {}).flags || []).filter(Boolean).length }; });
+    if (!r.n) return bad("no folded misses on the result");
+    if (r.open) bad(`${r.open} misses open on arrival`);
+    if (r.avg > (isPhone(s) ? 330 : 200)) bad(`a folded miss is ${r.avg}px tall on average`);
+    if (!/^To review: \d+ wrong, \d+ not answered, \d+ flagged\. By area: /.test(r.sum)) bad(`summary reads "${r.sum.slice(0, 100)}"`);
+    if (!r.chips.length || !/^All \(\d+\)$/.test(r.chips[0]) || !r.chips.some(c => /^Flagged \(3\)$/.test(c))) bad("filter chips: " + r.chips.join(", "));
+    if (r.saved !== 3) bad(`the saved result keeps ${r.saved} flags, not 3`);
+    // one area: only its misses show, and the headings count them
+    const chip = r.chips.find(c => !/^(All|Flagged)/.test(c)), want = chip && +chip.match(/\((\d+)\)/)[1];
+    if (chip) { await tap(p, s, `#mFilt .chip:has-text("${chip}")`); await W(200);
+      const f = await p.evaluate(() => { const vis = [...document.querySelectorAll("#mockUI details.miss")].filter(d => !d.hidden);
+        return { n: vis.length, areas: [...new Set(vis.map(d => d.dataset.d))], heads: [...document.querySelectorAll("#mockUI section:not([hidden]) .mcount")].reduce((t, x) => t + +x.textContent, 0) }; });
+      if (f.n !== want || f.areas.length !== 1 || f.heads !== want) bad(`filter "${chip}": ${f.n} shown from ${f.areas.join("/")}, headings count ${f.heads}`); }
+    await tap(p, s, '#mFilt .chip:has-text("Flagged")'); await W(200);
+    const fl = await p.evaluate(() => [...document.querySelectorAll("#mockUI details.miss")].filter(d => !d.hidden).map(d => !!d.dataset.flag));
+    if (fl.length !== 3 || fl.some(x => !x)) bad(`Flagged filter shows ${fl.length} (${fl.filter(Boolean).length} flagged)`);
+    // opening one shows its explanation; All brings everything back
+    await tap(p, s, "#mockUI details.miss:not([hidden]) > summary"); await W(200);
+    if (!(await p.evaluate(() => { const d = [...document.querySelectorAll("#mockUI details.miss")].find(x => x.open); return d && d.querySelector(".ex").getBoundingClientRect().height > 20; }))) bad("opening a miss did not show its explanation");
+    await tap(p, s, '#mFilt .chip:has-text("All")'); await W(200);
+    if ((await p.evaluate(() => [...document.querySelectorAll("#mockUI details.miss")].filter(d => !d.hidden).length)) !== r.n) bad("All did not bring every miss back");
+    // the Gaps mock has two areas: "your weakest domain"
+    await p.evaluate(() => { mockStart("gaps"); mock.ans = mock.ans.map(() => 0); mockFinish(); }); await W(500);
+    const g = await p.evaluate(() => document.querySelector("#mockUI .qcard p").textContent);
+    if (/two weakest/.test(g)) bad("the Gaps result still says 'your two weakest domains'");
   },
 };
 
