@@ -818,6 +818,58 @@ const FEATURES = {
     else if (r.show !== 1) bad(`desktop: ${r.show} 'Show it here' buttons (want 1, the one site that allows framing)`);
   },
 
+  // task 215: ‹ › arrows next to "Question n of 20" in Practice and the mock; after Next the new question sits mid-screen
+  "Question arrows: ‹ › next to the counter work like Back/Next, and the next question lands mid-screen": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      topic = "smart"; buildFilters(); start(); await Wt(300);
+      const nv = $("#qnav"), pv = $("#qPrev"), nx = $("#qNext"), cn = $("#counter"), R = b => b.getBoundingClientRect();
+      out.vis = !nv.hidden && !!nv.getClientRects().length; out.size = [pv, nx].map(b => [Math.round(R(b).width), Math.round(R(b).height)]);
+      out.beside = Math.abs((R(pv).top + R(pv).bottom) / 2 - (R(cn).top + R(cn).bottom) / 2) < 30 && R(pv).left >= R(cn).right - 2;
+      out.dis0 = [pv.disabled, nx.disabled];
+      const q0 = deck[0], wrong = (q0.a + 1) % q0.o.length; document.querySelector(`#quiz .opt[data-oi="${wrong}"]`).click(); await Wt(300);
+      out.after = nx.disabled; const right0 = right;
+      scrollTo(0, document.body.scrollHeight); await Wt(200);   // from the bottom, as Ivan does
+      nx.click(); await Wt(400);
+      const c = $("#quiz .qcard").getBoundingClientRect(), nb = document.querySelector("nav.tabs").getBoundingClientRect().bottom;
+      out.n2 = cn.textContent; out.inView = c.top >= nb - 1 && c.bottom <= innerHeight + 1;
+      const top = Math.min(cn.getBoundingClientRect().top, c.top);   // the counter with its arrows and the question card, centred together
+      out.mid = Math.round(Math.abs((top + c.bottom) / 2 - (nb + innerHeight) / 2)); out.tall = c.bottom - top > innerHeight - nb - 60;
+      out.cntVis = R(cn).top >= nb - 1 && R(cn).bottom <= innerHeight;
+      out.pvOn = !pv.disabled; pv.click(); await Wt(400);
+      out.back = { n: cn.textContent, fb: !$("#quiz .fb").hidden, locked: [...document.querySelectorAll("#quiz .opt")].every(b => b.disabled), yours: !!document.querySelector(`#quiz .opt[data-oi="${wrong}"] .yours`), right: right === right0, nxOn: !nx.disabled };
+      nx.click(); await Wt(400); out.fwd = { n: cn.textContent, open: [...document.querySelectorAll("#quiz .opt")].every(b => !b.disabled), fbHidden: $("#quiz .fb").hidden, nxOff: nx.disabled };
+      // the mock: the top arrows press Previous / Next; the header with them stays on screen
+      setMode("mock"); mockStart("gaps"); await Wt(400);
+      const mp = $("#mPrevT"), mn = $("#mNextT"); out.m = { has: !!mp && !!mn, size: mn ? [Math.round(R(mn).width), Math.round(R(mn).height)] : null, p0: mp && mp.disabled };
+      $("#mNextT").click(); await Wt(400); out.m.cur1 = mock.cur;
+      const mc = $("#mockUI .qcard").getBoundingClientRect(), mh = $("#mockUI .mockhead").getBoundingClientRect();
+      out.m.inView = mc.top >= mh.bottom - 1 && mc.bottom <= innerHeight + 1; out.m.head = mh.top >= -1 && mh.bottom <= innerHeight;
+      out.m.over = document.documentElement.scrollWidth - innerWidth;
+      $("#mPrevT").click(); await Wt(300); out.m.cur0 = mock.cur;
+      mockLeave(); setMode("practice"); return out; });
+    if (!r.vis) bad("no ‹ › arrows next to the Practice counter");
+    if (!r.beside) bad("the arrows are not on the counter's line, right of it");
+    for (const [w, h] of r.size) if (w < 44 || h < 44) bad(`arrow ${w}×${h}px (want 44+)`);
+    if (r.dis0.join() !== "true,true") bad(`before answering: ‹ disabled ${r.dis0[0]}, › disabled ${r.dis0[1]} (want both disabled)`);
+    if (r.after) bad("› still disabled after answering");
+    if (!/^Question 2 of/.test(r.n2)) bad(`› did not go to question 2 (${r.n2})`);
+    if (!r.inView) bad("after › the new question is not on screen");
+    else if (!r.tall && r.mid > 40) bad(`after › the new question is ${r.mid}px off the middle of the screen`);
+    if (!r.cntVis) bad("after › the counter and arrows are off screen");
+    if (!r.pvOn) bad("‹ disabled on question 2 after answering question 1");
+    if (!/^Question 1 of/.test(r.back.n) || !r.back.fb || !r.back.locked || !r.back.yours) bad(`‹ did not show question 1 as answered: ${JSON.stringify(r.back)}`);
+    if (!r.back.right) bad("going back changed the score");
+    if (!r.back.nxOn) bad("› disabled on an answered question");
+    if (!/^Question 2 of/.test(r.fwd.n) || !r.fwd.open || !r.fwd.fbHidden || !r.fwd.nxOff) bad(`› from the answered question 1 did not return to an open question 2: ${JSON.stringify(r.fwd)}`);
+    if (!r.m.has) return bad("no arrows in the mock header");
+    if (r.m.size[0] < 44 || r.m.size[1] < 44) bad(`mock arrow ${r.m.size.join("×")}px`);
+    if (!r.m.p0) bad("mock ‹ enabled on question 1");
+    if (r.m.cur1 !== 1 || r.m.cur0 !== 0) bad(`mock arrows: › went to ${r.m.cur1}, ‹ back to ${r.m.cur0}`);
+    if (!r.m.inView || !r.m.head) bad(`mock: after › question in view ${r.m.inView}, header in view ${r.m.head}`);
+    if (r.m.over > 1) bad(`mock header scrolls sideways by ${r.m.over}px`);
+  },
+
   // task 192: our own sample home policy. Made-up insurer, SAMPLE on every part, six parts in order, an exam note on each, 15 statutory conditions
   "Sample policy: six parts in order, SAMPLE on every part, an exam note on each, Ontario's 15 statutory conditions": async (p, s, bad) => {
     await p.goto(BASE + "sample-policy.html"); await W(600);

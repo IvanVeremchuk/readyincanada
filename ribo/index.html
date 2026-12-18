@@ -511,6 +511,13 @@ body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock
 .timer.low{color:var(--bad)}
 .mtime{display:flex;flex-direction:column;line-height:1.15} .mpace{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap} .mpace.behind{color:var(--ink);font-weight:600}
 .mbook{min-height:38px;padding:4px 12px;font-size:14px;margin-left:auto} .mbook small{color:var(--muted);font-weight:500}
+.qcount{display:inline-flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.qarrows{display:inline-flex;gap:6px;flex:none}
+.ctrrow{flex-wrap:wrap;align-items:center}
+.mockhead .mrow{flex-wrap:wrap}.mockhead .mrow>.eyebrow{white-space:nowrap}
+.qarr{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:var(--paper);font:700 26px/1 var(--display);display:inline-flex;align-items:center;justify-content:center;padding:0 0 3px;cursor:pointer}
+.qarr:hover:not(:disabled){filter:brightness(1.12)} .qarr:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.qarr:disabled{background:var(--line);color:var(--muted);cursor:default}
 .mrow{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex:1;min-width:0}
 @media (max-width:760px){.mockhead .mrow{order:3;flex-basis:100%} .mbook small,.mset{display:none}}
 .mleave{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;min-height:38px;padding:0 6px;cursor:pointer;white-space:nowrap} .mleave.arm{color:var(--bad);white-space:normal;text-align:right}
@@ -1300,11 +1307,12 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <div class="controls">
         <button class="btn ghost" id="restart" type="button">New round</button>
         <button class="chip" type="button" id="reveal" aria-pressed="false">Show answers right away</button>
-        <span class="eyebrow" id="counter"></span>
+        <span class="qcount"><span class="eyebrow" id="counter"></span><span class="qarrows" id="qnav" hidden><button class="qarr" type="button" id="qPrev" aria-label="Previous question" data-key-prev disabled>‹</button><button class="qarr" type="button" id="qNext" aria-label="Next question" disabled>›</button></span></span>
       </div>
       <div class="bar" aria-hidden="true"><i id="progress"></i></div>
       <div id="quiz" data-keys></div>
     </div>
+    <!-- task 215: the ‹ › arrows next to "Question n of 20" (Practice and the mock). Practice ‹ shows an answered question again, read-only -->
     <div id="mockUI" style="display:flex;flex-direction:column;gap:14px" hidden></div>
     <h3 id="xplHead">Hard rules, step by step</h3>
     <div id="xplList"></div>
@@ -1852,6 +1860,7 @@ function route(){const h=location.hash.replace("#","");const v=views.includes(h)
 addEventListener("hashchange",route);
 
 /* practice */
+let picks=[],picksDeck=null;   // task 215: this round's answer per question index, so ‹ can show an answered one again (never re-scored); they belong to one deck
 let topic="smart",deck=[],i=0,right=0,answered=false,redoDeck=[],roundMiss=[],redoFrom="mock";   // roundMiss: [id, your answer] of this round's wrong answers   // redoDeck: the questions of a "Redo from your mock" round
 const best=store.get("ribo-best",{});
 function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
@@ -1888,7 +1897,7 @@ function weakPool(n){const used=new Set(),out=[];
     pick.slice(0,c).forEach(q=>{used.add(q);out.push(q)})});
   return shuffle(out)}
 function pool(){if(topic==="mockredo")return shuffle(redoDeck);if(topic==="weak")return weakPool(20);if(topic==="weak10")return weakPool(10);if(topic==="smart")return smartPool();if(topic==="all")return shuffle(Q);if(topic==="review")return shuffle(mistakes());if(topic==="unseen")return shuffle(Q.filter(unseen));return shuffle(Q.filter(q=>q.d===topic))}
-function start(){roundSeed=(Math.random()*2147483647)|0;figSeen.clear();deck=pool();if(roundSize&&!/^(weak|mockredo)/.test(topic))deck=deck.slice(0,roundSize);if(topic==="smart")deck=shuffle(deck);i=0;right=0;roundMiss=[];
+function start(){roundSeed=(Math.random()*2147483647)|0;figSeen.clear();deck=pool();if(roundSize&&!/^(weak|mockredo)/.test(topic))deck=deck.slice(0,roundSize);if(topic==="smart")deck=shuffle(deck);i=0;right=0;roundMiss=[];picks=[];
   if(!deck.length){$("#quiz").innerHTML=`<div class="qcard"><div class="qtext">${topic==="review"?"No mistakes to review right now.":"You've seen every question."}</div><p>${topic==="review"?"A question leaves this list once you answer it right twice in a row. Practise a topic to find new ones.":"Pick a topic or review your mistakes instead."}</p></div>`;$("#counter").textContent="";$("#progress").style.width="0";return}
   render()}
 let roundSeed=(Math.random()*2147483647)|0;
@@ -1915,6 +1924,7 @@ function render(){
     if($("#again"))$("#again").onclick=start;
     if($("#toMixed"))$("#toMixed").onclick=()=>{topic="smart";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)};
     $("#counter").textContent="";drawScores();buildFilters();return}
+  if(picksDeck!==deck){picks=[];picksDeck=deck}   // a new deck (a round, a redo, a test) starts with no answers
   const q=deck[i];answered=false;saveRound(null);
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
   const order=orderFor(q);
@@ -1926,9 +1936,19 @@ function render(){
     b.innerHTML=`<span class="k">${"ABCD"[n]}</span><span></span>`;b.lastChild.textContent=q.o[oi];
     b.onclick=()=>pick(b,q,opts);opts.appendChild(b)});
   if(reveal){answered=true;showAnswer(q,opts,null,false);$("#counter").textContent=`Question ${i+1} of ${deck.length} · answers shown`}
+  else if(picks[i]!=null){const b=opts.querySelector(`.opt[data-oi="${picks[i]}"]`);if(b){answered=true;showAnswer(q,opts,b,picks[i]===q.a);saveRound(picks[i])}}
+  qNavState()
 }
+/* task 215: the ‹ › arrows at the top. › = the Next button under the answer (only once answered); ‹ = the question before, as answered */
+function qNavState(){const nv=$("#qnav");if(!nv)return;const on=deck.length&&i<deck.length;nv.hidden=!on;if(!on)return;
+  $("#qPrev").disabled=!(i>0&&(reveal||picks[i-1]!=null));$("#qNext").disabled=!(answered&&$("#next"))}
+function centerQ(){const c=$("#quiz .qcard"),cn=$("#counter");if(!c||!cn)return;const nav=document.querySelector("nav.tabs"),nb=nav?nav.getBoundingClientRect().bottom:0,avail=innerHeight-nb;
+  const a=Math.min(cn.getBoundingClientRect().top,c.getBoundingClientRect().top),h=c.getBoundingClientRect().bottom-a;
+  scrollTo({top:scrollY+a-nb-(h<avail-16?(avail-h)/2:8)})}
+$("#qPrev").onclick=()=>{if(i>0&&(reveal||picks[i-1]!=null)){i--;render();centerQ()}};
+$("#qNext").onclick=()=>{const n=$("#next");if(n)n.click()};
 function pick(btn,q,opts){if(answered)return;answered=true;
-  const ok=+btn.dataset.oi===q.a;if(ok)right++;else roundMiss.push([q.id,+btn.dataset.oi]);
+  const ok=+btn.dataset.oi===q.a;if(ok)right++;else roundMiss.push([q.id,+btn.dataset.oi]);picks[i]=+btn.dataset.oi;
   record(q,ok);saveRound(+btn.dataset.oi);
   showAnswer(q,opts,btn,ok);
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
@@ -1978,7 +1998,9 @@ function showAnswer(q,opts,btn,ok){
   else fb.querySelector(".explain span").textContent=q.e;
   addFigLink(fb,q,false);if(window.XPL)XPL.qlink(fb,q);
   $("#next").onclick=()=>{i++;render();const c=$("#quiz .qcard"),nav=document.querySelector("nav.tabs");if(!c)return;
+    if(i<deck.length){centerQ();return}   // task 215: the new question in the middle of the screen
     const top=c.getBoundingClientRect().top,nb=nav?nav.getBoundingClientRect().bottom:0;if(top<nb||c.getBoundingClientRect().bottom>innerHeight)scrollTo({top:scrollY+top-nb-8})};
+  qNavState();
 }
 /* the round in progress is kept on this device, so leaving the page or reloading never loses it */
 /* one missed question, folded: area tag, question, your answer, the correct one; open for the explanation (mock result and Practice round end) */
@@ -1992,11 +2014,11 @@ function missEl(q,a,f){const el=document.createElement("details");el.className="
   const body=el.querySelector(".mbody"),w=whyNot(q),ex=el.querySelector(".ex");
   if(w){ex.textContent=w.main;ex.appendChild(whyNotList(w,q,a===null?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
   else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(body,q,true);if(window.XPL)XPL.qlink(body,q);return el}
-function saveRound(p){if(!deck.length)return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom})}
+function saveRound(p){if(!deck.length)return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom,picks})}
 function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
   const byId={};Q.concat(MQ).forEach(q=>{byId[q.id]=q});const d=r.ids.map(id=>byId[id]);if(d.some(x=>!x))return false;
-  topic=r.topic||"smart";deck=d;if(topic==="mockredo"){redoDeck=d.slice();redoFrom=r.from||"mock"}i=r.i;right=r.right||0;roundMiss=Array.isArray(r.miss)?r.miss.filter(m=>byId[m[0]]):[];if(r.seed!=null)roundSeed=r.seed;buildFilters();render();
-  if(r.p!=null&&!reveal){const opts=$("#quiz .opts"),q=deck[i],b=opts&&opts.querySelector(`.opt[data-oi="${r.p}"]`);
+  topic=r.topic||"smart";deck=d;if(topic==="mockredo"){redoDeck=d.slice();redoFrom=r.from||"mock"}i=r.i;right=r.right||0;roundMiss=Array.isArray(r.miss)?r.miss.filter(m=>byId[m[0]]):[];if(r.seed!=null)roundSeed=r.seed;picks=Array.isArray(r.picks)?r.picks:[];picksDeck=deck;buildFilters();render();
+  if(r.p!=null&&!reveal&&picks[i]==null){picks[i]=+r.p;const opts=$("#quiz .opts"),q=deck[i],b=opts&&opts.querySelector(`.opt[data-oi="${r.p}"]`);
     if(b){answered=true;showAnswer(q,opts,b,+r.p===q.a);saveRound(+r.p)}}
   return true}
 let reveal=!!store.get("ribo-reveal",false);
@@ -2107,7 +2129,7 @@ function mockRender(){
   const box=$("#mockUI");const k=mock.cur;const q=mq(k);const n=mock.qs.length;
   const answered=mock.ans.filter(a=>a!==null).length;
   const arming=leaveArm;leaveArm=false;   // "Leave without scoring" asks once; any other tap cancels it
-  box.innerHTML=`<div class="mockhead"><span class="mtime"><span class="timer" id="mTimer">${fmt(mock.end-Date.now())}</span><span class="mpace${mockBehind()?" behind":""}" id="mPace">${mockPace()}</span></span><span class="mrow"><span class="eyebrow">${mock.set&&SETS[mock.set]?`<span class="mset">${SETS[mock.set].title||""} · </span>`:""}Question ${k+1} of ${n} · ${answered} answered</span><button class="mleave${arming?" arm":""}" type="button" id="mLeave">${arming?"Tap again to leave. Nothing is saved.":"Stop and leave"}</button></span><button class="btn ghost mbook" type="button" id="mBook" data-noabbr>Exam book <small>OAP 1 only for now</small></button></div>
+  box.innerHTML=`<div class="mockhead"><span class="mtime"><span class="timer" id="mTimer">${fmt(mock.end-Date.now())}</span><span class="mpace${mockBehind()?" behind":""}" id="mPace">${mockPace()}</span></span><span class="mrow"><span class="eyebrow">${mock.set&&SETS[mock.set]?`<span class="mset">${SETS[mock.set].title||""} · </span>`:""}Question ${k+1} of ${n} · ${answered} answered</span><span class="qarrows"><button class="qarr" type="button" id="mPrevT" aria-label="Previous question" ${k===0?"disabled":""}>‹</button><button class="qarr" type="button" id="mNextT" aria-label="${k+1<n?"Next question":"Review: finish and see my score"}">›</button></span><button class="mleave${arming?" arm":""}" type="button" id="mLeave">${arming?"Tap again to leave. Nothing is saved.":"Stop and leave"}</button></span><button class="btn ghost mbook" type="button" id="mBook" data-noabbr>Exam book <small>OAP 1 only for now</small></button></div>
     <div class="qcard" data-keys data-noabbr><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
     <div class="qtext"></div><div class="opts"></div>${k===0&&!store.get("ribo-keyhint",false)&&matchMedia("(hover:hover) and (pointer:fine)").matches?'<p class="cap keyhint" data-noabbr>Keyboard: <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> to answer, <kbd>Enter</kbd> or <kbd>→</kbd> for the next question. <kbd>F</kbd> flags.</p>':""}
     <div class="rowbtns"><button class="btn ghost" type="button" id="mPrev" data-key-prev ${k===0?"disabled":""}>Previous</button>
@@ -2125,6 +2147,7 @@ function mockRender(){
     b.className=(mock.ans[j]!==null?"done ":"")+(mock.flags[j]?"flag ":"")+(j===k?"cur":"");
     b.setAttribute("aria-label",`Question ${j+1}${mock.ans[j]!==null?", answered":""}${mock.flags[j]?", flagged":""}`);
     b.onclick=()=>{mock.cur=j;mock.armed=false;saveMock();mockRender();mockToCard()};grid.appendChild(b)});
+  $("#mPrevT").onclick=()=>$("#mPrev").click();$("#mNextT").onclick=()=>$("#mNext").click();   // task 215: the top arrows do what Previous / Next do
   $("#mPrev").onclick=()=>{mock.cur--;mock.armed=false;saveMock();mockRender();mockToCard()};
   $("#mNext").onclick=()=>{if(k+1<n){mock.cur++;mock.armed=false;saveMock();mockRender();mockToCard()}else{$("#mFinish").focus()}};
   $("#mFlag").onclick=()=>{mock.flags[k]=!mock.flags[k];saveMock();mockRender()};
@@ -2137,6 +2160,8 @@ function mockRender(){
 function mockToCard(){const c=$("#mockUI .qcard"),h=$("#mockUI .mockhead");if(!c||!h)return;
   const open=document.querySelector('#side:not([hidden]) [data-stab][aria-selected="true"]');if(open&&open.dataset.stab!=="src"&&window.SIDE)SIDE.close();
   const want=(parseFloat(getComputedStyle(h).top)||0)+h.offsetHeight+8,r=c.getBoundingClientRect();
+  const avail=innerHeight-want;   // task 215: centre the question in the space under the sticky header when it fits
+  if(r.height<avail-16){const to=want+(avail-r.height)/2;if(Math.abs(r.top-to)>2)scrollTo({top:scrollY+r.top-to});return}
   if(r.top<want-2||(r.top>want+2&&r.bottom>innerHeight))scrollTo({top:scrollY+r.top-want})}
 /* leave a mock: nothing is scored, recorded or kept */
 function mockLeave(){clearInterval(tickId);mock=null;store.set("ribo-mock-run",null);document.body.classList.remove("inmock");mockBanner();mockIntro();mockTop()}
@@ -2511,7 +2536,7 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
 /* ---------- Practice on a phone: topic, size, drills and 'Show answers' fold into one 'Round settings' row ---------- */
 (()=>{const ui=$("#practiceUI"),f=$("#filters"),row=$("#restart").parentNode,ctr=$("#counter");if(!ui||!f||!row)return;
   const d=document.createElement("details");d.className="rset";d.innerHTML='<summary><b>Round settings</b><span id="rsetSum"></span></summary>';
-  ui.insertBefore(d,f);d.appendChild(f);d.appendChild(row);if(ctr){const cr=document.createElement("div");cr.className="ctrrow";ui.insertBefore(cr,ui.querySelector(".bar"));cr.appendChild(ctr);
+  ui.insertBefore(d,f);d.appendChild(f);d.appendChild(row);if(ctr){const cr=document.createElement("div");cr.className="ctrrow";ui.insertBefore(cr,ui.querySelector(".bar"));cr.appendChild(ctr.closest(".qcount")||ctr);   // task 215: the ‹ › arrows move with the counter
     const ol=document.createElement("button");ol.type="button";ol.className="opcflink";ol.dataset.noabbr="";ol.textContent="OPCF list ›";ol.title="All OPCF endorsements, in the side panel";
     ol.onclick=()=>window.SIDE&&SIDE.open("opcf",null,ol);cr.appendChild(ol)}
   const sum=()=>{const ts=$("#topicSel"),fixed=ts&&/^(weak|mockredo)/.test(ts.value);   // drills have their own size: leave the round size out
