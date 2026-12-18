@@ -298,7 +298,7 @@ const EXPLAINERS=[
  title:"50% at fault: DCPD and Collision split the bill",
  ex:{say:"50% at fault",nums:[/\b50% at fault/i,/\$8,000/],short:"DCPD and Collision split the bill"},   // under a question with other numbers the link says it is an example
  sub:"OAP 1, sections 6.4.1, 6.4.2 and 7.3",
- about:"Mia is 50% at fault and her car has $8,000 of damage. DCPD pays the part she didn't cause, Collision pays her part, and each deductible is cut to its share: $3,850 + $3,750 = $7,600.",
+ about:"The easy case: Mia is 50% at fault and her car has $8,000 of damage. DCPD pays the half she didn't cause, Collision pays her half, and half of each deductible comes off: $3,850 + $3,750 = $7,600.",
  asks:{d:["auto"],re:[/\b(DC-?PD|Direct Compensation)\b/i,/\bcollision (or upset )?(coverage|deductible)|\bcollision\b[^?.]*\bdeductible\b/i,/\b\d+% (at fault|responsible)\b/i]},
  height:230,
  parts:{
@@ -309,21 +309,36 @@ const EXPLAINERS=[
  steps:[
   {say:"Mia is in a collision in Ontario. She is 50% at fault. Her car has $8,000 of damage. Her DCPD deductible is $300, and her Collision deductible is $500.",
    on:{head:[180,30,"50% at fault"],car:[150,112],hit:[198,96],carL:[180,165,"Damage: $8,000"],dedL:[180,196,"Deductibles: DCPD $300 · Collision $500"]}},
-  {say:"Fault splits the damage in two. DCPD pays the part she didn't cause: 50% of $8,000 is $4,000. Collision pays her own 50%: another $4,000.",
+  {say:"50% means one half. The other driver caused half of the $8,000, and Mia caused half: $4,000 each. DCPD pays the other driver's half. Collision pays Mia's half.",
    on:{head:[180,30,"Split by fault"],dc:[105,100,"$4,000"],co:[255,100,"$4,000"],dcL:[105,144,"DCPD: not her fault"],coL:[255,144,"Collision: her fault"]}},
-  {say:"Each deductible is cut to the same share. DCPD's $300 is multiplied by the 50% she was not at fault: $150. So DCPD pays $4,000 minus $150: $3,850.",
+  {say:"DCPD has a $300 deductible. DCPD pays half of the damage, so half of its deductible comes off: $150. DCPD pays $4,000 minus $150. That is $3,850.",
    on:{head:[180,30,"DCPD: 50% of $300"],dc:[105,100,"$3,850"],co:[255,100,"$4,000"],dcL:[105,144,"DCPD: not her fault"],coL:[255,144,"Collision: her fault"],dcD:[105,172,"− $150 (50% of $300)"]}},
-  {say:"Collision's $500 is multiplied by the 50% she was at fault: $250. So Collision pays $4,000 minus $250: $3,750.",
+  {say:"Collision has a $500 deductible. Collision pays half of the damage too, so half of its deductible comes off: $250. Collision pays $4,000 minus $250. That is $3,750.",
    on:{head:[180,30,"Collision: 50% of $500"],dc:[105,100,"$3,850"],co:[255,100,"$3,750"],dcL:[105,144,"DCPD: not her fault"],coL:[255,144,"Collision: her fault"],dcD:[105,172,"− $150 (50% of $300)"],coD:[255,172,"− $250 (50% of $500)"]}},
-  {say:"Together: $3,850 plus $3,750 is $7,600. Mia pays the rest herself: $150 plus $250, which is $400.",
+  {say:"Together Mia gets $3,850 plus $3,750. That is $7,600. The $150 and the $250 are left to her: $400. Check: $7,600 plus $400 is the whole $8,000.",
    on:{head:[180,30,"Paid: $7,600"],dc:[105,100,"$3,850"],co:[255,100,"$3,750"],dcL:[105,144,"DCPD"],coL:[255,144,"Collision"],dcD:[105,172,"− $150"],coD:[255,172,"− $250"],sum:[180,208,"Mia pays $400"]}},
-  {say:"The trap: taking off both deductibles in full gives $8,000 minus $300 minus $500, which is $7,200. That is wrong: each deductible is cut to its share of fault.",
+  {say:"The trap: taking off the whole $300 and the whole $500 gives $7,200. That is wrong: only half of each comes off. At 50% both halves are equal. At 25% they are not: Collision uses 25%, and DCPD uses 75%.",
    on:{head:[180,30,"Not $7,200"],dc:[105,100,"$3,850"],co:[255,100,"$3,750"],dcL:[105,144,"DCPD"],coL:[255,144,"Collision"],sum:[180,190,"$8,000 − $300 − $500 = $7,200 ✗"]}}],
  quiz:{
   q:"The policy's own example: you are 25% at fault and your car has $5,000 of damage. Your DCPD deductible is $300 and your Collision deductible is $500. How much do DCPD and Collision pay together?",
-  o:["$4,200","$4,500","$4,650","$4,700"],a:2,
+  o:["$4,200","$4,550","$4,650","$4,800"],a:2,
+  why:{0:"Not $4,200: that takes off the whole $300 and the whole $500. Only a part of each comes off.",
+   1:"Not $4,550: that mixes the two up. Collision pays your 25%, so 25% of its $500 comes off. DCPD pays the other 75%, so 75% of its $300 comes off.",
+   3:"Not $4,800: that takes 25% of both deductibles. DCPD pays 75% of the damage, so 75% of its $300 comes off: $225, not $75."},
   yes:"Right: $4,650.",no:"Not yet. Try again, or look at the steps.",
-  steps:["DCPD pays the 75% you didn't cause: 75% × $5,000 = $3,750, less 75% of $300 ($225) = <b>$3,525</b> (6.4.2).","Collision pays your 25%: 25% × $5,000 = $1,250, less 25% of $500 ($125) = <b>$1,125</b> (7.3).","Together: $3,525 + $1,125 = <b>$4,650</b>. You pay $225 + $125 = $350."]},
+  steps:["Cut the $5,000 into 4 equal blocks: $5,000 ÷ 4 = $1,250 each.",
+   "You caused 25%: that is 1 block. The other driver caused 75%: that is 3 blocks.",
+   "Collision pays the 1 block you caused: $1,250.",
+   "DCPD pays the 3 blocks the other driver caused: 3 × $1,250 = $3,750.",
+   "Now the deductibles. Cut each one into 4 coins. The rule: for every block a coverage pays, one coin of its own deductible comes off.",
+   "Collision's deductible is $500: 4 coins of $125. Collision pays 1 block, so 1 coin comes off: $125.",
+   "Collision pays $1,250 − $125 = <b>$1,125</b> (7.3).",
+   "DCPD's deductible is $300: 4 coins of $75. DCPD pays 3 blocks, so 3 coins come off: 3 × $75 = $225.",
+   "DCPD pays $3,750 − $225 = <b>$3,525</b> (6.4.2).",
+   "Together: $1,125 + $3,525 = <b>$4,650</b>.",
+   "Why not $4,800? That takes only 1 coin from DCPD: $3,750 − $75. DCPD pays 3 blocks, so 3 coins come off: $3,750 − $225.",
+   "Check: $4,650 + the coins that came off ($125 + $225) = $5,000."],
+  recipe:{f:25,bill:5000,dc:300,co:500}},
  note:"The $8,000 example is our practice question (Gaps mock); the $5,000 one is the policy's own Example #4 in 7.3.",
  source:{t:"OAP 1, Ontario Automobile Policy (FSRA, PDF), OAP 1-EN.5 (07-2026), sections 6.4.1, 6.4.2 and 7.3",
   u:"https://www.fsrao.ca/media/14931/download"}},
@@ -802,7 +817,8 @@ function quiz(box,z){
   d.querySelector(".xq").textContent=z.q;const fb=d.querySelector(".xfb"),sol=d.querySelector(".xsol"),opts=d.querySelector(".opts"),b=d.querySelector(".btn");
   z.o.forEach((o,i)=>{const c=document.createElement("button");c.type="button";c.className="opt";c.innerHTML=`<span class="k">${i+1}</span><span></span>`;c.lastChild.textContent=o;
     c.onclick=()=>{if(c.getAttribute("aria-disabled")==="true")return;const ok=i===z.a;c.classList.add(ok?"right":"wrong");c.setAttribute("aria-disabled","true");
-      if(ok)opts.querySelectorAll(".opt").forEach(q=>q.setAttribute("aria-disabled","true"));fb.className="xfb "+(ok?"ok":"no");fb.textContent=ok?z.yes:z.no};opts.appendChild(c)});
+      if(ok)opts.querySelectorAll(".opt").forEach(q=>q.setAttribute("aria-disabled","true"));fb.className="xfb "+(ok?"ok":"no");fb.textContent=ok?z.yes:(z.why&&z.why[i])||z.no};opts.appendChild(c)});
+  if(z.recipe)sol.appendChild(recipe(z.recipe));   /* task 243: the 3-step calculator recipe closes the solution */
   if(z.parts){const p=picture(z.parts,z.height);p.show(z.on);sol.prepend(p.svg)}
   b.onclick=()=>{const open=sol.hidden;sol.hidden=!open;b.setAttribute("aria-expanded",String(open));b.textContent=open?"Hide the steps":"Show the steps"};
   box.appendChild(d)}
@@ -823,7 +839,20 @@ function film(box,f,det){
 /* ---------- under a question's explanation: "Show me step by step", folded, mounted on first open ---------- */
 // an explainer worked on its own example numbers: under a question with other numbers, the title says "Example (…)" first
 function qtitle(x,t){return !x.ex||x.ex.nums.every(r=>r.test(t))?x.title:`Example (${x.ex.say}): ${x.ex.short}`}
+/* task 243: the fault split as a 3-step calculator recipe. Orange lines = the part you caused (Collision); green = the other driver's part (DCPD).
+   rc: {f: your fault in %, bill, dc: the DCPD deductible (0 = none), co: the Collision deductible (absent = no Collision)}. */
+function recipe(rc,name){const d=document.createElement("div");d.className="rcp";d.setAttribute("data-noabbr","");name=name||"DCPD";
+  const r=v=>Math.round(v*100)/100,f=rc.f/100,g=(100-rc.f)/100,
+   three=(k,ded)=>{const a=r(rc.bill*k),b=r(ded*k);return [`Bill × ${k} → ${rc.bill} × ${k} = ${a}`,ded?`Deductible × ${k} → ${ded} × ${k} = ${b}`:"No deductible here: nothing comes off",ded?`First answer minus second → ${a} − ${b} = ${r(a-b)}`:`The answer stays ${a}`]},
+   ol=(c,l)=>`<ol class="${c}">${l.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+  let h;
+  if(rc.co!=null){const t=three(g,rc.dc);
+    h=`<p>Without brackets, do it in pieces (you caused ${rc.f}% = ${f}):</p><p class="ro">Collision: 3 steps with ${f} (the orange side):</p>${ol("ro",three(f,rc.co))}<p class="rg">${name}: the same 3 steps with ${g} (the green side): ${rc.dc?t.map(x=>x.split(" → ")[1]).join("; "):`${rc.bill} × ${g} = ${r(rc.bill*g)}; no ${name} deductible here, so nothing comes off`}.</p>`}
+  else h=`<p>Without brackets, do it in pieces (the other driver caused ${100-rc.f}% = ${g}):</p><p class="rg">${name}: 3 steps with ${g} (the green side):</p>${ol("rg",three(g,rc.dc))}`;
+  d.innerHTML=h+(window.CALC&&CALC.openFor?'<button type="button" class="btn ghost">Try it on the calculator</button>':"");
+  const b=d.querySelector("button");if(b)b.onclick=e=>{e.stopPropagation();CALC.openFor(d)};return d}
 function qlink(host,q){if(!q||!host)return;const t=q.q+" "+q.o[q.a];
+  if(q.rc&&!host.querySelector(":scope > .rcp")){const nr0=host.querySelector(":scope > .nextrow"),rb=recipe(q.rc,/DC-PD/.test(q.q+q.e)?"DC-PD":"DCPD");if(nr0)host.insertBefore(rb,nr0);else host.appendChild(rb)}
   const x=EXPLAINERS.find(z=>z.asks&&z.asks.d.includes(q.d)&&[].concat(z.asks.re).every(r=>r.test(t))&&!(z.asks.not&&z.asks.not.test(t)));   // re: one pattern, or a list that must all match
   if(!x||host.querySelector(":scope > .qxpl"))return;
   const d=document.createElement("details");d.className="qxpl";d.innerHTML='<summary>Show me step by step: <b></b></summary><div></div>';d.querySelector("b").textContent=qtitle(x,t);
@@ -842,5 +871,5 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-open-expla
 EXPLAINERS.forEach(x=>SEARCH.push({k:"Step by step",t:x.title,a:x.sub+". "+x.about,go:()=>openExplainer(x.id)}));
 addEventListener("hashchange",()=>players.forEach(p=>p.stop()));
 // for the Laws page (laws/*.js): the same players, tools and question box
-window.XPL={mount,TOOLS,picture,quiz,foot,money,openExplainer,qlink,qtitle,EXPLAINERS,reducedMotion,stopAll:()=>players.forEach(p=>p.stop())};
+window.XPL={recipe,mount,TOOLS,picture,quiz,foot,money,openExplainer,qlink,qtitle,EXPLAINERS,reducedMotion,stopAll:()=>players.forEach(p=>p.stop())};
 })();

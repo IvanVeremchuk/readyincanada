@@ -1,5 +1,5 @@
 // Offline support: keeps the app and question bank on the phone. Audio and video stream from the network and are never stored.
-const CACHE = "ribo-prep-v185";
+const CACHE = "ribo-prep-v186";
 const TTS = "ribo-tts-v1";   // read-aloud clips that were played once, and the list of clips; kept across site updates, never downloaded ahead
 const TTS_MAX = 1000;         // about 40 MB; past this the oldest 200 go
 const TTS_HOST = "audio.readyincanada.com";   // where the clips live; on a test computer they come from this site's own /tts/

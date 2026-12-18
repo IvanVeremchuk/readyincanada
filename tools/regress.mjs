@@ -1421,6 +1421,105 @@ const FEATURES = {
     if (g.hash !== "#course" || !g.seen) bad(`glossary link: ${g.hash}, table in view ${g.seen}`);
     if (g.rows < 100 || !g.excl) bad(`glossary table: ${g.rows} rows, has 'Excluded driver' ${g.excl}`);
   },
+  // task 243: the fault split in plain words. The dense "x% of A less x% of B" explanations are gone; each of the 12 questions carries a 3-step calculator recipe
+  // with its own numbers (the 0.25 lines orange, the 0.75 line green); the policy's $5,000 example offers $4,800, the answer of someone who takes 25% of both deductibles.
+  "Fault split: plain explanations, the 3-step recipe with a calculator button, the $4,800 trap": async (p, s, bad) => {
+    await go(p, "#practice");
+    const q0 = await p.evaluate(async () => { const d = document.querySelector('#xplList [data-xid="dcpd-collision-50"]'); if (!d) return null; d.open = true; await new Promise(r => setTimeout(r, 600));
+      const z = d.querySelector(".xquiz"); if (!z) return null; z.id = "t243q"; z.scrollIntoView({ block: "start" });
+      return { opts: [...z.querySelectorAll(".opt")].map(o => o.lastChild.textContent), trap: [...z.querySelectorAll(".opt")].findIndex(o => o.lastChild.textContent === "$4,800") }; });
+    if (!q0) return bad("the 50% explainer has no 'Your turn'");
+    if (q0.trap < 0 || !q0.opts.includes("$4,650")) return bad(`the $5,000 question offers ${q0.opts.join(", ")}`);
+    await tap(p, s, `#t243q .opt:nth-child(${q0.trap + 1})`); await W(250);
+    const fb = await p.evaluate(() => document.querySelector("#t243q .xfb").textContent);
+    if (!/Not \$4,800: that takes 25% of both deductibles.*\$225, not \$75/.test(fb)) bad(`a tap on $4,800 says "${fb}"`);
+    await tap(p, s, "#t243q > .btn"); await W(300);
+    const rc = await p.evaluate(() => { const z = document.getElementById("t243q"), r = z.querySelector(".xsol .rcp"), li = [...z.querySelectorAll(".xsol > ol > li")].map(l => l.textContent); if (!r) return { li };
+      r.scrollIntoView({ block: "center" }); const col = sel => { const e = r.querySelector(sel); return e ? getComputedStyle(e).color : ""; };
+      return { li, text: r.innerText.replace(/\s+/g, " ").trim(), o: col("ol.ro"), g: col("p.rg"), ink: getComputedStyle(r).color, h: Math.round(r.querySelector("button").getBoundingClientRect().height), wide: r.getBoundingClientRect().right > innerWidth + 1 }; });
+    if (!rc.li.some(t => /for every block a coverage pays, one coin of its own deductible comes off/i.test(t))) bad("the solution does not state the rule before the deductibles");
+    if (!rc.li.some(t => /^Why not \$4,800\?.*\$3,750 − \$75.*\$3,750 − \$225/.test(t))) bad("the solution has no 'Why not $4,800?' line");
+    if (rc.li.some(t => /\bshares?\b|proportion/i.test(t))) bad("a solution line says 'share' or 'proportion'");
+    if (!rc.text) bad("no 3-step recipe under the solution steps");
+    else { const want = "Without brackets, do it in pieces (you caused 25% = 0.25): Collision: 3 steps with 0.25 (the orange side): Bill × 0.25 → 5000 × 0.25 = 1250 Deductible × 0.25 → 500 × 0.25 = 125 First answer minus second → 1250 − 125 = 1125 DCPD: the same 3 steps with 0.75 (the green side): 5000 × 0.75 = 3750; 300 × 0.75 = 225; 3750 − 225 = 3525. Try it on the calculator";
+      if (rc.text !== want) bad(`the recipe reads: "${rc.text}"`);
+      if (!rc.o || rc.o === rc.g || rc.o === rc.ink || rc.g === rc.ink) bad(`recipe colours: 0.25 lines ${rc.o}, 0.75 line ${rc.g}, plain text ${rc.ink}`);
+      if (rc.h < 44 || rc.wide) bad(`the recipe's button is ${rc.h}px tall, wider than the screen: ${rc.wide}`);
+      await p.evaluate(() => { if (CALC.isOpen()) document.querySelector(".calc .cx").click(); });
+      await tap(p, s, "#t243q .rcp button"); await W(300);
+      if (!(await p.evaluate(() => CALC.isOpen() && !document.querySelector(".calc").hidden))) bad("'Try it on the calculator' did not open the calculator");
+      for (const k of ["5", "0", "0", "0", "×", "0", ".", "2", "5", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
+      const v = await p.evaluate(() => document.querySelector(".calc .cres").textContent); if (v !== "1,250") bad(`5000 × 0.25 = shows "${v}"`);
+      await p.evaluate(() => document.querySelector(".calc .cx").click()); }
+    // every explanation with a recipe: the recipe's own results are the numbers its text arrives at; a DC-PD-only question gets the green 3 steps
+    const rq = await p.evaluate(() => { const fm = v => "$" + v.toLocaleString("en-CA"), out = [], all = Q.concat(MQ).filter(q => q.rc); let tomTxt = "";
+      all.forEach(q => { const c = q.rc, f = c.f / 100, g = (100 - c.f) / 100, need = [];
+        if (c.co != null) need.push(Math.round(c.bill * f - c.co * f)); if (c.dc) need.push(Math.round(c.bill * g - c.dc * g)); else need.push(Math.round(c.bill * g));
+        need.forEach(n => { if (!q.e.includes(fm(n))) out.push(q.q.slice(0, 40) + ": " + fm(n)); });
+        if (/\bshares?\b|proportion/i.test(q.e.split("Why not the others")[0])) out.push(q.q.slice(0, 40) + ": says 'share'");
+        if (/^Tom is 20% at fault/.test(q.q)) { const h = document.createElement("div"); XPL.qlink(h, q); tomTxt = (h.querySelector(".rcp") || { textContent: "" }).textContent; } });
+      return { n: all.length, out, tomTxt, dense: Q.concat(MQ).filter(q => /less \d+% (of|x|×) /i.test(q.e || "")).length,
+        card: DECKS.num.c.some(c => /3 calculator steps/.test(c[0]) && /1250 − 125 = \$1,125/.test(c[1]) && /3750 − 225 = \$3,525/.test(c[1])) }; });
+    if (rq.n !== 12) bad(`${rq.n} explanations carry a recipe, not 12`);
+    if (rq.out.length) bad("explanations: " + rq.out.join("; "));
+    if (rq.dense) bad(`${rq.dense} explanations still pack two percentages and a subtraction into one line`);
+    if (!/the other driver caused 80% = 0\.8\):DC-PD: 3 steps with 0\.8 \(the green side\):/.test(rq.tomTxt) || !/6000 × 0\.8 = 4800/.test(rq.tomTxt) || !/4800 − 240 = 4560/.test(rq.tomTxt)) bad(`the 20% question's recipe reads "${rq.tomTxt}"`);
+    if (!rq.card) bad("no Numbers card with the 3 calculator steps");
+    // under an answer in Practice: the recipe sits before "Next question", with that question's numbers
+    const a = await p.evaluate(() => { const q = MQ.find(q => /^Mia is 50% at fault/.test(q.q)); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
+    if (a == null) return bad("gaps#16 (Mia, 50% at fault) not found");
+    await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
+    const m = await p.evaluate(() => { const r = document.querySelector("#quiz .fb > .rcp"), nr = document.querySelector("#quiz .fb > .nextrow");
+      return r && { t: r.textContent, before: !!nr && !!(r.compareDocumentPosition(nr) & Node.DOCUMENT_POSITION_FOLLOWING), wide: r.getBoundingClientRect().right > innerWidth + 1 }; });
+    if (!m) bad("no recipe under Mia's answer in Practice");
+    else if (!/8000 × 0\.5 = 4000/.test(m.t) || !/4000 − 250 = 3750/.test(m.t) || !/Collision: 3 steps with 0\.5 \(the orange side\)/.test(m.t) || !/DC-PD: the same 3 steps with 0\.5/.test(m.t) || !m.before || m.wide) bad(`the recipe under Mia's answer: ${JSON.stringify(m)}`);
+  },
+
+  // task 242: "Your turn" under a step-by-step explainer gets the same Calculator button as a math question in Practice or a mock
+  "Calculator on 'Your turn': the button opens the same calculator, by touch too": async (p, s, bad) => {
+    await go(p, "#practice");
+    const info = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)), ds = [...document.querySelectorAll("#xplList details")];
+      ds.forEach(d => { d.open = true; }); await Wt(1200);
+      const zs = [...document.querySelectorAll("#xplList .xquiz")], opts = z => [...z.querySelectorAll(".opts .opt")].map(o => o.lastChild.textContent);
+      const wrong = zs.filter(z => CALC.wantsCalc(z.querySelector(".xq").textContent, opts(z)) !== !!z.querySelector(".calcbtn")).length, m = zs.filter(z => z.querySelector(".calcbtn"));
+      const z = m[0]; ds.forEach(d => { if (!z || !d.contains(z)) d.open = false; }); await Wt(300);
+      if (z) { z.id = "t242z"; z.querySelector(".calcbtn").scrollIntoView({ block: "center" }); }
+      return { n: zs.length, m: m.length, wrong, auto: CALC.isOpen(), h: z ? Math.round(z.querySelector(".calcbtn").getBoundingClientRect().height) : 0, q: z ? z.querySelector(".xq").textContent : "" }; });
+    if (!info.m) return bad(`none of the ${info.n} "Your turn" questions has a Calculator button`);
+    if (info.wrong) bad(`${info.wrong} "Your turn" questions have the button without amounts to work out, or lack it with them`);
+    if (info.h < 43.5) bad(`the Calculator button on "Your turn" is ${info.h}px tall`);
+    const st = () => p.evaluate(() => { const b = document.querySelector(".calc"), r = b.getBoundingClientRect(), z = document.getElementById("t242z");
+      return { open: CALC.isOpen(), seen: !b.hidden && r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, res: b.querySelector(".cres").textContent,
+        pressed: z.querySelector(".calcbtn").getAttribute("aria-pressed"), picked: z.querySelectorAll(".opt.right, .opt.wrong").length }; });
+    await p.evaluate(() => { [...document.querySelectorAll("#quiz .calcbtn")].forEach(b => { if (CALC.isOpen()) b.click(); }); });   // a computer may have opened it for the Practice question above
+    await tap(p, s, "#t242z .calcbtn"); await W(300);
+    let a = await st();
+    if (!a.open || !a.seen) return bad(`a tap on the "Your turn" Calculator button did not show the calculator (${JSON.stringify(a)})`);
+    if (a.pressed !== "true") bad("the button isn't marked as pressed while the calculator is open");
+    for (const k of ["5", "0", "0", "0", "×", "2", "5", "%", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
+    await W(150); a = await st();
+    if (a.res !== "1,250") bad(`5000 × 25% = shows "${a.res}"`);
+    if (a.picked) bad("using the calculator picked an answer");
+    // brackets: by touch, and from the keyboard on a computer
+    for (const k of ["C", "(", "5", "0", "0", "0", "−", "5", "0", "0", ")", "×", "2", "5", "%", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
+    await W(150); a = await st();
+    if (a.res !== "1,125") bad(`(5000 − 500) × 25% = shows "${a.res}"`);
+    if (!isPhone(s)) { await p.click(".calc .chead span"); await p.keyboard.press("c"); await p.keyboard.type("2*(3+4)*(1-5)"); await p.keyboard.press("Enter"); await W(150); a = await st();
+      if (a.res !== "-56" && a.res !== "−56") bad(`typed 2*(3+4)*(1-5) Enter, the calculator shows "${a.res}"`); }
+    const kh = await p.evaluate(() => [...document.querySelectorAll('.calc [data-k="("], .calc [data-k=")"]')].map(b => Math.round(b.getBoundingClientRect().height)));
+    if (kh.length !== 2 || kh.some(h => h < 36)) bad(`bracket keys: ${JSON.stringify(kh)}`);
+    await tap(p, s, "#t242z .calcbtn"); await W(250); a = await st();
+    if (a.open) bad("a second tap on the button did not close the calculator");
+    await tap(p, s, "#t242z .calcbtn"); await W(250);
+    await p.evaluate(() => { document.getElementById("t242z").closest("details").open = false; }); await W(400);
+    if (await p.evaluate(() => CALC.isOpen())) bad("the calculator stayed open after its explainer was folded");
+    // Practice: a question whose amounts are inside the options (the DC-PD and Collision split) has the button too
+    const pr = await p.evaluate(async () => { const q = Q.find(q => !CALC.needsMath(q.q, q.o) && CALC.wantsCalc(q.q, q.o)); if (!q) return null;
+      setMode("practice"); deck = [q]; i = 0; right = 0; render(); await new Promise(r => setTimeout(r, 300)); return { q: q.q.slice(0, 60), btn: !!document.querySelector("#quiz .qcard .calcbtn") }; });
+    if (!pr) bad("no Practice question with its amounts inside the options was found");
+    else if (!pr.btn) bad(`no Calculator button on "${pr.q}…"`);
+  },
+
   "Calculator: opens on math questions on a computer, not by itself on a phone": async (p, s, bad) => {
     // task 160: a math question (dollar or percent options) opens it on a computer and answering closes it; phones get only the button
     await go(p, "#practice");
