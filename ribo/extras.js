@@ -234,8 +234,9 @@ function speak(){if(!guide.on||guide.paused)return;const tok=++guide.token;
     if(guide.chunk>=guide.chunks.length){guide.i++;wait=450;if(!prep()){if(guide.stack.length){resumeMain();return}stopGuide();return}}
     setTimeout(()=>{if(tok===guide.token)speak()},wait)};
   const voice=()=>{if(tok!==guide.token)return;guide.clip=false;bar.classList.remove("rec");
-    // screen locked or tab hidden: the device voice cannot speak there, so a line with no recording is skipped (only once recordings are in use)
-    if(guide.usedClip&&document.hidden){guide.skipped++;guide.chunk=guide.chunks.length-1;next();return}
+    // a phone with its screen locked or the page in the background: the device voice cannot speak there, so a line with no recording is skipped (only once recordings are in use).
+    // On a computer the device voice does speak while the window is covered or another tab is in front, so nothing is skipped there.
+    if(guide.usedClip&&document.hidden&&matchMedia("(pointer:coarse)").matches){guide.skipped++;guide.chunk=guide.chunks.length-1;next();return}
     const u=new SpeechSynthesisUtterance(guide.chunks[guide.chunk]);u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
     u.onend=next;u.onerror=e=>{if(e.error==="interrupted"||e.error==="canceled")return;setTimeout(next,300)};
     synth.speak(u)};
@@ -304,7 +305,7 @@ function startGuide(steps,from){if(!synth||!steps.length)return;if(solo.who)solo
   const st=guide.start=(guide.start||0)+1;TTS.unlock();try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}catch(e){}
   prep();TTS.load().then(()=>{if(st!==guide.start||!guide.on||guide.paused)return;
     // Today changes with the date and your progress, so some of its lines can have no recording: there only the recorded lines are read, never a mix with the device voice
-    if(document.body.dataset.tab==="plan"){const keep=guide.steps.map((x,n)=>clipsFor(x)?n:-1).filter(n=>n>=0);
+    if(document.body.dataset.tab==="plan"&&!guide.steps.whole){const keep=guide.steps.map((x,n)=>clipsFor(x)?n:-1).filter(n=>n>=0);
       if(keep.length){const at=keep.findIndex(n=>n>=guide.i);guide.steps=keep.map(n=>guide.steps[n]);guide.i=at<0?0:at;prep()}}
     synth.cancel();speak()})}
 /* "learn more" while reading: read the new thing, then return to the same spot */
@@ -312,7 +313,8 @@ function detour(steps){if(!guide.on||!steps.length)return;guide.token++;quiet();
   guide.stack.push({steps:guide.steps,i:guide.i,chunk:guide.chunk});guide.steps=steps;guide.i=0;guide.paused=false;if(prep())speak()}
 function resumeMain(){const r=guide.stack.pop();guide.token++;quiet();guide.steps=r.steps;guide.i=Math.min(r.i,r.steps.length-1);guide.paused=false;
   if(!prep()){stopGuide();return}guide.chunks=["Back to where we were."].concat(guide.chunks.slice(Math.min(r.chunk,guide.chunks.length-1)));guide.chunk=0;speak()}
-function stopGuide(){openVoice(false);guide.stack=[];guide.on=false;guide.token++;quiet();bar.classList.remove("rec");clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding")}
+function stopGuide(){openVoice(false);guide.stack=[];guide.on=false;guide.token++;quiet();bar.classList.remove("rec");clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding");
+  if(bar.parentElement!==document.body)document.body.append(bar,vp)}   // the controls come back out of a pop-up card
 function jump(d){if(!guide.on)return;if(d>0&&guide.i>=guide.steps.length-1&&guide.stack.length){resumeMain();return}guide.token++;quiet();guide.i=Math.max(0,Math.min(guide.steps.length-1,guide.i+d));guide.paused=false;if(prep())speak()}
 bar.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g;
   if(g==="stop")stopGuide();else if(g==="prev")jump(-1);else if(g==="next")jump(1);
@@ -341,6 +343,14 @@ document.querySelectorAll("#v-course details.lesson > .body").forEach(body=>{con
   b.innerHTML=svgI("play")+"<span>Read this lesson to me</span>";b.onclick=()=>startGuide(collect(body),0);body.prepend(b)});
 const bm=$("#bigmap");if(bm){const b=document.createElement("button");b.type="button";b.className="btn glisten";b.innerHTML=svgI("play")+"<span>Walk me through it (voice)</span>";
   b.onclick=()=>startGuide(bigSteps(),0);bm.before(b)}
+// Pop-up cards (Exam day, Your last 3 days): the page's read button is behind them, so each card gets its own in its header.
+// While a card is read the controls sit inside it (nothing outside an open card can be tapped). Every line of the card is read, also when Today is the page behind it.
+const cardRead=d=>{const h=d.querySelector(".xdh");if(!synth||!h||h.querySelector(".xdread"))return;
+  const b=document.createElement("button");b.type="button";b.className="btn ghost glisten xdread";b.innerHTML=svgI("play")+"<span>Read to me</span>";
+  b.onclick=()=>{d.append(bar,vp);const st=collect(d);st.whole=true;startGuide(st,0)};h.insertBefore(b,h.querySelector(".xdx"));
+  d.addEventListener("close",()=>{if(bar.parentElement===d)stopGuide()})};
+new MutationObserver(()=>document.querySelectorAll("dialog.xday").forEach(cardRead)).observe(document.body,{childList:true});
+document.querySelectorAll("dialog.xday").forEach(cardRead);
 const tc=$("#topicsCourse"),tm=$("#topicsMap");
 [tm].forEach(box=>{if(!box)return;const b=document.createElement("button");b.type="button";b.className="btn ghost glisten";b.innerHTML=svgI("play")+"<span>Read the topic map to me</span>";
   b.onclick=()=>startGuide(collect(box),0);box.before(b)});

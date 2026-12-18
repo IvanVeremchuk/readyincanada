@@ -73,7 +73,19 @@ add("practice-under", (await p.evaluate(async () => { const out = [], W = ms => 
     out.push(...riboVoice.dump(document.querySelector("#quiz")).filter(s => !/\.(qtext|opt|explain)\b/.test("." + s.e.split(".").slice(1).join(".")))); } catch (e) {} }
   return out; })).filter(s => !PICS.test(s.e)));
 
-// 2d. Cards: every card's front and back, as the read button reads them
+// 2e. Mock exams: the list of mocks and each mock's "Before you start" card. The weak-topics mock is left out (its card is built from the reader's own answers),
+// and so are the lines that change with a score or a saved run. Mock questions themselves are not listed: they are read from the screen and have no recordings.
+add("mock-screens", await p.evaluate(async () => { const out = [], W = ms => new Promise(r => setTimeout(r, ms)), v = document.querySelector("#v-practice");
+  setMode("mock"); await W(200); out.push(...riboVoice.dump(v));
+  for (const k of [undefined, ...Object.keys(SETS).filter(k => k !== "weak")]) { mockReady(k); await W(80); out.push(...riboVoice.dump(v)); }
+  setMode("practice"); return out; }));
+
+// 2f. The Exam day card and "Your last 3 days" (pop-up cards; the last-3-days plan is listed as it shows on the day this runs)
+for (const [src, hash] of [["exam-day", "#examday"], ["last-3-days", "#finalplan"]]) {
+  await p.goto(BASE + hash); await W(1200);
+  add(src, await p.evaluate(() => { const d = document.querySelector("dialog.xday[open]"); const out = d ? riboVoice.dump(d) : []; if (d) d.close(); return out; })); }
+
+// 2g. Cards: every card's front and back, as the read button reads them
 await p.goto(BASE + "#cards"); await W(1200);
 add("cards", await p.evaluate(async () => { const out = [], W = ms => new Promise(r => setTimeout(r, ms)), face = () => { const d = riboVoice.dump(document.querySelector("#v-cards")); return d[d.length - 1]; };
   for (const k of Object.keys(DECKS)) { deckKey = k; for (const c of DECKS[k].c) { queue = [c]; nextCard(); await W(5); out.push(face()); document.querySelector("#fcard").click(); await W(5); out.push(face()); } }

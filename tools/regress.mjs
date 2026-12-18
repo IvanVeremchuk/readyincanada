@@ -1926,18 +1926,21 @@ const FEATURES = {
     const lines = sel => p.evaluate(sel => riboVoice.dump(document.querySelector(sel)).map(x => x.t), sel);
     // Cards: the front, then the back once turned; never the counter, the buttons or the feedback row
     await go(p, "#cards");
-    let c = await p.evaluate(() => ({ front: document.querySelector("#ffront").textContent.trim(), n: document.querySelector("#fcount").textContent.trim() }));
+    // compared as the reader says them (& as "and", numbers in words), letters and digits only: a card like "D&O" must not trip the check
+    const lz = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "");
+    let c = await p.evaluate(() => ({ front: riboTTS.speakable(document.querySelector("#ffront").textContent.trim()), n: document.querySelector("#fcount").textContent.trim() }));
     let l = await lines("#v-cards");
-    if (!c.front || !l.length || !l[l.length - 1].startsWith(c.front.slice(0, 12))) bad(`Cards: the last line read is not the card's front: "${(l[l.length - 1] || "").slice(0, 60)}"`);
+    if (!c.front || !l.length || !lz(l[l.length - 1]).startsWith(lz(c.front).slice(0, 10))) bad(`Cards: the last line read is not the card's front: "${(l[l.length - 1] || "").slice(0, 60)}"`);
     if (l.some(t => /\d+ of \d+ known|left in this round|Reset this deck|Was this card clear|Tap to show the answer/.test(t))) bad("Cards: the counter, a button or the feedback row is read");
     await tap(p, s, ".gfab"); await W(500);
     let g = await p.evaluate(() => ({ i: guide.i, n: guide.steps.length, said: __said.slice() })); await tap(p, s, '.gbar [data-g="stop"]').catch(() => {});
-    if (g.i !== g.n - 1 && !(g.said[0] || "").startsWith(c.front.slice(0, 12))) bad(`Cards: Read to me does not start at the card (line ${g.i + 1} of ${g.n}, first words "${(g.said[0] || "").slice(0, 40)}")`);
+    // a short card is read to the end within the wait, so the place is judged by the first words said, not by where the reading stands now
+    if (!lz(g.said[0] || "").startsWith(lz(c.front).slice(0, 10)) && !lz(c.front).startsWith(lz(g.said[0] || "x"))) bad(`Cards: Read to me does not start at the card (line ${g.i + 1} of ${g.n}, first words "${(g.said[0] || "").slice(0, 40)}")`);
     await tap(p, s, "#fcard"); await W(300);
-    const bk = await p.evaluate(() => { const b = document.querySelector("#fback"), k = b.cloneNode(true); k.querySelectorAll(".abx,.fwhat").forEach(x => x.remove()); return { hidden: b.hidden, t: k.textContent.trim() }; });
+    const bk = await p.evaluate(() => { const b = document.querySelector("#fback"), k = b.cloneNode(true); k.querySelectorAll(".abx,.fwhat").forEach(x => x.remove()); return { hidden: b.hidden, t: riboTTS.speakable(k.textContent.trim()) }; });
     l = await lines("#v-cards"); const last = l[l.length - 1] || "";
-    if (bk.hidden || !last.includes(bk.t.slice(0, 12))) bad(`Cards: after turning, the last line is not the back: "${last.slice(0, 60)}"`);
-    if (last.startsWith(c.front.slice(0, 12)) && !bk.t.startsWith(c.front.slice(0, 12))) bad("Cards: after turning, the front is read again");
+    if (bk.hidden || !lz(last).includes(lz(bk.t).slice(0, 10))) bad(`Cards: after turning, the last line is not the back: "${last.slice(0, 60)}"`);
+    if (lz(last).startsWith(lz(c.front).slice(0, 10)) && !lz(bk.t).startsWith(lz(c.front).slice(0, 10))) bad("Cards: after turning, the front is read again");
     if (l.some(t => /\d+ of \d+ known|left in this round|Reset this deck|Was this card clear/.test(t))) bad("Cards, turned: the counter or the feedback row is read");
     // Practice: before the answer the last line is the last option; after it, nothing outside the question's box
     await go(p, "#practice"); await p.evaluate(() => document.querySelector("#quiz .qcard").scrollIntoView());
@@ -1951,6 +1954,30 @@ const FEATURES = {
     if (pr.rules) bad("Practice, after answering: the lists below the question are read");
     if (cap < 0) bad("Practice, after answering: the explanation is not read");
     if (out > 3) bad(`Practice, after answering: ${out} lines from outside the question's box are read`);
+  },
+
+  "Voice: the Exam day and last-3-days cards have their own Read to me": async (p, s, bad) => {
+    await p.addInitScript(() => { window.__said = []; try { speechSynthesis.speak = u => { if ((u.text || "").trim()) __said.push(u.text); setTimeout(() => u.onend && u.onend({}), 400); }; speechSynthesis.cancel = () => {}; } catch (e) {} });
+    for (const [hash, title] of [["#examday", "Exam day"], ["#finalplan", "Your last 3 days"]]) {
+      await go(p, hash);
+      const has = await p.evaluate(() => { const d = document.querySelector("dialog.xday[open]"), b = d && d.querySelector(".xdh .xdread"), r = b && b.getBoundingClientRect(), x = d && d.querySelector(".xdx").getBoundingClientRect(), h = d && d.querySelector(".xdh h2").getBoundingClientRect();
+        return { d: !!d, b: !!b, hgt: r ? Math.round(r.height) : 0, clash: !!(r && (r.right > x.left + 1 || r.left < h.right - 1)), wide: !!d && d.scrollWidth > d.clientWidth + 1 }; });
+      if (!has.d || !has.b) { bad(`${title}: no Read to me button in the card`); continue; }
+      if (has.hgt < 44) bad(`${title}: the Read to me button is ${has.hgt}px tall`);
+      if (has.clash || has.wide) bad(`${title}: the Read to me button overlaps the title or the close button, or the card scrolls sideways`);
+      await p.evaluate(() => { __said.length = 0; }); await tap(p, s, "dialog.xday[open] .xdread"); await W(700);
+      const on = await p.evaluate(() => { const d = document.querySelector("dialog.xday[open]"), bar = document.querySelector(".gbar");
+        return { on: guide.on, n: guide.steps.length, inCard: bar.parentElement === d, shown: !bar.hidden, hl: !!d.querySelector(".rd-now"), said: (__said[0] || "").slice(0, 30), under: bar.getBoundingClientRect().bottom > innerHeight + 1 }; });
+      if (!on.on || on.n < 5) bad(`${title}: the card is not read (${on.n} lines)`);
+      if (!on.inCard || !on.shown || on.under) bad(`${title}: the reading controls are not inside the open card`);
+      if (!on.hl) bad(`${title}: no line is highlighted`);
+      if (!on.said.startsWith(title.slice(0, 8))) bad(`${title}: the reading does not start with the card's title ("${on.said}")`);
+      await tap(p, s, 'dialog.xday[open] .gbar [data-g="next"]'); await W(300);
+      if (await p.evaluate(() => guide.i) < 1) bad(`${title}: Next does not work inside the card`);
+      await tap(p, s, "dialog.xday[open] .xdx"); await W(300);
+      const off = await p.evaluate(() => ({ on: guide.on, back: document.querySelector(".gbar").parentElement === document.body, hidden: document.querySelector(".gbar").hidden }));
+      if (off.on || !off.back || !off.hidden) bad(`${title}: closing the card does not stop the reading and put the controls back`);
+    }
   },
 
   "Voice: recorded clips for Read to me": async (p, s, bad) => {
