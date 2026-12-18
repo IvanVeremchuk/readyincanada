@@ -557,6 +557,21 @@ const FEATURES = {
     if ((await p.evaluate(() => topic)) !== "smart") bad("'Back to mixed practice' did not start a mixed round");
   },
 
+  // task 237: Numbers and OPCF cards match their sources: OPCF 2 has a card (the sheet lists it); the accident card is about injury or damage
+  // (OAP 1 1.4.4); the outside-law numbers name their law (HTA s. 199 (1) and Reg. 596 s. 11, CAIA s. 2 (3), O. Reg. 419/15 s. 3, Reg. 552 s. 1.5 (1))
+  "Cards: Numbers and OPCF sources": async (p, s, bad) => {
+    if (isPhone(s)) return;
+    await go(p, "#cards");
+    const r = await p.evaluate(() => { const num = Object.fromEntries(DECKS.num.c.map(c => [c[0], c[1]])), op = DECKS.opcf.c.map(c => c[0]);
+      return { op2: op.includes("OPCF 2"), num, any: Object.keys(num).some(k => /about any accident/.test(k)) }; });
+    if (!r.op2) bad("no OPCF 2 card");
+    if (r.any || !/1\.4\.4/.test(r.num["Tell your broker or insurer about an accident with injury or damage"] || "")) bad("accident card is not the injury-or-damage one with OAP 1 1.4.4");
+    const want = { "Report a collision to police": /\$5,000.*s\. 199 \(1\).*Reg\. 596 s\. 11/, "Driving uninsured, first offence": /\$5,000 to \$25,000.*CAIA s\. 2 \(3\)/,
+      "Driving uninsured, later offence": /\$10,000 to \$50,000.*CAIA s\. 2 \(3\)/, "CVOR needed above": /4,500 kg.*O\. Reg\. 419\/15 s\. 3/,
+      "OHIP limit outside Canada": /212 days.*153 days.*Reg\. 552 s\. 1\.5 \(1\)/, "Home vacancy limit (common)": /not a law/ };
+    for (const [k, re] of Object.entries(want)) if (!re.test(r.num[k] || "")) bad(`card '${k}' lost its source: '${(r.num[k] || "missing").slice(0, 80)}'`);
+  },
+
   // task 147 #6: the book deck shows exam favourites first, 7 OAP 1 + 3 broker law a round, and counts "right once"
   "Cards: book deck exam favourites first": async (p, s, bad) => {
     if (isPhone(s)) return;
