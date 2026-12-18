@@ -1459,6 +1459,27 @@ const FEATURES = {
     await p.emulateMedia({ reducedMotion: "no-preference" });
     if (rm.fut || rm.btn) bad(`reduced motion: ${rm.fut} faded parts, ${rm.btn} buttons`);
   },
+  // task 204 (phone check of the live site): step buttons 44 px tall, no long word clipped in the small step boxes,
+  // a 44 px "Open the big picture" link, and no abbreviation spelled out inside a coloured bar segment
+  "Phone fit: step buttons, step-box words, big-picture link, bar segments": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const all = Q.concat(MQ), host = document.querySelector("#v-practice") || document.body, out = { short: [], clip: [] };
+      for (const id of ["z2vya5", "cpabc5", "in83un"]) { const q = all.find(q => qid(q.q) === id); if (!q) { out.short.push(id + " missing"); continue; }
+        const e = PICS.figure(q); if (!e) { out.short.push(id + " no picture"); continue; } host.appendChild(e);
+        e.querySelectorAll(".spb").forEach(b => { if (!b.hidden && b.getBoundingClientRect().height < 43.5) out.short.push(`${id} ${b.textContent.trim()} ${Math.round(b.getBoundingClientRect().height)}px`); });
+        e.querySelectorAll(".spx").forEach(x => { if (x.scrollWidth > x.clientWidth + 1) out.clip.push(`${id} "${x.textContent.trim()}"`); });
+        e.remove(); }
+      return out; });
+    if (r.short.length) bad("step buttons under 44 px: " + r.short.slice(0, 4).join("; "));
+    if (r.clip.length) bad("words cut off in step boxes: " + r.clip.slice(0, 4).join("; "));
+    await go(p, "#course");
+    const c = await p.evaluate(() => { document.querySelectorAll("details.lesson").forEach(d => d.open = true);
+      return { split: [...document.querySelectorAll(".split .abx")].map(x => x.closest(".split").textContent) }; });
+    if (c.split.length) bad("an abbreviation is spelled out inside a bar segment: " + c.split[0].slice(0, 80));
+    const f = await p.evaluate(() => { const q = Q.concat(MQ).find(q => qid(q.q) === "cpabc5"); if (!q || typeof figNodes !== "function") return null;
+      const b = document.createElement("button"); b.className = "figlink"; b.textContent = "Open the big picture →"; document.body.appendChild(b); const h = b.getBoundingClientRect().height; b.remove(); return h; });
+    if (f !== null && f < 43.5) bad(`"Open the big picture" link is ${Math.round(f)} px tall`);
+  },
   // task 184: concept pictures. Proximate cause as the stem's own chain of dominoes (title from step 1, the first domino badged at the
   // end); E&O, ACV, claims-made / occurrence, broker / agent, negligence, peril / hazard: the principle's name is the title from step 1.
   "Practice: concept pictures": async (p, s, bad) => {

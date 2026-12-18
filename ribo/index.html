@@ -183,7 +183,7 @@ table.mini .y{color:var(--ok);font-weight:700} table.mini .n{color:var(--bad);fo
 .fbtns .btn{flex:1}
 .btn:disabled{opacity:.4;cursor:default}
 .fstat{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
-.figlink{display:inline-block;margin-top:8px;font-weight:700;color:var(--accent);background:none;border:0;padding:0;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+.figlink{display:inline-flex;align-items:center;min-height:44px;margin-top:0;font-weight:700;color:var(--accent);background:none;border:0;padding:0;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
 #pChart svg{width:100%;height:auto;display:block}
 #pChart .gl{stroke:var(--line)} #pChart .pass{stroke:var(--ok);stroke-dasharray:5 4} #pChart .ln{stroke:var(--accent);stroke-width:2.5;fill:none}
 #pChart .dot{fill:var(--accent)} #pChart text{fill:var(--muted);font:600 11px var(--body)} #pChart .pl{fill:var(--ok)}
@@ -2720,7 +2720,7 @@ if(savedMock()&&document.body.dataset.tab==="practice"){mockResumeSaved();setTim
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 <script src="topics.js?v=25"></script>
-<script src="extras.js?v=10"></script>
+<script src="extras.js?v=11"></script>
 <script src="side.js?v=9"></script>
 <script src="opcf.js?v=9"></script>
 <script src="source.js?v=16"></script>
@@ -2733,7 +2733,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=25"></script>
 <script src="think.js?v=6"></script>
-<script src="steps.js?v=3"></script>
+<script src="steps.js?v=4"></script>
 <script src="concepts.js?v=7"></script>
 <script src="mathsteps.js?v=2"></script>
 <script src="procsteps.js?v=2"></script>
