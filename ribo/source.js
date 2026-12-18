@@ -8,6 +8,7 @@ const $=s=>document.querySelector(s);
 const css=`
 .srcbtn{display:inline-flex;align-items:center;gap:6px;margin:2px 0 10px;padding:6px 12px;min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--accent);font:600 14px var(--body);cursor:pointer}
 .srcbtn:hover{border-color:var(--accent)} .srcbtn small{color:var(--muted);font-weight:500}
+.srcwrap .srcmean{position:sticky;top:-14px;z-index:2;box-shadow:0 6px 10px -8px rgba(0,0,0,.45);margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;background:var(--card);font-size:15px;line-height:1.45}
 .srcwrap .srcopen{margin-left:4px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:13.5px;padding:4px 11px;cursor:pointer}
 .srcwrap .srccred{font-size:12.5px;color:var(--muted);line-height:1.4;margin:0 0 8px}
 .srcwrap .srcstat{font-size:14px;margin:0 0 8px}
@@ -62,7 +63,16 @@ function load(){return ready=ready||(async()=>{
   NOSRC=(await j("src/nosource.json"))||{};   // practice items with no document: why
   return BY})()}
 const has=id=>!!(BY[id]&&BY[id].some(m=>DOCS[m.doc]&&DOCS[m.doc].file&&!DOCS[m.doc].pending));
-const FRONT=/^(about this policy|oap 1|table of contents)$/i;   // entries on the OAP 1's front pages (see heading() below)
+const FRONT=/^(about this policy|oap 1|table of contents)$/i;
+// What the document is, in one or two plain lines, first in the panel (task 253): the course glossary's own lines (Abbreviations and names),
+// and for Reg. 668 the auto lesson's line. Keys: DOCS keys and Laws keys.
+const MEAN={oap1:["OAP 1","Ontario Automobile Policy, owner's form. The standard personal auto policy every Ontario insurer uses."],
+  sabs:["SABS","Statutory Accident Benefits Schedule (O. Reg. 34/10). The regulation that sets accident benefits for people injured in car accidents."],
+  rib:["RIB Act","Registered Insurance Brokers Act. The Ontario law that creates RIBO and sets broker rules."],
+  reg991:["Reg. 991","Regulation 991 under the RIB Act. Holds the broker code of conduct, trust account and record rules."],
+  fdr:["Reg. 668","Fault Determination Rules (R.R.O. 1990, Reg. 668). They set fault from diagrams, not from what drivers say."]};
+MEAN.ribact=MEAN.rib;MEAN.reg668=MEAN.fdr;
+const meanCard=k=>{const m=MEAN[k];return m?`<p class="srcmean"><b>${m[0]}</b>: ${m[1]}</p>`:""};   // entries on the OAP 1's front pages (see heading() below)
 
 /* ---------- ids, same rules as tools/src-items.mjs ---------- */
 const slug=t=>t.toLowerCase().replace(/&[a-z]+;/g," ").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
@@ -196,7 +206,7 @@ function followHead(){const S=shown;if(!S||!body||!headEl||!body.contains(S.page
 async function build(b,doc){const D=DOCS[doc];if(shown&&shown.io)shown.io.disconnect();
   const pick=docPick(doc);
   b.innerHTML=`<div class="srcwrap">
-    <div class="srcbar"><label>Document <select class="srcdoc">${pick}</select></label><label>Go to <select class="srcsec"><option value="">Section…</option></select></label></div>
+    ${meanCard(doc)}<div class="srcbar"><label>Document <select class="srcdoc">${pick}</select></label><label>Go to <select class="srcsec"><option value="">Section…</option></select></label></div>
     <p class="srcnote" role="status"></p>
     <p class="srctip">Tip: tap <b>📄 See it in the policy</b> under a lesson, explainer or Practice answer to jump to that part.</p>
     <p class="srckey"><span><i style="background:rgba(255,190,0,.6)"></i>this part</span><span><i style="background:rgba(40,120,255,.3)"></i>studied</span><span><i style="outline:1px dashed rgba(40,120,255,.6)"></i>tap to study</span></p>
@@ -367,7 +377,7 @@ function pickDoc(b,v){if(/^law:/.test(v)){lawView(headEl,b,v.slice(4),null);retu
 async function lawView(head,b,law,sec){await load();headEl=head;body=b;if(shown&&shown.io)shown.io.disconnect();shown=null;headLink=null;lawShown={law,sec};
   const P=lawParts(law)||[],m=sec?lawMatch(law,sec):null,hit=new Set(m?m.rows:[]),name=lawName(law),es=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   head.textContent=sec?`${name}, ${secLabel(sec)}`:name;
-  b.innerHTML=`<div class="srcwrap lwr" data-law="${law}"><div class="srcbar"><label>Document <select class="srcdoc">${docPick("law:"+law)}</select></label></div>
+  b.innerHTML=`<div class="srcwrap lwr" data-law="${law}">${meanCard(law)}<div class="srcbar"><label>Document <select class="srcdoc">${docPick("law:"+law)}</select></label></div>
     <p class="srcnote" role="status"></p><p class="lwrgo"><button type="button" class="srcopen">Go to the Laws tab</button></p>
     <div class="lwrlist">${P.map((p,pi)=>`<section class="lwrpart${p.in?" sub":""}"><h4>${es(p.t)} <span class="lwrsec">${es(p.s||"")}</span></h4><ul>${[...(p.lines||[]),...(p.ex||[])].map((a,li)=>
       `<li${hit.has(pi+"."+li)?' class="lwrcur" aria-current="true"':""}>${es(a[0])} <span class="lwrsec">${es(a[1])}</span></li>`).join("")}</ul></section>`).join("")}</div></div>`;
@@ -378,11 +388,11 @@ async function lawView(head,b,law,sec){await load();headEl=head;body=b;if(shown&
   b.querySelector(".lwrgo button").onclick=()=>{if(window.SIDE)SIDE.close();if(window.CITES&&CITES.toLaws)CITES.toLaws(law,String(sec||"").replace(/^ss?\.\s*|^section\s*/i,""))};
   const first=b.querySelector(".lwrcur"),pic=first&&window.CITES&&CITES.sketch?CITES.sketch(law,sec):null;   // a picture of the rule, right above it
   if(pic){const li=document.createElement("li");li.className="lwrpic";li.innerHTML=pic;first.before(li)}
-  const el=b.querySelector(".lwrpic")||first;requestAnimationFrame(()=>{b.scrollTop=el?Math.max(0,el.getBoundingClientRect().top-b.getBoundingClientRect().top+b.scrollTop-Math.min(140,b.clientHeight*.25)):0})}
+  const el=b.querySelector(".lwrpic")||first;requestAnimationFrame(()=>{const mh=(b.querySelector(".srcmean")||{}).offsetHeight||0;b.scrollTop=el?Math.max(0,el.getBoundingClientRect().top-b.getBoundingClientRect().top+b.scrollTop-Math.min(140,b.clientHeight*.25)-mh):0})}
 // open a law section in this pane; false (and nothing opens) when the Laws tab has no rule for it
 function lawOpen(law,sec,from){if(!lawMatch(law,sec))return false;if(window.SIDE)SIDE.source({law,sec},from);return true}
 
 /* the mock's "Exam book" button: the document from the top, as in the real exam */
 let bookTop=false;function book(from){bookTop=true;window.SIDE&&SIDE.source(null,from)}
-window.SOURCE={view,load,openItem,cite,book,readPlace,law:lawOpen,lawMatch,landing,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
+window.SOURCE={means:()=>Object.values(MEAN),view,load,openItem,cite,book,readPlace,law:lawOpen,lawMatch,landing,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
 })();

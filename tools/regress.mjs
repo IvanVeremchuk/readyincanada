@@ -560,6 +560,68 @@ const FEATURES = {
 
   // task 237: Numbers and OPCF cards match their sources: OPCF 2 has a card (the sheet lists it); the accident card is about injury or damage
   // (OAP 1 1.4.4); the outside-law numbers name their law (HTA s. 199 (1) and Reg. 596 s. 11, CAIA s. 2 (3), O. Reg. 419/15 s. 3, Reg. 552 s. 1.5 (1))
+  // task 254: a bare "x.y" counts as an OAP 1 section only after OAP or inside brackets, and never when it belongs to a Statutory Condition or the Exam Rules.
+  "Cites: Statutory Condition and Exam Rules numbers are not linked as OAP sections": async (p, s, bad) => {
+    const NOTOAP = "(?:Stat(?:utory)?\\.?\\s*Cond(?:ition)?s?\\.?|Exam\\s+Rules?)\\s*(?:\\d+(?:\\.\\d+)*|[\\s(),;]|and|or|to|–|-)*$";
+    const sweep = where => p.evaluate(([NOTOAP, where]) => { const re = new RegExp(NOTOAP, "i"), out = [];
+      document.querySelectorAll("a.cite[data-law=oap]").forEach(a => { if (a.closest("#side")) return; const b = a.closest("p,li,td,th,dd,figcaption,.explain,.what,.cap,div"); if (!b) return;
+        const r = document.createRange(); r.setStart(b, 0); r.setEndBefore(a); const pre = r.toString().replace(/\s+/g, " ").slice(-60); if (re.test(pre)) out.push(`${where}: "…${pre.slice(-30)}[${a.textContent}]"`); }); return out; }, [NOTOAP, where]);
+    const wrong = [];
+    // fixed cases: each wrong form, and the right ones still linked
+    await go(p, "#practice");
+    const unit = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)); const q = Q[0]; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(300);
+      const fb = document.querySelector("#quiz .fb"), mk = t => { const e = document.createElement("p"); e.className = "t254"; e.textContent = t; fb.appendChild(e); CITES.scan(e); return e.querySelectorAll("a.cite[data-law=oap]").length; };
+      return { sc1: mk("Refund (Stat. Cond. 11 (1.2))."), sc2: mk("Statutory Condition 8 (1.1), (1.3)."), er: mk("Arrive early (Exam Rules 3.3, 3.7)."), er2: mk("(RIBO Exam Rules 2.22; 2.4)"),
+        oap: mk("Cancelling (OAP 1, 1.7.3)."), br: mk("Notice to the insurer (1.4.2)."), both: mk("(Stat. Cond. 11 (1.2); OAP 1, 1.7.2)") }; });
+    for (const k of ["sc1", "sc2", "er", "er2"]) if (unit[k]) wrong.push(`sample ${k}: ${unit[k]} OAP links`);
+    if (unit.oap !== 1 || unit.br !== 1 || unit.both !== 1) bad(`OAP cites no longer linked: ${JSON.stringify(unit)}`);
+    // the site: lessons, the night view, and every Practice question that names either
+    await go(p, "#course"); await p.evaluate(() => document.querySelectorAll("details.lesson").forEach(d => { d.open = true; })); await W(1800);
+    wrong.push(...await sweep("lessons"));
+    await go(p, "#night"); await W(2500); wrong.push(...await sweep("night before"));
+    await go(p, "#practice");
+    const ids = await p.evaluate(() => Q.filter(q => /Stat(utory)?\.? ?Cond|Exam Rule/i.test(JSON.stringify(q))).map(q => q.id));
+    for (const id of ids) { await p.evaluate(id => { const q = Q.find(x => x.id === id); topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); const o = document.querySelectorAll("#quiz .opts .opt")[q.a]; if (o) o.click(); }, id); await W(300); wrong.push(...await sweep("practice " + id)); }
+    if (ids.length < 5) bad(`only ${ids.length} Practice questions name a Statutory Condition or the Exam Rules`);
+    if (wrong.length) bad(`${wrong.length} numbers linked as OAP sections: ${wrong.slice(0, 6).join("; ")}`);
+  },
+
+  // task 253: a law's name (SABS, OAP 1, RIB Act, Reg. 991, Reg. 668) opens the panel on a plain one-line meaning first, then the law text.
+  "Law names: the panel says what the law is before its text": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+      const q = Q.find(x => /SABS,? s\. ?2 \(1\.0\.1\)/.test(x.e)) || Q.find(x => /SABS,? s\. ?\d/.test(x.e)); if (!q) return { err: "no Practice question citing SABS" };
+      deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(400);
+      const a = document.querySelector("#quiz .fb a.cite[data-law=sabs]"); if (!a) return { err: "no SABS link in the answer" };
+      a.id = "t253cite"; a.scrollIntoView({ block: "center" }); return { t: a.textContent }; });
+    if (r.err) return bad(r.err);
+    await W(400); await p.focus("#t253cite"); await W(300);
+    if (isPhone(s)) await tap(p, s, "#t253cite"); else await tap(p, s, ".citepop button");
+    await W(1500);
+    const v = await p.evaluate(() => { const b = document.querySelector("#side .sidebody"), m = b && b.querySelector(".srcmean"), l = b && b.querySelector(".lwrlist");
+      const mr = m && m.getBoundingClientRect(), br = b && b.getBoundingClientRect();
+      return { m: m ? m.textContent : "", first: !!(m && l && (m.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)), seen: !!(mr && br && mr.top >= br.top - 1 && mr.top < br.top + 200) }; });
+    if (!/^SABS: Statutory Accident Benefits Schedule/.test(v.m)) bad(`after tapping '${r.t}': no plain meaning first (${JSON.stringify(v.m)})`);
+    if (!v.first) bad("the meaning is not above the law text");
+    if (!v.seen) bad("the meaning is not in view when the panel opens");
+    // the other laws, and the OAP 1 page view
+    const all = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      for (const [law, sec] of [["rib", "8 (3)"], ["reg991", "14"], ["fdr", "10 (5)"]]) { SOURCE.law(law, sec); await W(900); const m = document.querySelector("#side .sidebody .srcmean"); out[law] = m ? m.textContent : ""; }
+      SOURCE.cite("oap1", "1.7.3"); await W(1500); const m = document.querySelector("#side .sidebody .srcmean"); out.oap1 = m ? m.textContent : ""; return out; });
+    const want = { rib: /^RIB Act: Registered Insurance Brokers Act/, reg991: /^Reg\. 991: Regulation 991 under the RIB Act/, fdr: /^Reg\. 668: Fault Determination Rules/, oap1: /^OAP 1: Ontario Automobile Policy, owner's form/ };
+    for (const k in want) if (!want[k].test(all[k] || "")) bad(`${k}: meaning card ${JSON.stringify(all[k])}`);
+    // the word itself (a dotted term) opens the Term panel with the glossary's plain line first
+    await p.evaluate(() => SIDE.close && SIDE.close()); await W(400);
+    await p.evaluate(() => { const a = [...document.querySelectorAll("#quiz .fb abbr.ab")].find(x => x.textContent === "SABS"); if (a) { a.id = "t253ab"; a.scrollIntoView({ block: "center" }); } });
+    if (!(await p.$("#t253ab"))) return bad("no dotted SABS in the answer");
+    await W(300); await tap(p, s, "#t253ab"); await W(900);
+    const t = await p.evaluate(() => { const c = document.querySelector("#side .sidebody .sidecard"); return { c: c ? c.textContent : "", n: document.querySelector("#side .sidebody").textContent.split("Statutory Accident Benefits Schedule").length - 1 }; });
+    if (!/^SABSStatutory Accident Benefits Schedule[.:] [Tt]he regulation that sets accident benefits/.test(t.c)) bad(`SABS Term panel's first card: ${JSON.stringify(t.c.slice(0, 120))}`);
+    if (t.n > 1) bad(`the Term panel spells out SABS ${t.n} times`);
+    const terms = await p.evaluate(() => ["FSRA", "CAIA", "RIB Act", "OAP 1", "Reg. 668"].map(w => { SIDE.term(w, ""); const c = document.querySelector("#side .sidebody .sidegloss .what"); return [w, c ? c.textContent : ""]; }));
+    for (const [w, t2] of terms) if (t2.length < 30) bad(`${w}: no plain line in the Term panel (${JSON.stringify(t2)})`);
+  },
+
   // task 250: the night before is a page to read on the site (#night), from night-before.html's own words (that page stays the print/PDF one):
   // jump chips, one column on a phone, terms and cites live, a tap on a line opens one "more" (cite summaries, Practise this); Read to me says the
   // sheet's own lines. The Practice and Today cards say "one page to read", not "printable" or "two pages".

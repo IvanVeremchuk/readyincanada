@@ -73,11 +73,20 @@ function deckCards(key){const out=[];const k=key.toLowerCase();
 function figFor(text){if(typeof FIGRULES==="undefined"||typeof cloneFig!=="function")return null;
   for(const r of FIGRULES){const m=r[0],re=m instanceof RegExp?m:m.re;if(!re||re.source===".")continue;if([].concat(re).every(x=>x.test(text))&&!(m.not&&m.not.test(text)))return r}return null}   // re: one pattern or a list that must all match
 function opcfNums(t){const m=String(t).match(/^OPCFs?\s*(.*)$/i);if(!m)return[];return (m[1].match(/\d{1,2}[A-Z]?/g)||[])}
+// the course glossary (lesson "Abbreviations and names"): its own plain line for a name, first in the Term panel (task 253).
+// Keys compare without dots, spaces or case ("Reg 991" = "Reg. 991"); laws not in the table (Reg. 668) come from the Source panel's lines.
+const gkey=t=>String(t).toLowerCase().replace(/[.\s]/g,"");let GLOSS=null;
+function glossLine(key){if(!GLOSS){GLOSS={};const d=[...document.querySelectorAll("details.lesson")].find(x=>/^Abbreviations and names$/.test((x.querySelector("summary h3")||{}).textContent||""));
+    if(d)d.querySelectorAll("tr").forEach(tr=>{if(tr.cells.length<2)return;const [a,c]=[tr.cells[0],tr.cells[1]].map(x=>{x=x.cloneNode(true);x.querySelectorAll(".abx").forEach(y=>y.remove());return x.textContent.replace(/\s+/g," ").trim()});GLOSS[gkey(a)]=c});
+    if(window.SOURCE&&SOURCE.means)SOURCE.means().forEach(m=>{const k=gkey(m[0]);if(!GLOSS[k])GLOSS[k]=m[1]})}
+  return GLOSS[gkey(key)]||""}
 function termView(word,full){
   const key=word.replace(/['’]s$/,"").trim();lastTerm=[key,full];
   head.textContent=key;
   // a "full" longer than any spelled-out abbreviation is a meaning (Collision etc.): shown once, in its card below
-  let h=full&&full.toLowerCase()!==key.toLowerCase()&&full.length<=70?`<p class="sidefull">${esc(full)}</p>`:"";
+  const gl=glossLine(key);
+  let h=!gl&&full&&full.toLowerCase()!==key.toLowerCase()&&full.length<=70?`<p class="sidefull">${esc(full)}</p>`:"";
+  if(gl)h+=`<div class="sidecard sidegloss"><b>${esc(key)}</b><div class="what">${esc(gl)}</div><span class="sidenote">From the course glossary</span></div>`;
   const nums=opcfNums(key);
   if(nums.length){
     h+=`<p class="sidenote">An OPCF is an endorsement: a change form added to the auto policy (OAP 1) that adds, removes or changes coverage.</p>`;
@@ -85,9 +94,9 @@ function termView(word,full){
       if(card)h+=card;else{const dc=deckCards("OPCF "+n);h+=dc.length?dc.map(c=>`<div class="sidecard"><b>${esc(c[0])}</b><div class="what">${esc(c[1])}</div></div>`).join(""):`<div class="sidecard"><b>OPCF ${esc(n)}</b><div class="what">Not in the course's list of endorsements.</div></div>`}});
     h+=`<button type="button" class="sideback" data-side-tab="opcf">See every OPCF</button>`;
   }else{
-    const dc=deckCards(key);
+    const dc=deckCards(key).filter(c=>!gl||!gl.toLowerCase().startsWith(String(c[1]).toLowerCase().replace(/[.\s]+$/,"")));   // a card that only spells out the glossary's first words: said once
     h+=dc.map(c=>`<div class="sidecard"><b>${esc(c[0])}</b><div class="what">${esc(c[1])}</div><span class="sidenote">From the ${esc(c[2])} flashcards</span></div>`).join("");
-    if(!dc.length&&full)h+=`<div class="sidecard"><b>${esc(key)}</b><div class="what">${esc(full)}</div></div>`;
+    if(!dc.length&&full&&!(gl&&(full.length<=70||gl.toLowerCase().startsWith(full.toLowerCase()))))h+=`<div class="sidecard"><b>${esc(key)}</b><div class="what">${esc(full)}</div></div>`;
   }
   body.innerHTML=h;
   const r=figFor(key+" "+(full||""));

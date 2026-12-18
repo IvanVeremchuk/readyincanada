@@ -38,12 +38,14 @@ const RX=new RegExp(LAWRX+
 const lawOf=t=>/^OAP/i.test(t)?"oap":/SABS|Statutory/i.test(t)?"sabs":/668|Fault/i.test(t)?"fdr":/RIB Act|Registered/i.test(t)?"rib":/991/.test(t)?"reg991":"bylaw";
 const SKIP="a,button,select,option,textarea,script,style,svg,abbr .abx,.abx,.cite,.citepop,[data-nocite],h1,h2,h3,summary";
 const BLOCK="p,li,td,th,dd,figcaption,.explain,.what,.cap,div";
+// a bare number right after a Statutory Condition or the Exam Rules is theirs, not an OAP section: "Stat. Cond. 11 (1.2)", "Exam Rules 3.3, 3.7" (task 254)
+const NOTOAP=/(?:Stat(?:utory)?\.?\s*Cond(?:ition)?s?\.?|Exam\s+Rules?)\s*(?:\d+(?:\.\d+)*|[\s(),;]|and|or|to|–|-)*$/i;
 
 function scan(root,defLaw){if(!root)return;defLaw=defLaw===undefined?lawFor(root):defLaw;
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>!n.nodeValue.trim()||n.parentElement.closest(SKIP)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
-  let law=null,block=null;
-  for(const n of nodes){const b=n.parentElement.closest(BLOCK);if(b!==block){block=b;law=defLaw}
+  let law=null,block=null,before="";
+  for(const n of nodes){const b=n.parentElement.closest(BLOCK);if(b!==block){block=b;law=defLaw;before=""}
     const t=n.nodeValue;RX.lastIndex=0;let m,last=0,parts=[];
     while((m=RX.exec(t))){
       if(m[1]){law=lawOf(m[1]);continue}
@@ -52,10 +54,12 @@ function scan(root,defLaw){if(!root)return;defLaw=defLaw===undefined?lawFor(root
       else if(m[5]){if(!L||L==="bylaw")continue;sec=(m[5]+(m[6]||"")).trim()}                // "s. 19 (3)": needs a law named before it
       else if(m[7]){if(L&&L!=="oap")continue;if(/para\.?\s*$/i.test(t.slice(Math.max(0,m.index-6),m.index)))continue;
         if(!L&&!/[(,]\s*$/.test(t.slice(Math.max(0,m.index-3),m.index)))continue;           // a bare "1.7.3" counts only after "OAP" or inside brackets
+        if(NOTOAP.test((before+t.slice(0,m.index)).slice(-60)))continue;
         L="oap";sec=(m[7]+(m[8]||"")).trim()}
       else continue;
       if(L!=="oap"&&!find(L,sec))continue;                                                   // other laws: only sections we can explain
       parts.push([m.index,m.index+label.length,L,sec]);}
+    before=(before+t).slice(-60);
     if(!parts.length)continue;
     const f=document.createDocumentFragment();
     for(const [a,z,L,sec] of parts){if(a>last)f.appendChild(document.createTextNode(t.slice(last,a)));
