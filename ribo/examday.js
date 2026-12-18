@@ -47,6 +47,7 @@ function build(){dlg=document.createElement("dialog");dlg.className="xday";dlg.s
     <li>In our mocks, the line under the timer says when you're more than 10 questions behind.</li>
   </ul>
   <p><a href="formulas.html" id="xdayFormulas">Formula sheet</a>: the 8 calculations (co-insurance, DC-PD and Collision, equity, deductibles, refunds, ACV, uninsured driver, fee disclosure) on one printable page.</p>
+  <p><a href="#finalplan" data-finalplan>Your last 3 days: a plan</a> for 2 days before, the day before and exam morning.</p>
   <h3>Before you go</h3>
   <ul>
     <li><b>Arrive at least 30 minutes before the start.</b>${C("Rule 3.1")} Less than 30 minutes late: you can write, with no extra time. 30 minutes or more late: you may not write.${C("Rule 3.2")}</li>

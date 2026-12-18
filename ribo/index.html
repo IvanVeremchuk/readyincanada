@@ -2058,15 +2058,20 @@ let mock=null,tickId=null,leaveArm=false;
 function saveMock(){store.set("ribo-mock-run",mock)}
 /* fixed mock exams from mock/examN.js (window.RIBO_MOCKS); a run with mock.set uses that file's questions instead of a random draw from Q */
 const SETS=window.RIBO_MOCKS||{};Object.values(SETS).forEach(x=>(x.q||[]).forEach(q=>{q.id=qid(q.q)}));
+/* task 226: the weak-topics mock is built in the browser (mock/weak.js) from the saved answers; its last built list is kept by id,
+   so a reload can resume it. It is not one of the fixed mocks: MQ above doesn't hold it. */
+SETS.weak={title:"Weak-topics mock",minutes:60,q:(()=>{const w=store.get("ribo-weak-set",null),by={};if(!w||!Array.isArray(w.ids))return[];
+  Q.concat(MQ).forEach(q=>{if(!by[q.id])by[q.id]=q});const qs=w.ids.map(id=>by[id]);return qs.every(Boolean)?qs:[]})()};
 const mq=k=>mock.set&&SETS[mock.set]?SETS[mock.set].q[mock.qs[k]]:Q[mock.qs[k]];
 function mockIntro(){
   const saved=store.get("ribo-mock-run",null);
   const box=$("#mockUI");
   const resume=saved&&!saved.done&&saved.end>Date.now();
-  const short=Object.keys(SETS).filter(k=>(SETS[k].q||[]).length<115),full=Object.keys(SETS).filter(k=>(SETS[k].q||[]).length>=115);
+  const short=Object.keys(SETS).filter(k=>k!=="weak"&&(SETS[k].q||[]).length<115),hasWeak=!!window.WEAKMOCK,full=Object.keys(SETS).filter(k=>(SETS[k].q||[]).length>=115);
   box.innerHTML=`<div class="qcard"><div class="eyebrow">Timed mock exams</div>
     <p>You won't see answers until you finish. Before the timer starts, a short page tells you how it works and how to leave.</p>
     ${resume?'<div class="rowbtns"><button class="btn" type="button" id="mResume">Resume your unfinished exam</button></div>':""}
+    ${hasWeak?`<h4 class="mpick">Your weak topics</h4><p>Built from your own wrong answers saved on this device: the questions you missed, then more on your weakest topics. Timed like the exam, 1.5 minutes a question. <a href="#finalplan" data-finalplan>Plan for your last 3 days</a></p><div class="rowbtns" id="mWeak"></div>`:""}
     ${short.length?`<h4 class="mpick">Short on time</h4><p>${GAPS_WHAT}</p><div class="rowbtns" id="mShort"></div>`:""}
     <h4 class="mpick">Full mock exams: 115 questions, 3 hours</h4>
     <p>${full.length?"The numbered mock exams have the same questions every time, and each answer shows its source. ":""}The random one draws 115 questions in the blueprint's proportions (General 25%, Auto 25%, Habitational 25%, Commercial 20%, Travel 5%): about 29 / 29 / 29 / 23 / 5 questions in our mock. RIBO's Level 1 page says the real exam has 100 questions plus 15 pilot questions that don't count, without saying whether the pilots are extra; our mocks plan for 115 and score all of them. Aim for 85% here before you book. Questions you get wrong go into "My mistakes".</p>
@@ -2074,6 +2079,7 @@ function mockIntro(){
   const pickBtn=(host,label,k,main)=>{const b=document.createElement("button");b.className=main?"btn":"btn ghost";b.type="button";const last=k&&(log.mocks||[]).filter(m=>m.set===k).pop();
     b.textContent=label+(last?` (last: ${last.pct}%)`:"");b.onclick=()=>mockReady(k);host.appendChild(b);return b};
   short.forEach(k=>{const x=SETS[k];pickBtn($("#mShort"),`${x.title||k}: ${(x.q||[]).length} questions, ${mockDur(x.minutes||180)}`,k,!resume)});
+  if(hasWeak)pickBtn($("#mWeak"),`${SETS.weak.title}: ${WEAKMOCK.N} questions, ${mockDur(SETS.weak.minutes)}`,"weak",false);
   full.forEach(k=>pickBtn($("#mSets"),SETS[k].title||k,k,false));
   pickBtn($("#mSets"),"Random 115 questions",null,false).id="mStart";
   if(resume)$("#mResume").onclick=mockResumeSaved;
@@ -2085,9 +2091,10 @@ function mockIntro(){
 const GAPS_WHAT="The Gaps mini mock covers deductibles, cancellation periods, broker money rules and the fault rules.";
 function mockDur(min){return min<60?min+" minutes":min%60?Math.floor(min/60)+" h "+min%60+" min":min/60+(min===60?" hour":" hours")}
 /* before the timer starts: what this mock is, how long, what the header shows and how to leave; then Start */
-function mockReady(set){const x=set&&SETS[set],n=x?(x.q||[]).length:115,min=x&&x.minutes?x.minutes:180;
+function mockReady(set){const wk=set==="weak"&&window.WEAKMOCK?(SETS.weak.pending=WEAKMOCK.plan()):null;   // built now, so the page can say what is in it; Start uses this same list
+  const x=set&&SETS[set],n=wk?wk.q.length:x?(x.q||[]).length:115,min=x&&x.minutes?x.minutes:180;
   const s=savedMock(),sv=s&&mockSavedLine(s);   // a run is still going: resume it, or erase it only after a second tap
-  const what=!x?"115 questions drawn at random in the blueprint's proportions (General 25%, Auto 25%, Habitational 25%, Commercial 20%, Travel 5%): about 29 / 29 / 29 / 23 / 5 questions in our mock.":set==="gaps"?GAPS_WHAT:n<115?"A short mock: the same questions every time.":"The same 115 questions every time, in exam proportions. At the end each answer shows its source.";
+  const what=!x?"115 questions drawn at random in the blueprint's proportions (General 25%, Auto 25%, Habitational 25%, Commercial 20%, Travel 5%): about 29 / 29 / 29 / 23 / 5 questions in our mock.":wk?WEAKMOCK.describe(wk):set==="gaps"?GAPS_WHAT:n<115?"A short mock: the same questions every time.":"The same 115 questions every time, in exam proportions. At the end each answer shows its source.";
   $("#mockUI").innerHTML=`<div class="qcard mready"><div class="eyebrow">Before you start</div>
     ${s?`<p class="mwarn" id="mUnf"><b>You have an unfinished ${sv.t}: ${sv.n} of ${sv.m} answered, ${sv.left} left.</b> Resume it, or start over: that erases it.</p>
     <div class="rowbtns"><button class="btn" type="button" id="mResumeR">Resume it</button></div>`:""}
@@ -2118,6 +2125,8 @@ function mockLastAll(){const all=store.get("ribo-mock-last",{});
   return all}
 function mockStart(set){
   let qs;
+  if(set==="weak"){const wk=SETS.weak.pending||(window.WEAKMOCK?WEAKMOCK.plan():null);if(!wk||!wk.q.length)return;   // a new list each start; kept by id for a reload
+    SETS.weak.q=wk.q;SETS.weak.pending=null;store.set("ribo-weak-set",{t:Date.now(),ids:wk.q.map(q=>q.id)})}
   if(set&&SETS[set])qs=SETS[set].q.map((q,k)=>k);
   else{const ids=[];Object.entries(MOCK_COUNTS).forEach(([d,n])=>{shuffle(Q.map((q,k)=>k).filter(k=>Q[k].d===d)).slice(0,n).forEach(k=>ids.push(k))});qs=shuffle(ids);set=null}
   mock={set,qs,orders:qs.map(()=>shuffle([0,1,2,3])),ans:qs.map(()=>null),flags:qs.map(()=>false),cur:0,ms:(set&&SETS[set]&&SETS[set].minutes?SETS[set].minutes*60000:MOCK_MS),done:false,armed:false};mock.end=Date.now()+mock.ms;
@@ -2192,7 +2201,7 @@ function mockFinish(){
 }
 /* a result screen, from a saved result: right after finishing, or later from "Review your last result" */
 function mockResult(r){
-  const box=$("#mockUI"),src=r.set&&SETS[r.set]?SETS[r.set].q:Q,byId={};src.forEach(q=>{byId[q.id]=q});const qs=r.ids.map(id=>byId[id]);
+  const box=$("#mockUI"),src=r.set==="weak"?Q.concat(MQ):r.set&&SETS[r.set]?SETS[r.set].q:Q,byId={};/* a weak-topics result is looked up by its own ids, so a newer build doesn't change it */src.forEach(q=>{byId[q.id]=q});const qs=r.ids.map(id=>byId[id]);
   if(!qs.length||qs.some(q=>!q)){box.innerHTML=`<div class="qcard"><div class="qtext">This result can't be shown: the questions have changed since you took it.</div><div class="rowbtns"><button class="btn" type="button" id="mAgain">Back to mock exams</button></div></div>`;$("#mAgain").onclick=()=>{mock=null;mockIntro()};return}
   const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});let right=0;const wrong=[],skipped=[],flagOk=[],fl=r.flags||[];
   qs.forEach((q,k)=>{const a=r.ans[k],f=!!fl[k];by[q.d].t++;if(a===q.a){right++;by[q.d].r++;if(f)flagOk.push([q,a,f])}else if(a===null||a===undefined)skipped.push([q,null,f]);else wrong.push([q,a,f])});
@@ -2203,7 +2212,7 @@ function mockResult(r){
   const pct=Math.round(right/qs.length*100),title=r.set&&SETS[r.set]?(SETS[r.set].title||r.set)+" · ":"",when=new Date(r.t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
   box.innerHTML=`<div class="qcard"><div class="eyebrow">${title}${r.nf?"Not finished":"Mock exam result"} · ${when}${r.used?" · time used "+fmt(r.used):""}</div>
     <div class="qtext">${right} of ${qs.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div>
-    <p>${r.nf?`Not finished: you answered ${answered} of ${qs.length}, fewer than half. This run isn't scored: it doesn't change your last or best mock score, "Am I ready?" or your Practice stats.`:pct>=85?"Exam-ready. Book the exam and keep doing a mixed set every couple of days.":pct>=75?"A pass, but too close for comfort. Re-study your weakest domain below and take another mock.":`Below the 75% pass mark. Re-read the lessons for ${nd<=2?"your weakest domain":"your two weakest domains"} and the source documents, then try again.`}</p>
+    <p>${r.nf?`Not finished: you answered ${answered} of ${qs.length}, fewer than half. This run isn't scored: it doesn't change your last or best mock score, "Am I ready?" or your Practice stats.`:r.set==="weak"?"This score is on your weakest questions only, so expect it to be lower than a full mock. Read why for each one you got wrong, then redo them.":pct>=85?"Exam-ready. Book the exam and keep doing a mixed set every couple of days.":pct>=75?"A pass, but too close for comfort. Re-study your weakest domain below and take another mock.":`Below the 75% pass mark. Re-read the lessons for ${nd<=2?"your weakest domain":"your two weakest domains"} and the source documents, then try again.`}</p>
     <div class="score" id="mDom"></div>
     ${wrong.length&&!r.nf?'<p>The ones you got wrong are now in "My mistakes" in Practice. Each leaves the list once you answer it right twice in a row.</p>':""}
     <div class="rowbtns">${wrong.length?`<button class="btn" type="button" id="mRedoW">Redo the ${wrong.length} I got wrong</button>`:""}${skipped.length?`<button class="btn ghost" type="button" id="mRedoS">Redo the ${skipped.length} I skipped</button>`:""}<button class="btn ghost" type="button" id="mAgain">Take another mock exam</button></div></div>
@@ -2757,7 +2766,9 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
 <script src="calc.js?v=1"></script>
-<script src="examday.js?v=2"></script>
+<script src="examday.js?v=3"></script>
+<script src="mock/weak.js?v=1"></script>
+<script src="finalplan.js?v=1"></script>
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=27"></script>
 <script src="think.js?v=6"></script>

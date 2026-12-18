@@ -642,6 +642,87 @@ const FEATURES = {
 
   // task 124 (struggling-student walk, a6-a8): the Gaps mock has its own button, a short page comes before its timer,
   // and "Stop and leave" stays in the sticky header, far from "Finish and see my score" at the bottom
+  // task 226: the weak-topics mock is built from the answers saved in the browser
+  "Weak-topics mock: built from saved wrong answers, 40 questions in 1 hour, survives a reload": async (p, s, bad) => {
+    await go(p, "#practice");
+    await tap(p, s, "#m-mock"); await W(300);
+    const lbl = await p.textContent("#mWeak button").catch(() => "");
+    if (!/^Weak-topics mock: 40 questions, 1 hour/.test(lbl)) return bad(`the weak-topics button reads "${lbl}"`);
+    // nothing saved yet: the page says so and still offers 40 questions
+    await tap(p, s, "#mWeak button"); await W(400);
+    const r0 = await p.evaluate(() => ({ t: document.querySelector("#mockUI .mready").innerText, n: SETS.weak.pending ? SETS.weak.pending.q.length : 0, mock: !!mock }));
+    if (r0.mock) bad("the timer started before Start");
+    if (!/No answers are saved on this device yet/.test(r0.t)) bad("with no saved answers the page doesn't say so");
+    if (r0.n !== 40 || !/Weak-topics mock: 40 questions, 1 hour/.test(r0.t)) bad(`with no saved answers: ${r0.n} questions`);
+    // saved answers: 30 Practice questions wrong (one of them 3 times), 6 questions of a full mock wrong, 30 right twice
+    const seed = await p.evaluate(() => { const inQ = new Set(Q.map(q => q.id)), full = Object.keys(SETS).find(k => SETS[k].q.length >= 115);
+      const m = SETS[full].q.filter(q => !inQ.has(q.id)).slice(0, 6), pr = Q.slice(0, 30), ok = Q.slice(30, 60);
+      m.concat(pr).forEach(q => record(q, false)); record(Q[0], false); record(Q[0], false); ok.forEach(q => { record(q, true); record(q, true); });
+      mockReady("weak"); return { top: Q[0].id, t: document.querySelector("#mockUI .mready").innerText }; });
+    const said = +(seed.t.match(/(\d+) questions you got wrong/) || [0, 0])[1];
+    if (said < 24 || !/most-missed of your 36/.test(seed.t)) bad(`the page doesn't count the wrong answers: ${seed.t.slice(0, 300)}`);
+    if (!/saved on this device/.test(seed.t)) bad("the page doesn't say where the answers come from");
+    await tap(p, s, "#mGo"); await W(500);
+    const run = await p.evaluate(top => { if (!mock) return null; const inQ = new Set(Q.map(q => q.id)), qs = mock.qs.map((x, k) => mq(k));
+      return { set: mock.set, n: qs.length, ms: mock.ms, uniq: new Set(qs.map(q => q.id)).size, hasTop: qs.some(q => q.id === top), miss: qs.filter(needsReview).length,
+        spoiled: qs.filter(q => !inQ.has(q.id) && !stats[q.id]).length, ids: qs.map(q => q.id), head: document.querySelector(".mockhead").textContent }; }, seed.top);
+    if (!run) return bad("Start did not start the weak-topics mock");
+    if (run.set !== "weak" || run.n !== 40 || run.uniq !== 40) bad(`the run has ${run.n} questions (${run.uniq} different), set ${run.set}`);
+    if (run.ms !== 60 * 60000) bad(`the timer is ${run.ms / 60000} minutes`);
+    if (!run.hasTop) bad("the question missed 3 times is not in it");
+    if (run.miss < 24 || run.miss !== said) bad(`${run.miss} of the student's wrong answers are in it; the page said ${said} (at least 24 expected)`);
+    if (run.spoiled) bad(`${run.spoiled} questions come from a full mock the student hasn't answered`);
+    if (!/Weak-topics mock/.test(run.head)) bad("the header doesn't name the mock");
+    // a reload: the same questions come back
+    await p.evaluate(() => { mock.ans[0] = 0; saveMock(); }); await p.reload(); await W(1500);
+    const back = await p.evaluate(() => { mockResumeSaved(); return mock ? mock.qs.map((x, k) => mq(k).id) : null; });
+    if (!back || back.join() !== run.ids.join()) bad("after a reload the unfinished weak-topics mock has different questions");
+    // finish it; then a newer build must not break the saved result
+    const fin = await p.evaluate(() => { mock.ans = mock.ans.map((a, k) => mq(k).a === 0 ? 1 : 0); mockFinish(); const t = document.querySelector("#mockUI").innerText;
+      mockReady("weak"); mockStart("weak"); mockLeave(); mock = null; mockResult(mockLastAll().weak);
+      return { t, later: document.querySelector("#mockUI").innerText, log: log.mocks[log.mocks.length - 1].set }; });
+    if (!/weakest questions only/.test(fin.t) || !/0 of 40 correct/.test(fin.t)) bad(`the result screen is wrong: ${fin.t.slice(0, 200)}`);
+    if (fin.log !== "weak") bad("the finished run is not in the mock log");
+    if (!/0 of 40 correct/.test(fin.later)) bad("the saved result can't be shown after a newer weak-topics mock was built");
+  },
+
+  "Last 3 days plan: three days, today marked, buttons go to the right place": async (p, s, bad) => {
+    await go(p, "#plan");
+    const setDays = n => p.evaluate(n => { const d = new Date(Date.now() + n * 864e5), z = x => String(x).padStart(2, "0");
+      const v = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; store.set("ribo-examdate", v); $("#examDate").value = v; renderToday(); }, n);
+    await setDays(9); await W(200);
+    if (await p.$("#today [data-finalplan]")) bad("the plan link shows on Today 9 days before the exam");
+    await setDays(1); await W(200);
+    if (!(await p.$("#today [data-finalplan]"))) return bad("no plan link on Today the day before the exam");
+    await tap(p, s, "#today [data-finalplan]"); await W(400);
+    const d = await p.evaluate(() => { const g = document.querySelector("dialog.fplan"); if (!g || !g.open) return null; const days = [...g.querySelectorAll(".fpday")];
+      return { n: days.length, now: days.findIndex(x => x.classList.contains("now")), heads: days.map(x => x.querySelector("h3").innerText.replace(/\s+/g, " ")), txt: g.innerText,
+        low: [...g.querySelectorAll("button")].filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent).slice(0, 3),
+        wide: g.scrollWidth - g.clientWidth, w: Math.round(g.getBoundingClientRect().width), iw: innerWidth }; });
+    if (!d) return bad("the plan did not open from Today");
+    if (d.n !== 3) bad(`${d.n} days in the plan`);
+    if (d.now !== 1) bad(`"Today" is on day ${d.now + 1}, expected the day before the exam`);
+    if (!/day/i.test(d.heads[0]) || !/2 days before/.test(d.heads[0]) || !/Exam morning/.test(d.heads[2])) bad(`day headings: ${d.heads.join(" | ")}`);
+    for (const w of ["Weak-topics mock, timed", "night-before sheet", "3 to 4 hours a day", "Rule 3.1", "Rule 2.12", "our study advice"]) if (!d.txt.includes(w)) bad(`the plan does not mention "${w}"`);
+    if (d.low.length) bad(`buttons under 44px: ${d.low.join(", ")}`);
+    if (d.wide > 1 || d.w > d.iw) bad(`the plan scrolls sideways (${d.wide}px) or is wider than the screen`);
+    // its buttons: the weak-topics mock opens "Before you start"; the Exam day list swaps cards both ways
+    await p.locator("dialog.fplan button", { hasText: "Start the weak-topics mock" }).scrollIntoViewIfNeeded();
+    await tap(p, s, 'dialog.fplan button:has-text("Start the weak-topics mock")'); await W(700);
+    const w = await p.evaluate(() => ({ open: document.querySelector("dialog.fplan").open, t: (document.querySelector("#mockUI .mready") || {}).innerText || "", mock: !!mock }));
+    if (w.open || !/Weak-topics mock: 40 questions, 1 hour/.test(w.t) || w.mock) bad("the weak-topics button did not lead to its Before you start page");
+    await p.evaluate(() => { location.hash = "#finalplan"; }); await W(500);
+    await tap(p, s, "dialog.fplan .fpintro [data-examday]"); await W(400);
+    let o = await p.evaluate(() => [...document.querySelectorAll("dialog.xday[open]")].map(x => x.className).join());
+    if (!/xday/.test(o) || /fplan/.test(o)) bad(`after the Exam day link, open cards: ${o || "none"}`);
+    await tap(p, s, "dialog.xday[open] [data-finalplan]"); await W(400);
+    o = await p.evaluate(() => [...document.querySelectorAll("dialog.xday[open]")].map(x => x.className).join());
+    if (o !== "xday fplan") bad(`after the plan link on Exam day, open cards: ${o || "none"}`);
+    await setDays(6); await p.evaluate(() => FINALPLAN.open()); await W(300);
+    const far = await p.evaluate(() => ({ t: document.querySelector("dialog.fplan .fpwhen")?.innerText || "", now: document.querySelectorAll("dialog.fplan .fpday.now").length }));
+    if (!/in 6 days\. This plan starts on/.test(far.t) || far.now) bad(`6 days out: "${far.t}", ${far.now} day marked as today`);
+  },
+
   "Mocks: Gaps button, intro before the timer, exits apart": async (p, s, bad) => {
     await go(p, "#practice");
     await tap(p, s, "#m-mock"); await W(300);
