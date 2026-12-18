@@ -40,21 +40,21 @@ function days(){
   const fm=fullMock(),ft=fm?(SETS[fm.k].title||fm.k):"A full mock",wk=SETS.weak&&window.WEAKMOCK,wl=wk&&(log.mocks||[]).filter(m=>m.set==="weak"&&isToday(m.t)).pop(),mist=mistakes().length;
   return[
    {name:"2 days before",goal:"The full rehearsal",time:"about 4 hours",steps:[
-     [`${esc(ft)}, timed`,"3 h",`115 questions. Start at the hour your exam starts. No notes and no pauses: open only the Exam book, as in the real exam. ${fm?esc(fm.why):""}`,fm&&fm.done==null?[[`Start ${esc(ft)}`,()=>go.mock(fm.k)]]:[],fm&&fm.done!=null?`Done today: ${fm.done}%`:""],
-     ["A break away from the screen","20 min","Eat, walk, drink water. Don't look at the result yet.",[]],
+     [`${esc(ft)}, timed`,"3 h",`115 questions, the size our mocks plan for: RIBO lists 100 questions and 15 pilot questions that don't count. Start at the hour your exam starts. No notes and no pauses. Open nothing but the Exam book: the real exam gives you RIBO's reference document in the same way. ${fm?esc(fm.why):""}`,fm&&fm.done==null?[[`Start ${esc(ft)}`,()=>go.mock(fm.k)]]:[],fm&&fm.done!=null?`Done today: ${fm.done}%`:""],
+     ["A break away from the screen","20 min","Eat, walk, drink water.",[]],
      ["Its misses","45 min","On the result screen, open each wrong answer and read why. Then tap the Redo button under your score. The wrong ones also join \"My mistakes\".",[]],
-     ["Stop for the day","","No second mock today. Tomorrow's mock is built from today's wrong answers.",[]]]},
+     ["Stop for the day","","No second mock today. Tomorrow's mock starts from the questions you got wrong most.",[]]]},
    {name:"The day before",goal:"Close the gaps, then rest",time:"about 3 hours, finished by early evening",steps:[
-     ["Weak-topics mock, timed","1 h",`${wk?WEAKMOCK.N:40} questions built from your own wrong answers, yesterday's included.`,wk&&!wl?[["Start the weak-topics mock",()=>go.mock("weak")]]:[],wl?`Done today: ${wl.pct}%`:""],
+     ["Weak-topics mock, timed","1 h",`${wk?WEAKMOCK.N:40} questions: up to ${wk?WEAKMOCK.MISS:24} you got wrong, most-missed first (yesterday's mock counts too), then your weakest topics.`,wk&&!wl?[["Start the weak-topics mock",()=>go.mock("weak")]]:[],wl?`Done today: ${wl.pct}%`:""],
      ["Its misses, then \"My mistakes\"","45 min",mist?`Redo what you got wrong, then your list: ${mist} question${mist===1?"":"s"} now. Each leaves after two right answers in a row.`:"Redo what you got wrong. Your mistakes list is empty right now.",mist?[["Review mistakes",()=>go.topic("review")]]:[]],
      ["Cards: Numbers and OPCFs","30 min","Limits, deadlines, fees and the endorsements. Say each answer before you flip.",[["Numbers",()=>go.deck("num")],["OPCFs",()=>go.deck("opcf")]]],
      ["The night-before sheet","30 min","One slow pass. Printable, so you can read it away from the screen.",[["Open the sheet",go.sheet]]],
-     ["Pack, then rest","15 min",`Original photo ID${C("Rule 1.2")}, water in a clear container with no label${C("Rule 2.12")}, and your route: be there at least 30 minutes before the start${C("Rule 3.1")}. No late studying. Go to bed at your usual time.`,[["Exam day list",go.examday]]]]},
+     ["Pack, then rest","15 min",`Original, valid government photo ID: not expired, no photocopy or phone copy${C("Rule 1.2")}. Water in a clear container with no label${C("Rule 2.12")}. Your route: be there at least 30 minutes before the start${C("Rule 3.1")}. No late studying. Go to bed at your usual time.`,[["Exam day list",go.examday]]]]},
    {name:"Exam morning",goal:"Warm up only",time:"about 20 minutes",steps:[
      ["Ten warm-up questions","15 min","Optional: 10 questions on the hard topics, then stop. No mock and nothing new this morning.",[["Quick 10",()=>go.topic("weak10")]]],
      ["One look at the night-before sheet","5 min","Numbers and deadlines only.",[["Open the sheet",go.sheet]]],
      ["Leave your notes behind","",`No books or notes in the room${C("Rule 2.3")}. Your phone goes in your vehicle or the exam storage, fully powered off${C("Rule 3.4")}. Arrive at least 30 minutes early${C("Rule 3.1")}.`,[["Exam day list",go.examday]]],
-     ["In the exam","","About 1.5 minutes a question. Stuck for a minute? Best guess, flag it, move on. Answer every question.",[]]]}]}
+     ["In the exam","","About 1.5 minutes a question, more if the exam shows 100 questions. Stuck for a minute? Best guess, then move on. Answer every question.",[]]]}]}
 let dlg=null,acts=[];
 function paint(){
   const v=(document.getElementById("examDate")||{}).value||"",left=typeof examDays==="function"?examDays(v):null,D=days();acts=[];

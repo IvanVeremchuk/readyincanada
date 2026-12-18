@@ -703,7 +703,8 @@ const FEATURES = {
     if (d.n !== 3) bad(`${d.n} days in the plan`);
     if (d.now !== 1) bad(`"Today" is on day ${d.now + 1}, expected the day before the exam`);
     if (!/day/i.test(d.heads[0]) || !/2 days before/.test(d.heads[0]) || !/Exam morning/.test(d.heads[2])) bad(`day headings: ${d.heads.join(" | ")}`);
-    for (const w of ["Weak-topics mock, timed", "night-before sheet", "3 to 4 hours a day", "Rule 3.1", "Rule 2.12", "our study advice"]) if (!d.txt.includes(w)) bad(`the plan does not mention "${w}"`);
+    for (const w of ["Weak-topics mock, timed", "night-before sheet", "3 to 4 hours a day", "Rule 3.1", "Rule 2.12", "our study advice", "valid government photo ID", "up to 24 you got wrong"]) if (!d.txt.includes(w)) bad(`the plan does not mention "${w}"`);
+    if (/flag it|as in the real exam|yesterday's included/.test(d.txt)) bad("the plan still has a line the fact-check removed (a flag button, \"as in the real exam\", \"yesterday's included\")");
     if (d.low.length) bad(`buttons under 44px: ${d.low.join(", ")}`);
     if (d.wide > 1 || d.w > d.iw) bad(`the plan scrolls sideways (${d.wide}px) or is wider than the screen`);
     // its buttons: the weak-topics mock opens "Before you start"; the Exam day list swaps cards both ways

@@ -33,7 +33,7 @@ function describe(p){
   if(p.nHard)parts.push(`${p.nHard} from the hard-topics drill (${esc(hard)})`);
   if(p.nFill)parts.push(`${p.nFill} from the area${p.nMiss||p.nSpot?"s":""} where your score is lowest and questions you haven't seen`);
   return `Built just now from your answers saved on this device, in practice and in mocks: ${parts.join("; ")}. ${p.nMiss?"":"You have no open mistakes right now. "}New questions come from the Practice bank only, so a full mock you haven't taken stays unseen. Each start builds a new one.`}
-window.WEAKMOCK={N,MIN,plan,describe};
+window.WEAKMOCK={N,MISS,MIN,plan,describe};
 })();
 /* the mock list may already be on screen (drawn before this file loaded): draw it again, now with the weak-topics button */
 if(document.querySelector("#mockUI #mSets")&&!document.querySelector("#mockUI #mWeak")&&typeof mockIntro==="function")mockIntro();
