@@ -77,16 +77,27 @@ function burden(q){const t=q.q+" "+q.o[q.a];if(!/named perils?/i.test(t)||!/all 
    question's answer agrees with that rule's split: "A 25%, B 75%", or a dollar key the DC-PD sum gives, or a 50/50 rule. */
 const SKETCH=sec=>typeof window.FDR_SKETCH==="function"?window.FDR_SKETCH(sec):null;
 const PAIR={"10 (5)":"10 (6)","10 (6)":"10 (5)"};   // the same overtaking crash at an intersection (25/75) and at a driveway (50/50)
+/* task 199: the rules a source names, in order: "s. 8", "s. 10 (5)", "s. 19 (a)" (6 to 19, the rules drawn as crashes); never OAP 1's "s. 6.4.2" */
+const fdrRules=t=>{const out=[];for(const m of String(t||"").matchAll(/\bss?\.\s*(\d{1,2})(?:\s*\(\s*(\d+|[a-z])\s*\))?(?!\.?\d)/g)){if(+m[1]<6||+m[1]>19)continue;const r=m[1]+(m[2]?" ("+m[2]+")":"");if(!out.includes(r))out.push(r)}return out};
+const sameRule=(a,b)=>String(a).replace(/\s+/g,"")===String(b).replace(/\s+/g,"");
+// the one rule a question's own source cites (its cite line, else its explanation), when that rule is drawn: for a worded key or a math picture
+function fdrOne(q){const src=(q.s||"")+" "+(q.e||"");if(!/\b668\b|Fault Determination/i.test(src+" "+q.q))return null;
+  const own=fdrRules(q.s||q.e);if(own.length!==1)return null;const k=SKETCH(own[0]);return k&&!k.ill?k:null}
 function fdrq(q){const src=(q.s||"")+" "+(q.e||"");if(!/\b668\b|Fault Determination/i.test(src+" "+q.q))return null;
-  let sk=null;for(const m of src.matchAll(/ss?\.\s*(\d{1,2})\s*\((\d+)\)/g)){if(+m[1]<6||+m[1]>19)continue;const k=SKETCH(m[1]+" ("+m[2]+")");if(k&&!k.ill){sk=k;break}}   /* a rule that gives no split of its own (an ill note) is skipped: the next rule named draws it */   // the first rule the source names
+  let sk=null;for(const r of fdrRules(src)){const k=SKETCH(r);if(k&&!k.ill){sk=k;break}}   /* a rule that gives no split of its own (an ill note) is skipped: the next rule named draws it */   // the first rule the source names
   if(!sk)return null;const ans=q.o[q.a],f=sk.f,even=Object.values(f).every(v=>v===Object.values(f)[0]);let ok=false,bar=null;
-  const said=[...ans.matchAll(/\b([AB]) (\d+)%/g)].map(m=>[m[1],+m[2]]).concat([...ans.matchAll(/\b([AB])(?:'s driver)? (?:is )?not at fault/g)].map(m=>[m[1],0]));
+  const said=[...ans.matchAll(/\b(?:[Cc]ar )?([AB])(?:'s driver)?(?: is)?,? (\d+)%/g)].map(m=>[m[1],+m[2]]).concat([...ans.matchAll(/\b([AB])(?:'s driver)? (?:is )?not at fault/g)].map(m=>[m[1],0]));
   if(said.length)ok=said.every(([k,v])=>f[k]===v);
   else if(/\$\d/.test(ans)){   // a dollar key: the client's car is named in the stem; DC-PD pays the part the rule says they didn't cause
     const who=[...new Set([...q.q.matchAll(/\((?:Car|car) ([AB])\)|\b([AB])'s (?:damage|DC-PD|car)|drives car ([AB])\b/g)].map(m=>m[1]||m[2]||m[3]))];
     const k=who.length===1?who[0]:even?"A":null;
     if(k&&f[k]!=null){const d=fault({q:q.q.replace(/\b\d+% at fault\b/g,"")+` Client ${f[k]}% at fault.`,o:q.o,a:q.a});if(d){bar=d;ok=true}}}
-  else if(even&&/^\s*(\d+)%/.test(ans))ok=+ans.match(/\d+/)[0]===Object.values(f)[0];
+  else{const pc=[...ans.matchAll(/(\d+)%/g)].map(m=>+m[1]).concat(/\bnot at fault\b/i.test(ans)?[0]:[]),vals=Object.values(f);
+    // the stem uses car letters: they must be the rule's letters, so the car it asks about has the key's share ("Car A is:", "B's driver", "drives B")
+    const lettered=/\b[Cc]ars? [ABC]\b|\b[ABC]'s\b|\b[ABC] (?:and|rear-ends|hits|is)\b|\b(?:into|hits|and) [ABC]\b/.test(q.q),
+      tm=q.q.match(/\b[Cc]ar ([ABC])(?:'s driver)? is:?\s*$/)||q.q.match(/\b([ABC])'s driver\b/)||q.q.match(/\bdrives ([ABC])\b/);
+    if(pc.length)ok=lettered?!!tm&&pc.length===1&&f[tm[1]]===pc[0]:pc.every(v=>vals.includes(v));   // "100% at fault", "Not at fault": a share this rule gives
+    else{const o=fdrOne(q);ok=!!o&&sameRule(o.s,sk.s)}}   // a worded key: only when the source cites this one rule
   if(!ok)return null;const pair=PAIR[sk.s]&&SKETCH(PAIR[sk.s]);
   return {kind:"fdr",sk,pair,bar}}
 
@@ -224,7 +235,9 @@ CAP.steps="Each step uses this question's own numbers.";CAP.chain="The chain is 
 function figure(q,pick){const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)return null;const kind=sp?sp[0]:d.kind,pd=d||parse(q);
   const f=document.createElement("figure");f.className="qpic";f.dataset.kind=kind;f.setAttribute("data-noabbr","");
   const cap=kind in CAP?CAP[kind]+(pd&&pd.bar?" The bar uses this question's numbers.":""):"The picture uses this question's numbers.";
-  if(sp){f.classList.add("qsteps");f.appendChild(sp[1]);if(cap){const c=document.createElement("figcaption");c.textContent=cap;f.appendChild(c)}}
+  const fx=sp&&sp[0]==="steps"?fdrOne(q):null;   // task 199: a math picture whose source cites one fault rule shows that rule's crash first
+  if(sp){f.classList.add("qsteps");if(fx){f.dataset.fdr=fx.s;f.insertAdjacentHTML("beforeend",drawFdr({sk:fx,pair:null,bar:null}))}f.appendChild(sp[1]);
+    const c2=fx?CAP.fdr+" "+cap:cap;if(c2){const c=document.createElement("figcaption");c.textContent=c2;f.appendChild(c)}}
   else f.innerHTML=DRAW[d.kind](d)+(cap?`<figcaption>${esc(cap)}</figcaption>`:"");
   return f}
 // the option the student picked: Practice marks it .wrong; a mock result says "Your answer: …" (only when it was wrong)

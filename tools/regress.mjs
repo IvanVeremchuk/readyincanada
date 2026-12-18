@@ -1304,6 +1304,22 @@ const FEATURES = {
         cite: (picForCite("reg668", "10 (5)") || "").slice(0, 4), cite2: picForCite("reg668", "s. 10 (6)") ? 1 : 0, css: !!document.getElementById("lw-fdr-css"), none: picForCite("reg668", "4 (1)"), other: picForCite("ribact", "10 (5)") }; });
     if (!fd || fd.kind !== "fdr" || fd.s !== "10 (5)" || fd.pair !== "10 (6)" || fd.dcpd !== 2775) bad(`10 (5) picture: ${JSON.stringify(fd)}`);
     if (fd && !fd.css) bad("a crash sketch was made without its styles (it draws black)");
+    // task 199: a crash for every question whose source cites one drawn rule ("s. 8", "s. 19 (a)", worded and "100% at fault" keys);
+    // never when the stem's car letters are the reverse of the rule's; a math picture citing one rule shows that crash above its steps
+    const f9 = await p.evaluate(() => { const all = Q.concat(MQ), by = id => all.find(q => qid(q.q) === id), kindOf = id => { const q = by(id), d = q && PICS.parse(q); return q ? (d ? d.kind + " " + (d.sk ? d.sk.s : "") : "none") : "missing"; };
+      const fdr = all.filter(q => { const d = PICS.parse(q); return d && d.kind === "fdr"; }).length;
+      const math = all.map(q => PICS.figure(q)).filter(f => f && f.dataset.kind === "steps" && f.dataset.fdr && f.querySelector(".pfdr svg")).length;
+      const want = { "15p257n": "fdr 8", "5622r7": "fdr 19 (a)", "1mprt8m": "fdr 18 (b)", "i4glk7": "fdr 9 (3)", "4z9ueb": "fdr 9 (4)", "infqmf": "fdr 6 (2)" }, got = {};
+      for (const id of Object.keys(want)) got[id] = kindOf(id);
+      const rev = ["ycqqfn", "dzpmtw", "1nkjhze", "1alrmjr", "52o141"].filter(id => /^fdr/.test(kindOf(id)));
+      const m = by("176em1h"), mf = m && PICS.figure(m);
+      return { fdr, math, want, got, rev, m176: mf ? mf.dataset.kind + " " + (mf.dataset.fdr || "") + " " + !!mf.querySelector(".pfdr svg") : "none" }; });
+    console.log(`      fault-rule crashes: ${f9.fdr}, math pictures with a crash: ${f9.math}`);
+    if (f9.fdr < 45) bad(`only ${f9.fdr} questions show a fault-rule crash (45 expected)`);
+    if (f9.math < 9) bad(`only ${f9.math} math pictures show their rule's crash (9 expected)`);
+    for (const [id, w] of Object.entries(f9.want)) if (f9.got[id] !== w) bad(`${id}: ${f9.got[id]}, not ${w}`);
+    if (f9.rev.length) bad(`a crash whose letters contradict the question (or a rule it doesn't cite): ${f9.rev.join(" ")}`);
+    if (f9.m176 !== "steps 10 (5) true") bad(`176em1h math picture: ${f9.m176}`);
     if (fd && (fd.cite !== "<svg" || !fd.cite2 || fd.none !== null || fd.other !== null)) bad(`picForCite: ${JSON.stringify(fd)}`);
     // the "?" after the question text: not before the answer, there after it, opens the picture, closes; the question's text is unchanged
     await p.evaluate(() => { const q = MQ.find(q => /^Your client \(Car A\) is turning left at an intersection/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });
@@ -1467,7 +1483,15 @@ const FEATURES = {
       const r29 = STEPS.concept(byId("3lyapt")); if (!r29 || !/⏱ 10 business days/.test(r29[1].textContent)) out.bad.push("exam3#29 deadline chip");
       return out; });
     console.log(`      accident benefit pictures: ${ab.n}`);
-    if (ab.n !== 62) bad(`accident benefit pictures: ${ab.n}, expected 62`);
+    if (ab.n !== 51) bad(`accident benefit pictures: ${ab.n}, expected 51`);
+    // HQ's E/F second check: three facts, and the weak AB maps get no AB picture
+    const ef = await p.evaluate(() => { const all = Q.concat(MQ), byId = id => all.find(q => qid(q.q) === id), t = id => { const r = byId(id) && STEPS.concept(byId(id)); return r ? r[0] + ":" + r[1].textContent : ""; }, out = [];
+      const ti = t("gsj30p"); for (const w of ["money-market", "bankers' acceptance", "non-financial", "T-bill of 30 days or less", "repayable on demand"]) if (!ti.includes(w)) out.push(`trust-invest lacks "${w}"`);
+      const pb = t("ktnkqv"); if (/suspect/i.test(pb) || !/reasonable and probable grounds/.test(pb)) out.push("pb-report: not the para. 16 test");
+      const ir = t("xm7izk"); if (/under 65/.test(ir) || !/s\. 7 \(1\) is for people who become entitled before age 65/.test(ir)) out.push("irb-test: the age limit is only the s. 7 (1) amount");
+      for (const id of ["fr1jbf", "1dtfg45", "1obsfhu", "1ca0kc5", "1g58n31", "17kq9oe", "vf38i4", "1cxg09u", "1853mto", "zc4jm2", "z51gzg"]) if (/^ab:/.test(t(id))) out.push(id + " should have no AB picture");
+      return out; });
+    ef.forEach(m => bad(m));
     ab.bad.forEach(m => bad(m));
     // Batch F: conduct and licensing pictures, only for the checked map; title = the rule's name; no CE hours
     const cf = await p.evaluate(() => { const all = Q.concat(MQ), seen = new Set(), out = { n: 0, bad: [] }, byId = id => all.find(q => qid(q.q) === id), pic = id => { const r = STEPS.concept(byId(id)); return r && r[0] === "conduct" ? r[1] : null; };
