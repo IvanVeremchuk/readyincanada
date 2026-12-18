@@ -31,11 +31,14 @@ const css=`
 .rdcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:var(--card)}
 .rdcard b{display:block} .rdcard small{display:block;color:var(--muted);margin:2px 0 6px}
 .rdcard.rdcur{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
-.rdgo,.rdsee button,.rdshow{display:inline-flex;align-items:center;gap:6px;margin:2px 8px 2px 0;padding:6px 12px;min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--accent);font:600 14px var(--body,inherit);cursor:pointer;text-decoration:none;max-width:100%;text-align:left}
+.rdgo,.rdsee button,.rdshow{display:inline-flex;align-items:center;gap:6px;margin:2px 8px 2px 0;padding:6px 12px;min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--accent);font:600 14px var(--body,inherit);cursor:pointer;text-decoration:none;max-width:100%;text-align:left}
 .rdgo:hover,.rdsee button:hover,.rdshow:hover{border-color:var(--accent)}
 .rdsee{margin:6px 0 0}
 .rdframe{display:block;width:100%;height:70vh;border:1px solid var(--line);border-radius:8px;margin:8px 0 0;background:#fff}
-@media (max-width:640px){.rdshow,.rdframe{display:none}}`;
+@media (max-width:640px){.rdshow,.rdframe{display:none}}
+.rdgo.main{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.rdsbar{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:0 0 8px}
+.rdsample{display:block;width:100%;height:80vh;border:1px solid var(--line);border-radius:8px;background:#fff}`;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -43,9 +46,22 @@ function card(d){return `<div class="rdcard" data-rd="${d.id}"><b>${esc(d.name)}
   `<a class="rdgo" href="${d.url}" target="_blank" rel="noopener noreferrer">Opens the insurer's site</a>`+
   (d.frame?`<button type="button" class="rdshow" data-rd-frame="${d.id}">Show it here</button>`:"")+`</div>`}
 function sample(){return `<div class="rdcard" data-rd="sample"><b>${esc(SAMPLE.name)}</b><small>${esc(SAMPLE.what)}</small><p>${esc(SAMPLE.look)}</p>`+
-  `<a class="rdgo" href="${SAMPLE.url}" target="_blank" rel="noopener">Open the sample policy</a></div>`}
+  `<button type="button" class="rdgo main" data-rd-sample>Open it here</button><a class="rdgo" href="${SAMPLE.url}" target="_blank" rel="noopener">Open as a page</a></div>`}
 
-function view(head,body,key){head.textContent="Real documents";
+/* task 217: the sample policy inside the side panel, like the OAP 1 reader. Our own page in a same-origin frame, as tall as its content,
+   so the panel scrolls it; its contents links scroll the panel. ‹ All real documents goes back to the list. */
+function sampleView(head,body){head.textContent="SAMPLE home policy (not real)";
+  body.innerHTML=`<div class="rdocs rdsv"><div class="rdsbar"><button type="button" class="rdgo" data-rd-list>‹ All real documents</button><a class="rdgo" href="${SAMPLE.url}" target="_blank" rel="noopener">Open as a page</a></div>
+<iframe class="rdsample" src="${SAMPLE.url}?panel=1" title="SAMPLE home policy, part by part (not a real policy)"></iframe></div>`;
+  const f=body.querySelector(".rdsample");
+  const fit=()=>{try{const d=f.contentDocument;if(d&&d.body)f.style.height=Math.ceil(d.documentElement.scrollHeight)+"px"}catch(e){}};
+  f.addEventListener("load",()=>{fit();let d;try{d=f.contentDocument}catch(e){return}if(!d)return;
+    if(window.ResizeObserver)new ResizeObserver(fit).observe(d.body);
+    d.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;const t=d.getElementById(a.getAttribute("href").slice(1));if(!t)return;
+      e.preventDefault();body.scrollTop+=t.getBoundingClientRect().top+f.getBoundingClientRect().top-body.getBoundingClientRect().top-8})});
+  body.scrollTop=0}
+
+function view(head,body,key){if(key==="sample-doc")return sampleView(head,body);head.textContent="Real documents";
   body.innerHTML=`<div class="rdocs">
 <p>What real policy documents look like, and where to find the parts the exam asks about.</p>
 <h3>Annotated sample policy</h3>${sample()}
@@ -58,6 +74,10 @@ ${PUB.map(card).join("")}</div>`;
 document.addEventListener("click",e=>{
   const oap=e.target.closest&&e.target.closest("#side [data-rd-oap]");
   if(oap){if(window.SOURCE)SOURCE.book(oap);return}
+  const sm=e.target.closest&&e.target.closest("#side [data-rd-sample]");
+  if(sm){const s=document.querySelector("#side");sampleView(s.querySelector("#sideT"),s.querySelector(".sidebody"));return}
+  const ls=e.target.closest&&e.target.closest("#side [data-rd-list]");
+  if(ls){const s=document.querySelector("#side");view(s.querySelector("#sideT"),s.querySelector(".sidebody"),"sample");return}
   const fr=e.target.closest&&e.target.closest("#side [data-rd-frame]");
   if(fr){const d=PUB.find(x=>x.id===fr.dataset.rdFrame);if(!d||!d.frame)return;
     const f=document.createElement("iframe");f.className="rdframe";f.src=d.url;f.title=d.name+" (on the insurer's site)";f.referrerPolicy="no-referrer";
@@ -75,5 +95,5 @@ function scan(){for(const [r,t] of ROOTS)document.querySelectorAll(r).forEach(ro
   root.appendChild(p)})}
 let q=false;new MutationObserver(()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;scan()})}).observe(document.body,{childList:true,subtree:true,characterData:true});
 
-window.REALDOCS={view,PUB,scan};
+window.REALDOCS={view,PUB,scan,sample:from=>window.SIDE&&SIDE.docs("sample-doc",from)};
 })();

@@ -870,6 +870,38 @@ const FEATURES = {
     if (r.m.over > 1) bad(`mock header scrolls sideways by ${r.m.over}px`);
   },
 
+  // task 217: the sample policy opens inside the side panel, like the OAP 1 reader; the page still works on its own
+  "Sample policy in the side panel: opens from Real docs, scrolls in the panel, contents links work, back to the list": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms));
+      SIDE.docs(null); await Wt(500);
+      const side = document.querySelector("#side"), body = side.querySelector(".sidebody"), b = side.querySelector("[data-rd-sample]");
+      if (!b) return { err: "no 'Open it here' button on the sample card" };
+      const R = b.getBoundingClientRect(); b.click();
+      let f = null; for (let k = 0; k < 40; k++) { await Wt(150); f = side.querySelector("iframe.rdsample"); if (f && f.contentDocument && f.contentDocument.readyState === "complete" && parseFloat(f.style.height) > 1000) break; }
+      if (!f) return { err: "no sample frame in the panel" };
+      const d = f.contentDocument, out = { btn: [Math.round(R.width), Math.round(R.height)], head: side.querySelector("#sideT").textContent, src: f.getAttribute("src"),
+        inpanel: d.documentElement.classList.contains("inpanel"), bar: !!d.querySelector(".bar") && d.querySelector(".bar").getClientRects().length > 0,
+        parts: d.querySelectorAll("section.pg").length, fit: Math.abs(parseFloat(f.style.height) - d.documentElement.scrollHeight) <= 2,
+        inner: d.documentElement.scrollWidth - d.documentElement.clientWidth, over: body.scrollWidth - body.clientWidth, open: !side.hidden };
+      const a = d.querySelector('a[href="#p6"]'); a.click(); await Wt(400);
+      const t6 = d.getElementById("p6").getBoundingClientRect().top + f.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      out.jump = Math.round(t6); out.scrolled = body.scrollTop > 300;
+      side.querySelector("[data-rd-list]").click(); await Wt(400);
+      out.back = { head: side.querySelector("#sideT").textContent, cur: (side.querySelector(".rdcur") || {}).dataset?.rd, frame: !!side.querySelector("iframe.rdsample") };
+      SIDE.close(); return out; });
+    if (r.err) return bad(r.err);
+    if (r.btn[1] < 44) bad(`'Open it here' is ${r.btn[1]}px tall`);
+    if (!/SAMPLE/.test(r.head) || !/not real/i.test(r.head)) bad(`panel title '${r.head}' doesn't say SAMPLE, not real`);
+    if (!/sample-policy\.html\?panel=1/.test(r.src)) bad(`frame src '${r.src}'`);
+    if (!r.inpanel || r.bar) bad(`panel mode: inpanel ${r.inpanel}, own top bar shown ${r.bar}`);
+    if (r.parts !== 6) bad(`${r.parts} parts in the panel (want 6)`);
+    if (!r.fit) bad("the frame is not as tall as the policy (it would scroll inside a scroll)");
+    if (r.inner > 1 || r.over > 1) bad(`sideways scroll: in the policy ${r.inner}px, in the panel ${r.over}px`);
+    if (!r.scrolled || r.jump < -4 || r.jump > 40) bad(`the contents link to Part 6 did not scroll the panel to it (Part 6 at ${r.jump}px)`);
+    if (!/Real documents/.test(r.back.head) || r.back.cur !== "sample" || r.back.frame) bad(`'All real documents' did not go back to the list at the sample card: ${JSON.stringify(r.back)}`);
+  },
+
   // task 192: our own sample home policy. Made-up insurer, SAMPLE on every part, six parts in order, an exam note on each, 15 statutory conditions
   "Sample policy: six parts in order, SAMPLE on every part, an exam note on each, Ontario's 15 statutory conditions": async (p, s, bad) => {
     await p.goto(BASE + "sample-policy.html"); await W(600);

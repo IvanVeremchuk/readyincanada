@@ -4,6 +4,7 @@
      (HQ's Duet 5 map, fact-checked Dec 17, 2026). Every word of the policy text is our own: nothing is copied from any insurer.
      Facts in the "What the exam asks here" notes come from the course (Lesson 4), the Ontario Insurance Act s. 148 (read on e-Laws,
      current to Dec 9, 2026) and the OAP 1 (OAP 1-EN.5, 07-2026, in docs/). Amounts are made up. tools/regress.mjs checks this page. -->
+<script>if(/[?&]panel=1\b/.test(location.search))document.documentElement.classList.add("inpanel")</script>
 <style>
 body{font:15px/1.5 Helvetica,Arial,sans-serif;color:#111;background:#f3f5f4;margin:0}
 .wrap{max-width:860px;margin:0 auto;padding:12px}
@@ -29,7 +30,7 @@ td.r{text-align:right;white-space:nowrap}
 .exam{margin:14px 0 0;background:#fff8e1;border:1px solid #e6c65c;border-left:5px solid #c79a00;border-radius:6px;padding:8px 12px;font-family:Helvetica,Arial,sans-serif;font-size:14.5px}
 .exam b.t{display:block;color:#7a5b00;text-transform:uppercase;letter-spacing:.06em;font-size:12.5px;margin-bottom:2px}
 .exam ul{margin:2px 0 0;padding-left:18px}
-.cite{color:#555;white-space:nowrap;font-size:13px}
+.cite{color:#555;font-size:13px}
 ol.sc{padding-left:0;list-style:none;counter-reset:sc}
 ol.sc li{margin:0 0 7px;padding-left:2.2em;position:relative}
 ol.sc li::before{counter-increment:sc;content:counter(sc) ".";position:absolute;left:0;font-weight:bold}
@@ -37,7 +38,9 @@ ol.sc li::before{counter-increment:sc;content:counter(sc) ".";position:absolute;
 .split div{border:1px dashed #0f5e56;border-radius:6px;padding:6px 10px;font-size:14px}
 .auto{background:#eef2fb;border:1px solid #9db1e0;border-radius:6px;padding:8px 12px;margin:18px 0}
 .cred{font-size:12px;color:#333;margin:18px 0}.cred small{font-size:12px}
-@media (max-width:640px){.pg{padding:44px 14px 40px}.pg::before,.pg .pf{left:14px;right:14px}.toc{columns:1}.split{grid-template-columns:1fr}table{font-size:13px}th,td{padding:4px 5px;overflow-wrap:anywhere}}
+@media (max-width:640px){.pg{padding:44px 14px 40px}.pg::before,.pg .pf{left:14px;right:14px}.toc{columns:1}.split{grid-template-columns:1fr}table{font-size:13px}th,td{padding:4px 5px}td{overflow-wrap:anywhere}th{overflow-wrap:normal;word-break:keep-all}}
+/* task 217: shown inside the course's side panel (realdocs.js): no top bar, white, tighter */
+.inpanel body{background:#fff}.inpanel .wrap{padding:0 6px}.inpanel .bar{display:none}.inpanel h1{font-size:19px;margin:6px 0 4px}.inpanel .pg{margin:12px 0;box-shadow:none}
 @page{size:auto;margin:12mm}
 @media print{body{background:#fff}.bar,.scr{display:none!important}.wrap{max-width:none;padding:0}.pg{box-shadow:none;break-after:page;border:0;margin:0}.pg:last-of-type{break-after:auto}}
 </style></head><body><div class="wrap">
