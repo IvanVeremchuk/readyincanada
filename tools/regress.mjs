@@ -1471,6 +1471,11 @@ const FEATURES = {
       return { opts: [...z.querySelectorAll(".opt")].map(o => o.lastChild.textContent), trap: [...z.querySelectorAll(".opt")].findIndex(o => o.lastChild.textContent === "$4,800") }; });
     if (!q0) return bad("the 50% explainer has no 'Your turn'");
     if (q0.trap < 0 || !q0.opts.includes("$4,650")) return bad(`the $5,000 question offers ${q0.opts.join(", ")}`);
+    const sw = q0.opts.indexOf("$4,550");   // the swap: 75% off Collision's deductible and 25% off DCPD's
+    if (sw < 0) bad("the $5,000 question has no $4,550 choice");
+    else { await tap(p, s, `#t243q .opt:nth-child(${sw + 1})`); await W(250);
+      const f2 = await p.evaluate(() => document.querySelector("#t243q .xfb").textContent);
+      if (!/Not \$4,550: that swaps them\. It takes 75% of the \$500 off Collision and 25% of the \$300 off DCPD\b.*\(\$125\).*\(\$225\)/.test(f2)) bad(`a tap on $4,550 says "${f2}"`); }
     await tap(p, s, `#t243q .opt:nth-child(${q0.trap + 1})`); await W(250);
     const fb = await p.evaluate(() => document.querySelector("#t243q .xfb").textContent);
     if (!/Not \$4,800: that takes 25% of both deductibles.*\$225, not \$75/.test(fb)) bad(`a tap on $4,800 says "${fb}"`);

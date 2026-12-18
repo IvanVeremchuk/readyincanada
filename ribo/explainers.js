@@ -323,7 +323,7 @@ const EXPLAINERS=[
   q:"The policy's own example: you are 25% at fault and your car has $5,000 of damage. Your DCPD deductible is $300 and your Collision deductible is $500. How much do DCPD and Collision pay together?",
   o:["$4,200","$4,550","$4,650","$4,800"],a:2,
   why:{0:"Not $4,200: that takes off the whole $300 and the whole $500. Only a part of each comes off.",
-   1:"Not $4,550: that mixes the two up. Collision pays your 25%, so 25% of its $500 comes off. DCPD pays the other 75%, so 75% of its $300 comes off.",
+   1:"Not $4,550: that swaps them. It takes 75% of the $500 off Collision and 25% of the $300 off DCPD. Collision pays 1 block, so 1 coin of its $500 comes off ($125). DCPD pays 3 blocks, so 3 coins of its $300 come off ($225).",
    3:"Not $4,800: that takes 25% of both deductibles. DCPD pays 75% of the damage, so 75% of its $300 comes off: $225, not $75."},
   yes:"Right: $4,650.",no:"Not yet. Try again, or look at the steps.",
   steps:["Cut the $5,000 into 4 equal blocks: $5,000 ÷ 4 = $1,250 each.",
