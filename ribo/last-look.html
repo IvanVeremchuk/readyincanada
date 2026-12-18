@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RIBO Level 1: the last 50 and the math recipes</title><link rel="icon" href="icons/icon-192.png"><style>@page{size:auto;margin:10mm}
+body{font:9.5pt/1.25 Helvetica,Arial,sans-serif;color:#000;background:#fff;margin:0}
+h1{font-size:13pt;margin:10pt 0 3pt}h1:first-of-type{margin-top:0}
+h2{font-size:10.5pt;margin:7pt 0 2pt;border-bottom:1px solid #000;break-after:avoid}
+h3{font-size:10pt;margin:0 0 2pt}
+p{margin:0 0 3pt}ol{margin:0 0 3pt;padding-left:16pt}li{margin:0 0 2pt}
+.intro{background:#eef5f3;border-left:4px solid #0f5e56;padding:6px 10px;border-radius:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rcp{border:1px solid #999;border-radius:6px;padding:6pt 8pt;margin:0 0 6pt;break-inside:avoid}
+.rcp .rex{margin-top:4pt}.rcp .rtrap,.rcp .ralso{font-size:.95em}
+table{border-collapse:collapse;width:100%;margin:0 0 4pt}th,td{border:1px solid #000;padding:2pt 3pt;vertical-align:top;text-align:left}tr{break-inside:avoid}
+.cred{font-size:7.5pt;margin:6pt 0 0;color:#333}
+.bar{display:none}
+@media print{.bar,.nbr{display:none!important}#ll-math{break-before:page}}
+@media screen{body{font-size:16px;line-height:1.5;padding:12px;max-width:820px;margin:0 auto;color:#111}
+ h1{font-size:22px;scroll-margin-top:70px}h2{font-size:18px;margin-top:16px;scroll-margin-top:70px}h3{font-size:17px}.cred{font-size:12px}
+ .bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;position:sticky;top:0;z-index:2;background:#fff;padding:8px 0;border-bottom:1px solid #d9e6e4}
+ .bar a,.bar button{display:inline-flex;align-items:center;min-height:40px;font:600 15px Helvetica,Arial,sans-serif;padding:0 14px;border:1px solid #0f5e56;border-radius:999px;background:#fff;color:#0f5e56;text-decoration:none;cursor:pointer}
+ .bar .main{background:#0f5e56;color:#fff}
+ .rcp{padding:10px 12px;margin:0 0 12px;border-color:#c9d6d3}
+ table{display:block;overflow-x:auto;font-size:15px}}
+</style></head><body><div class="bar"><a href="./#last">← Back to the course</a><a href="#ll-50">The last 50</a><a href="#ll-math">Math recipes</a><button type="button" class="main" onclick="print()">Print this page</button></div>
+<h1 id="ll-50">The last 50: the lines most often missed</h1>
+<p class="intro">One line each, with the section the course gives. "General principle": not in the exam book. Tap a line for more.</p>
+<h2>Auto: notices and cancelling (OAP 1)</h2>
+<ol start="1" class="l50">
+<li id="l50-1">Insurer cancels for a <b>missed payment</b>: <b>30 days</b> by registered mail, <b>10 days</b> in person, by courier or e-mail. (OAP 1 s. 1.7.3)</li>
+<li id="l50-2">Insurer cancels for <b>any other reason, or a 3rd missed payment in the term</b>: <b>15 days</b> by registered mail, <b>5 days</b> in person, by courier or e-mail. (OAP 1 s. 1.7.4)</li>
+<li id="l50-3">Registered mail: the days count from the <b>2nd day after mailing</b>. To stop a non-payment cancellation, pay by <b>noon on the business day before</b> the last day. (OAP 1 s. 1.7.3, 1.7.4; Stat. Cond. 11 (1.3))</li>
+<li id="l50-4">Policy in force <b>over 60 days</b>: the insurer can cancel only for non-payment, false particulars, misrepresentation or a material change. (OAP 1 s. 1.7.2)</li>
+<li id="l50-5"><b>You</b> cancel = short rate. The <b>insurer</b> cancels = proportionate refund: $2,400 a year, ended after 3 months, <b>$1,800</b> back. (OAP 1 s. 1.7.1-1.7.2; Stat. Cond. 11 (3) (a))</li>
+<li id="l50-6">Report an accident with injury or damage within <b>7 days</b>, in writing, <b>whoever was at fault</b>. Newly acquired car: tell the insurer within <b>14 days</b> of delivery. (OAP 1 s. 1.4.4, 3.4; Stat. Cond. 7; OAP 1 s. 2.2.1)</li>
+<li id="l50-7">Statutory declaration (sworn proof of loss): <b>90 days</b>, only if the insurer asks. The insurer pays within <b>60 days</b> of proof of loss, <b>15 days</b> after an appraisal. (Stat. Cond. 6 (1) (c); OAP 1 s. 5.4.2, 6.5, 7.5; Stat. Cond. 9 (1); OAP 1 s. 1.6.1)</li>
+</ol>
+<h2>Auto: who pays for the car (OAP 1 Sections 5, 6, 7)</h2>
+<ol start="8" class="l50">
+<li id="l50-8"><b>DC-PD pays your not-at-fault share. Collision pays your at-fault share.</b> Each deductible is cut to the same share. (OAP 1 s. 6.4.2, 7.3)</li>
+<li id="l50-9">Book example: 25% at fault, $5,000 damage, deductibles $300 DC-PD and $500 Collision. DC-PD <b>$3,525</b> + Collision <b>$1,125</b>; you pay $350. (OAP 1 s. 7.3, Example #4)</li>
+<li id="l50-10"><b>100% at fault and no Collision: $0</b> for your own car. DC-PD pays nothing to the driver who is wholly at fault. (OAP 1 s. 6.4.1, 7.3)</li>
+<li id="l50-11">DC-PD applies only if the accident is <b>in Ontario</b> with another <b>insured</b> car. In Manitoba: Collision, less its <b>full</b> deductible. (OAP 1 s. 6.1, 7.3)</li>
+<li id="l50-12"><b>Fire or lightning: no deductible.</b> A loss smaller than the deductible: nothing is paid. (OAP 1 s. 7.3)</li>
+<li id="l50-13">An <b>identified uninsured</b> driver damages your car: Section 5, <b>$300</b> deductible, at most <b>$25,000</b>. (OAP 1 s. 5.2.3)</li>
+<li id="l50-14"><b>Hit and run</b> by a driver never identified: car damage is <b>not</b> Section 5, it is Collision or All Perils. Injury is Section 5. (OAP 1 s. 5.2.1, 5.2.3)</li>
+<li id="l50-15">Hit-and-run injury: police within <b>24 hours</b>, written statement to the insurer within <b>30 days</b>. Injury by an uninsured driver: written notice <b>30 days</b>, evidence <b>90 days</b>. (OAP 1 s. 5.3.5, 5.3.4)</li>
+<li id="l50-16">Stolen car: rental from <b>72 hours</b> after the theft is reported, up to <b>$900</b>, theft only. Non-factory electronics: at most <b>$1,500</b>. Recorded media: <b>$25</b>. (OAP 1 s. 7.4.4, 7.7, 7.2.1)</li>
+</ol>
+<h2>Auto: fault rules (Reg. 668, not in the exam book)</h2>
+<ol start="17" class="l50">
+<li id="l50-17">Rear-end collision in the same lane: the car <b>behind is 100%</b> at fault. (Reg. 668 s. 6 (2))</li>
+<li id="l50-18">A <b>parked</b> car that is hit: <b>0%</b>. Illegally parked or stopped <b>outside a city, town or village: 100%</b>. (Reg. 668 s. 17)</li>
+<li id="l50-19"><b>Backing up, a U-turn, or opening a car door: 100%</b>. (Reg. 668 s. 19)</li>
+<li id="l50-20">Turning left into the path of an oncoming car: the <b>turning car is 100%</b>. (Reg. 668 s. 12 (5))</li>
+<li id="l50-21">Two rules apply, one gives 100% and the other 0%: <b>50%</b>. Can't tell who entered the intersection first, or what the lights showed: <b>50 / 50</b>. (Reg. 668 s. 4 (2), 13 (4), 15 (3))</li>
+<li id="l50-22"><b>Weather and road conditions don't count.</b> A driver charged with impaired driving, or speeding <b>16 km/h or more</b> over, when the other driver is partly at fault: ordinary law, not these rules. (Reg. 668 s. 3, 20)</li>
+</ol>
+<h2>Auto: accident benefits (SABS from July 1, 2026, not in the exam book)</h2>
+<ol start="23" class="l50">
+<li id="l50-23">Minor injury: <b>$3,500</b> for medical and rehabilitation. With attendant care: <b>$65,000</b> non-catastrophic, <b>$1,000,000</b> catastrophic. (SABS s. 18 (1), (3))</li>
+<li id="l50-24">Income replacement is now <b>optional</b>: <b>70% of gross weekly income</b>, up to the limit bought, nothing for the first week. $750 a week gives <b>$525</b>. (SABS s. 6 (2) (a), 7 (1), (2))</li>
+<li id="l50-25">Accident benefits: tell the insurer within <b>7 days</b>; send the application within <b>30 days</b> of getting the form. (OAP 1 s. 4.2.1; SABS s. 32)</li>
+</ol>
+<h2>Auto: OPCF endorsements (FSRA form titles, course OPCF cards)</h2>
+<ol start="26" class="l50">
+<li id="l50-26"><b>44R</b> family protection = the at-fault driver's limit is <b>too low</b>. Section 5 = the driver has <b>no</b> insurance or is not identified. (OPCF card; OAP 1 s. 5.2.1)</li>
+<li id="l50-27"><b>20</b> = a rental while your own car is repaired after a covered loss. <b>27</b> = damage to cars you rent or borrow. (OPCF cards)</li>
+<li id="l50-28"><b>43</b> = no depreciation (new car). <b>19A</b> = agreed value (classic car). <b>16</b> suspends coverage, <b>17</b> reinstates it. <b>28A</b> = excluded driver. <b>49</b> = no DC-PD. (OPCF cards)</li>
+</ol>
+<h2>Rules for brokers (RIB Act, Reg. 991, By-Law No. 3)</h2>
+<ol start="29" class="l50">
+<li id="l50-29">Trust money: deposit it as soon as you can, never knowingly later than <b>3 banking days</b>. (Reg. 991 s. 16 (4))</li>
+<li id="l50-30">E&amp;O: <b>$3 million per claim, $6 million aggregate</b>. Fidelity: <b>$100,000</b>. (By-Law No. 3 s. 4.3 (c), (b); Reg. 991 s. 20)</li>
+<li id="l50-31">Equity: the <b>greater</b> of the highest deductible or <b>$2,500</b> (sole proprietor) / <b>$5,000</b> (corporation or partnership). (Reg. 991 s. 19)</li>
+<li id="l50-32">Misconduct fine (Discipline Committee): up to <b>$25,000</b> a person, <b>$100,000</b> a firm. (Reg. 991 s. 22)</li>
+<li id="l50-33">Offence under the Act (court): up to <b>$100,000</b> and/or <b>6 months</b> in jail; a corporation up to <b>$200,000</b>; no case after <b>5 years</b>. (RIB Act s. 34)</li>
+<li id="l50-34">Tell RIBO's CEO in writing within <b>10 calendar days</b>: discipline, a criminal charge, bankruptcy, a change of job, name or contact details. (By-Law No. 3 s. 2.7 (a))</li>
+<li id="l50-35">An <b>agent</b> licensed under the Insurance Act needs <b>no</b> RIBO registration within that licence. A broker who acts or advertises as an agent commits misconduct. (RIB Act s. 2 (2) (b); Reg. 991 s. 15 (1) para. 10)</li>
+<li id="l50-36">Only a <b>Level 3</b> can be Principal Broker; Level 1 and Level 2 work under supervision. Level 3 needs <b>24 months</b> in a row at Level 1 or 2, unless the committee waives it. (By-Law No. 3 s. 3.3 to 3.5)</li>
+<li id="l50-37">Complaint about a <b>broker</b>: RIBO. About an <b>insurer's claim</b>: the General Insurance OmbudService. IBAO is an association, not a regulator. (Lesson 2, Exam traps)</li>
+</ol>
+<h2>Home, condo, tenant (general principle)</h2>
+<ol start="38" class="l50">
+<li id="l50-38">Co-insurance: home worth $400,000, 80% clause, required <b>$320,000</b>. Insured for $240,000 = 3/4, so a $100,000 loss pays <b>$75,000</b>. (Lesson 4, general principle)</li>
+<li id="l50-39">Carry the required amount and the loss is paid in full: $2,000,000 building, 80% clause, insured $1,600,000, a $300,000 loss pays <b>$300,000</b>. (general principle)</li>
+<li id="l50-40">Actual cash value = replacement cost minus depreciation: a $1,500 TV, 60% depreciated, pays <b>$600</b>. (Lesson 4, general principle)</li>
+<li id="l50-41">Insure the <b>cost to rebuild</b>, not the sale price: market value $900,000, rebuild $350,000, insure <b>$350,000</b>. Land isn't insured. (Lesson 4, general principle)</li>
+<li id="l50-42">A <b>detached</b> garage is Coverage <b>B</b>; an attached one is <b>A</b>. A tenant has C, D and E (no building). (Lesson 4, general principle)</li>
+<li id="l50-43">Liability (E) <b>never</b> pays for injury to you or your own household. (Lesson 4, general principle)</li>
+<li id="l50-44">Sewer backup and overland water need <b>endorsements</b>. Gradual leaks and mould: never covered. (Lesson 4, general principle)</li>
+<li id="l50-45">A special limit often applies to <b>theft only</b>: an $8,000 ring with a $2,000 theft limit pays <b>$2,000</b> if stolen, <b>$8,000</b> if burned. (Lesson 4, general principle; example figures)</li>
+</ol>
+<h2>Commercial (general principle)</h2>
+<ol start="46" class="l50">
+<li id="l50-46">A CGL <b>excludes owned vehicles and professional advice</b>. Employees' own cars used for work: SPF 6. (Lesson 5, general principle)</li>
+<li id="l50-47">A <b>certificate</b> only shows coverage; an <b>endorsement</b> adds an insured. Stock is usually valued at <b>cost</b>: cost $40,000, sells for $70,000, pays <b>$40,000</b>. (Lesson 5, general principle)</li>
+<li id="l50-48">The aggregate caps the year: $2M per occurrence, $5M aggregate, three $2M claims, the insurer pays <b>$5M</b>. An employee who steals: employee dishonesty (fidelity), <b>never</b> burglary. (Lesson 5, general principle)</li>
+</ol>
+<h2>Travel and general (general principle)</h2>
+<ol start="49" class="l50">
+<li id="l50-49">OHIP: up to <b>212 days</b> away in any 12 months (at least 153 days in Ontario). A <b>dose change</b> can make a condition unstable. Cancellation = before you leave; interruption = after. (Reg. 552 s. 1.5 (1), not in the exam book; Lesson 6, general principle)</li>
+<li id="l50-50">Insurable interest for property: at the <b>time of loss</b>. Loss ratio = claims ÷ premiums: $14M ÷ $20M = <b>70%</b>. (Lesson 1, general principle)</li>
+</ol>
+<h1 id="ll-math">Math recipes: one card for each kind of calculation</h1>
+<p class="intro">Find the card by the words in the question, then press the steps in order: each step is one calculator operation. Type a % as a decimal (70% is 0.70) and keep each result on the calculator; don't round it. "Take the lower": compare two numbers and keep the smaller one.</p>
+<h2>Auto: your own car after a crash</h2>
+<section class="rcp" id="rcp-1"><h3>1. DC-PD pays (the other car is insured, you are partly at fault)</h3>
+<p class="ruse"><b>Use when:</b> the question gives your % at fault, the damage and a DC-PD deductible, and asks what DC-PD pays.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>100 − your % at fault = your not-at-fault %</li>
+<li>damage × not-at-fault %</li>
+<li>DC-PD deductible × not-at-fault %</li>
+<li>step 2 − step 3</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 1, Q5):</b> $8,000 damage, 30% at fault, DC-PD deductible $500, no Collision.</p>
+<ol class="rsteps" start="1">
+<li>100 − 30 = 70</li>
+<li>8,000 × 0.70 = 5,600</li>
+<li>500 × 0.70 = 350</li>
+<li>5,600 − 350 = <b>$5,250</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> OAP 1 s. 6.4.2</p>
+<p class="rtrap"><b>Trap:</b> taking none of the deductible off ($5,600), or ignoring the fault share ($7,500). Only the not-at-fault share of the damage is paid, and only that share of the deductible comes off.</p>
+<p class="ralso"><b>Also:</b> if the repair costs more than the car's actual cash value, start from the actual cash value (OAP 1 s. 6.2; Mock exam 5, Q26: 11,000 − 300 = $10,700). "How much do you pay yourself" with no Collision: damage − step 4 (Mock exam 5, Q20: 9,000 − 4,250 = $4,750).</p>
+</section>
+<section class="rcp" id="rcp-2"><h3>2. Collision pays (when DC-PD also pays)</h3>
+<p class="ruse"><b>Use when:</b> you are partly at fault, you have Collision, and the question asks only for the Collision part.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>damage × your at-fault %</li>
+<li>Collision deductible × your at-fault %</li>
+<li>step 1 − step 2</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 3, Q90):</b> $16,000 damage, 25% at fault, Collision deductible $1,000 (DC-PD deductible $500).</p>
+<ol class="rsteps" start="1">
+<li>16,000 × 0.25 = 4,000</li>
+<li>1,000 × 0.25 = 250</li>
+<li>4,000 − 250 = <b>$3,750</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> OAP 1 s. 7.3 and 6.4.2</p>
+<p class="rtrap"><b>Trap:</b> taking off the full $1,000 ($3,000), or using the DC-PD deductible ($3,500).</p>
+</section>
+<section class="rcp" id="rcp-3"><h3>3. DC-PD and Collision together</h3>
+<p class="ruse"><b>Use when:</b> you are partly at fault, you have both coverages, and the question asks for the total paid (or what you pay yourself).</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>DC-PD deductible × not-at-fault %</li>
+<li>Collision deductible × at-fault %</li>
+<li>step 1 + step 2 = what you pay yourself</li>
+<li>damage − step 3 = total paid</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 1, Q10):</b> $8,000 damage, 30% at fault, DC-PD deductible $500, Collision deductible $1,000.</p>
+<ol class="rsteps" start="1">
+<li>500 × 0.70 = 350</li>
+<li>1,000 × 0.30 = 300</li>
+<li>350 + 300 = 650</li>
+<li>8,000 − 650 = <b>$7,350</b></li>
+</ol>
+<p>The site's explanation gets the same total the long way: DC-PD $5,250 + Collision $2,100. Steps 1 to 3 are the working in Mock exam 5, Q37 (125 + 750 = $875 paid by the client). Step 4 is this card's own last step.</p>
+<p class="rsource"><b>Source:</b> OAP 1 s. 6.4.2; s. 7.3</p>
+<p class="rtrap"><b>Trap:</b> taking off both deductibles in full ($6,500). Each one is cut to its own share.</p>
+</section>
+<section class="rcp" id="rcp-4"><h3>4. Fault from a rule first, then DC-PD</h3>
+<p class="ruse"><b>Use when:</b> the question describes the crash, or says two Fault Determination Rules apply, and gives no % at fault.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>Find your % at fault from the rule. Two rules apply: use the one with the least fault for you</li>
+<li>100 − your % at fault = not-at-fault %</li>
+<li>Go on with card 1, steps 2 to 4</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 5, Q34):</b> one rule says 100% at fault, another says 50%. $6,000 damage, DC-PD deductible $400, no Collision.</p>
+<ol class="rsteps" start="1">
+<li>Least fault: 50%</li>
+<li>100 − 50 = 50</li>
+<li>Card 1, step 2: 6,000 × 0.50 = 3,000<br>Card 1, step 3: 400 × 0.50 = 200<br>Card 1, step 4: 3,000 − 200 = <b>$2,800</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> Reg. 668 s. 4 (1); OAP 1 s. 6.4.2</p>
+<p class="rtrap"><b>Trap:</b> averaging the two rules (75% at fault gives $1,400). One exception: two cars, one rule says 100% and the other 0%, then you are 50% at fault (Fault Determination Rules s. 4 (2); Mock exam 1, Q18).</p>
+<p class="ralso"><b>Also:</b> two accidents in one year: do each one on its own, with the deductible each time, then add (Mock exam 5, Q12: 1,300 + 1,050 = $2,350).</p>
+</section>
+<section class="rcp" id="rcp-5"><h3>5. Collision or Comprehensive alone</h3>
+<p class="ruse"><b>Use when:</b> DC-PD pays nothing (100% at fault, or the crash is outside Ontario) or it is a Comprehensive loss, and the question gives one deductible.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>Take the lower of the repair cost and the car's actual cash value</li>
+<li>Fire or lightning: stop here, no deductible applies</li>
+<li>Anything else: step 1 − the full deductible</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 3, Q97):</b> 100% at fault. Actual cash value $9,000, repair estimate $10,500, Collision deductible $1,000, DC-PD deductible $300.</p>
+<ol class="rsteps" start="1">
+<li>Lower of 10,500 and 9,000 = 9,000</li>
+<li>Not a fire, so go on</li>
+<li>9,000 − 1,000 = <b>$8,000</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> OAP 1 s. 7.3 and 7.7</p>
+<p class="rtrap"><b>Trap:</b> also taking off the DC-PD deductible ($7,700). DC-PD pays nothing at 100% fault, so its deductible is not used. A loss smaller than the deductible pays nothing (Gaps mini mock, Q15).</p>
+<p class="ralso"><b>Also:</b> a crash outside Ontario: DC-PD does not apply, so Collision pays with its full deductible (OAP 1 s. 6.1; Mock exam 5, Q15: 6,500 − 1,000 = $5,500). Fire: a car with an actual cash value of $10,000 and a $500 Comprehensive deductible pays $10,000 (Mock exam 1, Q96).</p>
+</section>
+<section class="rcp" id="rcp-6"><h3>6. DC-PD: the car and the things in it</h3>
+<p class="ruse"><b>Use when:</b> DC-PD applies and the question adds contents (golf clubs, a laptop) to the car damage, with one DC-PD deductible.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>car damage + contents</li>
+<li>step 1 × not-at-fault %</li>
+<li>deductible × not-at-fault %</li>
+<li>step 2 − step 3</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 5, Q1):</b> 25% at fault, $200 of repairs, $1,000 golf clubs, DC-PD deductible $400.</p>
+<ol class="rsteps" start="1">
+<li>200 + 1,000 = 1,200</li>
+<li>1,200 × 0.75 = 900</li>
+<li>400 × 0.75 = 300</li>
+<li>900 − 300 = <b>$600</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> OAP 1 s. 6.4.2</p>
+<p class="rtrap"><b>Trap:</b> taking off the full deductible ($500). There is one deductible for the car and contents together, used on the car first and then on the contents.</p>
+<p class="ralso"><b>Also:</b> asked only about the contents: take the deductible share off the car first; what is left of it comes off the contents (OAP 1 s. 6.3 and 6.4.2; Mock exam 3, Q62: not at fault, $350 car, $600 laptop, $500 deductible: 500 − 350 = 150 left; 600 − 150 = $450).</p>
+</section>
+<section class="rcp" id="rcp-7"><h3>7. Car and trailer: two deductibles</h3>
+<p class="ruse"><b>Use when:</b> a car is towing a trailer, both are on the policy with Collision, and you are 100% at fault.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>car damage − deductible</li>
+<li>trailer damage − deductible</li>
+<li>step 1 + step 2</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 4, Q26):</b> SUV $4,200, trailer $900, $500 deductible on each, 100% at fault.</p>
+<ol class="rsteps" start="1">
+<li>4,200 − 500 = 3,700</li>
+<li>900 − 500 = 400</li>
+<li>3,700 + 400 = <b>$4,100</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> OAP 1 s. 2.4.1</p>
+<p class="rtrap"><b>Trap:</b> taking only one deductible ($4,600). The car and the trailer count as separate automobiles for deductibles.</p>
+</section>
+<h2>Auto: uninsured driver</h2>
+<section class="rcp" id="rcp-8"><h3>8. An identified uninsured driver damages your car</h3>
+<p class="ruse"><b>Use when:</b> the driver who hit you is known and has no insurance, and the question asks what your policy pays for the car.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>car damage + contents</li>
+<li>step 1 + rental (loss of use)</li>
+<li>step 2 − 300</li>
+<li>Take the lower of step 3 and 25,000</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 5, Q53):</b> repairs $4,200, laptop $800, rental $300, mandatory coverages only.</p>
+<ol class="rsteps" start="1">
+<li>4,200 + 800 = 5,000</li>
+<li>5,000 + 300 = 5,300</li>
+<li>5,300 − 300 = 5,000</li>
+<li>Lower of 5,000 and 25,000 = <b>$5,000</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> OAP 1 s. 5.2.3; OAP 1 s. 5.7.1</p>
+<p class="rtrap"><b>Trap:</b> forgetting the $300 ($5,300), or taking it off twice, for the car and for the contents ($4,700). The first $300 is for the car and its contents together. The deductible here is $300, not $500 (Mock exam 1, Q79).</p>
+</section>
+<section class="rcp" id="rcp-9"><h3>9. Uninsured driver: 95% for injuries, 5% for the car</h3>
+<p class="ruse"><b>Use when:</b> an uninsured driver causes both injuries and car damage, and the claims are bigger than the $200,000 minimum limit.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>Start from the amount payable: 200,000</li>
+<li>200,000 × 0.05 = the part with priority for the car</li>
+<li>200,000 − step 2 = the part with priority for injuries</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 1, Q75):</b> car worth $20,000 destroyed, injury claims of $400,000.</p>
+<ol class="rsteps" start="1">
+<li>200,000</li>
+<li>200,000 × 0.05 = <b>$10,000</b> for the car</li>
+<li>200,000 − 10,000 = 190,000 for injuries</li>
+</ol>
+<p class="rsource"><b>Source:</b> OAP 1 s. 5.5</p>
+<p class="rtrap"><b>Trap:</b> answering with the car's value ($20,000) or the $25,000 car-damage cap. Here the 95/5 split decides.</p>
+</section>
+<h2>Auto: liability limits</h2>
+<section class="rcp" id="rcp-10"><h3>10. Two policies, and you drive a car you don't own</h3>
+<p class="ruse"><b>Use when:</b> one driver has two policies with two insurers, causes a crash in someone else's car, and the question asks the most one policy pays.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>limit A + limit B</li>
+<li>this policy's limit ÷ step 1</li>
+<li>step 2 × the higher limit</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 4, Q21):</b> Insurer X $500,000, Insurer Y $1,500,000. What does X pay at most?</p>
+<ol class="rsteps" start="1">
+<li>500,000 + 1,500,000 = 2,000,000</li>
+<li>500,000 ÷ 2,000,000 = 0.25</li>
+<li>0.25 × 1,500,000 = <b>$375,000</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> OAP 1 s. 2.3.2</p>
+<p class="rtrap"><b>Trap:</b> answering with the policy's full limit ($500,000). Each policy pays only its share of the higher limit.</p>
+</section>
+<section class="rcp" id="rcp-11"><h3>11. A judgment bigger than the liability limit, plus costs</h3>
+<p class="ruse"><b>Use when:</b> a court orders damages above the liability limit and also orders costs.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>Take the lower of the judgment and the limit</li>
+<li>step 1 + costs = what the insurer pays</li>
+<li>judgment − limit = what the client owes</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 1, Q71):</b> damages $1,200,000, costs $15,000, limit $1,000,000.</p>
+<ol class="rsteps" start="1">
+<li>Lower of 1,200,000 and 1,000,000 = 1,000,000</li>
+<li>1,000,000 + 15,000 = <b>$1,015,000</b></li>
+<li>1,200,000 − 1,000,000 = 200,000 owed by the client</li>
+</ol>
+<p class="rsource"><b>Source:</b> OAP 1 s. 3.3.2</p>
+<p class="rtrap"><b>Trap:</b> putting the costs inside the limit ($1,000,000 in total). Costs are paid on top of the limit.</p>
+</section>
+<h2>Auto: refund and accident benefits</h2>
+<section class="rcp" id="rcp-12"><h3>12. Refund when the insurer cancels</h3>
+<p class="ruse"><b>Use when:</b> the insurer ends the policy part-way through and the question asks for the refund.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>premium ÷ months in the term = premium for one month</li>
+<li>step 1 × months that have passed = what the insurer keeps</li>
+<li>premium − step 2 = refund</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 4, Q80):</b> $2,400 for 12 months, ended by the insurer after 3 months, no minimum retained premium.</p>
+<ol class="rsteps" start="1">
+<li>2,400 ÷ 12 = 200</li>
+<li>200 × 3 = 600</li>
+<li>2,400 − 600 = <b>$1,800</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> Statutory Condition 11 (3) (a)</p>
+<p class="rtrap"><b>Trap:</b> answering $600. That is what the insurer keeps, not the refund. When the client cancels, the refund is smaller (short rate: the insurer also keeps handling costs, OAP 1 s. 1.7.1). The site gives no short-rate figure, so there is nothing to calculate.</p>
+</section>
+<section class="rcp" id="rcp-13"><h3>13. Income replacement benefit: 70% or the limit bought</h3>
+<p class="ruse"><b>Use when:</b> the question gives gross weekly income and the weekly limit of the optional income replacement benefit.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>gross weekly income × 0.70</li>
+<li>Take the lower of step 1 and the weekly limit bought</li>
+<li>Nothing is paid for the first week of disability</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 2, Q106):</b> gross income $1,000 a week, $600 weekly limit, no other income replacement assistance.</p>
+<ol class="rsteps" start="1">
+<li>1,000 × 0.70 = 700</li>
+<li>Lower of 700 and 600 = <b>$600</b></li>
+<li>It starts after the first week of disability</li>
+</ol>
+<p class="rsource"><b>Source:</b> SABS s. 6 (2) (a), 7 (1)-(2)</p>
+<p class="rtrap"><b>Trap:</b> answering $700. The 70% is capped at the limit the client bought.</p>
+<p class="ralso"><b>Also:</b> "the lowest limit that does not cut the benefit": do step 1, then pick the lowest limit that is not below it (Mock exam 5, Q86: 750 × 0.70 = 525, so $600).</p>
+</section>
+<section class="rcp" id="rcp-14"><h3>14. Medical, rehabilitation and attendant care: what is left</h3>
+<p class="ruse"><b>Use when:</b> the question says how much has been paid already, or how much care costs each month, and asks what is left or unpaid.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>Pick the limit for the injury: $65,000 if not minor and not catastrophic, with no optional benefit</li>
+<li>limit − amount already paid = what is left</li>
+<li>Attendant care each month: monthly need − 3,000 = unpaid</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 4, Q99):</b> not a minor injury, not catastrophic, no optional benefits, $47,500 paid so far, ignoring HST.</p>
+<ol class="rsteps" start="1">
+<li>Limit 65,000</li>
+<li>65,000 − 47,500 = <b>$17,500</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> SABS s. 18 (3)</p>
+<p class="rtrap"><b>Trap:</b> using the $130,000 optional limit she did not buy ($82,500), or the $3,500 minor injury limit. Attendant care with no catastrophic impairment and no optional benefit is $3,000 a month: $4,200 of need leaves 4,200 − 3,000 = $1,200 unpaid (SABS s. 19 (3); Mock exam 4, Q101).</p>
+</section>
+<h2>Broker rules</h2>
+<section class="rcp" id="rcp-15"><h3>15. Minimum equity of a brokerage</h3>
+<p class="ruse"><b>Use when:</b> the question gives the E&amp;O and fidelity deductibles and asks for the minimum equity, or how much more is needed.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>Take the higher of the two deductibles</li>
+<li>Take the higher of step 1 and the floor: 2,500 for a sole proprietor (Mock exam 3, Q64), 5,000 for a corporation or partnership (Mock exam 5, Q2)</li>
+<li>step 2 − equity it has now = how much more it needs</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 5, Q10):</b> a corporation with $6,000 of equity, E&amp;O deductible $5,000, fidelity deductible $7,500.</p>
+<ol class="rsteps" start="1">
+<li>Higher of 5,000 and 7,500 = 7,500</li>
+<li>Higher of 7,500 and 5,000 = 7,500</li>
+<li>7,500 − 6,000 = <b>$1,500</b> more</li>
+</ol>
+<p class="rsource"><b>Source:</b> Reg. 991 s. 19; By-Law No. 3 s. 4.3 (a)</p>
+<p class="rtrap"><b>Trap:</b> adding the two deductibles (5,000 + 7,500 = 12,500, which gives the wrong answer $6,500), or stopping at the floor when a deductible is higher.</p>
+</section>
+<section class="rcp" id="rcp-16"><h3>16. Trust position of a brokerage</h3>
+<p class="ruse"><b>Use when:</b> the question lists trust account money, trust investments, premiums receivable and what the brokerage owes.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>receivables − receivables older than 90 days</li>
+<li>trust account + trust investments</li>
+<li>step 2 + step 1 = what counts</li>
+<li>amount owed − step 3 = the shortfall</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 3, Q70):</b> owes $75,000; trust account $40,000; trust investments $10,000; receivables $30,000, of which $8,000 is 120 days old.</p>
+<ol class="rsteps" start="1">
+<li>30,000 − 8,000 = 22,000</li>
+<li>40,000 + 10,000 = 50,000</li>
+<li>50,000 + 22,000 = 72,000</li>
+<li>75,000 − 72,000 = <b>$3,000 short</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> Reg. 991 s. 16 (6)</p>
+<p class="rtrap"><b>Trap:</b> counting the receivables older than 90 days ($80,000, a false surplus), or leaving out all receivables.</p>
+</section>
+<h2>General</h2>
+<section class="rcp" id="rcp-17"><h3>17. Loss ratio</h3>
+<p class="ruse"><b>Use when:</b> the question gives an insurer's claims and premiums and asks for the loss ratio.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>claims ÷ premiums</li>
+<li>step 1 × 100 = the %</li>
+</ol>
+<p class="rex"><b>Example (Practice, General: "An insurer earned $20 million in premiums and incurred $14 million in claims"):</b> </p>
+<ol class="rsteps" start="1">
+<li>14 ÷ 20 = 0.70</li>
+<li>0.70 × 100 = <b>70%</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> general insurance principle; the site lists this question with no document source. The same formula is in Lesson 1.</p>
+<p class="rtrap"><b>Trap:</b> dividing the wrong way round (20 ÷ 14 = 143%). Claims go on top.</p>
+</section>
+<h2>Home and commercial property</h2>
+<section class="rcp" id="rcp-18"><h3>18. Co-insurance</h3>
+<p class="ruse"><b>Use when:</b> the question gives the building's value, a co-insurance % (80% or 90%), the amount of insurance and a loss.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>value × clause % = insurance required</li>
+<li>Insurance carried is at least the required amount: the whole loss is paid, stop here</li>
+<li>insurance carried ÷ insurance required</li>
+<li>step 3 × loss</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 1, Q4):</b> building worth $1,000,000, insured for $600,000, 80% clause, $80,000 loss, ignoring the deductible.</p>
+<ol class="rsteps" start="1">
+<li>1,000,000 × 0.80 = 800,000</li>
+<li>600,000 is less than 800,000, so go on</li>
+<li>600,000 ÷ 800,000 = 0.75</li>
+<li>0.75 × 80,000 = <b>$60,000</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book)</p>
+<p class="rtrap"><b>Trap:</b> dividing by the full value ($48,000), or paying 80% of the loss ($64,000). The % sets the insurance required, not the share paid.</p>
+<p class="ralso"><b>Also:</b> which value to use: what it costs to rebuild now, not the market value with the land (Mock exam 5, Q17) and not the value when it was first insured (Mock exam 5, Q18); for stock, what it cost to buy, not the selling price (Mock exam 5, Q4). Two buildings: do each one on its own, then add (Mock exam 5, Q8: 30,000 + 22,500 = $52,500). "What is left for the owner": loss − step 4 (Mock exam 5, Q16: 60,000 − 45,000 = $15,000).</p>
+</section>
+<section class="rcp" id="rcp-19"><h3>19. Co-insurance, then the deductible</h3>
+<p class="ruse"><b>Use when:</b> a co-insurance question also gives a deductible that is taken off after the co-insurance calculation.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>value × clause % = insurance required</li>
+<li>insurance carried ÷ insurance required</li>
+<li>step 2 × loss</li>
+<li>step 3 − deductible</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 4, Q57):</b> store worth $750,000, insured for $540,000, 90% clause, $1,000 deductible, $90,000 loss.</p>
+<ol class="rsteps" start="1">
+<li>750,000 × 0.90 = 675,000</li>
+<li>540,000 ÷ 675,000 = 0.8</li>
+<li>0.8 × 90,000 = 72,000</li>
+<li>72,000 − 1,000 = <b>$71,000</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); course: Lesson 5, co-insurance (commercial)</p>
+<p class="rtrap"><b>Trap:</b> forgetting the deductible ($72,000). Two more checks: the insurer never pays more than the limit (Mock exam 5, Q27: the formula gives $337,500, the limit is $300,000, so $300,000 is paid), and when the clause is met it is just loss − deductible (Mock exam 2, Q2: 200,000 − 5,000 = $195,000).</p>
+</section>
+<section class="rcp" id="rcp-20"><h3>20. Actual cash value, depreciation given as a %</h3>
+<p class="ruse"><b>Use when:</b> the question gives the cost of a new item and a depreciation %, on an actual cash value basis.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>cost new × depreciation % = depreciation</li>
+<li>cost new − step 1 = actual cash value</li>
+<li>step 2 − deductible</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 4, Q94):</b> sofa costs $2,400 new, depreciated 25%, $500 deductible.</p>
+<ol class="rsteps" start="1">
+<li>2,400 × 0.25 = 600</li>
+<li>2,400 − 600 = 1,800</li>
+<li>1,800 − 500 = <b>$1,300</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); course: Lesson 4, watch-outs (replacement cost vs ACV)</p>
+<p class="rtrap"><b>Trap:</b> paying the depreciation ($600) instead of what is left, or forgetting the deductible ($1,800).</p>
+</section>
+<section class="rcp" id="rcp-21"><h3>21. Actual cash value, from age and expected life</h3>
+<p class="ruse"><b>Use when:</b> the question gives an item's age and its expected life (a roof, siding) instead of a depreciation %.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>age ÷ expected life = depreciation share</li>
+<li>cost new × step 1 = depreciation</li>
+<li>cost new − step 2 = actual cash value</li>
+<li>step 3 − deductible</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 2, Q48):</b> roof costs $16,000 new, 10 years old, 20-year life, $1,000 deductible.</p>
+<ol class="rsteps" start="1">
+<li>10 ÷ 20 = 0.5</li>
+<li>16,000 × 0.5 = 8,000</li>
+<li>16,000 − 8,000 = 8,000</li>
+<li>8,000 − 1,000 = <b>$7,000</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); checked against a public Ontario home wording (TD Insurance Homeowner, Basis of Settlement, Option 2 – Actual Cash Value)</p>
+<p class="rtrap"><b>Trap:</b> taking the deductible off before depreciating ($7,500). The deductible comes off the actual cash value.</p>
+</section>
+<section class="rcp" id="rcp-22"><h3>22. Replacement cost</h3>
+<p class="ruse"><b>Use when:</b> the item or house is insured on a replacement cost basis.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>Take the cost of a new item of like kind and quality. Do not take off depreciation</li>
+<li>Take the lower of step 1 and the limit</li>
+<li>step 2 − deductible</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 5, Q87):</b> fridge costs $2,200 new, depreciated 40%, replacement cost basis, $500 deductible, she buys the new one.</p>
+<ol class="rsteps" start="1">
+<li>2,200</li>
+<li>No limit given, so 2,200</li>
+<li>2,200 − 500 = <b>$1,700</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); course: Lesson 4, watch-outs (replacement cost vs ACV); formula sheet, ACV vs replacement cost</p>
+<p class="rtrap"><b>Trap:</b> taking off depreciation anyway ($820, which is the actual cash value answer). Also: an upgrade is not paid (a $25,000 like-kind kitchen replaced by a $40,000 one pays $25,000, Mock exam 4, Q96), and without guaranteed replacement cost the limit is the cap (Mock exam 2, Q87).</p>
+</section>
+<section class="rcp" id="rcp-23"><h3>23. A deductible per occurrence</h3>
+<p class="ruse"><b>Use when:</b> there are two or more separate losses and one per-occurrence deductible.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>first loss − deductible</li>
+<li>second loss − deductible</li>
+<li>step 1 + step 2</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 1, Q108):</b> $2,500 deductible per occurrence, two windstorms a month apart, $4,000 and $6,000.</p>
+<ol class="rsteps" start="1">
+<li>4,000 − 2,500 = 1,500</li>
+<li>6,000 − 2,500 = 3,500</li>
+<li>1,500 + 3,500 = <b>$5,000</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book)</p>
+<p class="rtrap"><b>Trap:</b> taking the deductible off only once ($7,500). A loss smaller than the deductible pays $0 (Practice, Commercial: "A commercial property policy has a $5,000 deductible. A covered fire causes $4,000 of damage").</p>
+</section>
+<section class="rcp" id="rcp-24"><h3>24. One home claim that touches several coverages</h3>
+<p class="ruse"><b>Use when:</b> a home claim has damage to the house and contents, plus hotel costs or a guest's medical bill.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>house damage + contents damage</li>
+<li>step 1 − deductible, once</li>
+<li>step 2 + hotel costs under Coverage D</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 5, Q90):</b> one kitchen fire: house $12,000, contents $3,000, hotel $2,000, $1,000 deductible per occurrence.</p>
+<ol class="rsteps" start="1">
+<li>12,000 + 3,000 = 15,000</li>
+<li>15,000 − 1,000 = 14,000</li>
+<li>14,000 + 2,000 = <b>$16,000</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); course: Lesson 4, Coverages A to H (deductible); formula sheet, deductibles</p>
+<p class="rtrap"><b>Trap:</b> taking the deductible off each coverage ($14,000). One event is one occurrence. The deductible is never taken off a Coverage F medical payment (Mock exam 4, Q33, a theft and a guest's fall in the same week: 5,500 − 1,000 = 4,500, then + 400 = $4,900).</p>
+</section>
+<section class="rcp" id="rcp-25"><h3>25. Two policies on the same property (contribution)</h3>
+<p class="ruse"><b>Use when:</b> two insurers cover the same property and the question says they share pro rata by limits.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>limit A + limit B</li>
+<li>loss ÷ step 1</li>
+<li>step 2 × limit A</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 1, Q67):</b> Insurer A $200,000, Insurer B $100,000, loss $30,000. What does A pay?</p>
+<ol class="rsteps" start="1">
+<li>200,000 + 100,000 = 300,000</li>
+<li>30,000 ÷ 300,000 = 0.1</li>
+<li>0.1 × 200,000 = <b>$20,000</b></li>
+</ol>
+<p>The site writes it as 2/3 × $30,000. Dividing the loss first gives the same answer with no rounding.</p>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book)</p>
+<p class="rtrap"><b>Trap:</b> splitting the loss equally ($15,000). Together the two insurers never pay more than the loss.</p>
+</section>
+<section class="rcp" id="rcp-26"><h3>26. Coverage D: extra living costs</h3>
+<p class="ruse"><b>Use when:</b> a family lives somewhere else after a covered loss and the question gives normal and new monthly costs.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>new monthly cost − normal monthly cost = extra cost for one month</li>
+<li>step 1 × number of months</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 4, Q17):</b> normal costs $2,000 a month, apartment costs $3,200 a month, 3 months, ignoring limits.</p>
+<ol class="rsteps" start="1">
+<li>3,200 − 2,000 = 1,200</li>
+<li>1,200 × 3 = <b>$3,600</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); course: Lesson 4, Coverages A to H (Coverage D)</p>
+<p class="rtrap"><b>Trap:</b> paying the full apartment cost ($9,600). Coverage D pays only the increase.</p>
+</section>
+<section class="rcp" id="rcp-27"><h3>27. Coverage B as a % of Coverage A</h3>
+<p class="ruse"><b>Use when:</b> a detached building is damaged and Coverage B is set as a % of Coverage A.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>Coverage A limit × Coverage B %</li>
+<li>Take the lower of step 1 and the rebuild cost</li>
+<li>rebuild cost − step 2 = what the owner pays</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 4, Q112):</b> Coverage A $400,000, Coverage B 10%, detached workshop costs $55,000 to rebuild.</p>
+<ol class="rsteps" start="1">
+<li>400,000 × 0.10 = 40,000</li>
+<li>Lower of 40,000 and 55,000 = <b>$40,000</b></li>
+<li>55,000 − 40,000 = 15,000 paid by the owner</li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); course: Lesson 4, Coverages A to H (Coverage B)</p>
+<p class="rtrap"><b>Trap:</b> paying the full rebuild cost ($55,000), which is above the Coverage B limit.</p>
+</section>
+<section class="rcp" id="rcp-28"><h3>28. Condo: loss assessment</h3>
+<p class="ruse"><b>Use when:</b> the condo corporation splits its deductible among the units and a unit owner has loss assessment cover.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>corporation's deductible ÷ number of units = one unit's share</li>
+<li>Take the lower of step 1 and the loss assessment limit</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 5, Q101):</b> $200,000 roof damage, corporation's deductible $40,000, 20 units, $25,000 loss assessment cover.</p>
+<ol class="rsteps" start="1">
+<li>40,000 ÷ 20 = 2,000</li>
+<li>Lower of 2,000 and 25,000 = <b>$2,000</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); course: Lesson 4, policy types (condo unit owner)</p>
+<p class="rtrap"><b>Trap:</b> dividing the whole damage (200,000 ÷ 20 = $10,000). The corporation's policy pays the damage above its deductible.</p>
+</section>
+<h2>Commercial liability and income</h2>
+<section class="rcp" id="rcp-29"><h3>29. CGL: per-occurrence limit and aggregate</h3>
+<p class="ruse"><b>Use when:</b> several claims fall in one policy year and the question asks what is paid on the last one.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>Add the claims already paid</li>
+<li>aggregate limit − step 1 = what is left</li>
+<li>Take the lowest of: the new award, the per-occurrence limit, step 2</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 4, Q97):</b> $1,000,000 per occurrence, $2,000,000 aggregate; $900,000 and $700,000 already paid; third award $600,000.</p>
+<ol class="rsteps" start="1">
+<li>900,000 + 700,000 = 1,600,000</li>
+<li>2,000,000 − 1,600,000 = 400,000</li>
+<li>Lowest of 600,000, 1,000,000 and 400,000 = <b>$400,000</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); course: Lesson 5, CGL (limits)</p>
+<p class="rtrap"><b>Trap:</b> paying the whole award because it fits the per-occurrence limit ($600,000). The aggregate caps the year.</p>
+</section>
+<section class="rcp" id="rcp-30"><h3>30. Umbrella above the primary policy</h3>
+<p class="ruse"><b>Use when:</b> an award is bigger than the primary liability limit and there is an umbrella.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>Take the lower of the award and the primary limit = what the primary policy pays</li>
+<li>award − step 1</li>
+<li>Take the lower of step 2 and the umbrella limit = what the umbrella pays</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 5, Q104):</b> award $1,600,000, auto liability limit $1,000,000, umbrella $2,000,000.</p>
+<ol class="rsteps" start="1">
+<li>Lower of 1,600,000 and 1,000,000 = 1,000,000 from the auto policy</li>
+<li>1,600,000 − 1,000,000 = 600,000</li>
+<li>Lower of 600,000 and 2,000,000 = <b>$600,000</b> from the umbrella</li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); course: Lesson 5, umbrella liability</p>
+<p class="rtrap"><b>Trap:</b> having the umbrella pay the whole award. The primary policy pays first, up to its limit.</p>
+</section>
+<section class="rcp" id="rcp-31"><h3>31. Business interruption</h3>
+<p class="ruse"><b>Use when:</b> a business is shut after a covered loss and the question lists lost profit and expenses.</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>lost net profit + expenses that continue</li>
+<li>Leave out expenses that stop (supplies it no longer buys)</li>
+<li>A monthly loss: monthly loss × months, at most the indemnity period</li>
+<li>step 1 + extra expense, if it has that coverage</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 5, Q44):</b> closed one month: lost profit $24,000, rent and salaries $16,000, then $6,000 extra for a rented hall; it has business interruption and extra expense.</p>
+<ol class="rsteps" start="1">
+<li>24,000 + 16,000 = 40,000</li>
+<li>Nothing stops in this question</li>
+<li>Closed one month; the question gives no indemnity period</li>
+<li>40,000 + 6,000 = <b>$46,000</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); course: Lesson 5, business interruption and extra expense</p>
+<p class="rtrap"><b>Trap:</b> leaving out the continuing rent and salaries ($30,000), or adding expenses that stopped (Mock exam 4, Q64). A 15-month shutdown with a 12-month indemnity period pays 12 months only (Mock exam 4, Q68: 12 × 10,000 = $120,000).</p>
+</section>
+<h2>Travel</h2>
+<section class="rcp" id="rcp-32"><h3>32. Travel: take off what someone else already paid</h3>
+<p class="ruse"><b>Use when:</b> part of the bill or the trip cost was already paid back (by OHIP, or by the tour company).</p>
+<p class="rh"><b>Calculator steps</b></p>
+<ol class="rsteps" start="1">
+<li>bill or prepaid cost − the part already paid back</li>
+<li>Take the lower of step 1 and the policy limit</li>
+</ol>
+<p class="rex"><b>Example (Mock exam 5, Q56):</b> tour cost $4,000, tour company refunds $1,500, trip cancellation limit $5,000.</p>
+<ol class="rsteps" start="1">
+<li>4,000 − 1,500 = 2,500</li>
+<li>Lower of 2,500 and 5,000 = <b>$2,500</b></li>
+</ol>
+<p class="rsource"><b>Source:</b> General principle (not in the exam book); course: Lesson 6, travel (trip cancellation)</p>
+<p class="rtrap"><b>Trap:</b> answering with the limit ($5,000). The limit is a maximum, not the amount paid. The same steps work for a hospital bill: $30,000 − $1,500 paid by OHIP = $28,500 (Mock exam 4, Q76).</p>
+</section>
+<h2>One-step questions (no recipe needed)</h2>
+<p>Each of these is one cap, one subtraction or one count.</p>
+<table class="one"><tr><th>Question says</th><th>Do this</th><th>Example on the site</th><th>Source as the site gives it</th></tr>
+<tr><td>Stereo or electronics that are not factory installed</td><td>Pay actual cash value, at most $1,500</td><td>$2,400 stereo pays $1,500 (Mock exam 1, Q95)</td><td>OAP 1 s. 7.7</td></tr>
+<tr><td>Rental car (temporary substitute) whose own policy has a bigger deductible</td><td>owner's deductible − your deductible</td><td>1,500 − 500 = $1,000 (Mock exam 1, Q106)</td><td>OAP 1 s. 7.4.3</td></tr>
+<tr><td>Car fire, plus a fire department bill</td><td>No deductible; damage + the bill</td><td>3,800 + 400 = $4,200 (Mock exam 5, Q59)</td><td>OAP 1 s. 7.3; OAP 1 s. 7.4.1</td></tr>
+<tr><td>One policy with two cars; you drive a car you don't own</td><td>The highest limit, not the two added</td><td>$1,000,000 and $2,000,000 pays up to $2,000,000 (Mock exam 2, Q43)</td><td>OAP 1 s. 2.3.1</td></tr>
+<tr><td>Two named insureds on one policy sue each other</td><td>Both awards together, at most the limit</td><td>$700,000 and $600,000 pays $1,000,000 (Mock exam 2, Q50)</td><td>OAP 1 s. 3.3.4</td></tr>
+<tr><td>Hurt by an uninsured driver in another province</td><td>At most the $200,000 Ontario minimum</td><td>Local minimum $500,000, damages $600,000: $200,000 (Mock exam 3, Q94)</td><td>OAP 1 s. 5.7.1 and 5.5</td></tr>
+<tr><td>Missed instalments, notice of termination</td><td>missed instalments × one instalment</td><td>2 × 160 = $320 (Mock exam 5, Q73)</td><td>Statutory Condition 11 (1.4)</td></tr>
+<tr><td>Not at fault, DC-PD with a deductible</td><td>damage − the whole deductible</td><td>4,000 − 300 = $3,700 (Gaps mini mock, Q25)</td><td>OAP 1 s. 6.4.1, 6.4.2</td></tr>
+<tr><td>A merchant's stock is destroyed</td><td>Pay what it cost to buy, not the selling price</td><td>Cost $40,000, sells for $70,000: $40,000 (Mock exam 2, Q12)</td><td>General principle (not in the exam book)</td></tr>
+<tr><td>Agreed (valued) basis</td><td>Pay the agreed amount, not market value</td><td>Agreed $50,000, market $40,000: $50,000 (Mock exam 2, Q103)</td><td>General principle (not in the exam book)</td></tr>
+<tr><td>Special limit on jewellery or collectibles</td><td>Not scheduled: the special limit, for the perils it names. Scheduled: the scheduled value</td><td>Scheduled coins pay $12,000, not the $2,000 limit (Mock exam 4, Q55)</td><td>General principle (not in the exam book); course: Lesson 4, watch-outs (special limits and scheduling)</td></tr>
+<tr><td>Baggage with a per-item limit</td><td>At most the per-item limit</td><td>$1,200 camera, $500 per item: $500 (Mock exam 4, Q56)</td><td>General principle (not in the exam book); course: Lesson 6, travel (baggage)</td></tr>
+<tr><td>Days outside Ontario</td><td>Add the days; compare with 212</td><td>150 + 70 = 220, past 212 (Mock exam 5, Q32)</td><td>General principle (not in the exam book); course: Lesson 6, travel (OHIP: the 212-day rule)</td></tr>
+<tr><td>Least insurance to avoid a co-insurance penalty</td><td>value × clause %</td><td>450,000 × 0.80 = $360,000 (Mock exam 4, Q106)</td><td>General principle (not in the exam book); course: Lesson 4, watch-outs (co-insurance)</td></tr>
+<tr><td>A special limit that applies only to theft</td><td>Stolen: the special limit. Another peril (fire): the item's value</td><td>$8,000 ring, $2,000 theft limit: $2,000 if stolen, $8,000 if burned (Mock exam 5, Q79)</td><td>General principle (not in the exam book); course: Lesson 4, watch-outs (special limits and scheduling)</td></tr>
+<tr><td>One loss, one deductible, nothing else</td><td>loss − deductible</td><td>3,200 − 1,000 = $2,200 (Mock exam 1, Q27)</td><td>General principle (not in the exam book)</td></tr>
+<tr><td>Which items are Coverage B</td><td>Add only the detached structures (shed, fence). Things stored in them are Coverage C</td><td>6,000 + 1,500 = $7,500 (Mock exam 4, Q29)</td><td>General principle (not in the exam book); course: Lesson 4, Coverages A to H (Coverage B)</td></tr>
+<tr><td>A specific limit for each building against one blanket limit</td><td>Specific: at most that building's limit. Blanket: the one limit covers all the buildings</td><td>$1,800,000 loss: the $1,500,000 specific limit pays $1,500,000, the $3,000,000 blanket pays $1,800,000 (Mock exam 3, Q36)</td><td>General principle (not in the exam book)</td></tr>
+<tr><td>Crash where the local minimum liability limit is higher than yours</td><td>The higher local minimum</td><td>$1,000,000 limit, $2,000,000 local minimum: $2,000,000 (Mock exam 2, Q46)</td><td>OAP 1 s. 3.3.3</td></tr>
+<tr><td>A multi-trip plan with a limit of days for each trip</td><td>longest trip − days covered = top-up days</td><td>45 − 30 = 15 days (Mock exam 5, Q100)</td><td>General principle (not in the exam book); course: Lesson 6, travel (single-trip or multi-trip; top-up)</td></tr>
+<tr><td>A deadline counted in days</td><td>start date + the days</td><td>March 1 + 21 days = March 22 (Mock exam 1, Q1). The same count: March 2 + 5 days = March 7 (Mock exam 2, Q56); April 2 + 30 days = May 2 (Mock exam 3, Q69)</td><td>Reg. 991 s. 9 (1)</td></tr>
+<tr><td>A return due after the end of a quarter</td><td>Find the quarter's last day (March 31, June 30, September 30, December 31), then + 30 days</td><td>Placed in May: June 30 + 30 days = July 30 (Mock exam 1, Q63)</td><td>Reg. 991 s. 10 (3)</td></tr>
+<tr><td>Months compared with a limit in weeks</td><td>Put both in weeks, then compare</td><td>20 months is about 87 weeks, inside 156 weeks (Mock exam 2, Q114)</td><td>SABS s. 26 (1)</td></tr>
+</table>
+<p class="cred">OAP 1 section numbers: Ontario Automobile Policy (OAP 1), OAP 1-EN.5 (07-2026), © King's Printer for Ontario, 2026. Not the official version; official source: <a href="https://www.fsrao.ca/oap-1-ontario-automobile-policy-owners-policy">FSRA</a>. RIBO By-laws are cited by section only. Free study aid from readyincanada.com/ribo, not affiliated with RIBO or FSRA.</p>
+<p class="cred">© 2026 Ready in Canada. Free for personal study. Do not copy, republish or sell without permission.<br><small>Laws and the Ontario Automobile Policy are © King's Printer for Ontario and are shown for study.</small></p>
+<script src="tts.js?v=1"></script>
+<script>
+/* "Read to me" in the recorded AI voice. Shown only where the recorded clips are served (see tts.js); otherwise this page is unchanged.
+   Reads each heading, line and table row in order; a row or line with no recording uses the device voice. */
+(()=>{const T=window.riboTTS;if(!T||!T.on())return;const synth=window.speechSynthesis;
+const rows=()=>[...document.querySelectorAll("h1,h2,h3,p,li,tr")].filter(el=>!el.closest(".bar,.nbr")&&!(el.matches("tr")&&!el.querySelector("td"))&&/[A-Za-z0-9]/.test(el.textContent));
+const text=el=>T.speakable((el.matches("tr")?[...el.cells].map(c=>c.textContent.trim()).filter(Boolean).join(": "):el.textContent).replace(/\s+/g," ").trim());
+let steps=[],i=0,on=false,paused=false,clip=false,tok=0,rate=0.95;try{rate=+JSON.parse(localStorage.getItem("ribo-guide-rate"))||0.95}catch(e){}
+const box=document.createElement("div");box.className="nbr";box.innerHTML='<button type="button" data-n="play">▶ Read to me</button><button type="button" data-n="stop" hidden aria-label="Stop reading">■</button>';
+const st=document.createElement("style");st.textContent=".nbr{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:9;display:flex;gap:6px}.nbr button{min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:999px;background:#0b3d5c;color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25)}.nbnow{outline:3px solid #2a9d8f;outline-offset:2px;background:rgba(42,157,143,.12)}@media print{.nbr{display:none}.nbnow{outline:0;background:none}}";
+document.head.appendChild(st);document.body.appendChild(box);const bp=box.querySelector('[data-n="play"]'),bs=box.querySelector('[data-n="stop"]');
+const mark=()=>{document.querySelectorAll(".nbnow").forEach(x=>x.classList.remove("nbnow"));const el=on&&steps[i];if(el){el.classList.add("nbnow");const r=el.getBoundingClientRect();if(r.top<60||r.bottom>innerHeight-80)el.scrollIntoView({block:"center"})}
+  bp.textContent=!on?"▶ Read to me":paused?"▶ Resume":"❚❚ Pause";bs.hidden=!on};
+const stop=()=>{on=false;paused=false;clip=false;tok++;T.stop();if(synth)synth.cancel();mark()};
+function say(){if(!on||paused)return;const me=++tok;if(i>=steps.length){stop();return}mark();
+  const next=()=>{if(me!==tok)return;clip=false;i++;setTimeout(()=>{if(me===tok)say()},400)},t=text(steps[i]),k=T.find(t);
+  const voice=()=>{if(me!==tok)return;clip=false;if(!synth||document.hidden){next();return}const u=new SpeechSynthesisUtterance(t);u.rate=rate;u.lang="en-US";u.onend=next;u.onerror=e=>{if(e.error!=="interrupted"&&e.error!=="canceled")next()};synth.speak(u)};
+  if(!k){voice();return}
+  clip=true;T.rate(rate);T.play([k],{onend:next,onfail:voice,onblock:()=>{if(me===tok){paused=true;mark()}}});
+  T.session(t.slice(0,80),"RIBO Level 1: the last look · "+(i+1)+" of "+steps.length,{play:()=>{if(paused)bp.click()},pause:()=>{if(!paused)bp.click()},previoustrack:()=>{i=Math.max(0,i-1);tok++;T.stop();say()},nexttrack:()=>{i++;tok++;T.stop();say()}});
+  const nk=steps[i+1]&&T.find(text(steps[i+1]));if(nk)T.preload([nk])}
+bp.onclick=()=>{if(!on){steps=rows();const top=steps.findIndex(el=>el.getBoundingClientRect().bottom>70);i=Math.max(0,top);on=true;paused=false;T.unlock();mark();T.load().then(()=>{if(on&&!paused)say()});return}
+  if(paused){paused=false;mark();if(clip&&T.resume())return;say()}else{paused=true;if(clip)T.pause();else{tok++;if(synth)synth.cancel()}mark()}};
+bs.onclick=stop;
+// tap a line while it reads to jump there
+document.addEventListener("click",e=>{if(!on||e.target.closest(".nbr,.bar,a,button"))return;const k=steps.findIndex(el=>el.contains(e.target));if(k>=0&&k!==i){i=k;paused=false;tok++;T.stop();if(synth)synth.cancel();say()}});
+window.nbRead={rows,text};   // for the recording tools
+})();
+</script></body></html>
+

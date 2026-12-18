@@ -4,38 +4,50 @@
    - jump chips for the sections;
    - a tap on a line opens a short "more": the plain-words summary of each section it cites (src/cites-*.json, already checked), a picture
      when the site has one for it, and "Practise this" when the topic map has questions for it. One open at a time; nothing opens by itself.
-   Nothing new is written here: every "more" is made from what the site already shows elsewhere. */
+   Nothing new is written here: every "more" is made from what the site already shows elsewhere.
+   Task 246: the same reader shows #last, "The last 50 and the math recipes" (last-look.html, from HQ's checked sheet and recipe cards):
+   its lines open the same "more"; a recipe card opens as one line, with its cites, Practise this, a picture and the calculator. */
 (function(){
-const V=document.getElementById("v-night");if(!V)return;
+const PAGES=[{id:"v-night",hash:"#night",src:"night-before.html",name:"the printable page"},{id:"v-last",hash:"#last",src:"last-look.html",name:"the printable page",parts:true}];
 const css=`
-#v-night .nhead p{margin:4px 0 10px;color:var(--muted)}
-#v-night .njump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
-#v-night .njump button{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:600 14px var(--body,inherit);cursor:pointer}
-#v-night .nbody{font-size:16.5px;line-height:1.5}
-#v-night .nbody h2{font-size:19px;margin:22px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--line);scroll-margin-top:120px}
-#v-night .nbody h1{display:none}
-#v-night .nbody table{border-collapse:collapse;width:100%;margin:0 0 8px;font-size:15.5px}
-#v-night .nbody th{font-size:13px;color:var(--muted);text-align:left;font-weight:600;padding:4px 6px}
-#v-night .nbody td{border-top:1px solid var(--line);padding:8px 6px;vertical-align:top}
-#v-night .nbody td:last-child{font-size:14px;color:var(--muted)}
-#v-night .nbody td:first-child{white-space:normal;font-family:inherit;font-size:inherit} #v-night .nbody td:first-child .abx{display:inline;max-width:none;min-width:0;font-size:inherit}
-#v-night .nbody ul{padding-left:20px;margin:0 0 8px} #v-night .nbody li{margin:0 0 4px}
-#v-night .nrow{cursor:pointer;min-height:40px} #v-night .nrow:hover>td,#v-night li.nrow:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
-#v-night .nrow[aria-expanded="true"]>td,#v-night li.nrow[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 12%,transparent)}
-#v-night .nmore{margin:6px 0 10px;padding:10px 12px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--paper));border-radius:0 8px 8px 0;font-size:15px;cursor:auto}
-#v-night tr.nmorer>td{border-top:0;padding:0 6px}
-#v-night .nmore p{margin:0 0 6px} #v-night .nmore .ncite b{display:block}
-#v-night .nmore .nbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-#v-night .nmore .nbtns button{min-height:40px}
-#v-night .nmore .qfig{margin:8px 0 0}
-#v-night .nmore .nnone{color:var(--muted)}
-#v-night .nprint{margin:22px 0 0;font-size:14px;color:var(--muted)}
-#v-night .cred{font-size:12.5px;color:var(--muted)}
-#v-night .nk{white-space:normal}`;
+.rview .nhead p{margin:4px 0 10px;color:var(--muted)}
+.rview .njump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.rview .njump button{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:600 14px var(--body,inherit);cursor:pointer}
+.rview .nbody{font-size:16.5px;line-height:1.5}
+.rview .nbody h2{font-size:19px;margin:22px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--line);scroll-margin-top:120px}
+.rview:not(.rparts) .nbody h1{display:none}
+.rview.rparts .nbody h1{font-size:22px;margin:26px 0 6px;scroll-margin-top:120px} .rview.rparts .nbody h1:first-child{margin-top:4px}
+.rview .njump button.part{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+.rview .nbody .intro{color:var(--muted);margin:0 0 8px}
+.rview .nbody ol{padding-left:26px;margin:0 0 8px}
+.rview .rcp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:var(--card)}
+.rview .rcp h3{font-size:17px;margin:0 0 6px} .rview .rcp p{margin:0 0 6px} .rview .rcp .rh,.rview .rcp .rex{margin-top:8px}
+.rview .rcp .rsteps li{margin:0 0 2px} .rview .rcp .rtrap,.rview .rcp .ralso,.rview .rcp .rsource{font-size:15px}
+.rview section.rcp.nrow:hover,.rview section.rcp.nrow[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 7%,var(--card))}
+.rview .nbody table{border-collapse:collapse;width:100%;margin:0 0 8px;font-size:15.5px}
+.rview .nbody th{font-size:13px;color:var(--muted);text-align:left;font-weight:600;padding:4px 6px}
+.rview .nbody td{border-top:1px solid var(--line);padding:8px 6px;vertical-align:top}
+.rview .nbody td:last-child{font-size:14px;color:var(--muted)}
+.rview .nbody td:first-child{white-space:normal;font-family:inherit;font-size:inherit} .rview .nbody td:first-child .abx{display:inline;max-width:none;min-width:0;font-size:inherit}
+.rview .nbody ul{padding-left:20px;margin:0 0 8px} .rview .nbody li{margin:0 0 4px}
+.rview .nrow{cursor:pointer;min-height:40px} .rview .nrow:hover>td,.rview li.nrow:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.rview .nrow[aria-expanded="true"]>td,.rview li.nrow[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.rview .nmore{margin:6px 0 10px;padding:10px 12px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--paper));border-radius:0 8px 8px 0;font-size:15px;cursor:auto}
+.rview tr.nmorer>td{border-top:0;padding:0 6px}
+.rview .nmore p{margin:0 0 6px} .rview .nmore .ncite b{display:block}
+.rview .nmore .nbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.rview .nmore .nbtns button{min-height:40px}
+.rview .nmore .qfig{margin:8px 0 0}
+.rview .nmore .nnone{color:var(--muted)}
+.rview .nprint{margin:22px 0 0;font-size:14px;color:var(--muted)}
+.rview .cred{font-size:12.5px;color:var(--muted)}
+.rview .nk{white-space:normal}`;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+PAGES.forEach(P=>{const V=document.getElementById(P.id);if(V)reader(V,P)});
+function reader(V,P){V.classList.add("rview");if(P.parts)V.classList.add("rparts");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
 let ready=null;
-function load(){return ready=ready||fetch("night-before.html").then(r=>r.text()).then(build).catch(()=>{V.querySelector(".nbody").innerHTML=`<p>This page can't load right now. <a href="night-before.html">Open the printable page</a>.</p>`})}
+function load(){return ready=ready||fetch(P.src).then(r=>r.text()).then(build).catch(()=>{V.querySelector(".nbody").innerHTML=`<p>This page can't load right now. <a href="${P.src}">Open ${P.name}</a>.</p>`})}
 function build(html){
   const doc=new DOMParser().parseFromString(html,"text/html");
   doc.querySelectorAll("script,style,.bar,.scr,#testhint").forEach(x=>x.remove());
@@ -47,12 +59,15 @@ function build(html){
   tl.forEach(t=>{const v=t.nodeValue,f=document.createDocumentFragment();let last=0,m;NOC.lastIndex=0;
     while((m=NOC.exec(v))){f.append(v.slice(last,m.index));const sp=document.createElement("span");sp.dataset.nocite="";sp.textContent=m[0];f.append(sp);last=m.index+m[0].length}
     f.append(v.slice(last));t.replaceWith(f)});
-  body.querySelectorAll("h1").forEach((h,k)=>{if(!k)return;const h2=document.createElement("h2");h2.textContent=h.textContent;h.replaceWith(h2)});   // page 2's title is a section here
-  const jump=V.querySelector(".njump");jump.innerHTML="";
-  body.querySelectorAll("h2").forEach((h,k)=>{h.id="nb-"+k;const b=document.createElement("button");b.type="button";b.dataset.noabbr="";
-    b.textContent=h.textContent.replace(/\s*\(.*$/,"").replace(/:.*$/,"");b.onclick=()=>h.scrollIntoView({block:"start"});jump.appendChild(b)});
+  if(!P.parts)body.querySelectorAll("h1").forEach((h,k)=>{if(!k)return;const h2=document.createElement("h2");h2.textContent=h.textContent;h.replaceWith(h2)});   // page 2's title is a section here
+  const jump=V.querySelector(".njump");jump.innerHTML="";const pre=P.id.slice(2,4);
+  const hs=[...body.querySelectorAll(P.parts?"h1,h2":"h2")],short=h=>h.textContent.replace(/\s*\(.*$/,"").replace(/:.*$/,"").trim(),cnt={};hs.forEach(h=>{cnt[short(h)]=(cnt[short(h)]||0)+1});
+  hs.forEach((h,k)=>{h.id=(pre==="ni"?"nb-":pre+"-")+k;const b=document.createElement("button");b.type="button";b.dataset.noabbr="";if(h.tagName==="H1")b.className="part";
+    let t=short(h);if(cnt[t]>1&&/:/.test(h.textContent)){t=h.textContent.replace(/^[^:]*:\s*/,"").replace(/\s*\(.*$/,"").trim();t=t.charAt(0).toUpperCase()+t.slice(1)}   // "Auto: fault rules" -> "Fault rules" when several start with "Auto"
+    b.textContent=t;b.onclick=()=>h.scrollIntoView({block:"start"});jump.appendChild(b)});
   body.querySelectorAll("tr").forEach(tr=>{if(!tr.querySelector("td")){tr.dataset.noread="";return}mark(tr)});   // header rows aren't read (as on the printable page)
-  body.querySelectorAll("li").forEach(mark);
+  body.querySelectorAll("li").forEach(li=>{if(!li.closest(".rcp"))mark(li)});
+  body.querySelectorAll("section.rcp").forEach(mark);   // a recipe card is one line: its steps are read, not opened one by one
 }
 function mark(el){el.classList.add("nrow");el.tabIndex=0;el.setAttribute("aria-expanded","false")}
 // the topic map's question filters (topics.js), as on the map: a line gets "Practise this" when 1 to 80 questions match it
@@ -63,13 +78,15 @@ function practice(text){if(typeof TOPICS==="undefined"||typeof Q==="undefined")r
 function figure(text){if(typeof FIGRULES==="undefined"||typeof cloneFig!=="function")return null;
   for(const r of FIGRULES){const m=r[0],re=m instanceof RegExp?m:m.re;if(!re||re.source===".")continue;if([].concat(re).every(x=>x.test(text))&&!(m.not&&m.not.test(text))){const f=cloneFig(r[1]);if(f)return [r[1],f]}}return null}
 function more(row){
-  const text=row.textContent.replace(/\s+/g," ").trim(),box=document.createElement("div");box.className="nmore";box.dataset.noabbr="";
+  const rcp=row.matches("section.rcp"),key=rcp?[...row.querySelectorAll("h3,.ruse")].map(x=>x.textContent).join(" "):row.textContent;
+  const text=key.replace(/\s+/g," ").trim(),box=document.createElement("div");box.className="nmore";box.dataset.noabbr="";
   const seen=new Set(),cites=[...row.querySelectorAll("a.cite")].filter(a=>{const k=a.dataset.law+"|"+a.dataset.sec;if(seen.has(k))return false;seen.add(k);return true});
   let n=0;
   cites.forEach(a=>{const c=window.CITES&&CITES.find(a.dataset.law,a.dataset.sec);if(!c||!c.summary)return;n++;
     const p=document.createElement("p");p.className="ncite";p.innerHTML=`<b>${esc(a.textContent)}${c.title?": "+esc(c.title):""}</b>${esc(c.summary)}`;box.appendChild(p)});
   const btns=document.createElement("div");btns.className="nbtns";
   cites.slice(0,3).forEach(a=>{const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent="See "+a.textContent;b.onclick=()=>a.click();btns.appendChild(b)});
+  if(rcp&&window.CALC&&CALC.openFor){const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent="Open the calculator";b.onclick=()=>CALC.openFor(row);btns.appendChild(b)}
   const pr=practice(text);
   if(pr&&window.practiseWeak){const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent=`Practise this (${pr.qs.length})`;
     b.onclick=()=>practiseWeak({qs:pr.qs,pq:pr.qs,label:pr.label});btns.appendChild(b)}
@@ -83,9 +100,10 @@ function toggle(row){const was=row.getAttribute("aria-expanded")==="true";closeA
   const box=more(row);row.setAttribute("aria-expanded","true");
   if(row.tagName==="TR"){const tr=document.createElement("tr");tr.className="nmorer";const td=document.createElement("td");td.colSpan=row.children.length;td.appendChild(box);tr.appendChild(td);row.after(tr)}
   else row.appendChild(box)}
-V.addEventListener("click",e=>{if(e.target.closest(".nmore,a,button,abbr,input,summary"))return;const row=e.target.closest(".nrow");if(row)toggle(row)});
+V.addEventListener("click",e=>{if(e.target.closest(".nmore,a,button,abbr,input,summary"))return;if(getSelection&&String(getSelection()).length>2)return;const row=e.target.closest(".nrow");if(row)toggle(row)});
 V.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("nrow")){e.preventDefault();toggle(e.target)}});
-function show(){if(location.hash==="#night")load()}
+function show(){if(location.hash===P.hash)load()}
 addEventListener("hashchange",show);show();
-window.NIGHT={load,toggle,closeAll};
+const api={load,toggle,closeAll};if(P.id==="v-night")window.NIGHT=api;else window.LASTLOOK=api;
+}
 })();

@@ -560,6 +560,51 @@ const FEATURES = {
 
   // task 237: Numbers and OPCF cards match their sources: OPCF 2 has a card (the sheet lists it); the accident card is about injury or damage
   // (OAP 1 1.4.4); the outside-law numbers name their law (HTA s. 199 (1) and Reg. 596 s. 11, CAIA s. 2 (3), O. Reg. 419/15 s. 3, Reg. 552 s. 1.5 (1))
+  // task 246: the last 50 and the math recipes, a page to read on the site (#last, from last-look.html, HQ's checked sheet and cards):
+  // the same reader as #night; every recipe example adds up; the night view and the cards lead to it.
+  "Last look: the last 50 and the math recipes": async (p, s, bad) => {
+    await go(p, "#night"); await W(2000);
+    if (!(await p.$('#v-night .nprint a[href="#last"]'))) bad("no link from the night view to #last");
+    await go(p, "#last"); await W(3000);
+    const v = await p.evaluate(() => { const V = document.getElementById("v-last"), ch = [...V.querySelectorAll(".njump button")];
+      return { shown: !V.hidden, lines: V.querySelectorAll(".nbody ol.l50 > li.nrow").length, cards: V.querySelectorAll(".nbody section.rcp.nrow").length, one: V.querySelectorAll(".nbody table.one tr.nrow").length,
+        chips: ch.length, parts: ch.filter(b => b.classList.contains("part")).length, low: ch.filter(b => b.getBoundingClientRect().height < 40).length,
+        stepRows: V.querySelectorAll(".rcp li.nrow").length, ab: V.querySelectorAll(".nbody abbr.ab").length, cites: V.querySelectorAll(".nbody a.cite").length,
+        wide: document.scrollingElement.scrollWidth > innerWidth + 1, print: !!V.querySelector('.nprint a[href="last-look.html"]'),
+        hq: /Notes for HQ|Picture:|Drawn:|Unverified|mathsteps|\bgp\b|\bL\d\b/.test(V.querySelector(".nbody").textContent) }; });
+    if (!v.shown || v.lines !== 50 || v.cards !== 32 || v.one < 20) bad(`last view: ${JSON.stringify(v)}`);
+    if (v.parts !== 2 || v.chips < 10) bad(`jump chips: ${v.chips} (${v.parts} parts)`);
+    if (v.low) bad(`${v.low} jump chips under 40px`);
+    if (v.stepRows) bad(`${v.stepRows} recipe steps open on their own (the card is one line)`);
+    if (v.ab < 30 || v.cites < 40) bad(`last view: ${v.ab} terms, ${v.cites} cite links`);
+    if (v.wide) bad("the last view scrolls sideways");
+    if (!v.print) bad("no Print or PDF link");
+    if (v.hq) bad("HQ's notes or picture notes are on the page");
+    // every worked step "a op b = c" adds up
+    const sums = await p.evaluate(() => { const out = [], re = /((?:\$?\d[\d,]*(?:\.\d+)?%?\s*[×÷+−-]\s*)+\$?\d[\d,]*(?:\.\d+)?)\s*=\s*\$?(\d[\d,]*(?:\.\d+)?)(%?)/g; let n = 0;
+      document.querySelectorAll("#v-last .rcp li, #v-last .rcp p, #v-last table.one td").forEach(el => { const t = el.textContent; let m; re.lastIndex = 0;
+        while ((m = re.exec(t))) { const e = m[1].replace(/[$,]/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/(\d+(?:\.\d+)?)%/g, "($1/100)"); let x; try { x = Function("return " + e)(); } catch (er) { continue; }
+          const r = +m[2].replace(/,/g, ""); n++; if (!(Math.abs(x - r) < 0.006 || (m[3] && Math.abs(Math.round(x * 100) - r) < 0.5))) out.push(`${m[0]} (is ${+x.toFixed(4)})`); } }); return { n, out }; });
+    if (sums.n < 100) bad(`only ${sums.n} worked steps found`);
+    if (sums.out.length) bad(`steps that don't add up: ${sums.out.slice(0, 5).join("; ")}`);
+    // a line and a card each open one "more"; the card's has the calculator
+    const pick = async sel => { await p.evaluate(sel => { document.querySelectorAll("[data-t246]").forEach(x => delete x.dataset.t246); const el = document.querySelector(sel); el.scrollIntoView({ block: "center" }); (el.querySelector("h3") || el).dataset.t246 = "1"; }, sel); await W(300);
+      await tap(p, s, "#v-last [data-t246]").catch(e => bad(`tapping ${sel}: ` + String(e).slice(0, 80))); await W(700); };
+    await pick("#l50-1");
+    const m1 = await p.evaluate(() => { const m = document.querySelectorAll("#v-last .nmore"); return { n: m.length, t: m[0] ? m[0].textContent : "" }; });
+    if (m1.n !== 1 || !/1\.7\.3/.test(m1.t)) bad(`line 1's more: ${JSON.stringify(m1).slice(0, 200)}`);
+    await pick("#rcp-18");
+    const m2 = await p.evaluate(() => { const m = document.querySelectorAll("#v-last .nmore"); return { n: m.length, inCard: !!document.querySelector("#rcp-18 .nmore"), b: m[0] ? [...m[0].querySelectorAll("button")].map(b => b.textContent) : [] }; });
+    if (m2.n !== 1 || !m2.inCard || !m2.b.includes("Open the calculator")) bad(`co-insurance card's more: ${JSON.stringify(m2)}`);
+    await p.evaluate(() => [...document.querySelectorAll("#rcp-18 .nmore button")].find(b => b.textContent === "Open the calculator").click()); await W(500);
+    if (!(await p.evaluate(() => window.CALC && CALC.isOpen()))) bad("the calculator didn't open");
+    // Read to me reads it; the cards on Plan lead here
+    const said = await p.evaluate(() => { document.querySelector(".gfab").click(); const t = guide.steps.filter(x => x.el && x.el.closest && x.el.closest("#v-last")).length; const b = document.querySelector('.gbar [data-g="stop"]'); if (b) b.click(); return t; });
+    if (said < 150) bad(`Read to me has ${said} lines in the last view`);
+    await go(p, "#plan"); const pc = await p.evaluate(() => { const a = document.getElementById("lastPlan"); return a ? a.getAttribute("href") : null; });
+    if (pc !== "#last") bad(`Plan card: ${pc}`);
+  },
+
   // task 254: a bare "x.y" counts as an OAP 1 section only after OAP or inside brackets, and never when it belongs to a Statutory Condition or the Exam Rules.
   "Cites: Statutory Condition and Exam Rules numbers are not linked as OAP sections": async (p, s, bad) => {
     const NOTOAP = "(?:Stat(?:utory)?\\.?\\s*Cond(?:ition)?s?\\.?|Exam\\s+Rules?)\\s*(?:\\d+(?:\\.\\d+)*|[\\s(),;]|and|or|to|–|-)*$";

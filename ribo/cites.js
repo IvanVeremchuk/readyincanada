@@ -80,7 +80,7 @@ function citeList(){const quiz=document.querySelector("#quiz"),fb=quiz&&quiz.que
 /* ---------- where links are allowed (no give-aways) ---------- */
 const answeredNow=()=>{try{return typeof answered!=="undefined"&&answered}catch(e){return false}};
 const mockDone=()=>{try{return typeof mock!=="undefined"&&mock&&mock.done}catch(e){return false}};
-const R="#v-night .nbody,details.lesson .body,#fback,#side .sidecard,#side .sidefull,#side .sidenote,#quiz .fb,#quiz .qtext,#quiz .opts,#mockUI";
+const R="#v-night .nbody,#v-last .nbody,details.lesson .body,#fback,#side .sidecard,#side .sidefull,#side .sidenote,#quiz .fb,#quiz .qtext,#quiz .opts,#mockUI";
 const allowed=r=>r.matches("#quiz .qtext,#quiz .opts")?answeredNow():r.matches("#mockUI")?mockDone():true;
 function rootsIn(n){const el=n&&(n.nodeType===1?n:n.parentElement);if(!el||!el.isConnected||el.closest(".cite,.citepop"))return [];
   const out=new Set();const c=el.closest(R);if(c)out.add(c);el.querySelectorAll&&el.querySelectorAll(R).forEach(x=>out.add(x));return [...out].filter(allowed)}
