@@ -137,9 +137,9 @@ function noticeKeys(root){if(!root||(root.nodeType!==1&&root.nodeType!==3))retur
     frag.append(s.slice(last));tn.replaceWith(frag)})}
 /* task 240: the four Loss or Damage coverages are tappable terms like DCPD: the same underline and the same Term panel (with "See it in OAP 1"),
    never spelled out in the text. Meanings: OAP 1, 7.1.2 (and 7.3), in plain words. Only where the text is about cars. */
-const COVER={"Collision or Upset":"Loss or Damage choice C: pays when your car hits something or tips over. Something includes the ground, things in or on it, and a car hooked to yours. Not offered if you elected out of DCPD. When DCPD also applies, it pays your at-fault share (OAP 1, 7.1.2, 7.3).",
- "Comprehensive":"Loss or Damage choice B: pays for losses that Collision or Upset doesn't cover, such as fire, theft and the other Specified Perils, vandalism, missiles, and objects that fall or fly into the car (OAP 1, 7.1.2).",
- "Specified Perils":"Loss or Damage choice A: pays only for the causes on its list, such as fire, theft, lightning, wind, hail, rising water, earthquake, explosion and riot (OAP 1, 7.1.2).",
+const COVER={"Collision or Upset":"Loss or Damage choice C: pays when your car hits something or tips over. Something includes the ground, things in or on it, and a car hooked to yours. Not offered if you elected out of DCPD. When DCPD also applies, it pays your at-fault share, and your deductible is the Collision deductible × your fault % (OAP 1, 7.1.2, 7.3).",
+ "Comprehensive":"Loss or Damage choice B: pays for losses that Collision or Upset doesn't cover, such as fire, theft and the other Specified Perils, vandalism, missiles, and falling or flying objects (OAP 1, 7.1.2).",
+ "Specified Perils":"Loss or Damage choice A: pays only for the causes on its list, such as fire, theft, lightning, windstorm, hail, rising water, earthquake, explosion, and riot or civil disturbance (OAP 1, 7.1.2).",
  "All Perils":"Loss or Damage choice D: Collision or Upset plus Comprehensive. It also covers theft of the car by someone in your household, or by an employee who drives, uses, services or repairs it (OAP 1, 7.1.2)."};
 COVER.Collision=COVER["Collision or Upset"];
 const CVRE=/\b(Collision or Upset|Collision|Comprehensive|Specified Perils|All Perils)\b(?![\w-])/g,CVCTX=/Loss or Damage|Section 7|\bOAP|DCPD|\bauto|\bcars?\b|vehicle|Collision|All Perils|Specified Perils|\b7\.\d/i;
