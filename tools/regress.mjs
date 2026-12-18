@@ -566,8 +566,8 @@ const FEATURES = {
       return { op2: op.includes("OPCF 2"), num, any: Object.keys(num).some(k => /about any accident/.test(k)) }; });
     if (!r.op2) bad("no OPCF 2 card");
     if (r.any || !/1\.4\.4/.test(r.num["Tell your broker or insurer about an accident with injury or damage"] || "")) bad("accident card is not the injury-or-damage one with OAP 1 1.4.4");
-    const want = { "Report a collision to police": /\$5,000.*s\. 199 \(1\).*Reg\. 596 s\. 11/, "Driving uninsured, first offence": /\$5,000 to \$25,000.*CAIA s\. 2 \(3\)/,
-      "Driving uninsured, later offence": /\$10,000 to \$50,000.*CAIA s\. 2 \(3\)/, "CVOR needed above": /4,500 kg.*O\. Reg\. 419\/15 s\. 3/,
+    const want = { "Report a collision to police": /\$5,000.*s\. 199 \(1\).*Reg\. 596 s\. 11/, "Driving uninsured, first offence": /\$5,000 to \$25,000.*suspension of up to 1 year.*CAIA s\. 2 \(3\)/,
+      "Driving uninsured, later offence": /\$10,000 to \$50,000.*suspension of up to 1 year.*CAIA s\. 2 \(3\)/, "CVOR needed above": /4,500 kg.*O\. Reg\. 419\/15 s\. 3/,
       "OHIP limit outside Canada": /212 days.*153 days.*Reg\. 552 s\. 1\.5 \(1\)/, "Home vacancy limit (common)": /not a law/ };
     for (const [k, re] of Object.entries(want)) if (!re.test(r.num[k] || "")) bad(`card '${k}' lost its source: '${(r.num[k] || "missing").slice(0, 80)}'`);
   },
