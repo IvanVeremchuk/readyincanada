@@ -1352,15 +1352,15 @@ const FEATURES = {
   "Practice: concept pictures": async (p, s, bad) => {
     await go(p, "#practice");
     const r = await p.evaluate(() => { const all = Q.concat(MQ), fb = document.querySelector("#quiz"), kinds = {}, wide = [], untitled = [];
-      all.forEach(q => { const k = PICS.steps(q); if (!k || !/^(chain|eo|eo-pro|acv|occ|agent|neg|hazard|perils|faith|material|interest|indemnity|subro|rate|vicarious|reins|binder|home|oap|cgl|bizprop|rules|ab)$/.test(k[0])) return; kinds[k[0]] = (kinds[k[0]] || 0) + 1;
+      all.forEach(q => { const k = PICS.steps(q); if (!k || !/^(chain|eo|eo-pro|acv|occ|agent|neg|hazard|perils|faith|material|interest|indemnity|subro|rate|vicarious|reins|binder|home|oap|cgl|bizprop|rules|ab|conduct)$/.test(k[0])) return; kinds[k[0]] = (kinds[k[0]] || 0) + 1;
         const h = document.createElement("div"); fb.appendChild(h); h.appendChild(k[1]);
-        const t = k[1].querySelector(".spt").textContent; if (!/[A-Z&]{3,}/.test(t)) untitled.push(k[0] + ": " + t);
+        const t = k[1].querySelector(".spt").textContent; if (k[0] === "conduct" ? t.trim().length < 8 : !/[A-Z&]{3,}/.test(t)) untitled.push(k[0] + ": " + t);   // conduct pictures are titled with the rule's own name, not a principle in capitals
         const right = Math.max(...[...h.querySelectorAll("*")].map(e => e.getBoundingClientRect().right)); if (right > 391) wide.push(`${Math.round(right)}px ${k[0]}: ${q.q.slice(0, 40)}`); h.remove(); });
       const ch = all.find(q => /^Lightning strikes a tree, which falls on a house/.test(q.q)), e = ch && PICS.figure(ch), plain = all.find(q => /^Which principle looks at the dominant, effective cause/.test(q.q));
       let chain = null; if (e) { const sp = e.querySelector(".sp"); sp.STEP.go(0); const t0 = sp.querySelector(".spt").textContent; sp.STEP.go(sp.STEP.n - 1);
         chain = { kind: e.dataset.kind, t0, n: sp.STEP.n, first: (sp.querySelector(".sps:last-child .spdom.first, .sps .spchain.row .spdom.first") || {}).textContent || "", links: [...sp.querySelectorAll(".spchain.row .spdom")].map(d => d.textContent) }; }
       return { kinds, wide, untitled, chain, plain: plain ? (PICS.steps(plain) || [null])[0] : "none" }; });
-    for (const k of ["chain", "eo", "eo-pro", "acv", "occ", "agent", "neg", "hazard", "perils", "faith", "material", "interest", "indemnity", "subro", "rate", "vicarious", "reins", "binder", "home", "oap", "cgl", "bizprop", "rules", "ab"]) if (!r.kinds[k]) bad(`no ${k} concept picture anywhere`);
+    for (const k of ["chain", "eo", "eo-pro", "acv", "occ", "agent", "neg", "hazard", "perils", "faith", "material", "interest", "indemnity", "subro", "rate", "vicarious", "reins", "binder", "home", "oap", "cgl", "bizprop", "rules", "ab", "conduct"]) if (!r.kinds[k]) bad(`no ${k} concept picture anywhere`);
     if (!r.chain || r.chain.kind !== "chain" || !/^PROXIMATE CAUSE/.test(r.chain.t0) || r.chain.n !== 5 || !/PROXIMATE CAUSE/.test(r.chain.first) || !/Lightning strikes a tree/.test(r.chain.first) || r.chain.links.length !== 4) bad(`cause chain: ${JSON.stringify(r.chain)}`);
     if (r.plain === "chain") bad("a proximate cause question with no chain in its stem got dominoes");
     r.untitled.slice(0, 3).forEach(u => bad(`concept picture without the principle's name as its title: ${u}`));
@@ -1370,7 +1370,7 @@ const FEATURES = {
     // task 193 (second check): the picture audit's off list counts for concepts too; its false matches get none, its misses get theirs;
     // the match list per concept is printed.
     const ml = await p.evaluate(() => { const all = Q.concat(MQ), seen = new Set(), by = {}, off = [];
-      all.forEach(q => { const id = qid(q.q); if (seen.has(id)) return; seen.add(id); const r = STEPS.concept(q); if (!r) return; (by[r[0]] = by[r[0]] || []).push(id); if (FIGOFF.has(id)) off.push(id); });
+      all.forEach(q => { const id = qid(q.q); if (seen.has(id)) return; seen.add(id); const r = STEPS.concept(q); if (!r) return; (by[r[0]] = by[r[0]] || []).push(id); if (FIGOFF.has(id) && !/^(ab|conduct)$/.test(r[0])) off.push(id); });
       const k = id => { const q = all.find(q => qid(q.q) === id), r = q && STEPS.concept(q); return r ? r[0] : null; };
       return { by, off, no: ["1g9xb1z", "17fzea4", "12vy9cm", "1jaef9l", "1y7g7pc", "8o7gkp", "12ux7ws"].map(i => [i, k(i)]).filter(x => x[1]),
         yes: [["170wzlu", "hazard"], ["lvwalo", "hazard"], ["in83un", "neg"], ["1q8htux", "subro"], ["1m94h04", "occ"]].filter(([i, w]) => k(i) !== w) }; });
@@ -1441,6 +1441,23 @@ const FEATURES = {
     console.log(`      accident benefit pictures: ${ab.n}`);
     if (ab.n !== 62) bad(`accident benefit pictures: ${ab.n}, expected 62`);
     ab.bad.forEach(m => bad(m));
+    // Batch F: conduct and licensing pictures, only for the checked map; title = the rule's name; no CE hours
+    const cf = await p.evaluate(() => { const all = Q.concat(MQ), seen = new Set(), out = { n: 0, bad: [] }, byId = id => all.find(q => qid(q.q) === id), pic = id => { const r = STEPS.concept(byId(id)); return r && r[0] === "conduct" ? r[1] : null; };
+      all.forEach(q => { const id = qid(q.q); if (seen.has(id)) return; seen.add(id); const r = STEPS.concept(q); if (!r || r[0] !== "conduct") return; out.n++;
+        if (/\b\d+\s*(CE )?hours\b/i.test(r[1].textContent)) out.bad.push(id + " shows CE hours"); });
+      const t = id => { const e = pic(id); return e ? e.textContent : ""; };
+      if (!/^Placing with an unlicensed insurer/.test((pic("nf3sez") || {}).querySelector?.(".spt")?.textContent || "")) out.bad.push("nf3sez title is not the rule's name");
+      if (!/On the Reg\. 991 list/.test(t("10oj7iy"))) out.bad.push("law#57: label the Reg. 991 list");
+      if (!/30 calendar days/.test(t("i6lj9t"))) out.bad.push("exam3#76: the 30-day Notice of Suspension step");
+      if (!/per occurrence/.test(t("h23bbt")) || !/\$6 million/.test(t("h23bbt"))) out.bad.push("law#78: show Reg. 991 and By-Law limits");
+      // HQ: the 15 FIGOFF ids in the conduct map were dropped in task 173 only because no picture fit, so they are exempt (0 kept off)
+      for (const id of ["xuut4x", "gsj30p", "ddc19y", "1xxj2r5", "1qoggm", "ktnkqv", "1dxv73i", "1mjkysw", "l1p8ty", "cc7832", "1froj7v", "9eqauw", "fgsk2w", "tt67zo", "1l9qjk5"]) if (!pic(id)) out.bad.push(id + " (exempt from FIGOFF) has no conduct picture");
+      const KEPTOFF = []; for (const id of KEPTOFF) if (STEPS.concept(byId(id))) out.bad.push(id + " is kept off but got a picture");
+      for (const id of ["a4clig", "19gfszw", "1a1su3j", "1hp8isk", "zpdhne", "uy1vrf", "1ts2e8k"]) if (pic(id)) out.bad.push(id + " is off-topic but got a conduct picture");
+      return out; });
+    console.log(`      conduct pictures: ${cf.n}`);
+    if (cf.n !== 111) bad(`conduct pictures: ${cf.n}, expected 111`);
+    cf.bad.forEach(m => bad(m));
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 };

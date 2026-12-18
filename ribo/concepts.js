@@ -96,9 +96,195 @@ function abSteps(q){const ids=abq(q),st=[{cap:"Since July 1, 2026, only medical,
   return st}
 {const c2=document.createElement("style");c2.textContent=`.sp .abbd{display:inline-block;font:800 11px/1.2 var(--body,system-ui,sans-serif);letter-spacing:.06em;border:1.5px solid currentColor;border-radius:999px;padding:2px 8px;margin:2px 0 4px;color:var(--ink)} .sp .abchip{display:inline-block;font:700 13px/1.2 var(--body,system-ui,sans-serif);border-radius:6px;padding:3px 8px;margin:0 0 6px;background:var(--ink);color:var(--card,#fff)}`;document.head.appendChild(c2)}
 
+/* Batch F: broker conduct and licensing (task: conduct pictures). Every rule line, number and example comes from the checked
+   conduct line list (RIBO's exam book: Reg. 991, the RIB Act, By-Law No. 3, OAP 1). By-Laws are paraphrased, never quoted.
+   The rule's name is the picture's title. Shown only for the questions mapped below (by qid). Kinds: steps, a DO/DON'T card,
+   or "which body". In By-Law No. 3, "CEO" means RIBO's Manager; in Reg. 991 s. 10, "Chief Executive Officer" is FSRA's CEO. */
+const GEN="General principle (not in the exam book)",BYCEO=" In By-Law No. 3, “CEO” means RIBO's Manager.";
+// id: [title, cite, line, kind, data]   steps: [step, ...] · dd: [[yes label, items], [no label, items]] · body: [[name, what], ...]
+const CR={
+ "qual-individual":["Who can be a registered broker (person)","Reg. 991 s. 5 (1) (a), (d)","Adult, of good character, no conviction or licence refusal that makes them unfit, meets the education rules, keeps up continuing education.","dd",
+   [["On the Reg. 991 list",["Age of majority","Good character","Education and experience","Continuing education"]],["NOT on the Reg. 991 list",["Citizenship (By-Law No. 3 s. 3.2 adds it: citizen, permanent resident or work authorization)"]]]],
+ "other-business":["Other business while registered","Reg. 991 s. 5 (1) (b); By-Law No. 3 s. 3.2 (b)","Only broker, broker plus life agent, or another business the Qualification and Registration Committee approves.","steps",
+   ["A registered broker wants to work in another business too","The broker asks the Qualification and Registration Committee","The Committee approves it, on its own terms, or says no"]],
+ "past-conviction":["An old conviction","Reg. 991 s. 5 (3)","The Committee may still qualify someone if satisfied of integrity, after weighing the offence and the time passed.","steps",
+   ["An applicant was convicted years ago","The Committee looks at what happened and how long ago","It may still register the applicant, if satisfied of their integrity"]],
+ "undue-premises":["Undue influence from shared premises","Reg. 991 s. 8","Refused if the applicant, or someone sharing the premises, can use inducement or pressure to direct insurance business.","steps",
+   ["A brokerage office sits inside a car dealership","The dealer is in a position to steer buyers' insurance to it","The certificate is refused"]],
+ "pb-qualify":["Who can be principal broker","Reg. 991 s. 7.2 (2), (3); By-Law No. 3 s. 6.1 (a)","Not owing fees, not facing discipline or a Discipline order; directs the firm; RIBO acknowledges in writing.","dd",
+   [["Can be principal broker",["Level 3","Officer, director or partner","Directs the firm"]],["Cannot",["Fees owing","Discipline pending","An outstanding Discipline Committee order","Restricted to supervision"]]]],
+ "pb-duties":["Principal broker's duties","By-Law No. 3 s. 6.1 (a) (vii), (d) (viii), (e)","Full access to every firm bank account, trust included; a written supervision plan, set up and followed with diligence.","steps",
+   ["The principal broker can use every firm bank account, trust included","The principal broker writes a Plan of Supervision","The principal broker checks that staff follow it"]],
+ "pb-delegate":["Delegating a principal broker's duties","Reg. 991 s. 7.2 (5); By-Law No. 3 s. 6.1 (h), (i)","A principal broker may delegate duties in writing, but remains responsible for compliance.","steps",
+   ["The principal broker gives a deputy the trust-account job, in writing","The deputy does it","The principal broker still answers for it"]],
+ "pb-report":["Reporting misconduct you suspect","Reg. 991 s. 15 (1) para. 16","If a principal broker has reasonable grounds to suspect staff misconduct, not reporting it is misconduct too.","steps",
+   ["A staff member uses client premiums to pay bills","The principal broker learns of it","The principal broker must report it: staying silent is itself misconduct"]],
+ "cert-21":["Policy or certificate in 21 days","Reg. 991 s. 9 (1)","Give the client a policy or certificate within 21 days of placing; send each insurer a copy.","steps",
+   ["Day 0: the insurance is placed","By day 21 the client has a policy or certificate","Each insurer on it gets a copy"]],
+ "cert-contents":["What a certificate of insurance shows","Reg. 991 s. 9 (2)","The insured's name and address, a description of the coverage, each insurer's full name, and the amount placed with each. No commission.","dd",
+   [["On it",["The insured","The coverage","Each insurer","The amount with each"]],["Not on it",["The broker's commission"]]]],
+ "unlic-cond":["Placing with an unlicensed insurer","Reg. 991 s. 10 (1)","Tell the client the risks, get written consent, and show licensed insurers can't supply enough cover.","steps",
+   ["1. The client is told the risks","2. The client consents in writing","3. Licensed insurers can't give enough cover","Not required: RIBO's approval, or a set number of declines"]],
+ "unlic-risks":["Risks of an unlicensed insurer","Reg. 991 s. 10 (1) (a)","Not regulated under the Insurance Act, claims harder to collect, FSRA's CEO has no say, taxes payable. Here “Chief Executive Officer” is FSRA's CEO.","dd",
+   [["Tell the client",["Not regulated under the Insurance Act","Claim payment may be harder","FSRA's CEO has no authority over it","Taxes are payable"]],["Don't say",["“RIBO guarantees payment”"]]]],
+ "unlic-auto":["Auto cover from an unlicensed insurer","Reg. 991 s. 10 (2)","Only auto liability above the legal minimum may go to an unlicensed insurer; no other auto cover.","dd",
+   [["Allowed",["Auto liability above the minimum"]],["Not allowed, even with consent",["Accident benefits","Physical damage","The minimum liability"]]]],
+ "fee-disc":["Disclosing a fee","Reg. 991 s. 12 (1)","Before placing or serving, tell the person charged: the fee, the premium share kept, and total pay.","steps",
+   ["The broker plans a service fee on top of the commission","Before placing, the broker tells the person who pays it: the fee, the share of premium kept, and the broker's total pay","Then the broker places the policy"]],
+ "fee-interest":["Interest is not a fee","Reg. 991 s. 12 (2)","Interest on overdue or instalment accounts is not a fee for service under the disclosure rule.","dd",
+   [["Counts as a fee",["A service charge"]],["Does not count",["Interest on instalments","Interest on overdue accounts"]]]],
+ "fee-code":["Fees under the code of conduct","Reg. 991 s. 14 para. 8","The fee and its basis are disclosed before the service, and the fee is not grossly out of proportion.","dd",
+   [["Do",["Tell the fee and its basis before the service","Keep the fee in line with the work"]],["Don't",["Show the fee first on the bill","Charge far too much for a small task, even if disclosed"]]]],
+ "code-service":["Standard of service","Reg. 991 s. 14 para. 3","Serve conscientiously, diligently and efficiently, at least to the standard members would expect in like situations.","steps",
+   ["A client asks for a review","The broker serves to the standard other brokers would expect in the same situation (not “the best in Ontario”, not “what the client pays for”)"]],
+ "code-candid":["Candid and honest advice","Reg. 991 s. 14 para. 4","Be candid and honest when advising a client.","dd",
+   [["Do",["Show both quotes","Say which pays more commission"]],["Don't",["Hide a quote","Hide a known issue"]]]],
+ "code-confid":["Client confidentiality","Reg. 991 s. 14 para. 5","Share client information only if the client allows, the law requires it, or insurer negotiations for that client need it.","dd",
+   [["May share",["The client agrees","The law requires it","Needed to arrange that client's cover"]],["Don't",["Give another client a reference about that client"]]]],
+ "client-property":["Looking after a client's property","Reg. 991 s. 14 para. 6","Follow the safekeeping rules; if none apply, take the care a prudent owner takes of their own things.","steps",
+   ["A client leaves valuable papers with the broker","No rule says how to keep them","The broker takes the care a prudent person takes of their own"]],
+ "code-outside":["An outside business","Reg. 991 s. 14 para. 7","An outside business must not jeopardize the broker's integrity, independence or competence.","steps",
+   ["A broker also runs an approved outside business","The broker keeps it from harming their integrity, independence or competence"]],
+ "code-conflict":["Conflicts of interest","Reg. 991 s. 14 para. 7.1","Tell the client or prospect in writing about any real or possible conflict tied to a recommendation.","steps",
+   ["The broker has an interest tied to a recommendation","The broker tells the client about the conflict in writing (not just out loud, not only if asked)","Then the broker recommends"]],
+ "unauth-practice":["Unregistered selling","Reg. 991 s. 14 para. 12","A member must help prevent the unauthorized practice of the vocation.","steps",
+   ["A broker learns someone unregistered is selling insurance","The broker has a duty to help stop it (it doesn't matter that the seller isn't a member)"]],
+ "cooperate":["Cooperating with RIBO","Reg. 991 s. 14 para. 14","A member must cooperate in an investigation by RIBO, including handing over files.","steps",
+   ["A RIBO investigator asks for the client file","The broker hands it over (not “only at a hearing”)"]],
+ "other-jurisdiction":["Misconduct found in another province","Reg. 991 s. 14 para. 15; s. 15.1","Tell RIBO of another jurisdiction's misconduct finding; if the facts fit Ontario's test, it counts here.","steps",
+   ["Another province's regulator finds misconduct","The broker tells RIBO","The facts would be misconduct here too","So it counts as misconduct in Ontario"]],
+ "mis-advert":["Misleading advertising","Reg. 991 s. 15 (1) para. 1","Ads, flyers or statements that mislead about a policy are misconduct, including leaving out a major exclusion.","dd",
+   [["Do",["A truthful ad that shows the limits"]],["Don't",["“Lowest price guaranteed”","A flyer without the big exclusion","Misstate the coverage"]]]],
+ "mis-compare":["Incomplete comparisons","Reg. 991 s. 15 (1) para. 2","Using an incomplete comparison of another insurer's policy to push a client to cancel is misconduct.","steps",
+   ["A comparison leaves out key differences, such as a higher deductible","The client cancels the policy","Misconduct, even if the new one is cheaper or the client signed"]],
+ "gift":["Gifts to get business","Reg. 991 s. 15 (1) para. 3","Offering any money, gift or thing of value to induce someone to insure is misconduct.","dd",
+   [["Do",["Ordinary advice and service"]],["Don't",["A gift card for buying a policy","Disclosing it, or who pays, doesn't fix it"]]]],
+ "rebate":["Rebating premium","Reg. 991 s. 15 (1) para. 4","Don't agree to, or give, back any part of the premium; a policy's own dividend is fine.","dd",
+   [["Fine",["A dividend or bonus the policy itself provides"]],["Misconduct",["Giving the client back part of the premium or commission"]]]],
+ "coercion":["Coercion","Reg. 991 s. 15 (1) para. 5","Using a business relationship, such as a landlord's over tenants, to pressure someone into buying insurance is misconduct.","steps",
+   ["The broker owns the plaza","The broker tells tenants their leases may not renew unless they insure with the brokerage","Misconduct, even if no one switches"]],
+ "unreg-name":["The registered name","Reg. 991 s. 15 (1) para. 6; By-Law No. 3 s. 3.2 (f), 4.2 (d)","Advertise and do business only under the name you are registered under.","dd",
+   [["Do",["Signs and ads in the registered name"]],["Don't",["Use another business name","(no client loss is needed)"]]]],
+ "claim-delay":["Delaying claims","Reg. 991 s. 15 (1) para. 7","Any practice that causes unreasonable delay or resistance to fair claim adjustment is misconduct.","steps",
+   ["A client has a small claim","The broker tells the client to wait, hoping they give up","Misconduct"]],
+ "life-agent":["Also a life agent","Reg. 991 s. 15 (2); s. 5 (1) (b)","Nothing in the misconduct list stops a broker from also being licensed as a life insurance agent.","dd",
+   [["OK",["Broker plus a life agent licence"]],["Not OK",["Acting as a general insurance agent"]]]],
+ "conviction":["A conviction","Reg. 991 s. 15 (1) para. 11","A criminal conviction, or one under the Insurance Act, counts as misconduct.","steps",
+   ["A broker is convicted under the Insurance Act","RIBO treats it as misconduct (no client loss is needed)"]],
+ "referral-list":["Referral fees","Reg. 991 s. 15 (1) para. 12","Referral fees only with insurance, mutual fund, real estate or mortgage licensees, financial planners, premium financers and risk-reduction firms.","dd",
+   [["May pay or accept",["An insurance agent or broker (any province)","A mutual fund seller","A real estate agent","A mortgage broker","A financial planner","A premium finance business","An alarm or risk-reduction business"]],["May not",["A salon or car-wash owner","A dealership salesperson","A client's neighbour"]]]],
+ "director-concur":["Directors who go along","Reg. 991 s. 15 (1) para. 13","A director, officer or principal broker who knowingly goes along with the firm's misconduct is guilty too.","steps",
+   ["The firm rebates premiums","A director knows and agrees","The director also commits misconduct"]],
+ "false-info":["False information to RIBO","Reg. 991 s. 15 (1) para. 14","Giving RIBO false or misleading information, such as a form with invented past jobs, is misconduct.","steps",
+   ["A form to RIBO has false or misleading information","Misconduct (no client harm or oath is needed)"]],
+ "trust-own-name":["Who holds a trust account","Reg. 991 s. 16 (1), (8), (9)","Only sole proprietors, partnerships and corporations hold trust accounts, in the firm's name; employees may not open one.","body",
+   [["Brokerage","Account in the firm's name, marked “trust account”"],["Employee","✗ Cannot open one in their own name"]]],
+ "trust-deposit":["Depositing trust money","Reg. 991 s. 16 (4) paras. 1–2","Cash or cheques go to trust as soon as practicable, never knowingly later than 3 banking days.","steps",
+   ["A client pays a premium","It goes into trust as soon as practicable","Never knowingly later than 3 banking days after receipt"]],
+ "trust-withdraw":["Taking money out of trust","Reg. 991 s. 16 (4) paras. 3–5","Pay out only as the money was received; the firm's own money may move to its general account.","steps",
+   ["Commission sits in the trust account","It belongs to the brokerage","The firm moves it to its general account"]],
+ "trust-invest":["Investing trust money","Reg. 991 s. 16 (5)","Short, cashable items only: deposits of up to 5 years payable on demand, government T-bills of 30 days or less.","dd",
+   [["OK",["A deposit payable on demand (up to 5 years)","A Canada or province T-bill of 30 days or less"]],["Not OK",["A locked-in 5-year GIC","A 1-year T-bill","Bank shares"]]]],
+ "trust-outside":["A trust account outside Ontario","Reg. 991 s. 16 (2), (3)","Council must permit it for firms with offices in four or more provinces; with two or more, it may.","steps",
+   ["A firm has offices in four or more provinces","It applies to keep its trust account elsewhere","Council must permit it, may set terms, and may revoke for good cause"]],
+ "records-min":["Records a brokerage must keep","Reg. 991 s. 17 (2)","Receipts and disbursements book, billings record, bank statements and cheques, monthly trust totals, list of property held.","dd",
+   [["Must keep",["Receipts and disbursements book","Fee and billing record","Bank statements and cashed cheques","Monthly trust totals","List of property held"]],["Not required",["A signed application for every client"]]]],
+ "records-location":["Where records are kept","By-Law No. 3 s. 4.2 (f)","Firm records stay at the Ontario brokerage or must be reachable from within Canada.","dd",
+   [["OK",["At the Ontario office","Online, reachable in Canada"]],["Not OK",["Only abroad"]]]],
+ "mailing-addr":["Mailing address","Reg. 991 s. 24 (1)","Use the street address where business is carried on; a post office box is not allowed.","dd",
+   [["Do",["The business's street address"]],["Don't",["A PO box"]]]],
+ "eo-fidelity":["E&O and fidelity: Reg. 991","Reg. 991 s. 20 (1), (2)","E&O with a fraud extension, or an equal guarantee, of at least $3,000,000 per occurrence; fidelity of at least $100,000.","body",
+   [["E&O","$3,000,000 per occurrence, fraud included"],["Fidelity","$100,000, staff dishonesty"]]],
+ "eo-bylaw":["E&O and fidelity: By-Law No. 3","By-Law No. 3 s. 4.3 (b), (c)","E&O with fraud cover: $3 million a claim, $6 million in total. Fidelity: at least $100,000 a claim.","body",
+   [["E&O","$3M a claim / $6M aggregate, fraud included"],["Fidelity","$100,000 a claim"]]],
+ "eo-ontario":["E&O for Ontario work","By-Law No. 3 s. 4.3 (i)","If the policy also covers other places, Ontario work keeps a protected $3 million / $6 million limit.","steps",
+   ["One E&O policy covers Ontario and other provinces","Big claims elsewhere use up the policy","Ontario work still has its own $3M / $6M"]],
+ "eo-per-entity":["E&O shared by related firms","By-Law No. 3 s. 4.3 (j)","On a shared E&O policy, each RIBO firm keeps at least $1 million a claim, $2 million in total.","steps",
+   ["One policy insures several related firms","The others use up the limits","Each firm still has $1M / $2M"]],
+ "eo-discovery":["E&O discovery period","By-Law No. 3 s. 4.3 (h) (vii)","If E&O is cancelled or not renewed, the policy gives at least 12 months' extra reporting time, at no charge.","steps",
+   ["The E&O insurer won't renew","The policy gives a discovery period of at least 12 months","At no extra premium"]],
+ "eo-notice":["E&O or fidelity changes","By-Law No. 3 s. 2.7 (b) (viii)","The principal broker tells RIBO's Manager within 10 calendar days if E&O or fidelity changes, lapses or is cancelled."+BYCEO,"steps",
+   ["The fidelity or E&O policy lapses or changes","The principal broker has 10 calendar days","The principal broker notifies RIBO's Manager (the By-Law's “CEO”)"]],
+ "fine-max":["Discipline fines","Reg. 991 s. 22","A Discipline Committee fine: up to $25,000 for an individual, up to $100,000 for firms and other members.","body",
+   [["Person","up to $25,000"],["Firm","up to $100,000"]]],
+ "discipline-orders":["What the Discipline Committee can order","RIB Act s. 18 (5)","Revoke, suspend, restrict, reprimand, fine, postpone a penalty, or repay the complainant's costs. No jail.","dd",
+   [["Can order",["Revoke","Suspend","Restrict","Reprimand","Fine","Postpone a penalty","Repay the complainant's costs"]],["Cannot",["Jail (only a court, after an offence conviction)"]]]],
+ "publish":["Publishing decisions","Reg. 991 s. 23","Committee findings and decisions may be given to anyone and published, unless the Committee orders otherwise.","steps",
+   ["The Discipline Committee decides","RIBO may publish it in any way (no member consent is needed), unless the Committee orders otherwise"]],
+ "stop-order":["Freezing property","RIB Act s. 24 (1)","On RIBO's application without notice, a Superior Court judge can freeze property so it isn't paid out.","body",
+   [["RIBO","applies, without notice"],["Superior Court judge","orders the property not paid out without leave"],["Not this order","revoking a certificate (that's the Discipline Committee)"]]],
+ "continuing-jur":["After leaving RIBO","RIB Act s. 5.1 (1)","A member who resigns or lapses stays subject to RIBO for conduct while a member.","steps",
+   ["A broker resigns","Later, a complaint comes about earlier advice","RIBO can still investigate and discipline"]],
+ "qr-limit":["Limiting a certificate","RIB Act s. 13 (4); By-Law No. 3 s. 2.5 (b)","If it doubts competence, the Committee can restrict the certificate until named courses or experience are completed.","steps",
+   ["The Qualification and Registration Committee reviews a broker's qualifications","It doubts the broker's competence","It limits the certificate until the broker completes the courses it names (it does not fine)"]],
+ "bodies":["Who decides what","RIB Act ss. 13, 18, 24; By-Law No. 3 s. 2.3","Qualification and Registration Committee: who may register. Discipline Committee: misconduct. Superior Court: freezes. RIBO's Manager: filings."+BYCEO,"body",
+   [["Qualification and Registration Committee","who gets a certificate"],["Discipline Committee","misconduct orders"],["Superior Court judge","freezes money"],["RIBO's Manager (the By-Law's “CEO”)","filings"]]],
+ "who-register":["Who must register","RIB Act s. 2 (1), (2)","Acting as a broker needs registration. Exempt: licensed agents and adjusters within their licence, lawyers, clerical staff only.","dd",
+   [["Must register",["An unlicensed clerk selling insurance","A filing clerk who starts negotiating renewals"]],["Exempt",["A licensed agent, within the licence","A licensed adjuster, within the licence","A lawyer in a professional role","A reinsurance-only broker","Staff doing clerical work only"]]]],
+ "title":["The broker title","RIB Act s. 3; By-Law No. 3 s. 3.2 (d), (e)","Only registered brokers may use the title; a non-practising licensee must put “Non-Practising” first.","steps",
+   ["The licensee is non-practising","The title can be used only as “Non-Practising Registered Insurance Broker”"]],
+ "licence-year":["The licence year","By-Law No. 3 s. 2.4 (a), (b)","A certificate runs October 1 to September 30; file and pay the renewal by August 31.","steps",
+   ["August 31: the renewal deadline","September 30: the old year ends","October 1: the new year starts"]],
+ "renewal-suspend":["Missing the renewal","By-Law No. 3 s. 2.4 (c)–(e); s. 8.2","No renewal or fee: administrative suspension, with notice first; a suspended licensee can't file a renewal.","steps",
+   ["August 31 passes with no renewal","RIBO serves a Notice of Suspension: 30 calendar days to comply (s. 8.2 (b))","Not fixed: suspended, and no renewal can be filed while suspended"]],
+ "levels":["Licence levels","By-Law No. 3 ss. 3.3–3.5","Levels 1 and 2 are supervised. Level 3 needs 24 continuous months as Level 1 or 2, which can be waived.","steps",
+   ["Level 1: supervised","Level 2: supervised","Level 3: after 24 months as Level 1 or 2 (a waiver can be asked for)","Only a Level 3 can be appointed principal broker"]],
+ "temp-licence":["Temporary licence","By-Law No. 3 s. 2.3 (a) (ii), 2.4 (a), 5.1 (c) (i)","A temporary licensee from another province gets a one-time six-month certificate.","steps",
+   ["A broker licensed in another province registers under labour mobility","The certificate is valid 6 months, one time"]],
+ "out-of-prov":["Applying from another province","By-Law No. 3 s. 5.1 (a)","Needs a same-class agent or broker licence at home, or proof the activity is exempt there.","steps",
+   ["An applicant lives in another province","The applicant shows a same-class licence there, or that the activity is exempt there"]],
+ "ce":["Continuing education","By-Law No. 3 ss. 7.1, 7.2","Finish accredited CE by September 30 each year. Missing it suspends registration and ends a principal broker's appointment."+BYCEO,"steps",
+   ["September 30: the CE deadline","No exemption or extension","Registration is suspended, and a principal broker loses the appointment","Illness or approved leave: RIBO's Manager may exempt or extend"]],
+ "inactive":["Inactive registration","By-Law No. 3 s. 8.1","Leaving a firm makes registration inactive; apply within 12 months to extend as non-practising, with CE and fees."+BYCEO,"steps",
+   ["The broker leaves the brokerage: registration becomes inactive","12 months to join a firm, or to apply to extend","Extended as Non-Practising: the broker still pays fees and does CE"]],
+ "firm-contracts":["Insurer contracts for a new firm","By-Law No. 3 s. 4.2 (b) (vi)","An Active Firm needs at least two brokerage contracts or letters of intent with Ontario-licensed insurers.","steps",
+   ["A new firm has one insurer contract","It needs two contracts or letters of intent, with insurers licensed in Ontario"]],
+ "oap-change":["Telling the insurer about changes","OAP 1 s. 1.4; Statutory Condition 1 (1)","Tell the insurer promptly about added drivers, changed vehicle use, or other material changes.","steps",
+   ["Something changes: a new licensed driver at home, business use, a suspended licence","The client tells the broker","The broker tells the insurer promptly; silence puts claims at risk"]],
+ "oap-owner":["The owner's policy","OAP 1 s. 3.2","The owner's policy covers anyone driving the car with the owner's consent.","steps",
+   ["The owner lends the car to a friend","The friend causes an accident","The owner's policy responds"]],
+ "disclose-material":["Material facts","General principle (not in the exam book)","Facts that change the risk, like renting rooms or a health condition, must be disclosed or cover can fail.","steps",
+   ["Something changes the risk: renting out space, a health condition","The broker tells the insurer, so the cover fits","Hiding it can void the claim or the policy"]],
+ "fraud-general":["Backdating and hiding claims","General principle (not in the exam book); Reg. 991 s. 14 para. 4","Backdating cover after a known loss, or leaving claims off an application, is fraud and breaks the code.","dd",
+   [["Do",["Explain it must be disclosed if asked or material"]],["Don't",["Backdate after a loss","Leave old claims off the application"]]]],
+ "privacy":["A privacy breach","PIPEDA (not in the exam book)","A mis-sent client record is reported to the privacy officer first; serious breaches go to the Privacy Commissioner.","steps",
+   ["A client's record goes to the wrong person","Tell the privacy officer now","Serious breaches are reported to the Commissioner and the client"]]};
+// qid → rule ids, from the checked map (off-topic ids left out)
+const CQ={cl0r5v:["oap-change"],nf3sez:["unlic-cond","unlic-risks"],"1mz9f39":["mis-advert"],"8igli0":["mis-advert"],p6f9e7:["fraud-general"],"13op151":["fraud-general","code-candid"],
+ dzrhvb:["code-conflict","code-candid"],fpil4m:["oap-change"],p7d5v3:["oap-change"],xuut4x:["disclose-material"],b25lix:["disclose-material"],"1h2tnb2":["disclose-material"],
+ jb0xi4:["cert-21"],py553z:["fine-max"],xibfuk:["referral-list"],"1ydv47c":["rebate"],v7wl3l:["fee-disc"],"1bz974h":["fee-interest"],"1fkk4k3":["unlic-auto"],g8tzao:["code-confid"],apb3ws:["unlic-cond"],
+ "1u2rtrf":["discipline-orders"],"1cmafta":["other-business"],qxdih0:["undue-premises"],g5wu7w:["mis-compare"],gsj30p:["trust-invest"],"1n51kgm":["mailing-addr"],"1f0oorl":["referral-list"],
+ dfui86:["publish"],shqslf:["stop-order"],"1f2x3dx":["gift"],legp23:["other-jurisdiction"],ddc19y:["trust-withdraw"],"1xxj2r5":["records-min"],"1slv4g":["fee-code"],"1cfxjmw":["cert-contents"],
+ sygtg1:["unauth-practice"],ms9qhb:["client-property"],"1wl2n7j":["cooperate"],"17era0h":["claim-delay"],"1ere8vi":["unreg-name"],"12kq5sv":["coercion"],aqljlf:["director-concur","rebate"],
+ "1ehzxjo":["past-conviction"],"1qoggm":["trust-own-name"],"2oapo9":["fine-max"],"1nosogy":["life-agent"],"1unrwrd":["fee-disc"],afoekb:["fee-disc"],"194sjlt":["fee-disc"],b6s3kw:["fee-code"],
+ "14ruton":["fee-code"],"2jtomf":["referral-list"],"3np0m0":["referral-list"],"1wuknx":["referral-list"],xzxp4z:["referral-list","fine-max"],"1wmt844":["conviction"],w9ywxc:["false-info"],
+ ftvhxo:["mis-advert"],zbgiba:["code-outside"],ujcnp7:["code-service"],"10oj7iy":["qual-individual"],"2mbh9z":["other-business","code-outside"],"9w56n6":["life-agent"],zkupza:["unlic-cond"],
+ "13x3tf6":["fee-disc"],"1apmqbl":["code-conflict"],"1tfysp3":["gift"],"1s37b18":["rebate"],ptivhf:["referral-list"],j66rw6:["false-info"],"3kakad":["mis-compare"],wheljw:["trust-deposit"],
+ h23bbt:["eo-fidelity","eo-bylaw"],ixm5xe:["fine-max"],pompbj:["discipline-orders"],egkwvl:["privacy"],ktnkqv:["pb-report"],"1dxv73i":["levels","pb-qualify"],"4c1wrp":["oap-owner"],
+ li8vb:["oap-change"],v5ex94:["eo-bylaw","eo-fidelity"],"11n3tny":["unlic-risks"],"14ucfrw":["licence-year"],"1mjkysw":["levels"],"1xn56tl":["who-register"],le2uqa:["continuing-jur"],
+ l1p8ty:["pb-delegate"],iyf6f4:["temp-licence"],cc7832:["ce"],"1froj7v":["trust-outside"],z4qmav:["inactive"],y71eg9:["out-of-prov"],i6lj9t:["renewal-suspend","licence-year"],hqlc0o:["levels"],
+ jamun7:["records-location"],bfqd48:["qr-limit","bodies"],"1dxlpyg":["title"],"9eqauw":["pb-duties"],"1rd2li9":["firm-contracts"],fgsk2w:["ce"],tt67zo:["pb-duties"],iz2y5o:["eo-discovery"],
+ k5gsmy:["eo-per-entity"],"1n47ggq":["eo-ontario"],"1l9qjk5":["eo-notice"],"18hcrhs":["eo-bylaw"],"1ou6qor":["who-register"],"1rezr08":["pb-qualify"],"1yil072":["who-register"],"1leakms":["who-register"]};
+const cq=q=>{try{return typeof qid==="function"?CQ[qid(q.q)]:null}catch(e){return null}};
+// pictures: a flow of boxes (steps), two columns (DO / DON'T), or a row of bodies
+const vstack=(items,cur)=>items.map((t,k)=>`<div class="spx ${K[k<cur?"pot":k===cur?"a":"none"]}" style="padding:4px 8px;text-align:left">${esc(t)}</div>`).join('<div class="cfdn" aria-hidden="true">↓</div>');
+function ddCols(dd,on){const col=([h,items],w)=>`<div class="cfcol"><div class="abbd">${esc(h)}</div>${items.map(t=>`<div class="spx ${K[on===-1?"pot":w===on?(w?"b":"a"):"none"]}" style="padding:3px 6px;text-align:left">${esc(t)}</div>`).join("")}</div>`;
+  return `<div class="cfdd">${col(dd[0],0)}${col(dd[1],1)}</div>`}
+const bodyRow=(b,on)=>`<div class="cfbody">${b.map(([n,w],k)=>`<div class="spx ${K[on===-1?"pot":k===on?"a":"none"]}" style="padding:4px 6px"><b>${esc(n)}</b><br>${esc(w)}</div>`).join("")}</div>`;
+function crSteps(r){const [,cite,line,kind,d]=r,rule=`${line} (${cite})`;
+  if(kind==="steps")return d.map((t,k)=>({cap:t,html:vstack(d.concat(["The rule"]),k)})).concat([{cap:rule,html:vstack(d.concat(["The rule"]),d.length)}]);
+  if(kind==="dd")return [{cap:rule,html:ddCols(d,-1)},{cap:`${d[0][0]}: ${d[0][1].join("; ")}`,html:ddCols(d,0)},{cap:`${d[1][0]}: ${d[1][1].join("; ")}`,html:ddCols(d,1)}];
+  return [{cap:rule,html:bodyRow(d,-1)}].concat(d.map(([n,w],k)=>({cap:`${n}: ${w}`,html:bodyRow(d,k)})))}
+function crAll(q){const ids=cq(q),st=crSteps(CR[ids[0]]);
+  for(const id of ids.slice(1)){const r=CR[id];st.push({cap:`Also: ${r[2]} (${r[1]})`,html:r[3]==="steps"?vstack(r[4],r[4].length):r[3]==="dd"?ddCols(r[4],-1):bodyRow(r[4],-1)})}
+  return st}
+{const c3=document.createElement("style");c3.textContent=`.sp .cfdn{text-align:center;font:700 14px/1 var(--body,system-ui,sans-serif);color:var(--muted);margin:1px 0} .sp .cfdd{display:flex;gap:8px;align-items:flex-start} .sp .cfcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px} .sp .cfbody{display:flex;gap:6px;flex-wrap:wrap} .sp .cfbody>.spx{flex:1 1 120px;min-width:0}`;document.head.appendChild(c3)}
+
 const C=[
 /* Batch E first: an accident benefits question gets this picture, not a family or concept one */
-{id:"ab",title:"ACCIDENT BENEFITS: MANDATORY · OPTIONAL",test:q=>!!abq(q),steps:abSteps},
+{id:"ab",byId:1,title:"ACCIDENT BENEFITS: MANDATORY · OPTIONAL",test:q=>!!abq(q),steps:abSteps},
+/* Batch F: conduct and licensing; the rule's name is the title */
+{id:"conduct",byId:1,title:q=>CR[cq(q)[0]][0],test:q=>!!cq(q),steps:crAll},
 /* 3. Occurrence vs claims-made: topics.js "Occurrence vs claims-made". */
 {id:"occ",title:"OCCURRENCE: when it happens · CLAIMS-MADE: when it's claimed",
  test:q=>/claims[- ]made|occurrence[- ](form|basis|based|policy|wording|trigger)/i.test(txt(q)),
@@ -255,9 +441,10 @@ const C=[
   return [{cap:g.note,html:famGrid(F,g,-1)},{cap:`${it[1]}: ${it[2]}`,html:famGrid(F,g,k)}]}}))
 ];
 function concept(q){if(!q||!q.q||!q.o)return null;
-  if(typeof FIGOFF!=="undefined"&&typeof qid==="function"&&FIGOFF.has(qid(q.q)))return null;   /* the picture audit's off list counts here too */for(const c of C){let ok=false;try{ok=c.test(q)}catch(e){}if(!ok)continue;
+  const off=typeof FIGOFF!=="undefined"&&typeof qid==="function"&&FIGOFF.has(qid(q.q));   /* the picture audit's off list counts here too, except for pictures */
+  for(const c of C){if(off&&!c.byId)continue;let ok=false;   /* mapped per question from a checked list (byId): task 173 dropped those ids only because no picture fit */try{ok=c.test(q)}catch(e){}if(!ok)continue;
   const st=c.steps(q);if(!st||!st.length)continue;
-  const el=S.render({title:c.title,steps:st,answer:`Answer: ${q.o[q.a]}`,why:null});el.classList.add("spcon");return [c.id,el]}return null}
+  const el=S.render({title:typeof c.title==="function"?c.title(q):c.title,steps:st,answer:`Answer: ${q.o[q.a]}`,why:null});el.classList.add("spcon");return [c.id,el]}return null}
 S.concept=concept;S.CONCEPTS=C;
 const css=document.createElement("style");css.textContent=`.sp.spcon .spt{font-weight:800;font-size:15px;letter-spacing:.01em} .sp .sparr2{align-self:center;font:700 18px var(--body,system-ui,sans-serif);padding:0 2px;color:var(--ink)}`;
 document.head.appendChild(css);
