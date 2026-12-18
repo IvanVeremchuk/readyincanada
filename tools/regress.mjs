@@ -829,7 +829,7 @@ const FEATURES = {
       out.dis0 = [pv.disabled, nx.disabled];
       const q0 = deck[0], wrong = (q0.a + 1) % q0.o.length; document.querySelector(`#quiz .opt[data-oi="${wrong}"]`).click(); await Wt(300);
       out.after = nx.disabled; const right0 = right;
-      scrollTo(0, document.body.scrollHeight); await Wt(200);   // from the bottom, as Ivan does
+      scrollTo(0, document.body.scrollHeight); await Wt(200);   // from the bottom of the page
       nx.click(); await Wt(400);
       const c = $("#quiz .qcard").getBoundingClientRect(), nb = document.querySelector("nav.tabs").getBoundingClientRect().bottom;
       out.n2 = cn.textContent; out.inView = c.top >= nb - 1 && c.bottom <= innerHeight + 1;
