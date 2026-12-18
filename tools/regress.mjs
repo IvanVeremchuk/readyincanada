@@ -267,6 +267,15 @@ const FEATURES = {
     await p.emulateMedia({ media: "print" });
     if ((await col()) === "0)") bad("answers hidden in print");
     if (await p.evaluate(() => document.querySelector(".intro").getBoundingClientRect().height > 0)) bad("the screen-only intro shows in print");
+    // task 194: the sheet still prints on two pages, Letter and A4; the added deadlines are tested like the others, after the older rows
+    if (!isPhone(s)) for (const format of ["Letter", "A4"]) { const pdf = (await p.pdf({ format })).toString("latin1"), pages = (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length; if (pages !== 2) bad(`the night-before sheet prints on ${pages} ${format} pages`); }
+    { const m = await p.evaluate(() => [...document.querySelectorAll(".more tr")].filter(r => r.querySelector(".ans")).length); if (m < 15) bad(`only ${m} of the added deadline rows have a hidden answer`); }
+    // task 218 fact check (OAP 1 s. 4.2.1; RIB Act s. 1): attendant care counts from its own form, the 10-business-day bought benefits have their own row,
+    // and no 8+ word quote of the Act's agent definition
+    { const t = await p.evaluate(() => document.body.textContent.replace(/\s+/g, " "));
+      if (!/attendant care, after the completed Assessment of Attendant Care Needs form/.test(t)) bad("attendant care payment row doesn't count from the Assessment of Attendant Care Needs form");
+      if (!/income replacement, non-earner, caregiver, housekeeping \(if bought\), after the complete application ?10 business days/.test(t)) bad("no 10-business-day row for the bought weekly benefits");
+      if (/other bought benefits|within the meaning of the Insurance Act/.test(t)) bad("an old wrong line is back on the night-before sheet"); }
     await p.emulateMedia({ media: "screen" });
     // round 3 #7: Test me only wraps words already there, covers every section, never hides a section number, counts, and stays on
     const r = await p.evaluate(async () => { const raw = await (await fetch(location.href)).text(), d = new DOMParser().parseFromString(raw, "text/html");
