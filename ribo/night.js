@@ -1,0 +1,91 @@
+/* The night before, as a page to read on the site (task 250): #night.
+   The words are night-before.html's own (one source: that page stays the print and PDF version). Here they get what the rest of the site has:
+   - terms (DCPD, OPCF numbers, SABS, Collision...) open the Term panel, and section cites open their summary and the law (extras.js, cites.js, side.js);
+   - jump chips for the sections;
+   - a tap on a line opens a short "more": the plain-words summary of each section it cites (src/cites-*.json, already checked), a picture
+     when the site has one for it, and "Practise this" when the topic map has questions for it. One open at a time; nothing opens by itself.
+   Nothing new is written here: every "more" is made from what the site already shows elsewhere. */
+(function(){
+const V=document.getElementById("v-night");if(!V)return;
+const css=`
+#v-night .nhead p{margin:4px 0 10px;color:var(--muted)}
+#v-night .njump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+#v-night .njump button{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:600 14px var(--body,inherit);cursor:pointer}
+#v-night .nbody{font-size:16.5px;line-height:1.5}
+#v-night .nbody h2{font-size:19px;margin:22px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--line);scroll-margin-top:120px}
+#v-night .nbody h1{display:none}
+#v-night .nbody table{border-collapse:collapse;width:100%;margin:0 0 8px;font-size:15.5px}
+#v-night .nbody th{font-size:13px;color:var(--muted);text-align:left;font-weight:600;padding:4px 6px}
+#v-night .nbody td{border-top:1px solid var(--line);padding:8px 6px;vertical-align:top}
+#v-night .nbody td:last-child{font-size:14px;color:var(--muted)}
+#v-night .nbody td:first-child{white-space:normal;font-family:inherit;font-size:inherit} #v-night .nbody td:first-child .abx{display:inline;max-width:none;min-width:0;font-size:inherit}
+#v-night .nbody ul{padding-left:20px;margin:0 0 8px} #v-night .nbody li{margin:0 0 4px}
+#v-night .nrow{cursor:pointer;min-height:40px} #v-night .nrow:hover>td,#v-night li.nrow:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+#v-night .nrow[aria-expanded="true"]>td,#v-night li.nrow[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#v-night .nmore{margin:6px 0 10px;padding:10px 12px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--paper));border-radius:0 8px 8px 0;font-size:15px;cursor:auto}
+#v-night tr.nmorer>td{border-top:0;padding:0 6px}
+#v-night .nmore p{margin:0 0 6px} #v-night .nmore .ncite b{display:block}
+#v-night .nmore .nbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+#v-night .nmore .nbtns button{min-height:40px}
+#v-night .nmore .qfig{margin:8px 0 0}
+#v-night .nmore .nnone{color:var(--muted)}
+#v-night .nprint{margin:22px 0 0;font-size:14px;color:var(--muted)}
+#v-night .cred{font-size:12.5px;color:var(--muted)}
+#v-night .nk{white-space:normal}`;
+const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+let ready=null;
+function load(){return ready=ready||fetch("night-before.html").then(r=>r.text()).then(build).catch(()=>{V.querySelector(".nbody").innerHTML=`<p>This page can't load right now. <a href="night-before.html">Open the printable page</a>.</p>`})}
+function build(html){
+  const doc=new DOMParser().parseFromString(html,"text/html");
+  doc.querySelectorAll("script,style,.bar,.scr,#testhint").forEach(x=>x.remove());
+  const body=V.querySelector(".nbody");body.innerHTML="";
+  [...doc.body.children].forEach(n=>body.appendChild(document.importNode(n,true)));
+  // a Statutory Condition's own numbers ("Stat. Cond. 11 (1.2)") and RIBO's Exam Rules ("3.3, 3.7") are not OAP 1 sections: no cite link for them
+  const NOC=/Stat\. Cond\. \d+(?:\s*\([\d.]+\)(?:,\s*\([\d.]+\))*)?|(?:RIBO )?Exam Rules [\d.]+(?:,\s*[\d.]+)*/g,tw=document.createTreeWalker(body,NodeFilter.SHOW_TEXT),tl=[];let tn;
+  while((tn=tw.nextNode()))if(NOC.test(tn.nodeValue))tl.push(tn);
+  tl.forEach(t=>{const v=t.nodeValue,f=document.createDocumentFragment();let last=0,m;NOC.lastIndex=0;
+    while((m=NOC.exec(v))){f.append(v.slice(last,m.index));const sp=document.createElement("span");sp.dataset.nocite="";sp.textContent=m[0];f.append(sp);last=m.index+m[0].length}
+    f.append(v.slice(last));t.replaceWith(f)});
+  body.querySelectorAll("h1").forEach((h,k)=>{if(!k)return;const h2=document.createElement("h2");h2.textContent=h.textContent;h.replaceWith(h2)});   // page 2's title is a section here
+  const jump=V.querySelector(".njump");jump.innerHTML="";
+  body.querySelectorAll("h2").forEach((h,k)=>{h.id="nb-"+k;const b=document.createElement("button");b.type="button";b.dataset.noabbr="";
+    b.textContent=h.textContent.replace(/\s*\(.*$/,"").replace(/:.*$/,"");b.onclick=()=>h.scrollIntoView({block:"start"});jump.appendChild(b)});
+  body.querySelectorAll("tr").forEach(tr=>{if(!tr.querySelector("td")){tr.dataset.noread="";return}mark(tr)});   // header rows aren't read (as on the printable page)
+  body.querySelectorAll("li").forEach(mark);
+}
+function mark(el){el.classList.add("nrow");el.tabIndex=0;el.setAttribute("aria-expanded","false")}
+// the topic map's question filters (topics.js), as on the map: a line gets "Practise this" when 1 to 80 questions match it
+function practice(text){if(typeof TOPICS==="undefined"||typeof Q==="undefined")return null;let best=null;
+  TOPICS.forEach(t=>t.groups.forEach(g=>g.items.forEach(it=>{const f=it[3],re=f.re||f,d=f.d;if(!(re instanceof RegExp)||!re.test(text))return;
+    const qs=Q.filter(q=>(!d||q.d===d)&&re.test(q.q+" "+q.o.join(" ")));if(qs.length&&qs.length<=80&&(!best||qs.length<best.qs.length))best={label:it[0],qs}})));
+  return best}
+function figure(text){if(typeof FIGRULES==="undefined"||typeof cloneFig!=="function")return null;
+  for(const r of FIGRULES){const m=r[0],re=m instanceof RegExp?m:m.re;if(!re||re.source===".")continue;if([].concat(re).every(x=>x.test(text))&&!(m.not&&m.not.test(text))){const f=cloneFig(r[1]);if(f)return [r[1],f]}}return null}
+function more(row){
+  const text=row.textContent.replace(/\s+/g," ").trim(),box=document.createElement("div");box.className="nmore";box.dataset.noabbr="";
+  const seen=new Set(),cites=[...row.querySelectorAll("a.cite")].filter(a=>{const k=a.dataset.law+"|"+a.dataset.sec;if(seen.has(k))return false;seen.add(k);return true});
+  let n=0;
+  cites.forEach(a=>{const c=window.CITES&&CITES.find(a.dataset.law,a.dataset.sec);if(!c||!c.summary)return;n++;
+    const p=document.createElement("p");p.className="ncite";p.innerHTML=`<b>${esc(a.textContent)}${c.title?": "+esc(c.title):""}</b>${esc(c.summary)}`;box.appendChild(p)});
+  const btns=document.createElement("div");btns.className="nbtns";
+  cites.slice(0,3).forEach(a=>{const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent="See "+a.textContent;b.onclick=()=>a.click();btns.appendChild(b)});
+  const pr=practice(text);
+  if(pr&&window.practiseWeak){const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent=`Practise this (${pr.qs.length})`;
+    b.onclick=()=>practiseWeak({qs:pr.qs,pq:pr.qs,label:pr.label});btns.appendChild(b)}
+  const fg=figure(text);
+  if(!n&&!fg&&!btns.children.length){const p=document.createElement("p");p.className="nnone";p.textContent="Nothing more on this line: the section and the words above are all the course has.";box.appendChild(p)}
+  if(fg){const w=document.createElement("div");w.className="qfig";const h=document.createElement("h4");h.className="figt";h.textContent=fg[0];w.append(h,fg[1]);box.appendChild(w)}
+  if(btns.children.length)box.appendChild(btns);
+  return box}
+function closeAll(){V.querySelectorAll(".nmorer,.nmore").forEach(x=>x.remove());V.querySelectorAll('.nrow[aria-expanded="true"]').forEach(r=>r.setAttribute("aria-expanded","false"))}
+function toggle(row){const was=row.getAttribute("aria-expanded")==="true";closeAll();if(was)return;
+  const box=more(row);row.setAttribute("aria-expanded","true");
+  if(row.tagName==="TR"){const tr=document.createElement("tr");tr.className="nmorer";const td=document.createElement("td");td.colSpan=row.children.length;td.appendChild(box);tr.appendChild(td);row.after(tr)}
+  else row.appendChild(box)}
+V.addEventListener("click",e=>{if(e.target.closest(".nmore,a,button,abbr,input,summary"))return;const row=e.target.closest(".nrow");if(row)toggle(row)});
+V.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("nrow")){e.preventDefault();toggle(e.target)}});
+function show(){if(location.hash==="#night")load()}
+addEventListener("hashchange",show);show();
+window.NIGHT={load,toggle,closeAll};
+})();

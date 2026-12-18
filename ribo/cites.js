@@ -76,7 +76,7 @@ function citeList(){const quiz=document.querySelector("#quiz"),fb=quiz&&quiz.que
 /* ---------- where links are allowed (no give-aways) ---------- */
 const answeredNow=()=>{try{return typeof answered!=="undefined"&&answered}catch(e){return false}};
 const mockDone=()=>{try{return typeof mock!=="undefined"&&mock&&mock.done}catch(e){return false}};
-const R="details.lesson .body,#fback,#side .sidecard,#side .sidefull,#side .sidenote,#quiz .fb,#quiz .qtext,#quiz .opts,#mockUI";
+const R="#v-night .nbody,details.lesson .body,#fback,#side .sidecard,#side .sidefull,#side .sidenote,#quiz .fb,#quiz .qtext,#quiz .opts,#mockUI";
 const allowed=r=>r.matches("#quiz .qtext,#quiz .opts")?answeredNow():r.matches("#mockUI")?mockDone():true;
 function rootsIn(n){const el=n&&(n.nodeType===1?n:n.parentElement);if(!el||!el.isConnected||el.closest(".cite,.citepop"))return [];
   const out=new Set();const c=el.closest(R);if(c)out.add(c);el.querySelectorAll&&el.querySelectorAll(R).forEach(x=>out.add(x));return [...out].filter(allowed)}
@@ -120,6 +120,12 @@ document.addEventListener("focusin",e=>{const a=e.target.closest&&e.target.close
 document.addEventListener("click",e=>{const a=e.target.closest("a.cite");
   if(!a){if(pop&&!pop.hidden&&!e.target.closest(".citepop"))hide();return}
   e.preventDefault();if(fine.matches||popFor===a)open(a);else show(a)},true);
+// task 252: inside an answered option (a disabled button) no click or mouse event arrives, only pointer events: the same tap and hover from those
+let downC=null;const cIn=e=>{const a=e.target.closest&&e.target.closest("a.cite");return a&&a.closest("button:disabled,[disabled]")?a:null};
+document.addEventListener("pointerdown",e=>{downC=cIn(e)},true);
+document.addEventListener("pointerup",e=>{const a=cIn(e);if(!a||a!==downC)return;downC=null;e.preventDefault();if(fine.matches||popFor===a)open(a);else show(a)},true);
+document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||!fine.matches)return;const a=cIn(e);if(a){clearTimeout(hideT);show(a)}},true);
+document.addEventListener("pointerout",e=>{if(e.pointerType!=="mouse"||!fine.matches)return;if(cIn(e))hideT=setTimeout(hide,250)},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")hide()});
 addEventListener("scroll",()=>{if(pop&&!pop.hidden&&!fine.matches)return;hide()},{passive:true,capture:true});
 

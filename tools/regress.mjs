@@ -560,6 +560,97 @@ const FEATURES = {
 
   // task 237: Numbers and OPCF cards match their sources: OPCF 2 has a card (the sheet lists it); the accident card is about injury or damage
   // (OAP 1 1.4.4); the outside-law numbers name their law (HTA s. 199 (1) and Reg. 596 s. 11, CAIA s. 2 (3), O. Reg. 419/15 s. 3, Reg. 552 s. 1.5 (1))
+  // task 250: the night before is a page to read on the site (#night), from night-before.html's own words (that page stays the print/PDF one):
+  // jump chips, one column on a phone, terms and cites live, a tap on a line opens one "more" (cite summaries, Practise this); Read to me says the
+  // sheet's own lines. The Practice and Today cards say "one page to read", not "printable" or "two pages".
+  "Night before: one page to read on the site": async (p, s, bad) => {
+    await go(p, "#practice");
+    const card = await p.evaluate(() => { const a = document.getElementById("nightPractice"); return a ? { href: a.getAttribute("href"), t: a.textContent } : null; });
+    if (!card || card.href !== "#night" || !/one page to read/.test(card.t) || /print|two pages|PDF/i.test(card.t)) bad(`Practice card: ${JSON.stringify(card)}`);
+    await go(p, "#night"); await W(2500);
+    const v = await p.evaluate(() => { const V = document.getElementById("v-night"), ch = [...V.querySelectorAll(".njump button")];
+      return { shown: !V.hidden, h2: V.querySelectorAll(".nbody h2").length, chips: ch.length, low: ch.filter(b => b.getBoundingClientRect().height < 40).length,
+        ab: V.querySelectorAll(".nbody abbr.ab").length, cites: V.querySelectorAll(".nbody a.cite").length, bad: [...V.querySelectorAll(".nbody a.cite")].filter(a => /Stat\. Cond\. \d+\s*\($|Exam Rules/.test(a.closest("td,li,p").textContent.slice(0, a.closest("td,li,p").textContent.indexOf(a.textContent)))).map(a => a.textContent),
+        wide: document.scrollingElement.scrollWidth > innerWidth + 1, print: !!V.querySelector('.nprint a[href="night-before.html"]'), rows: V.querySelectorAll(".nrow").length }; });
+    if (!v.shown || v.h2 < 12 || v.chips !== v.h2) bad(`night view: ${JSON.stringify(v)}`);
+    if (v.low) bad(`${v.low} jump chips under 40px`);
+    if (v.ab < 30 || v.cites < 40) bad(`night view: ${v.ab} terms, ${v.cites} cite links`);
+    if (v.bad.length) bad(`Statutory Condition or Exam Rules numbers linked as OAP sections: ${v.bad.join(", ")}`);
+    if (v.wide) bad("the night view scrolls sideways");
+    if (!v.print) bad("no Print or PDF link");
+    // a chip jumps to its section
+    await p.evaluate(() => { document.querySelectorAll("#v-night .njump button")[4].dataset.t250 = "1"; });
+    await tap(p, s, "#v-night .njump button[data-t250]").catch(e => bad("tapping a jump chip: " + String(e).slice(0, 80))); await W(800);
+    const top = await p.evaluate(() => Math.round(document.getElementById("nb-4").getBoundingClientRect().top));
+    if (top < 0 || top > 260) bad(`the "${await p.evaluate(() => document.getElementById("nb-4").textContent)}" chip left its heading at ${top}px`);
+    // a line opens its "more"; another line closes the first
+    const pick = async re => { await p.evaluate(re => { const tr = [...document.querySelectorAll("#v-night tr.nrow")].find(t => new RegExp(re).test(t.textContent)); tr.scrollIntoView({ block: "center" }); document.querySelectorAll("[data-t250r]").forEach(x => delete x.dataset.t250r); tr.cells[1].dataset.t250r = "1"; }, re); await W(300); await tap(p, s, "#v-night [data-t250r]").catch(e => bad(`tapping the line ${re}: ` + String(e).slice(0, 80))); await W(700); };
+    await pick("^Cancel for non-payment");
+    const m1 = await p.evaluate(() => { const m = document.querySelectorAll("#v-night .nmore"); return { n: m.length, t: m[0] ? m[0].textContent : "", pr: m[0] ? [...m[0].querySelectorAll("button")].map(b => b.textContent) : [] }; });
+    if (m1.n !== 1 || !/1\.7\.3/.test(m1.t) || !m1.pr.some(t => /^Practise this \(\d+\)$/.test(t))) bad(`the cancel line's more: ${JSON.stringify(m1).slice(0, 200)}`);
+    await pick("^Newly acquired car");
+    const m2 = await p.evaluate(() => [document.querySelectorAll("#v-night .nmore").length, document.querySelectorAll('#v-night .nrow[aria-expanded="true"]').length]);
+    if (m2[0] !== 1 || m2[1] !== 1) bad(`after a second line: ${m2[0]} boxes, ${m2[1]} lines open (want 1)`);
+    // Read to me: the sheet's own lines (header rows not read; only the view's title and intro are new)
+    const said = await p.evaluate(() => { document.querySelector(".gfab").click(); const t = guide.steps.filter(x => x.el && x.el.closest && x.el.closest("#v-night")).map(x => typeof x.kt === "function" ? x.kt() : ""); return t; });
+    await p.evaluate(() => { const b = document.querySelector('.gbar [data-g="stop"]'); if (b) b.click(); });
+    if (said.length < 80) bad(`Read to me has ${said.length} lines in the night view`);
+    if (said.some(t => /^What: Time: Book$/.test(t))) bad("Read to me reads the table headers");
+  },
+
+  // task 252: a dotted underline promises a meaning. Every dotted term (abbreviations, coverage terms, the RIBO bodies with icons) found in the
+  // lessons, the cards and answered Practice questions must open the Term panel with its meaning; and a tap inside an answered option (a disabled
+  // button, which gets no click events) must open it too, for terms and cite links alike.
+  "Terms: every dotted term opens its meaning, also inside an answered option": async (p, s, bad) => {
+    await go(p, "#course");
+    const seen = {}, empty = [];
+    const collect = async where => { const r = await p.evaluate(() => [...document.querySelectorAll("abbr.ab")].filter(a => !a.closest("#side")).map(a => [a.textContent.trim(), a.title || ""]));
+      r.forEach(([t, f]) => { if (!f.trim()) empty.push(`${t} (${where})`); else seen[t + "|" + f] = [t, f, where]; }); };
+    await p.evaluate(() => document.querySelectorAll("details.lesson").forEach(d => { d.open = true; })); await W(1500);
+    await collect("lessons");
+    await go(p, "#cards");
+    for (const k of await p.evaluate(() => Object.keys(DECKS))) {
+      await p.evaluate(k => { deckKey = k; window.__q = DECKS[k].c.slice(); }, k);
+      for (let b = 0; b < 400; b += 40) {
+        const more = await p.evaluate(b => { const f = document.querySelector("#fcard"), part = __q.slice(b, b + 40); if (!part.length) return false;
+          let box = document.getElementById("t252"); if (!box) { box = document.createElement("div"); box.id = "t252"; f.after(box); }
+          box.innerHTML = ""; part.forEach(c => { const d = document.createElement("p"); d.textContent = c[0] + " — " + c[1]; box.appendChild(d); }); return true; }, b);
+        if (!more) break; await W(150); await collect("cards " + k);
+      }
+    }
+    await p.evaluate(() => { const b = document.getElementById("t252"); if (b) b.remove(); });
+    await go(p, "#night"); await W(2500); await collect("night before");
+    await go(p, "#practice");
+    const ids = await p.evaluate(() => Q.filter(q => /Court|Committee|Council|Chief Executive|CEO|Superintendent|FSRA|Ombud|Registrar|Tribunal|DCPD|OPCF|SABS|Collision|All Perils/.test(q.q + q.o.join(" "))).map(q => q.id));
+    for (const id of ids.slice(0, 40)) {
+      await p.evaluate(id => { const q = Q.find(x => x.id === id); topic = "all"; deck = [q]; i = 0; right = 0; render(); const o = document.querySelectorAll("#quiz .opts .opt")[q.a]; if (o) o.click(); }, id);
+      await W(250); await collect("practice " + id);
+    }
+    if (empty.length) bad(`${empty.length} dotted terms with no meaning: ${[...new Set(empty)].slice(0, 8).join("; ")}`);
+    const all = Object.values(seen);
+    if (all.length < 40) bad(`only ${all.length} different dotted terms found`);
+    const blank = await p.evaluate(list => list.filter(([t, f]) => { SIDE.term(t, f); const b = document.querySelector("#side .sidebody"); return !b || b.textContent.replace(/\s+/g, " ").trim().length < t.length + 8; }).map(x => x[0] + " (" + x[2] + ")"), all);
+    await p.evaluate(() => SIDE.close());
+    if (blank.length) bad(`${blank.length} terms open an empty Term panel: ${blank.slice(0, 8).join("; ")}`);
+    // the live bug: Divisional Court inside the answered (disabled) option, RIB Act s. 21 (1)
+    await p.evaluate(() => { const q = Q.find(q => /Divisional Court/.test(q.o.join(" ")) && /Discipline/.test(q.q)); topic = "all"; deck = [q]; i = 0; right = 0; render(); document.querySelectorAll("#quiz .opts .opt")[q.a].click(); });
+    await W(900);
+    const dis = await p.evaluate(() => { const a = [...document.querySelectorAll("#quiz .opts abbr.ab")].find(a => /Divisional Court/.test(a.textContent)); if (!a) return null; a.scrollIntoView({ block: "center" }); a.dataset.t252 = "1"; return a.closest("button").disabled; });
+    if (dis === null) return bad("no Divisional Court term in the answered option");
+    if (!dis) bad("the answered option is not disabled (this check assumes it is)");
+    // at the term's place on the screen, as a finger or mouse does (Playwright won't target anything inside a disabled button)
+    const tapAt = async sel => { await W(300); const b = await p.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+      if (isPhone(s)) await p.touchscreen.tap(b[0], b[1]); else await p.mouse.click(b[0], b[1]); };
+    await tapAt('#quiz abbr[data-t252]'); await W(700);
+    const sd = await p.evaluate(() => { const side = document.querySelector("#side"); return { open: !!side && !side.hidden, h: (document.querySelector("#sideT") || {}).textContent, body: ((side || document).querySelector(".sidebody") || {}).textContent || "" }; });
+    if (!sd.open || sd.h !== "Divisional Court" || !/Discipline Committee/.test(sd.body)) bad(`tapping Divisional Court in the answered option: ${JSON.stringify(sd).slice(0, 160)}`);
+    await p.evaluate(() => SIDE.close()); await W(300);
+    const ci = await p.evaluate(() => { const a = document.querySelector("#quiz .opts a.cite"); if (!a) return false; a.scrollIntoView({ block: "center" }); a.dataset.t252 = "1"; return true; });
+    if (ci) { await tapAt('#quiz a.cite[data-t252]'); await W(800);
+      const c = await p.evaluate(() => { const pop = document.querySelector(".citepop"), side = document.querySelector("#side"); return !!(pop && !pop.hidden) || !!(side && !side.hidden); });
+      if (!c) bad("tapping a cite link in the answered option opens nothing"); }
+  },
+
   // task 248: in the last 3 days, Today says what to click next: a "Do this next" badge (CSS only: Read to me says the same words) on the first open step,
   // finished steps fold to one line with a ✓, and a finished round's result has one big button back to the plan that names the next step.
   "Today, last 3 days: Do this next, folded done steps, back to the plan": async (p, s, bad) => {

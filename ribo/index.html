@@ -576,7 +576,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     <div class="fact"><b>3 hours</b><span>multiple choice only</span></div>
     <div class="fact"><b>75%</b><span>to pass (75 of 100)</span></div>
     <div class="fact"><b>$325</b><span>per attempt, paid to IIO or IBAO</span></div>
-    <div class="fact"><b>Reference on screen</b><span>RIBO's Consolidated Examinee Resource and a calculator</span></div>
+    <div class="fact"><b>Reference on screen</b><span>RIBO's Consolidated Examinee Resource; exam-screen tools such as a calculator may be provided (Exam Rules 2.4)</span></div>
   </div>
 
   <nav class="tabs" aria-label="Sections">
@@ -601,7 +601,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <span id="examLeft" class="cap">Set your date to see a countdown.</span>
     </div>
     <div class="today" id="today"></div>
-    <a class="nightcard" id="nightPlan" href="night-before.html"><b>Night before the exam: two pages, printable</b><span>Page 1: auto and broker rules (deadlines, money numbers, DC-PD vs Collision, fault rules, OPCFs, the 2026 accident-benefit changes), each with its section. Page 2: the short list for home, commercial, travel and general. Open it, print it, or download the PDF inside.</span></a>
+    <a class="nightcard" id="nightPlan" href="#night"><b>Night before the exam: one page to read</b><span>Auto and broker rules (deadlines, money numbers, DC-PD vs Collision, fault rules, OPCFs, the 2026 accident-benefit changes), then the short list for home, commercial, travel and general. Each line with its section; tap any term or line for more.</span></a>
     <a class="nightcard" id="examDayLink" href="#examday" data-examday><b>Exam day: timing, what to bring, the rules</b><span>Where to be at 1 hour and 2 hours, when to guess and flag, the ID you need and when to arrive, from RIBO's Exam Rules.</span></a>
     <a class="nightcard" id="formulaLink" href="formulas.html"><b>Formula sheet: the 8 calculations, one printable page</b><span>Co-insurance, DC-PD and Collision by fault, equity, deductibles, refunds, ACV vs replacement cost, the uninsured-driver $25,000, fee disclosure: each with a worked mock question and its trap.</span></a>
     <div id="introSlot"></div>
@@ -1291,8 +1291,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <ol class="vtime">
  <li><b>Arrive early</b>Arrive 30 minutes before your booked start time (RIBO Exam Rules 3.1). Your booking email has the time and the address. Bring original government photo ID, with your name exactly as registered.</li>
  <li><b>Start</b>3 hours. RIBO's Level 1 page says 100 questions plus 15 pilots that don't count, and doesn't say whether the pilots are extra. Plan for up to 115: about <em>90 seconds each</em>. If the exam shows 100, you have more time per question.</li>
- <li><b>During</b>Read the last line first. Watch ONLY, MUST, NOT, FIRST. Flag hard ones, never leave blanks. The reference PDF and calculator are on screen.</li>
- <li><b>3 hours later</b>Finish. Informal grade in 1–2 business days, formal result within about 2 weeks.</li>
+ <li><b>During</b>Read the last line first. Watch ONLY, MUST, NOT, FIRST. Flag hard ones, never leave blanks. The reference PDF is there throughout (RIBO's Level 1 page). Tools in the exam screen, such as a calculator, may be provided (Exam Rules 2.4).</li>
+ <li><b>3 hours later</b>Finish. Informal grade within two business days (Exam Rules 2.22; RIBO's Level 1 page says within 48 hours). Official result after 14 days (Exam Rules 2.22).</li>
 </ol>
 <div class="pace" role="img" aria-label="Pacing: about 38 questions per hour"><span>1 h · ~38 Q</span><span>2 h · ~77 Q</span><span>3 h · 115 Q</span></div>
 <div class="traps"><h4>Exam traps</h4><ul><li>15 questions are test questions that don't count (RIBO is trying them out). Don't panic over a strange one.</li><li>Never leave an answer blank.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="all">Practice questions: mixed topics</button></div><h4 class="figt details-h">The details</h4>
@@ -1312,7 +1312,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
   <!-- PRACTICE -->
   <section class="view" id="v-practice" hidden>
     <p class="cap">Short rounds with instant explanations and a picture, or a full timed mock exam.</p>
-    <a class="nightcard" id="nightPractice" href="night-before.html"><b>Night before the exam: two pages, printable</b><span>Page 1: auto and broker rules (deadlines, money numbers, DC-PD vs Collision, fault rules, OPCFs, the 2026 accident-benefit changes), each with its section. Page 2: the short list for home, commercial, travel and general. Open it, print it, or download the PDF inside.</span></a>
+    <a class="nightcard" id="nightPractice" href="#night"><b>Night before the exam: one page to read</b><span>Auto and broker rules (deadlines, money numbers, DC-PD vs Collision, fault rules, OPCFs, the 2026 accident-benefit changes), then the short list for home, commercial, travel and general. Each line with its section; tap any term or line for more.</span></a>
     <div class="controls" role="group" aria-label="Mode">
       <button class="chip" type="button" id="m-practice" aria-pressed="true">Practice by topic</button>
       <button class="chip" type="button" id="m-mock" aria-pressed="false">Mock exam · 115 questions · 3 hours</button>
@@ -1765,6 +1765,12 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
   </section>
 
   <!-- SOURCES -->
+  <section class="view" id="v-night" hidden>
+    <div class="nhead"><h2>The night before: one page to read</h2><p>Deadlines, numbers, OPCFs and the short list for home, commercial and travel, each with its section. Tap a word with a dotted line for its meaning; tap a line for more.</p></div>
+    <div class="njump" aria-label="Jump to a section" data-noread></div>
+    <div class="nbody"><p>Loading…</p></div>
+    <p class="nprint" data-noread><a href="night-before.html">Print or PDF</a></p>
+  </section>
   <section class="view" id="v-sources" hidden>
     <p class="cap">Each link opens the official page in a new tab; this site stays open in this one.</p>
     <div class="res">
@@ -1860,7 +1866,7 @@ const mistakes=()=>{const seen=new Set(),out=[];Q.concat(MQ).forEach(q=>{if(!see
 const unseen=q=>!stats[q.id];
 
 /* tabs */
-const views=["plan","course","map","cards","practice","listen","progress","laws","sources"];
+const views=["plan","course","map","cards","practice","listen","progress","laws","sources","night"];
 let lastView=null;
 function route(){const h=location.hash.replace("#","");const v=views.includes(h)?h:"plan";
   if(lastView&&lastView!==v)window.scrollTo(0,0);lastView=v;document.body.dataset.tab=v;
@@ -2626,7 +2632,7 @@ function finalDays(box,left,mist){
   let head,sub="Do these in order.",steps=[];
   if(left<=0){head="Exam day. Good luck!";sub="From Lesson 8:"}
   else if(left===1){head="One day to go: the last read";
-    steps=[["The night-before page","Deadlines, numbers, OPCFs and the short list for home, commercial and travel. Printable.","Open it",()=>{location.href="night-before.html"}],
+    steps=[["The night-before page","Deadlines, numbers, OPCFs and the short list for home, commercial and travel, to read here.","Open it",()=>{location.hash="#night"}],
       ["A 10-question morning drill",`10 questions on the hard topics: ${WEAK.map(w=>w[0].replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())).join(", ").replace(/, ([^,]*)$/," and $1")}. Stop after it.`,"Quick 10",()=>go.topic("weak10")],
       ["The exam-day list","From Lesson 8: when to arrive, what to bring, pacing.","Open the list",go.examday]]}
   else if(left<=3){head=`${left} days to go: close the gaps`;
@@ -2781,17 +2787,18 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="topics.js?v=25"></script>
 <script src="tts.js?v=1"></script>
 <script src="extras.js?v=16"></script>
-<script src="side.js?v=10"></script>
+<script src="side.js?v=11"></script>
 <script src="opcf.js?v=9"></script>
 <script src="source.js?v=17"></script>
-<script src="cites.js?v=6"></script>
+<script src="cites.js?v=7"></script>
 <script src="realdocs.js?v=2"></script>
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
 <script src="calc.js?v=2"></script>
 <script src="examday.js?v=3"></script>
+<script src="night.js?v=1"></script>
 <script src="mock/weak.js?v=2"></script>
-<script src="finalplan.js?v=1"></script>
+<script src="finalplan.js?v=2"></script>
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=29"></script>
 <script src="think.js?v=6"></script>
@@ -2799,7 +2806,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="concepts.js?v=8"></script>
 <script src="mathsteps.js?v=2"></script>
 <script src="procsteps.js?v=2"></script>
-<script src="icons.js?v=1"></script>
+<script src="icons.js?v=2"></script>
 <script src="pics.js?v=11"></script>
 <script src="laws/laws.js?v=6"></script>
 <script src="laws/ui.js?v=1"></script>

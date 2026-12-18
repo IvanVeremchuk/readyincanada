@@ -196,6 +196,15 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
   const btn=a.closest("button,a[href],summary");if(btn&&!btn.matches(".opt"))return;   // other buttons and links keep working as before
   e.preventDefault();e.stopPropagation();const t=document.querySelector(".abtip");if(t)t.hidden=true;
   open("term",[a.textContent,a.title],btn||a)},true);
+/* task 252: an answered option is a disabled button, and a browser sends no click, mouse or hover event into one, so its terms looked tappable
+   but did nothing. Pointer events still arrive: a tap (down and up on the same term) opens its meaning; a mouse over it shows the short box. */
+let downAb=null;const abIn=e=>{const a=e.target.closest&&e.target.closest("abbr.ab");return a&&!a.closest("#side")&&a.closest("button:disabled,[disabled]")?a:null};
+document.addEventListener("pointerdown",e=>{downAb=abIn(e)},true);
+document.addEventListener("pointerup",e=>{const a=abIn(e);if(!a||a!==downAb)return;downAb=null;e.preventDefault();const t=document.querySelector(".abtip");if(t)t.hidden=true;open("term",[a.textContent,a.title],a.closest("button")||a)},true);
+document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const a=abIn(e),t=document.querySelector(".abtip");if(!t)return;
+  if(!a){if(t.dataset.dis){t.hidden=true;delete t.dataset.dis}return}
+  t.textContent=a.textContent+": "+a.title;t.dataset.dis="1";t.hidden=false;const r=a.getBoundingClientRect();
+  t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left))+"px";t.style.top=(r.bottom+scrollY+6)+"px"},true);
 
 window.SIDE={open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),docs:(key,from)=>open("docs",key,from),el:side};
 })();

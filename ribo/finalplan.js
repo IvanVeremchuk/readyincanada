@@ -34,7 +34,7 @@ const go={
   mock:k=>{location.hash="#practice";setMode("mock");mockReady(k);setTimeout(mockTop,50)},
   topic:t=>{topic=t;setMode("practice");location.hash="#practice";buildFilters();start()},
   deck:k=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue();location.hash="#cards"},
-  sheet:()=>{location.href="night-before.html"},
+  sheet:()=>{location.hash="#night"},
   examday:()=>{if(window.EXAMDAY)EXAMDAY.open()}};
 function days(){
   const fm=fullMock(),ft=fm?(SETS[fm.k].title||fm.k):"A full mock",wk=SETS.weak&&window.WEAKMOCK,wl=wk&&(log.mocks||[]).filter(m=>m.set==="weak"&&isToday(m.t)).pop(),mist=mistakes().length;
@@ -48,7 +48,7 @@ function days(){
      ["Weak-topics mock, timed","1 h",`${wk?WEAKMOCK.N:40} questions: up to ${wk?WEAKMOCK.MISS:24} you got wrong, most-missed first (yesterday's mock counts too), then your weakest topics.`,wk&&!wl?[["Start the weak-topics mock",()=>go.mock("weak")]]:[],wl?`Done today: ${wl.pct}%`:""],
      ["Its misses, then \"My mistakes\"","45 min",mist?`Redo what you got wrong, then your list: ${mist} question${mist===1?"":"s"} now. Each leaves after two right answers in a row.`:"Redo what you got wrong. Your mistakes list is empty right now.",mist?[["Review mistakes",()=>go.topic("review")]]:[]],
      ["Cards: Numbers and OPCFs","30 min","Limits, deadlines, fees and the endorsements. Say each answer before you flip.",[["Numbers",()=>go.deck("num")],["OPCFs",()=>go.deck("opcf")]]],
-     ["The night-before sheet","30 min","One slow pass. Printable, so you can read it away from the screen.",[["Open the sheet",go.sheet]]],
+     ["The night-before sheet","30 min","One slow pass, on one page. Tap any term or line for more.",[["Open the sheet",go.sheet]]],
      ["Pack, then rest","15 min",`Original, valid government photo ID: not expired, no photocopy or phone copy${C("Rule 1.2")}. Water in a clear container with no label${C("Rule 2.12")}. Your route: be there at least 30 minutes before the start${C("Rule 3.1")}. No late studying. Go to bed at your usual time.`,[["Exam day list",go.examday]]]]},
    {name:"Exam morning",goal:"Warm up only",time:"about 20 minutes",steps:[
      ["Ten warm-up questions","15 min","Optional: 10 questions on the hard topics, then stop. No mock and nothing new this morning.",[["Quick 10",()=>go.topic("weak10")]]],
