@@ -328,6 +328,55 @@ const FEATURES = {
 
   // Dec 17 request: on the zoomable OAP 1 map, tapping the zoomed part again zooms back out to the whole policy (animated, like zooming in),
   // and the title, which a zoomed view would cut, is hidden while zoomed
+  // task 208: a tap outside a zoomed map zooms out (OAP 1 map and a law map), a zoomed map stays shorter than a phone screen,
+  // the list toggle drops the zoom, taps on a source-reader page throw no error, and 2× is a toggle on phones
+  "Zoom: outside tap zooms out, phone height capped, list drops the zoom, source-reader taps throw no errors": async (p, s, bad) => {
+    const errs = [], onErr = e => errs.push(e.message); p.on("pageerror", onErr);
+    const outside = async () => { if (isPhone(s)) await p.touchscreen.tap(3, 420); else await p.mouse.click(3, 420); await W(800); };
+    const zoomFirst = async M => { await p.locator(M + " svg").scrollIntoViewIfNeeded(); await tap(p, s, M + " .ompart .omh"); await W(800);
+      return p.evaluate(m => { const d = document.querySelector(m), r = d.querySelector("svg").getBoundingClientRect(); return { z: d.classList.contains("zoomed"), h: Math.round(r.height), ih: innerHeight }; }, M); };
+    const zoomed = M => p.evaluate(m => document.querySelector(m).classList.contains("zoomed"), M);
+    // the OAP 1 map in Lesson 3
+    await go(p, "#course");
+    await p.evaluate(() => { [...document.querySelectorAll("details.lesson")].find(d => /^3\./.test(d.querySelector("summary h3").textContent.trim())).open = true; }); await W(500);
+    const O = '[data-explainer="oap-map"] .omap';
+    if (isPhone(s)) { await tap(p, s, O + " .omview"); await W(300); }
+    let z = await zoomFirst(O);
+    if (!z.z) bad("OAP 1 map: tapping a part did not zoom in");
+    await outside(); if (await zoomed(O)) bad("OAP 1 map: a tap outside the picture did not zoom out");
+    if (isPhone(s)) { z = await zoomFirst(O); await tap(p, s, O + " .omview"); await W(800);
+      if (await zoomed(O)) bad("OAP 1 map: 'Show as a list' left the picture zoomed"); }
+    // a law map: Reg. 991, the tallest one
+    await p.evaluate(() => LAWS.open("reg991")); await W(1500);
+    const L = await p.evaluate(() => { const m = [...document.querySelectorAll(".omap")].find(d => d.getClientRects().length && !d.closest('[data-explainer="oap-map"]')); if (!m) return null; m.id = m.id || "t208law"; return "#" + m.id; });
+    if (!L) bad("no law map shown on the Reg. 991 page");
+    else {
+      if (isPhone(s) && await p.$(L + " .omview")) { await tap(p, s, L + " .omview"); await W(300); }
+      z = await zoomFirst(L);
+      if (!z.z) bad("Reg. 991 map: tapping a part did not zoom in");
+      if (isPhone(s) && z.h > z.ih * 0.75) bad(`Reg. 991 map: zoomed it is ${z.h}px on a ${z.ih}px screen (want 75% or less, so the page still scrolls)`);
+      await outside(); if (await zoomed(L)) bad("Reg. 991 map: a tap outside the picture did not zoom out");
+    }
+    // the source reader: a tap on a page throws nothing; on phones 2× is a toggle
+    const sr = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)); SOURCE.book(document.body);
+      let pg = null; for (let k = 0; k < 60 && !pg; k++) { await Wt(200); pg = [...document.querySelectorAll("#side .srcpage")].find(e => e._rect && e.getClientRects().length); }
+      if (!pg) return { err: "no painted source page" }; pg.scrollIntoView({ block: "center" }); await Wt(300);
+      const r = pg.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
+    if (sr.err) bad(sr.err);
+    else {
+      if (isPhone(s)) await p.touchscreen.tap(sr.x, sr.y); else await p.mouse.click(sr.x, sr.y); await W(600);
+      if (isPhone(s)) {
+        const zz = async () => p.evaluate(() => !!document.querySelector("#side .srcwrap.z2"));
+        await tap(p, s, '#side .srczoom [data-z="2"]'); await W(800); const on = await zz();
+        await tap(p, s, '#side .srczoom [data-z="2"]'); await W(800); const off = await zz();
+        if (!on || off) bad(`2× is not a toggle: first tap ${on ? "2×" : "fit"}, second tap ${off ? "2×" : "fit"}`);
+      }
+      await p.evaluate(() => SIDE.close());
+    }
+    p.off("pageerror", onErr);
+    errs.slice(0, 3).forEach(m => bad(`page error: ${m}`));
+  },
+
   "OAP 1 map: tap the zoomed part again to zoom out": async (p, s, bad) => {
     await go(p, "#course");
     await p.evaluate(() => { [...document.querySelectorAll("details.lesson")].find(d => /^3\./.test(d.querySelector("summary h3").textContent.trim())).open = true; });

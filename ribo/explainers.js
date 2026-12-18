@@ -631,7 +631,8 @@ const TOOLS={
   list.onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;const p=byP(b.dataset.l);
     if(cur===p&&b.nextElementSibling===panel){d.appendChild(panel);show(null);unexp();return}
     unexp();b.setAttribute("aria-expanded","true");b.after(panel);show(p)};
-  vt.onclick=()=>{const pic=d.classList.toggle("pic");vt.setAttribute("aria-pressed",String(pic));vt.textContent=pic?"Show as a list":"Show as one picture";d.appendChild(panel);unexp();show(null)};
+  // task 208: switching between picture and list never leaves the picture zoomed
+  vt.onclick=()=>{if(d.classList.contains("zoomed"))whole();const pic=d.classList.toggle("pic");vt.setAttribute("aria-pressed",String(pic));vt.textContent=pic?"Show as a list":"Show as one picture";d.appendChild(panel);unexp();show(null)};
   addEventListener("resize",()=>{if(innerWidth>640&&panel.parentNode===list){d.appendChild(panel);unexp()}});
   d.querySelector(".omjump").onclick=e=>{const b=e.target.closest("[data-j]");if(b)zoomTo(b.dataset.j)};
   s.addEventListener("keydown",e=>{const k=e.target.closest(".omc"),g=e.target.closest(".ompart");if((k||g)&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(g,k)}else if(e.key==="Escape")whole()});
@@ -654,6 +655,9 @@ const TOOLS={
   const end=e=>{const was=pts.size;pts.delete(e.pointerId);if(pts.size<2)pinch=null;
    if(e.type==="pointerup"&&was===1&&moved<8&&e.target.closest)pick(e.target.closest(".ompart"),e.target.closest(".omc"))};
   s.addEventListener("pointerup",end);s.addEventListener("pointercancel",end);
+  // task 208: zoomed in, a tap or click anywhere outside the picture and its own controls, list and pop-ups zooms back out
+  document.addEventListener("click",e=>{if(!d.isConnected||!d.classList.contains("zoomed"))return;const t=e.target;
+   if(!t||!t.closest||s.contains(t)||t.closest(".omctl,.omjump,.ompanel,.omview,.pwpop,#side,dialog"))return;whole()});
   s.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();cancelAnimationFrame(anim);const m=toSvg(e.clientX,e.clientY);zoomBy(Math.exp(e.deltaY*.01),m.x,m.y)},{passive:false});
   const POP=oapPop();d.addEventListener("pointerover",e=>{const x=e.target.closest&&e.target.closest("[data-pw]");if(x&&e.pointerType==="mouse")POP.show(x)});
   d.addEventListener("pointerout",e=>{const x=e.target.closest&&e.target.closest("[data-pw]");if(x&&e.pointerType==="mouse"&&!x.contains(e.relatedTarget))POP.hide(x)});

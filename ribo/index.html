@@ -281,6 +281,7 @@ details.lesson h4.figt{scroll-margin-top:calc(var(--navh,110px) + 10px)}
 .omchip{fill:var(--paper);stroke:var(--t);stroke-width:2} .omct{fill:var(--ink);font-family:var(--body);font-weight:700} .ombar.nf{fill:var(--c-hab)} .ombar.af{fill:var(--c-com)} .ombt{fill:#fff;font:700 20px var(--body)} .omk.nf{fill:var(--c-hab)} .omk.af{fill:var(--c-com)}
 .omview,.omlist{display:none}
 @media (max-width:640px){.omview{display:inline-flex;min-height:44px;margin-bottom:8px}
+ .omsvg{max-height:70vh;width:auto;max-width:100%;margin:0 auto}   /* task 208: a zoomed map never fills the phone screen, so the page still scrolls */
  .omap:not(.pic) .omctl,.omap:not(.pic) .omwrap,.omap:not(.pic) .omjump{display:none}
  .omap:not(.pic) .omlist{display:flex;flex-direction:column;gap:8px} .omap:not(.pic) .omlist ~ .ompanel{display:none}
  .omli{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-left:6px solid var(--t);border-radius:12px;background:var(--card);color:var(--ink);font:500 15px/1.4 var(--body);cursor:pointer}
@@ -515,6 +516,7 @@ body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock
 .qarrows{display:inline-flex;gap:6px;flex:none}
 .ctrrow{flex-wrap:wrap;align-items:center}
 .mockhead .mrow{flex-wrap:wrap}.mockhead .mrow>.eyebrow{white-space:nowrap}
+@media (max-width:760px){.mockhead{row-gap:6px}.mockhead .mrow{row-gap:4px}}   /* the ‹ › row keeps the sticky header under 130px on phones */
 .qarr{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:var(--paper);font:700 26px/1 var(--display);display:inline-flex;align-items:center;justify-content:center;padding:0 0 3px;cursor:pointer}
 .qarr:hover:not(:disabled){filter:brightness(1.12)} .qarr:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .qarr:disabled{background:var(--line);color:var(--muted);cursor:default}
@@ -2748,7 +2750,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="extras.js?v=11"></script>
 <script src="side.js?v=9"></script>
 <script src="opcf.js?v=9"></script>
-<script src="source.js?v=16"></script>
+<script src="source.js?v=17"></script>
 <script src="cites.js?v=6"></script>
 <script src="realdocs.js?v=2"></script>
 <script src="votes.js?v=2"></script>
@@ -2756,7 +2758,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="calc.js?v=1"></script>
 <script src="examday.js?v=2"></script>
 <script src="feedback.js?v=2"></script>
-<script src="explainers.js?v=25"></script>
+<script src="explainers.js?v=26"></script>
 <script src="think.js?v=6"></script>
 <script src="steps.js?v=4"></script>
 <script src="concepts.js?v=7"></script>

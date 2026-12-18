@@ -210,7 +210,8 @@ async function build(b,doc){const D=DOCS[doc];if(shown&&shown.io)shown.io.discon
   const io=new IntersectionObserver(es=>es.forEach(en=>{const k=+en.target.dataset.n;if(en.isIntersecting)paint(k);else unpaint(k)}),{root:b,rootMargin:"900px 0px"});
   pages.forEach(p=>io.observe(p));shown={doc,d,pages,io,pre:false};
   b.querySelector(".srcdoc").onchange=e=>pickDoc(b,e.target.value);
-  b.querySelector(".srczoom").onclick=e=>{const z=e.target.closest("[data-z]");if(z)setZoom(b,+z.dataset.z)};
+  b.querySelector(".srczoom").onclick=e=>{const z=e.target.closest("[data-z]");if(!z)return;const w=b.querySelector(".srcwrap");
+    setZoom(b,+z.dataset.z===2&&w&&w.classList.contains("z2")?1:+z.dataset.z)};   // task 208: 2× again goes back to Fit width
   const sel=b.querySelector(".srcsec");sel.onchange=()=>{if(sel.value)goPage(+sel.value)};
   try{let out=await d.getOutline()||[];if(out.length===1&&out[0].items&&out[0].items.length)out=out[0].items;   // skip a single title bookmark
     const flat=[];const walk=(l,dep)=>l.forEach(o=>{flat.push([o,dep]);if(o.items&&dep<1)walk(o.items,dep+1)});walk(out,0);
@@ -251,7 +252,8 @@ async function marks(n){const S=shown,el=S&&S.pages[n-1];if(!el||!el._vp)return 
       Object.assign(h.style,{left:r.x*100+"%",top:r.y*100+"%",width:r.w*100+"%",height:r.h*100+"%"});el.appendChild(h);if(cls==="cur"&&(top===null||r.y<top))top=r.y})}
   el._marks=list;el._rect=rect;el._t=t;return top===null?null:top*el.clientHeight}
 
-function tapPage(el,e){if(!el._rect||document.body.classList.contains("inmock"))return;   // the exam book: taps do nothingconst b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
+function tapPage(el,e){if(!el._rect||document.body.classList.contains("inmock"))return;   // the exam book: taps do nothing
+  const b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
   const hit=(el._marks||[]).find(k=>x>=k.r.x-.01&&x<=k.r.x+k.r.w+.01&&y>=k.r.y-.005&&y<=k.r.y+k.r.h+.005);
   if(hit){openItem(hit.id);return}
   let near=null,best=1e9;el._t.items.forEach((it,i)=>{const r=el._rect(i);if(!r)return;const dx=Math.max(r.x-x,0,x-r.x-r.w),dy=Math.max(r.y-y,0,y-r.y-r.h),dd=dx+dy*2;if(dd<best){best=dd;near=it.str}});
