@@ -326,6 +326,72 @@ const FEATURES = {
     if (!(await p.$$eval("#pWeak .wkrow", x => x.length))) bad("no weakest spots from mock answers");
   },
 
+  // Dec 17 request: on the zoomable OAP 1 map, tapping the zoomed part again zooms back out to the whole policy (animated, like zooming in),
+  // and the title, which a zoomed view would cut, is hidden while zoomed
+  "OAP 1 map: tap the zoomed part again to zoom out": async (p, s, bad) => {
+    await go(p, "#course");
+    await p.evaluate(() => { [...document.querySelectorAll("details.lesson")].find(d => /^3\./.test(d.querySelector("summary h3").textContent.trim())).open = true; });
+    await W(500);
+    const M = '[data-explainer="oap-map"] .omap';
+    if (!(await p.$(M))) return bad("no OAP 1 map in Lesson 3");
+    if (isPhone(s)) { await tap(p, s, M + " .omview"); await W(300); }
+    await p.locator(M + " svg").scrollIntoViewIfNeeded();
+    const st = () => p.evaluate(m => { const d = document.querySelector(m), sv = d.querySelector("svg"), t = sv.querySelector(".omtitle");
+      return { zoomed: d.classList.contains("zoomed"), vb: sv.getAttribute("viewBox"), title: getComputedStyle(t).opacity, on: (d.querySelector(".ompart.on") || {}).dataset?.part || "" }; }, M);
+    const whole = await st();
+    await tap(p, s, M + ' .ompart[data-part="liab"] .omh'); await W(150);
+    const mid = await st(); await W(700);
+    const z = await st();
+    if (!z.zoomed || z.on !== "liab") bad(`tapping Liability didn't zoom to it: ${JSON.stringify(z)}`);
+    if (mid.vb === whole.vb || mid.vb === z.vb) bad("zooming in isn't animated");
+    if (z.title !== "0") bad(`the map title shows while zoomed (opacity ${z.title})`);
+    await tap(p, s, M + ' .ompart[data-part="liab"] .omh'); await W(150);
+    const mid2 = await st(); await W(700);
+    const back = await st();
+    if (back.zoomed || back.on) bad(`tapping the zoomed part again didn't go back to the whole policy: ${JSON.stringify(back)}`);
+    if (mid2.vb === z.vb || mid2.vb === back.vb) bad("zooming out isn't animated");
+    if (back.title !== "1") bad(`the map title is hidden in the whole view (opacity ${back.title})`);
+    // plain-words pop-ups: every chip and every line of every part has one; each chip points at a line of its part
+    const pw = await p.evaluate(m => { const d = document.querySelector(m), out = [];
+      for (const g of d.querySelectorAll(".ompart")) { const id = g.dataset.part; d.querySelector(`.omj[data-j="${id}"]`).click();
+        const lis = [...d.querySelectorAll(".ompanel li")], refs = new Set(lis.map(l => l.dataset.ref).filter(Boolean));
+        lis.forEach((l, i) => { if (!l.dataset.pw) out.push(`${id}: line ${i + 1} has no plain words`); });
+        g.querySelectorAll(":scope > .omc").forEach(k => { if (!k.dataset.pw) out.push(`${id}: chip "${k.textContent}" has no plain words`); if (!refs.has(k.dataset.ref)) out.push(`${id}: chip "${k.textContent}" points at no line`); }); }
+      d.querySelector('.omctl [data-m="all"]').click(); return out; }, M);
+    pw.slice(0, 5).forEach(x => bad(x));
+    await W(700);
+    const pop = () => p.evaluate(m => { const e = document.getElementById("pwpop"), hl = document.querySelector(m + " .ompanel li.hl"), d = document.querySelector(m);
+      const r = e && !e.hidden ? e.getBoundingClientRect() : null, l = e && e._for ? e._for.getBoundingClientRect() : null;
+      return { open: !!r, text: r ? e.textContent : "", inScreen: r ? r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight : null,
+        covers: r && l ? !(r.bottom <= l.top + 1 || r.top >= l.bottom - 1) : false, hl: hl ? hl.dataset.ref : "", zoomed: d.classList.contains("zoomed") }; }, M);
+    // zoomed in: a chip lights up its line and shows its plain words, and stays zoomed; the card itself zooms out
+    await tap(p, s, M + ' .ompart[data-part="unins"] .omh'); await W(800);
+    await tap(p, s, M + ' .ompart[data-part="unins"] .omc[data-ref="l3"]'); await W(700);
+    const c = await pop();
+    if (!c.zoomed) bad("tapping the 95% / 5% chip zoomed out");
+    if (c.hl !== "l3") bad(`the 95% / 5% chip didn't light up its 5.5 line (lit: '${c.hl}')`);
+    if (!c.open || !/95%/.test(c.text)) bad(`no plain words for the 95% / 5% line: ${JSON.stringify(c)}`);
+    if (c.open && (!c.inScreen || c.covers)) bad(`the pop-up leaves the screen or covers its line: ${JSON.stringify(c)}`);
+    await tap(p, s, M + ' .ompart[data-part="unins"] .omh'); await W(800);
+    if ((await pop()).zoomed) bad("tapping the zoomed card (not a chip) didn't zoom out");
+    // a line's pop-up: hover on desktop (gone when the mouse leaves); tap on a phone (a second tap closes it)
+    await p.evaluate(m => document.querySelector(m + ' .omj[data-j="liab"]').click(), M); await W(800);
+    const L = M + ' .ompanel li[data-ref="l1"]';
+    await p.locator(L).scrollIntoViewIfNeeded();
+    if (isPhone(s)) {
+      await tap(p, s, L); await W(250); const a = await pop();
+      if (!a.open || !/anyone driving your car/.test(a.text)) bad(`phone: tapping a line didn't show its plain words: ${JSON.stringify(a)}`);
+      if (a.open && (!a.inScreen || a.covers)) bad(`phone: the pop-up leaves the screen or covers its line: ${JSON.stringify(a)}`);
+      await tap(p, s, L); await W(250); if ((await pop()).open) bad("phone: a second tap didn't close the pop-up");
+    } else {
+      await p.hover(L); await W(250); const a = await pop();
+      if (!a.open || !/anyone driving your car/.test(a.text)) bad(`desktop: hovering a line didn't show its plain words: ${JSON.stringify(a)}`);
+      if (a.open && (!a.inScreen || a.covers)) bad(`desktop: the pop-up leaves the screen or covers its line: ${JSON.stringify(a)}`);
+      await p.hover(M + " .ompanel h4"); await W(250); if ((await pop()).open) bad("desktop: the pop-up stays after the mouse leaves");
+    }
+    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) bad("the page scrolls sideways with the pop-ups");
+  },
+
   "Course: Lesson 3 folds and poster": async (p, s, bad) => {
     await go(p, "#course");
     await p.evaluate(() => { [...document.querySelectorAll("details.lesson")].find(d => /^3\./.test(d.querySelector("summary h3").textContent.trim())).open = true; });

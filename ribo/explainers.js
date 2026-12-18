@@ -18,6 +18,74 @@ const EXPLAINERS=[
  sub:"OAP 1, sections 3 to 7",
  about:"The whole Ontario auto policy as one picture: liability, accident benefits, uninsured automobile, DCPD, the four Loss or Damage coverages, and how deductibles follow your % of fault. Tap or pinch to zoom in.",
  tool:{type:"oapmap",label:"zoomable map",
+  // plain words for every line (l) and example (e) of each part, from the same section; k: the line ("l2") or example ("e0") each chip points to.
+  // Only facts and numbers the part's own lines and examples already give.
+  plain:{
+   liab:{k:["l0","l0","l0","l2"],
+    l:["If the law says you must pay someone you hurt, or whose car or things you damaged, your insurer pays them for you. It stops at your limit: the most it will pay, shown on your Certificate.",
+     "It protects you, and also anyone driving your car with your OK.",
+     "After any accident, write to your insurer within 7 days and give all the details.",
+     "If two policies cover the same accident (your two cars, or you driving a car you don't own), they split the bill by their limits. Together they never pay more than the biggest single limit.",
+     "Two people named on the same policy who sue each other don't get a limit each: they share one.",
+     "You crash a rented car: the policy of whoever rented it pays first, then the driver's policy, and the owner's policy last."],
+    e:["One $500,000 limit for both owners together: the insurer pays $500,000 at most, not $800,000, plus legal costs and interest after the judgment."]},
+   ab:{k:["l0","l3","l4"],
+    l:["If you are hurt in a car accident, your own policy pays these benefits. It doesn't matter who caused the accident.",
+     "Every policy has three: medical, rehabilitation (help to recover) and attendant care (a person who helps look after you).",
+     "Anything more than the standard benefits is optional: you pay extra to add it.",
+     "Tell your insurer about the accident within 7 days. If you can't, tell them as soon as you can.",
+     "The insurer sends you an application form. Fill it in and send it back within 30 days of getting it.",
+     "Late, but with a good reason? You can still get the benefits; the money may just come later."]},
+   unins:{k:["l1","l3","l6"],
+    l:["Hurt by a driver with no insurance, or by a driver who drove off and was never found? Your own policy pays for your injuries.",
+     "Your car is paid only when you know who the uninsured driver is. The most is $25,000, and you pay the first $300.",
+     "A hit-and-run driver who is never found: this part pays nothing for your car. Your Loss or Damage cover may pay instead.",
+     "One claim for both injuries and your car: injuries are paid first from 95% of the money, your car from the last 5%. With $200,000: $190,000 for injuries, $10,000 for the car.",
+     "The most this part pays is the minimum liability limits.",
+     "Hurt by an uninsured driver? Write to your insurer within 30 days, and send the proof within 90 days.",
+     "Hit and run: call the police within 24 hours, and give your insurer a written statement within 30 days."],
+    e:["The money stops at $200,000. Injuries get 95% ($190,000) and the car gets 5% ($10,000), even though the car was worth $20,000."]},
+   dcpd:{k:["l0","l1","l2","l5"],
+    l:["When another driver damages your car in Ontario, you claim from your own insurer, not theirs. It pays for the car, what was in it, and the time you can't use it.",
+     "It works only if at least one other car in the accident has insurance.",
+     "It pays the part that wasn't your fault: 25% your fault, so it pays 75%. The Fault Determination Rules decide the %.",
+     "You pay only part of your deductible: the same % as the part you're not at fault for. A $300 deductible at 75% not at fault: you pay $225. You can't sue anyone for it.",
+     "Two accidents mean two claims and two deductibles. Two cars damaged mean one deductible each.",
+     "You can tell your insurer in writing that you don't want DCPD (OPCF 49). Then you have no DCPD, and the insurer can't offer you Collision or Upset.",
+     "Tell your insurer in writing within 7 days. If they ask, give a sworn statement (a statutory declaration) within 90 days."],
+    e:["The other driver caused it all: you get the whole $12,000, minus your $500 deductible: $11,500.",
+     "You caused 25%, so DCPD pays 75%: $9,000 of the $12,000, minus 75% of the $300 deductible ($225). You get $8,775."]},
+   ld:{k:[],
+    l:["Cover for your own car is optional. You pick one of four kinds, and your choice is printed on your Certificate.",
+     "It pays only for damage DCPD doesn't pay, or for all of it if you said no to DCPD.",
+     "If you are covered for fire or lightning, a fire or lightning claim has no deductible: you pay nothing yourself.",
+     "Tell your insurer in writing within 7 days. If they ask, give a sworn statement (a statutory declaration) within 90 days."]},
+   sp:{k:["l0","l0"],
+    l:["Pays only for the causes on its list, like fire, theft, lightning, wind or hail. A cause that isn't on the list isn't covered.",
+     "If someone you live with steals the car, or a worker whose job is to drive or fix it, it isn't covered."]},
+   comp:{k:["l2"],
+    l:["Pays for almost anything that happens to your car, except hitting something or tipping over.",
+     "The policy's exclusions still apply. For example, theft by someone you live with isn't covered.",
+     "Covers everything on the Specified Perils list, plus things like falling or flying objects and vandalism."]},
+   col:{k:["l2","l0"],
+    l:["Pays when your car hits something or tips over. Something includes the ground, things in or on it, and a car hooked to yours.",
+     "If you said no to DCPD, the insurer can't sell you Collision or Upset.",
+     "When DCPD pays the part you didn't cause, Collision pays the part you did cause, minus that same share of its deductible. 25% your fault with a $500 deductible: you pay $125."],
+    e:["All your fault, so DCPD pays nothing. Collision pays $12,000 minus the $500 deductible: $11,500."]},
+   ap:{k:["l1"],
+    l:["All Perils is Collision or Upset and Comprehensive in one.",
+     "Unlike the other three, it also covers theft by someone you live with, or by a worker who drives or fixes the car."]},
+   ded:{k:["e0","e1","e2"],
+    l:["The deductible is the part of each claim you pay yourself. The insurer pays the rest. Your amount is on your Certificate.",
+     "DCPD pays your not-at-fault share, and you pay that same share of its deductible. 75% not at fault, $300 deductible: you pay $225.",
+     "Collision pays your at-fault share, and you pay that same share of its deductible. 25% at fault, $500 deductible: you pay $125.",
+     "At 25% at fault the two covers split the damage 75 / 25, and each one takes only its share of its own deductible.",
+     "Every claim has its own deductible, and so does every car.",
+     "If your car and things inside it are both damaged, the DCPD deductible comes off the car's money first.",
+     "If you are covered for fire or lightning, a fire or lightning claim has no deductible: you pay nothing yourself."],
+    e:["75% of $12,000 is $9,000. 75% of the $300 deductible is $225. You get $9,000 − $225 = $8,775.",
+     "Things in the car count too: a rented sander worth $600. 75% of $600 is $450, minus 75% of the $500 deductible ($375): you get $75.",
+     "Both covers on $5,000 of damage: DCPD gives $3,525 and Collision gives $1,125, so you get $4,650."]}},
   // r = [x, y, w, h] on a picture 1000 wide; its height follows the lowest part. lines and ex: [text, section]. go: explainers to open.
   parts:[
    {id:"liab",t:"Liability",s:"Section 3",tone:"a",r:[20,100,470,420],one:"Pays others you hurt, or whose property you damage",
@@ -445,6 +513,21 @@ const EXPLAINERS=[
 (function(){
 const NS="http://www.w3.org/2000/svg",V=window.riboVoice||null;
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+/* a small plain-words pop-up for any [data-pw] item (the OAP 1 map first; other explainers can use it). Fixed, so the page never moves;
+   below the item, or above it when there's no room, never over it; always inside the screen. show(x, pin): pinned by a tap or click. */
+function oapPop(){let el=document.getElementById("pwpop");
+ if(!el){el=document.createElement("div");el.id="pwpop";el.className="pwpop";el.setAttribute("role","tooltip");el.hidden=true;document.body.appendChild(el);
+  const hide=()=>{if(el._for)el._for.removeAttribute("aria-describedby");el.hidden=true;el._for=null;el._pin=false};
+  el._place=()=>{const x=el._for;if(!x)return;const r=x.getBoundingClientRect(),m=8;if(r.bottom<0||r.top>innerHeight){hide();return}
+   const w=Math.min(320,innerWidth-2*m);el.style.width=w+"px";const h=el.offsetHeight;
+   let top=r.bottom+6;if(top+h>innerHeight-m)top=r.top-6-h>=m?r.top-6-h:Math.max(m,innerHeight-m-h);
+   el.style.left=Math.min(Math.max(m,r.left),innerWidth-m-w)+"px";el.style.top=top+"px"};
+  el._hide=hide;addEventListener("scroll",()=>{if(!el.hidden)el._place()},{passive:true,capture:true});addEventListener("resize",hide);
+  document.addEventListener("pointerdown",e=>{if(el.hidden||!e.target.closest)return;if(e.target.closest("#pwpop")||(el._for&&el._for.contains(e.target)))return;hide()},true);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!el.hidden)hide()})}
+ const show=(x,pin)=>{if(!x||!x.dataset.pw)return;if(el._for&&el._for!==x)el._for.removeAttribute("aria-describedby");
+  el.textContent=x.dataset.pw;el._for=x;el._pin=!!pin;el.hidden=false;x.setAttribute("aria-describedby","pwpop");el._place()};
+ return {show,hide:x=>{if(!el.hidden&&el._for===x&&!el._pin)el._hide()},toggle:x=>{if(!el.hidden&&el._for===x&&el._pin)el._hide();else show(x,true)},el}}
 const byId=id=>EXPLAINERS.find(x=>x.id===id);
 const players=[];
 
@@ -475,6 +558,7 @@ const money=v=>"$"+Math.round(v).toLocaleString("en-CA");
 const TOOLS={
  // One zoomable picture of the whole policy. Tap a part to zoom to it; pinch, drag, trackpad pinch or + / − also work. The panel below repeats the part in plain text.
  oapmap(box,t){
+  /* oapPop (below, shared): one small fixed pop-up for [data-pw] items */
   /* a small scene per part, drawn in a 420 x 100 box and scaled into the tile */
   const car=(x,y,c)=>`<g transform="translate(${x} ${y})"><rect x="-34" y="-12" width="68" height="20" rx="7" class="${c}"/><path d="M-22 -12L-13 -28H13L22 -12Z" class="${c}"/><circle cx="-19" cy="9" r="7" class="pw"/><circle cx="19" cy="9" r="7" class="pw"/></g>`;
   const man=(x,y,c)=>`<g transform="translate(${x} ${y})"><circle cx="0" cy="-26" r="9" class="${c}"/><path d="M-15 12V-4a10 10 0 0 1 10-10H5a10 10 0 0 1 10 10V12Z" class="${c}"/></g>`;
@@ -494,6 +578,7 @@ const TOOLS={
    comp:S(car(150,62,"py")+tree(250,66)+`<g class="pa">${[0,1,2,3,4].map(i=>`<path d="M${300+i*18} ${12+(i%2)*14}v10"/>`).join("")}</g>`),
    col:S(car(170,62,"py")+bst(222,46)+pole(250,70)+`<path d="M60 52H120" class="pa"/>`),
    ap:S(car(130,62,"py")+bst(182,46)+pole(208,70)+fire(290,60)+tree(360,66))};
+  const PL=t.plain||{},PK=(id,ki)=>((PL[id]||{}).k||[])[ki]||"",PW=(id,ref)=>{const o=PL[id];if(!o||!ref)return"";return ((ref[0]==="e"?o.e:o.l)||[])[+ref.slice(1)]||""};
   const P=t.parts,W=1000,H=Math.max(...P.map(p=>p.r[1]+p.r[3]))+20,byP=id=>P.find(p=>p.id===id),esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
   const wrap=(s,n)=>{const out=[];let l="";s.split(" ").forEach(w=>{if(l&&(l+" "+w).length>n){out.push(l);l=w}else l=l?l+" "+w:w});if(l)out.push(l);return out};
   const d=document.createElement("div");d.className="xtool omap";
@@ -509,8 +594,9 @@ const TOOLS={
 <text x="${px+bw*(1-f)/2}" y="${yy+29}" text-anchor="middle" class="ombt">DCPD 75%</text><text x="${px+bw*(1-f)+bw*f/2}" y="${yy+29}" text-anchor="middle" class="ombt">You 25%</text>`;yy+=44;
     [["nf","DCPD: the 75% not your fault, minus 75% of its deductible"],["af","Collision: your 25%, minus 25% of its deductible"]].forEach(([c,s])=>{wrap(s,40).forEach((l,i)=>{yy+=26;g+=`<text x="${px+(i?0:0)}" y="${yy}" class="omo omk ${c}" font-size="20">${esc(l)}</text>`})})}
    if(PICS[p.id]){const pw=w-(sub?28:48),ph=sub?78:108;g+=PICS[p.id](px,yy+(sub?10:14),pw,ph);yy+=ph+(sub?6:10)}
-   let cx=px,cy=yy+(sub?16:20);p.keys.forEach(k=>{const cw=k.length*cf*.52+(sub?18:26);if(cx+cw>x+w-(sub?14:24)){cx=px;cy+=ch+10}
-    g+=`<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="${ch/2}" class="omchip"/><text x="${cx+cw/2}" y="${cy+ch*.66}" text-anchor="middle" class="omct" font-size="${cf}">${esc(k)}</text>`;cx+=cw+10});
+   let cx=px,cy=yy+(sub?16:20);p.keys.forEach((k,ki)=>{const cw=k.length*cf*.52+(sub?18:26);if(cx+cw>x+w-(sub?14:24)){cx=px;cy+=ch+10}
+    const ref=PK(p.id,ki),pw=PW(p.id,ref);   // the chip's line in the list, and its plain words
+    g+=`<g class="omc" data-ref="${ref}"${pw?` data-pw="${esc(pw)}"`:""} tabindex="0" role="button" aria-label="${esc(k)}: show its line"><rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="${ch/2}" class="omchip"/><text x="${cx+cw/2}" y="${cy+ch*.66}" text-anchor="middle" class="omct" font-size="${cf}">${esc(k)}</text></g>`;cx+=cw+10});
    svg+=g+"</g>"});
   svg+="</svg>";
   d.innerHTML=`<button type="button" class="btn ghost omview" aria-pressed="false">Show as one picture</button><div class="omctl"><button type="button" class="btn ghost" data-m="all">Whole policy</button><button type="button" class="btn ghost" data-m="in" aria-label="Zoom in">+</button><button type="button" class="btn ghost" data-m="out" aria-label="Zoom out">−</button></div>
@@ -527,13 +613,14 @@ const TOOLS={
   function show(p){cur=p;d.querySelectorAll(".ompart").forEach(g=>g.classList.toggle("on",!!p&&g.dataset.part===p.id));
    d.querySelectorAll(".omj").forEach(b=>b.setAttribute("aria-pressed",String(!!p&&b.dataset.j===p.id)));
    if(!p){panel.innerHTML=`<p class="xhint">Tap a part of the picture, or a name above, to zoom in. Pinch or use + and − to zoom; drag to move around.</p>`;return}
-   const par=p.in?byP(p.in):null,li=a=>`<li>${esc(a[0])} <span class="xsec">${esc(a[1])}</span></li>`;
-   panel.innerHTML=`<h4>${esc(p.t)} <span class="xsec">${esc(p.s)}</span></h4><ul>${p.lines.map(li).join("")}</ul>${par?`<p class="ompar">${esc(par.t)} (${esc(par.s)}):</p><ul>${par.lines.map(li).join("")}</ul>`:""}${p.ex?`<div class="omex"><b>Examples from the policy</b><ul>${p.ex.map(li).join("")}</ul></div>`:""}${(p.go||(par&&par.go)||[]).length?`<div class="omgo">${(p.go||par.go).map(id=>{const x=byId(id);return x?`<button type="button" class="btn ghost" data-open-explainer="${id}">Step by step: ${esc(x.title)}</button>`:""}).join("")}</div>`:""}${readerLink(p.s)}`}
+   const par=p.in?byP(p.in):null,li=(id,c)=>(a,i)=>{const ref=c+i,pw=PW(id,ref);return `<li${id===p.id?` data-ref="${ref}"`:""}${pw?` data-pw="${esc(pw)}" tabindex="0"`:""}>${esc(a[0])} <span class="xsec">${esc(a[1])}</span></li>`};
+   panel.innerHTML=`<h4>${esc(p.t)} <span class="xsec">${esc(p.s)}</span></h4><ul>${p.lines.map(li(p.id,"l")).join("")}</ul>${par?`<p class="ompar">${esc(par.t)} (${esc(par.s)}):</p><ul>${par.lines.map(li(par.id,"l")).join("")}</ul>`:""}${p.ex?`<div class="omex"><b>Examples from the policy</b><ul>${p.ex.map(li(p.id,"e")).join("")}</ul></div>`:""}${(p.go||(par&&par.go)||[]).length?`<div class="omgo">${(p.go||par.go).map(id=>{const x=byId(id);return x?`<button type="button" class="btn ghost" data-open-explainer="${id}">Step by step: ${esc(x.title)}</button>`:""}).join("")}</div>`:""}${readerLink(p.s)}`}
   /* on the OAP 1 map only: jump to the same section in the OAP 1 reader on the Laws page */
   function readerLink(sec){if(!d.closest('[data-explainer="oap-map"],[data-xid="oap-map"]')||!window.LAWS||!LAWS.items.oap)return"";const m=String(sec||"").match(/(\d+(?:\.\d+)*)/);if(!m)return"";
     const parts=m[1].split("."),at=parts.map((x,i)=>"lw-oap-"+parts.slice(0,parts.length-i).join("-")).join("|");
     return `<p class="omread" data-noabbr><a href="#laws" data-open-law="oap" data-at="${at}">Read section ${esc(m[1])} in the OAP 1 reader</a></p>`}
-  const zoomTo=id=>{const p=byP(id);go(clamp(fit(p.r,p.in?14:20)));show(p)};
+  const zoomTo=id=>{if(cur&&cur.id===id&&d.classList.contains("zoomed")){whole();return}   // the part already zoomed, tapped again: back to the whole policy, the same smooth zoom
+   const p=byP(id);go(clamp(fit(p.r,p.in?14:20)));show(p)};
   const whole=()=>{go(fit([0,0,W,H],0));show(null)};
   function zoomBy(k,cx,cy){const full=fit([0,0,W,H],0),nw=Math.max(170,Math.min(full.w,vb.w*k)),r=nw/vb.w;if(cx==null){cx=vb.x+vb.w/2;cy=vb.y+vb.h/2}
    set(clamp({x:cx-(cx-vb.x)*r,y:cy-(cy-vb.y)*r,w:nw,h:vb.h*r}))}
@@ -547,7 +634,15 @@ const TOOLS={
   vt.onclick=()=>{const pic=d.classList.toggle("pic");vt.setAttribute("aria-pressed",String(pic));vt.textContent=pic?"Show as a list":"Show as one picture";d.appendChild(panel);unexp();show(null)};
   addEventListener("resize",()=>{if(innerWidth>640&&panel.parentNode===list){d.appendChild(panel);unexp()}});
   d.querySelector(".omjump").onclick=e=>{const b=e.target.closest("[data-j]");if(b)zoomTo(b.dataset.j)};
-  s.addEventListener("keydown",e=>{const g=e.target.closest(".ompart");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();zoomTo(g.dataset.part)}else if(e.key==="Escape")whole()});
+  s.addEventListener("keydown",e=>{const k=e.target.closest(".omc"),g=e.target.closest(".ompart");if((k||g)&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(g,k)}else if(e.key==="Escape")whole()});
+  /* Dec 17 request: zoomed in, a chip lights up its line in the list (with its plain words); anywhere else on the card zooms back out */
+  function pick(g,k){const z=d.classList.contains("zoomed");
+   if(!g){if(z)whole();return}
+   if(z&&cur&&cur.id===g.dataset.part){if(k)hilite(k.dataset.ref,k);else whole();return}
+   zoomTo(g.dataset.part);if(k)hilite(k.dataset.ref)}
+  function hilite(ref,from){panel.querySelectorAll("li.hl").forEach(x=>x.classList.remove("hl"));const l=ref&&panel.querySelector(`li[data-ref="${ref}"]`);if(!l)return;
+   l.classList.add("hl");const r=l.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)l.scrollIntoView({block:"nearest",behavior:reducedMotion.matches?"auto":"smooth"});
+   setTimeout(()=>POP.show(l,true),r.top<0||r.bottom>innerHeight?380:0)}
   // touch, pen and mouse: tap = zoom to the part; one finger drags when zoomed; two fingers pinch
   const pts=new Map();let moved=0,pinch=null;
   const toSvg=(cx,cy)=>{const b=s.getBoundingClientRect();return{x:vb.x+(cx-b.left)*vb.w/b.width,y:vb.y+(cy-b.top)*vb.h/b.height}};
@@ -557,9 +652,13 @@ const TOOLS={
    if(pts.size===1&&(d.classList.contains("zoomed"))&&(e.pointerType!=="mouse"||e.buttons===1)){cancelAnimationFrame(anim);if(moved>6)s.setPointerCapture?.(e.pointerId);const b=s.getBoundingClientRect();set(clamp({...vb,x:vb.x-dx*vb.w/b.width,y:vb.y-dy*vb.h/b.height}))}
    p.x=e.clientX;p.y=e.clientY});
   const end=e=>{const was=pts.size;pts.delete(e.pointerId);if(pts.size<2)pinch=null;
-   if(e.type==="pointerup"&&was===1&&moved<8){const g=e.target.closest&&e.target.closest(".ompart");if(g)zoomTo(g.dataset.part)}};
+   if(e.type==="pointerup"&&was===1&&moved<8&&e.target.closest)pick(e.target.closest(".ompart"),e.target.closest(".omc"))};
   s.addEventListener("pointerup",end);s.addEventListener("pointercancel",end);
   s.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();cancelAnimationFrame(anim);const m=toSvg(e.clientX,e.clientY);zoomBy(Math.exp(e.deltaY*.01),m.x,m.y)},{passive:false});
+  const POP=oapPop();d.addEventListener("pointerover",e=>{const x=e.target.closest&&e.target.closest("[data-pw]");if(x&&e.pointerType==="mouse")POP.show(x)});
+  d.addEventListener("pointerout",e=>{const x=e.target.closest&&e.target.closest("[data-pw]");if(x&&e.pointerType==="mouse"&&!x.contains(e.relatedTarget))POP.hide(x)});
+  d.addEventListener("focusin",e=>{const x=e.target.closest("[data-pw]");if(x)POP.show(x)});d.addEventListener("focusout",e=>{const x=e.target.closest("[data-pw]");if(x)POP.hide(x)});
+  panel.addEventListener("click",e=>{const x=e.target.closest("li[data-pw]");if(x)POP.toggle(x)});
   box.appendChild(d);set(fit([0,0,W,H],0));show(null);
   addEventListener("resize",()=>{if(!cur)set(fit([0,0,W,H],0))})},
  // 5.5: injuries come first on 95% of the limit, the car on 5%. Only splits the text gives are drawn.
