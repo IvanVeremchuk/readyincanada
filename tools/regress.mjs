@@ -52,7 +52,8 @@ const FEATURES = {
     await p.evaluate(() => { const g = Object.keys(SETS).find(k => SETS[k].q.length < 115); setMode("mock"); mockStart(g); mock.ans = mock.ans.map(() => 0); mockFinish();
       for (let k = 0; k < 10; k++) { deckKey = "num"; grade(true); } location.hash = "#plan"; });
     await W(600); await setDays(3);
-    const r = await p.evaluate(() => [...document.querySelectorAll("ol.final li")].map(li => ({ done: li.classList.contains("fdone"), t: li.innerText.replace(/\s+/g, " ").slice(0, 200),
+    // textContent: a done step is folded (task 248), its button inside the closed <details>
+    const r = await p.evaluate(() => [...document.querySelectorAll("ol.final li")].map(li => ({ done: li.classList.contains("fdone"), t: li.textContent.replace(/\s+/g, " ").slice(0, 200),
       primary: !!li.querySelector(".btn:not(.ghost)") })));
     if (before) bad(`${before} steps ticked on a fresh profile`);
     if (!r[0] || !r[0].done || !/Done today: \d+%/.test(r[0].t) || !/Redo its misses/.test(r[0].t)) bad("Gaps mock not ticked after taking it: " + (r[0] && r[0].t));
@@ -559,6 +560,46 @@ const FEATURES = {
 
   // task 237: Numbers and OPCF cards match their sources: OPCF 2 has a card (the sheet lists it); the accident card is about injury or damage
   // (OAP 1 1.4.4); the outside-law numbers name their law (HTA s. 199 (1) and Reg. 596 s. 11, CAIA s. 2 (3), O. Reg. 419/15 s. 3, Reg. 552 s. 1.5 (1))
+  // task 248: in the last 3 days, Today says what to click next: a "Do this next" badge (CSS only: Read to me says the same words) on the first open step,
+  // finished steps fold to one line with a ✓, and a finished round's result has one big button back to the plan that names the next step.
+  "Today, last 3 days: Do this next, folded done steps, back to the plan": async (p, s, bad) => {
+    await go(p, "#plan");
+    await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 3); const i = document.getElementById("examDate");
+      i.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); i.dispatchEvent(new Event("change")); });
+    await W(400);
+    const a = await p.evaluate(() => { const box = document.querySelector("#today"), now = box.querySelectorAll(".final li.fnow"), li = now[0];
+      return { head: (box.querySelector(".next b") || {}).textContent || "", n: now.length, cur: li && li.getAttribute("aria-current"), badge: li ? getComputedStyle(li, "::before").content : "",
+        filled: li ? !!li.querySelector("button.btn:not(.ghost)") : false, words: li ? /Do this next/.test(li.textContent) : true, name: box._next }; });
+    if (!/3 days to go/.test(a.head)) return bad(`Today is not the 3-days plan: '${a.head}'`);
+    if (a.n !== 1 || a.cur !== "step") bad(`${a.n} steps marked as next (aria-current: ${a.cur})`);
+    if (!/Do this next/.test(a.badge)) bad(`no "Do this next" badge: ${a.badge}`);
+    if (!a.filled) bad("the next step's button is not the filled one");
+    if (a.words) bad("the badge put words into the step's text (Read to me would change)");
+    // Numbers cards done today: that step folds to one line with a ✓, and opens on a tap
+    await p.evaluate(() => { const d = dayEntry(); d.kd = Object.assign(d.kd || {}, { num: 10 }); store.set("ribo-log", log); renderToday(); });
+    const f = await p.evaluate(() => { const li = [...document.querySelectorAll("#today .final li")].find(l => /^Numbers cards/.test(l.textContent)), sm = li && li.querySelector("summary");
+      return { done: !!li && li.classList.contains("fdone"), sum: sm ? sm.textContent : "", h: sm ? Math.round(sm.getBoundingClientRect().height) : 0, open: !!(li && li.querySelector("details[open]")), btn: !!(li && li.querySelector("button") && li.querySelector("button").checkVisibility()) }; });
+    if (!f.done || !/✓ Done today/.test(f.sum)) bad(`Numbers cards done but not folded with a ✓: ${JSON.stringify(f)}`);
+    else { if (f.h > 60) bad(`the folded step is ${f.h}px tall`); if (f.open || f.btn) bad(`the folded step shows its text or button before a tap (${JSON.stringify(f)})`); }
+    // a finished drill round: one big button back to the plan, naming the next step; the plan then shows the drill as done
+    await p.evaluate(() => { topic = "weak"; setMode("practice"); location.hash = "#practice"; buildFilters(); start(); deck = deck.slice(0, 1); render(); });
+    await W(500);
+    await tap(p, s, "#quiz .opts .opt"); await W(400);
+    await p.evaluate(() => { const n = document.getElementById("next"); if (n) n.click(); }); await W(600);
+    const r = await p.evaluate(() => { const b = document.querySelectorAll("#quiz a.tdnext"), f = document.querySelectorAll("#quiz .qcard .btn:not(.ghost)");
+      return { n: b.length, t: b[0] ? b[0].textContent : "", filled: f.length, h: b[0] ? Math.round(b[0].getBoundingClientRect().height) : 0, next: document.querySelector("#today")._next }; });
+    if (r.n !== 1) return bad(`round result: ${r.n} back-to-plan buttons`);
+    if (!/^Back to today's plan: next is \S/.test(r.t)) bad(`round result button: '${r.t}'`);
+    if (/Hard-topics drill/.test(r.t)) bad("the drill just finished is still named as next");
+    if (r.filled !== 1) bad(`round result has ${r.filled} filled buttons (want one: back to the plan)`);
+    if (r.h < 44) bad(`the back-to-plan button is ${r.h}px tall`);
+    await tap(p, s, "#quiz a.tdnext"); await W(700);
+    const back = await p.evaluate(() => ({ hash: location.hash, drill: ([...document.querySelectorAll("#today .final li")].find(l => /Hard-topics drill/.test(l.textContent)) || { className: "" }).className }));
+    if (back.hash !== "#plan") bad(`the button went to ${back.hash}`);
+    if (!/fdone/.test(back.drill)) bad("after the drill round, the plan doesn't show the drill as done");
+    await p.evaluate(() => { const i = document.getElementById("examDate"); i.value = ""; i.dispatchEvent(new Event("change")); });
+  },
+
   // task 240: in cancellation notice text, the reason (missed payment / other reasons) and the method (registered mail / in person / courier / e-mail)
   // stand out, each method with an aria-hidden icon; the words don't change (Read to me clips still match); never in a stem or option.
   // Collision, Comprehensive, Specified Perils, All Perils are tappable terms like DCPD, with "See it in OAP 1 (s. 7.1.2)".

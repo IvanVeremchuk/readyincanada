@@ -379,7 +379,12 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .today .next{font-size:16px} .today .next b{display:block;font:800 18px var(--display);margin-bottom:2px}
 .final{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:14px}.final li{font-size:15.5px;line-height:1.45}.final li b{display:block;font-size:16.5px}
 /* phones: once answered, "Next question" stays at the bottom of the screen while the answer is read (round 3 #8) */
-@media (max-width:640px){#quiz .fb .nextrow{position:sticky;bottom:0;z-index:5;margin:12px -16px 0!important;padding:10px 76px calc(10px + env(safe-area-inset-bottom,0px)) 16px;background:var(--paper);box-shadow:0 -8px 12px -10px rgba(0,0,0,.3)} #quiz .fb .nextrow .btn{width:100%}} .final li.fdone>b{color:var(--muted)} .final .fdtick{display:table;margin:2px 0 4px;padding:1px 10px;border-radius:999px;background:#e3f1ec;color:#0f5e56;font-weight:700;font-size:13.5px}.final .btn{margin-top:6px}
+@media (max-width:640px){#quiz .fb .nextrow{position:sticky;bottom:0;z-index:5;margin:12px -16px 0!important;padding:10px 76px calc(10px + env(safe-area-inset-bottom,0px)) 16px;background:var(--paper);box-shadow:0 -8px 12px -10px rgba(0,0,0,.3)} #quiz .fb .nextrow .btn{width:100%}} .final li.fdone>b{color:var(--muted)}
+.final li.fdone summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:32px} .final li.fdone summary::-webkit-details-marker{display:none}
+.final li.fdone summary b{color:var(--muted);font-weight:600} .final li.fdone summary .fdtick{margin:0} .final li.fdone details[open] summary{margin-bottom:4px}
+.final li.fnow{outline:2px solid var(--accent);outline-offset:6px;border-radius:6px}
+.final li.fnow::before{content:"\25B6\FE0E  Do this next";display:table;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--paper,#fff);font-weight:800;font-size:.85em;letter-spacing:.02em}
+.tdnext{display:block;width:100%;min-height:48px;margin-top:14px;padding:14px 16px;font-size:1.05em;text-align:center;box-sizing:border-box} .final .fdtick{display:table;margin:2px 0 4px;padding:1px 10px;border-radius:999px;background:#e3f1ec;color:#0f5e56;font-weight:700;font-size:13.5px}.final .btn{margin-top:6px}
 .today .vtime{margin:0}
 .wnh{margin:12px 0 4px;font-weight:700}.wnl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.wnl li{padding:6px 0 6px 10px;border-left:3px solid var(--line);line-height:1.45}.wnl li.mine{border-left-color:var(--accent)}.wnl .wk{font-weight:800;margin-right:6px}.wnl .wo{font-weight:700}.wnl .wy{font-style:normal;font-size:.85em;font-weight:700;color:var(--accent);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
 .rset>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:15px}
@@ -1926,9 +1931,10 @@ function render(){
     const say=isRedo?(n?`${n} still wrong. Redo them again, or go back to mixed practice.`:"All right this time. Back to mixed practice for new questions.")
       :(pct>=85?"Exam-ready on this topic. Keep it fresh with a mixed set.":pct>=75?"A pass, but too close. Aim for 85% in practice before exam day.":oneArea?"Below the 75% pass mark. Re-read the matching lesson and the source document, then try again.":"Below the 75% pass mark.")
       +(n&&!oneArea&&!isRedo?` Missed: ${byArea}.`:"");
-    const b1=n?`<button class="btn" type="button" id="redoRound">${isRedo?`Redo again (${n})`:`Redo the ${n} I got wrong`}</button>`:"";
-    const b2=isRedo?`<button class="btn${n?" ghost":""}" type="button" id="toMixed">Back to mixed practice</button>`:`<button class="btn${n?" ghost":""}" type="button" id="again">Next round</button>`;
-    box.innerHTML=`<div class="qcard"><div class="eyebrow">${isRedo?"Redo complete":"Set complete"}</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${say}</p><div class="rowbtns">${b1}${b2}<a class="btn ghost" href="#plan">Back to Today</a></div>${n?`<details class="rmiss"><summary>The ${n} you got wrong</summary><div class="rmlist"></div></details>`:""}</div>`;
+    const tn=todayNext();
+    const b1=n?`<button class="btn${tn?" ghost":""}" type="button" id="redoRound">${isRedo?`Redo again (${n})`:`Redo the ${n} I got wrong`}</button>`:"";
+    const b2=isRedo?`<button class="btn${n||tn?" ghost":""}" type="button" id="toMixed">Back to mixed practice</button>`:`<button class="btn${n||tn?" ghost":""}" type="button" id="again">Next round</button>`;
+    box.innerHTML=`<div class="qcard"><div class="eyebrow">${isRedo?"Redo complete":"Set complete"}</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${say}</p><div class="rowbtns">${b1}${b2}${tn?"":`<a class="btn ghost" href="#plan">Back to Today</a>`}</div>${tn}${n?`<details class="rmiss"><summary>The ${n} you got wrong</summary><div class="rmlist"></div></details>`:""}</div>`;
     if(n){const l=box.querySelector(".rmlist");ms.forEach(([q,a])=>l.appendChild(missEl(q,a,false)));
       $("#redoRound").onclick=()=>{redoDeck=ms.map(m=>m[0]);redoFrom="round";topic="mockredo";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}}
     if($("#again"))$("#again").onclick=start;
@@ -2220,12 +2226,13 @@ function mockResult(r){
   const per={};toDo.forEach(([q])=>{per[q.d]=(per[q.d]||0)+1});
   const sumTxt=toDo.length?`To review: ${[wrong.length?`${wrong.length} wrong`:"",skipped.length?`${skipped.length} not answered`:"",nFlag?`${nFlag} flagged`:""].filter(Boolean).join(", ")}. By area: ${Object.entries(per).sort((a,b)=>b[1]-a[1]).map(([d,n])=>`${DOMAINS[d]} ${n}`).join(", ")}. Each question below is folded: tap it to see why.`:"";
   const pct=Math.round(right/qs.length*100),title=r.set&&SETS[r.set]?(SETS[r.set].title||r.set)+" · ":"",when=new Date(r.t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+  const tn=todayNext();   // task 248: in the last days, one big button back to the plan
   box.innerHTML=`<div class="qcard"><div class="eyebrow">${title}${r.nf?"Not finished":"Mock exam result"} · ${when}${r.used?" · time used "+fmt(r.used):""}</div>
     <div class="qtext">${right} of ${qs.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div>
     <p>${r.nf?`Not finished: you answered ${answered} of ${qs.length}, fewer than half. This run isn't scored: it doesn't change your last or best mock score, "Am I ready?" or your Practice stats.`:r.set==="weak"?"This score is on your weakest questions only, so expect it to be lower than a full mock. Read why for each one you got wrong, then redo them.":pct>=85?"Exam-ready. Book the exam and keep doing a mixed set every couple of days.":pct>=75?"A pass, but too close for comfort. Re-study your weakest domain below and take another mock.":`Below the 75% pass mark. Re-read the lessons for ${nd<=2?"your weakest domain":"your two weakest domains"} and the source documents, then try again.`}</p>
     <div class="score" id="mDom"></div>
     ${wrong.length&&!r.nf?'<p>The ones you got wrong are now in "My mistakes" in Practice. Each leaves the list once you answer it right twice in a row.</p>':""}
-    <div class="rowbtns">${wrong.length?`<button class="btn" type="button" id="mRedoW">Redo the ${wrong.length} I got wrong</button>`:""}${skipped.length?`<button class="btn ghost" type="button" id="mRedoS">Redo the ${skipped.length} I skipped</button>`:""}<button class="btn ghost" type="button" id="mAgain">Take another mock exam</button></div></div>
+    <div class="rowbtns">${wrong.length?`<button class="btn${tn?" ghost":""}" type="button" id="mRedoW">Redo the ${wrong.length} I got wrong</button>`:""}${skipped.length?`<button class="btn ghost" type="button" id="mRedoS">Redo the ${skipped.length} I skipped</button>`:""}<button class="btn ghost" type="button" id="mAgain">Take another mock exam</button></div>${tn}</div>
     ${toDo.length?`<p class="msum" id="mSum">${sumTxt}</p><div class="mfilt" id="mFilt" role="group" aria-label="Show only"></div>`:""}
     ${wrong.length?`<section id="mMissS"><h3>Questions you got wrong (<span class="mcount">${wrong.length}</span>)</h3><div class="mlist" id="mMiss" style="display:flex;flex-direction:column;gap:12px"></div></section>`:""}
     ${skipped.length?`<section id="mSkipS"><h3>Questions you didn't answer (<span class="mcount">${skipped.length}</span>)</h3><div class="mlist" id="mSkip" style="display:flex;flex-direction:column;gap:12px"></div></section>`:""}
@@ -2589,6 +2596,9 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
     else{groups.forEach((g,k)=>{let at=marks[k];g.forEach(e=>{at.after(e);at=e})});d.hidden=true}}})();
 
 /* ---------- the last 7 days: a fixed order of things that already exist, one button each ---------- */
+function todayNext(){const ed=$("#examDate"),cal=ed?examDays(ed.value):null;if(cal==null||cal<1||cal>7)return"";
+  renderToday();const n=($("#today")||{})._next,e=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+  return`<a class="btn tdnext" href="#plan" data-noabbr>Back to today's plan${n?`: next is ${e(n)}`:": every step is done"}</a>`}
 function finalDays(box,left,mist){
   const go={mock:k=>{location.hash="#practice";setMode("mock");mockReady(k);setTimeout(mockTop,50)},   // again after route() scrolls the new tab to the top
     last:k=>{location.hash="#practice";setMode("mock");mock=null;mockResult(mockLastAll()[k])},
@@ -2623,7 +2633,7 @@ function finalDays(box,left,mist){
     const gm=gapsK&&mockToday(gapsK);
     if(gapsK)steps.push(gm?[`The ${SETS[gapsK].title||"Gaps mock"}`,"Its result lists what you got wrong, with a button to redo just those.","Redo its misses",()=>go.last(gapsK),`Done today: ${gm.pct}%`]
                           :[`The ${SETS[gapsK].title||"Gaps mock"}`,`${nq(gapsK)} questions in ${SETS[gapsK].minutes||39} minutes on deductibles, cancellation periods, broker money rules and the fault rules.`,"Start it",()=>go.mock(gapsK),null]);
-    steps.push(["Your mistakes",mist?`${mist} question${mist===1?"":"s"} you got wrong. Each leaves the list after two right answers in a row.`:"Nothing on your list right now.",mist?"Review mistakes":null,()=>go.topic("review"),!mist&&Object.keys(stats).length?"None left":null],
+    steps.push(["Your mistakes",mist?`${mist} question${mist===1?"":"s"} you got wrong. Each leaves the list after two right answers in a row.${roundSize&&mist>roundSize?` A round takes ${roundSize} at a time (round size, on Practice).`:""}`:"Nothing on your list right now.",mist?(roundToday("review")?"Another round":"Review mistakes"):null,()=>go.topic("review"),!mist&&Object.keys(stats).length?"None left":roundToday("review")?"Done today":null],
       ["Hard-topics drill","20 questions on the hard topics.",roundToday("weak")?"Another round":"Start the drill",()=>go.topic("weak"),roundToday("weak")?"Done today":null],
       ["Numbers cards","Limits, deadlines and fees to know by heart.","Open Numbers",()=>go.deck("num"),cardsToday("num")?"Done today":null],
       ["Endorsement (OPCF) cards","Every OPCF the course teaches.","Open OPCFs",()=>go.deck("opcf"),cardsToday("opcf")?"Done today":null]);
@@ -2641,8 +2651,11 @@ function finalDays(box,left,mist){
     steps=steps.filter(x=>!(x[2]&&!x[4]&&x[0].includes(sm.set&&SETS[sm.set]?(SETS[sm.set].title||sm.set):"random mock")));
     steps.unshift([`Resume ${v.t}: ${v.n} of ${v.m} answered, ${v.left} left`,"The clock kept running while you were away.","Resume",go.resume,null])}}
   const day=Math.max(left,0),firstTodo=steps.findIndex(x=>!x[4]&&x[2]);   // the filled button: the first step not done yet
+  box._next=firstTodo>=0?steps[firstTodo][0].replace(/<[^>]+>/g,""):"";   // task 248: the result screens name it ("Back to today's plan: next is …")
   box.innerHTML=`<h2>Today · <span class="cap">${day?`${day} day${day===1?"":"s"} to your exam`:"exam day"}</span></h2><div class="next"><b>${head}</b>${sub}</div>`+
-    (steps.length?`<ol class="final">${steps.map((x,k)=>`<li${x[4]?' class="fdone"':""}><b>${x[0]}</b>${x[4]?`<span class="fdtick">✓ ${x[4]}</span>`:""}${x[1]}${x[2]?`<br><button class="btn${k===firstTodo?"":" ghost"}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:""}</li>`).join("")}</ol>`:"");
+    (steps.length?`<ol class="final">${steps.map((x,k)=>{const bt=x[2]?`<br><button class="btn${k===firstTodo?"":" ghost"}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:"";
+      return x[4]?`<li class="fdone"><details><summary><b>${x[0]}</b><span class="fdtick">✓ ${x[4]}</span></summary>${x[1]}${bt}</details></li>`   // task 248: done = one line with a ✓; tap to open
+        :`<li${k===firstTodo?' class="fnow" aria-current="step"':""}><b>${x[0]}</b>${x[1]}${bt}</li>`}).join("")}</ol>`:"");
   if(left<=0){const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");
     let n=h&&h.nextElementSibling;while(n&&(n.matches("ol.vtime")||n.matches(".pace"))){box.appendChild(n.cloneNode(true));n=n.nextElementSibling}}
   box.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>steps[+b.dataset.fd][3]())}
