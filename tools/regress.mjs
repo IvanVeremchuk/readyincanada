@@ -1425,6 +1425,7 @@ const FEATURES = {
       return d ? { open: d.open, t: d.innerText, w: Math.round(r.width), l: Math.round(r.left), rows: d.querySelectorAll("#xdayRows tr").length } : null; });
     if (!c || !c.open) return bad("the Exam day link on Today did not open the card");
     if (!/1\.5 minutes a question/.test(c.t) || !/Rule 3\.1/.test(c.t) || !/Rule 1\.2/.test(c.t) || !/pilot questions don.t count/.test(c.t)) bad("the card is missing the timing, Rule 3.1, Rule 1.2 or the pilot line");
+    if (/flag/i.test(c.t) || !/best guess, then move on/.test(c.t)) bad("the card assumes the real exam has a flag button (RIBO's pages don't say it has one)");
     if (c.rows !== 4) bad(`the timing table has ${c.rows} rows`);
     if (c.l < 0 || c.l + c.w > (isPhone(s) ? 390 : 1440)) bad(`the card is off the screen (${c.l}px + ${c.w}px)`);
     await p.fill("#xdayStart", "08:30"); await p.dispatchEvent("#xdayStart", "change"); await W(150);

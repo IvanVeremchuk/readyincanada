@@ -26,7 +26,7 @@ document.head.appendChild(css);
 const st=()=>typeof store!=="undefined"?store:{get:(k,d)=>d,set:()=>{}};   // the app's store is a top-level const, not a window property
 const C=t=>` <span class="cite">(${t})</span>`;
 // the plan: 3 h for up to 115 questions (100 + 15 pilots, in case the pilots are extra) is about 1.5 min each; checkpoints a little ahead of that, so the last 15 minutes are free
-const CHECK=[[60,"at question 40"],[120,"at question 80"],[165,"all 115 answered, the flagged ones guessed"],[180,"time is up"]];
+const CHECK=[[60,"at question 40"],[120,"at question 80"],[165,"all 115 answered, the unsure ones guessed"],[180,"time is up"]];
 function clock(start,min){if(!/^\d\d:\d\d$/.test(start||""))return "";const [h,m]=start.split(":").map(Number),t=h*60+m+min,H=Math.floor(t/60)%24,M=t%60;
   return `${(H+11)%12+1}:${String(M).padStart(2,"0")} ${H<12?"am":"pm"}`}
 function rows(start){return CHECK.map(([min,what])=>`<tr><td>${Math.floor(min/60)}:${String(min%60).padStart(2,"0")} gone</td><td class="xclk">${clock(start,min)}</td><td>${what}</td></tr>`).join("")}
@@ -40,9 +40,10 @@ function build(){dlg=document.createElement("dialog");dlg.className="xday";dlg.s
   <label class="xdt">My start time <input type="time" id="xdayStart" value="${start}"> <span>(adds clock times)</span></label>
   <table><thead><tr><th>Time</th><th class="xclk">Clock</th><th>Where you should be</th></tr></thead><tbody id="xdayRows">${rows(start)}</tbody></table>
   <ul>
-    <li><b>Stuck for about a minute?</b> Pick your best guess, flag it and move on.</li>
+    <li><b>Stuck for about a minute?</b> Pick your best guess, then move on.</li>
     <li><b>Answer every question.</b> A blank can't earn a mark.</li>
-    <li><b>Last 15 minutes:</b> only the flagged questions. Change an answer only for a clear reason.</li>
+    <li><b>Last 15 minutes:</b> if the exam lets you go back, return to the questions you weren't sure about. Change an answer only for a clear reason.</li>
+    <li><b>Keeping track:</b> if the exam screen has a note-taking section, keep the numbers of those questions there.${C("Rule 2.4 names one as a possible tool")}</li>
     <li><b>15 pilot questions don't count</b> toward your grade.${C("Level 1 page")} RIBO doesn't say which ones they are, or whether they're inside the 100 or extra, so give every question the same care.</li>
     <li>In our mocks, the line under the timer says when you're more than 10 questions behind.</li>
   </ul>
