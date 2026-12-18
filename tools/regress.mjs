@@ -1352,7 +1352,7 @@ const FEATURES = {
   "Practice: concept pictures": async (p, s, bad) => {
     await go(p, "#practice");
     const r = await p.evaluate(() => { const all = Q.concat(MQ), fb = document.querySelector("#quiz"), kinds = {}, wide = [], untitled = [];
-      all.forEach(q => { const k = PICS.steps(q); if (!k || !/^(chain|eo|eo-pro|acv|occ|agent|neg|hazard|perils|faith|material|interest|indemnity|subro|rate|vicarious|reins|binder|home|oap|cgl|bizprop|rules)$/.test(k[0])) return; kinds[k[0]] = (kinds[k[0]] || 0) + 1;
+      all.forEach(q => { const k = PICS.steps(q); if (!k || !/^(chain|eo|eo-pro|acv|occ|agent|neg|hazard|perils|faith|material|interest|indemnity|subro|rate|vicarious|reins|binder|home|oap|cgl|bizprop|rules|ab)$/.test(k[0])) return; kinds[k[0]] = (kinds[k[0]] || 0) + 1;
         const h = document.createElement("div"); fb.appendChild(h); h.appendChild(k[1]);
         const t = k[1].querySelector(".spt").textContent; if (!/[A-Z&]{3,}/.test(t)) untitled.push(k[0] + ": " + t);
         const right = Math.max(...[...h.querySelectorAll("*")].map(e => e.getBoundingClientRect().right)); if (right > 391) wide.push(`${Math.round(right)}px ${k[0]}: ${q.q.slice(0, 40)}`); h.remove(); });
@@ -1360,7 +1360,7 @@ const FEATURES = {
       let chain = null; if (e) { const sp = e.querySelector(".sp"); sp.STEP.go(0); const t0 = sp.querySelector(".spt").textContent; sp.STEP.go(sp.STEP.n - 1);
         chain = { kind: e.dataset.kind, t0, n: sp.STEP.n, first: (sp.querySelector(".sps:last-child .spdom.first, .sps .spchain.row .spdom.first") || {}).textContent || "", links: [...sp.querySelectorAll(".spchain.row .spdom")].map(d => d.textContent) }; }
       return { kinds, wide, untitled, chain, plain: plain ? (PICS.steps(plain) || [null])[0] : "none" }; });
-    for (const k of ["chain", "eo", "eo-pro", "acv", "occ", "agent", "neg", "hazard", "perils", "faith", "material", "interest", "indemnity", "subro", "rate", "vicarious", "reins", "binder", "home", "oap", "cgl", "bizprop", "rules"]) if (!r.kinds[k]) bad(`no ${k} concept picture anywhere`);
+    for (const k of ["chain", "eo", "eo-pro", "acv", "occ", "agent", "neg", "hazard", "perils", "faith", "material", "interest", "indemnity", "subro", "rate", "vicarious", "reins", "binder", "home", "oap", "cgl", "bizprop", "rules", "ab"]) if (!r.kinds[k]) bad(`no ${k} concept picture anywhere`);
     if (!r.chain || r.chain.kind !== "chain" || !/^PROXIMATE CAUSE/.test(r.chain.t0) || r.chain.n !== 5 || !/PROXIMATE CAUSE/.test(r.chain.first) || !/Lightning strikes a tree/.test(r.chain.first) || r.chain.links.length !== 4) bad(`cause chain: ${JSON.stringify(r.chain)}`);
     if (r.plain === "chain") bad("a proximate cause question with no chain in its stem got dominoes");
     r.untitled.slice(0, 3).forEach(u => bad(`concept picture without the principle's name as its title: ${u}`));
@@ -1429,6 +1429,18 @@ const FEATURES = {
       return { shed: f(/^A windstorm destroys a homeowner's detached garden shed/), dc: f(/^A clothing store rents its unit in a mall/) }; });
     if (!fam.shed || fam.shed.kind !== "home" || fam.shed.lit.join() !== "B · Garage, shed, fence" || !/Detached private structures/.test(fam.shed.cap)) bad(`home coverage picture: ${JSON.stringify(fam.shed)}`);
     if (fam.dc && /^(home|oap|cgl|bizprop|rules)$/.test(fam.dc.kind)) bad("a two-part key got a one-box family picture");
+    // Batch E: accident benefits "which benefit" pictures, only for the checked map; no dollar amount the option fixes
+    const ab = await p.evaluate(() => { const all = Q.concat(MQ), seen = new Set(), out = { n: 0, bad: [] }, byId = id => all.find(q => qid(q.q) === id);
+      all.forEach(q => { const id = qid(q.q); if (seen.has(id)) return; seen.add(id); const r = STEPS.concept(q); if (!r || r[0] !== "ab") return; out.n++;
+        const t = r[1].textContent; if (/\$(400|185)\b|\$1,000(?!,)/.test(t)) out.bad.push(id + " has a $ amount the option fixes"); if (/\$2,000,000/.test(t) && !/Para\. 4 option/.test(t)) out.bad.push(id + " $2,000,000 outside para. 4");
+        if (!/MANDATORY/.test(t) || !/OPTIONAL since July 1, 2026/.test(t)) out.bad.push(id + " badges"); });
+      for (const id of ["19r6id5", "10q4pta"]) { const r = STEPS.concept(byId(id)); if (r && r[0] === "ab") out.bad.push(id + " should have no AB picture"); }
+      const r109 = STEPS.concept(byId("ni21r9")); if (!r109 || !/cap is the amount of the optional benefit/.test(r109[1].textContent)) out.bad.push("Q#109 cap caption");
+      const r29 = STEPS.concept(byId("3lyapt")); if (!r29 || !/⏱ 10 business days/.test(r29[1].textContent)) out.bad.push("exam3#29 deadline chip");
+      return out; });
+    console.log(`      accident benefit pictures: ${ab.n}`);
+    if (ab.n !== 62) bad(`accident benefit pictures: ${ab.n}, expected 62`);
+    ab.bad.forEach(m => bad(m));
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 };

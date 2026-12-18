@@ -34,7 +34,71 @@ function famHit(F,q){const g=famGroup(F);if(!g)return null;const a=q.o[q.a];
 function famGrid(F,g,on){const cells=F.idx.map((ix,k)=>[g.items[ix][0],on<0?"pot":k===on?"a":"none"]);let h="";
   for(let k=0;k<cells.length;k+=F.cols)h+=(k?'<div style="height:4px"></div>':"")+row(cells.slice(k,k+F.cols));return h}
 
+/* Batch E: accident benefits, "which benefit" (task: AB pictures). Every line is from the checked SABS line list (SABS O. Reg. 34/10
+   key file, FSRA's July 2026 Q&A, and OAP 1 where the law file is silent). No dollar figure for a benefit the optional coverage fixes.
+   Boxes: 0-2 stay mandatory; 3-8 are optional since July 1, 2026. Shown only for the questions mapped below (by qid). */
+const ABBOX=["Medical","Rehabilitation","Attendant care","Income replacement","Non-earner","Caregiver","Housekeeping","Death & funeral","Other optional"];
+const ALLOPT=[3,4,5,6,7,8],MAND=[0,1,2];
+// id: [unused, line, cite, boxes, deadline chip]
+const ABL={
+ "mandatory-core":["","Medical, rehabilitation and attendant care are the only accident benefits that stay mandatory on every Ontario auto policy.","SABS s. 2 (1.0.1)",MAND],
+ "optional-rule":["","Optional benefits (Parts II, IV, V and VI) apply only to the named insured, spouse, dependants and listed drivers, and change only in writing.","SABS s. 2 (1.0.1)–(1.0.4)",ALLOPT],
+ "buy-time":["","Optional benefits can be bought any time before an accident for which a benefits application is made.","SABS s. 20.1 (3); s. 28 (3)",ALLOPT],
+ "income-replacement":["","Income replacement is paid weekly: the lesser of 70% of gross income (less other income assistance) and the optional benefit's cap. The first week is not paid.","SABS ss. 6, 7 (1)–(2)",[3]],
+ "irb-test":["","Income replacement for the first 104 weeks needs a substantial inability to do your own job; after that, a complete inability to do any job you are suited for. These rules are for people under 65.","SABS s. 6 (1), (2) (b); s. 7 (1)",[3]],
+ "non-earner":["","Non-earner benefit: a weekly amount fixed by the option, for a complete inability to carry on a normal life. Not for the first 4 weeks, not before age 18, and for at most 104 weeks.","SABS s. 12",[4]],
+ "caregiver":["","Caregiver benefit: reasonable care costs up to a weekly amount fixed by the option (for the first person, and for each extra person), for up to 104 weeks.","SABS s. 13",[5]],
+ "election":["","If you qualify for income replacement, non-earner and caregiver, you choose one, and have 30 days to choose.","OAP 1 s. 4.2.2",[3,4,5],"30 days to choose"],
+ "medical-rehab-standard":["","Standard limit, for an injury that is not minor: up to $65,000 plus HST for medical, rehab and attendant care together, for any one accident.","SABS s. 18 (3) (a)",MAND],
+ "mig":["","For a predominantly minor injury, medical and rehab are capped at $3,500 plus HST, less amounts paid under the Minor Injury Guideline.","SABS s. 18 (1)",[0,1]],
+ "catastrophic":["","Catastrophic impairment: up to $1,000,000 plus HST for medical, rehab and attendant care; attendant care up to $6,000 a month.","SABS s. 18 (3) (b); s. 19 (3)",MAND],
+ "attendant-care":["","Attendant care: reasonable aide or facility costs, up to $3,000 a month plus HST if not catastrophic, $6,000 if catastrophic, based on the Form 1 hours.","SABS s. 19 (1)–(3)",[2]],
+ "time-limit-medical":["","Time limit: 260 weeks after the accident for adults; until the 28th birthday if under 18 at the accident. No limit if catastrophic, or if the para. 4 or 5 option was bought.","SABS s. 20 (1)–(2)",MAND],
+ "opt-130k":["","The optional $130,000 benefit raises the medical, rehab and attendant care limit for an injury that is not catastrophic from $65,000 to $130,000 plus HST.","SABS s. 28 (1) para. 3",MAND],
+ "opt-no-time-limit":["","Para. 4 option: $1,000,000 plus HST if not catastrophic, $2,000,000 plus HST if catastrophic, with no time limit; attendant care up to $6,000 a month.","SABS s. 28 (1) para. 4; s. 28 (7)",MAND],
+ "death":["","Death benefit: paid if death is within 180 days, or within 156 weeks if the person was continuously disabled. The amount is fixed by the option.","SABS s. 26 (1)–(2)",[7]],
+ "funeral":["","Funeral benefit: funeral expenses up to the amount fixed by the optional benefit.","SABS s. 27",[7]],
+ "housekeeping":["","Housekeeping benefit: extra costs, up to the option amount, if you cannot do your usual housekeeping; for 104 weeks unless catastrophic.","SABS s. 23",[6]],
+ "incomplete-10":["","If the application is incomplete or unsigned, the insurer must say what is missing within 10 business days. Nothing is paid until it is fixed.","SABS s. 32 (6), (8)",[],"10 business days"],
+ "limits-4.3":["","Income replacement, non-earner, education, visitor and housekeeping benefits are not paid to someone driving uninsured, unlicensed, as an excluded driver, or without the owner's consent.","OAP 1 s. 4.3",[3,4,6,8]],
+ "payment-times":["","Payment times: attendant care, 10 business days after a complete assessment; weekly benefits, 10 business days; death, funeral, education and visitors, 30 days.","OAP 1 s. 4.2.1",[2],"10 business days"],
+ "no-fault":["","No-fault: your own insurer pays accident benefits, whoever caused the accident.","OAP 1 s. 4.1",[0,1,2,3,4,5,6,7,8]]};
+// extra steps, from the line list's own notes, shown once per question that maps to the line
+const ABX={
+ "optional-rule":["Renewals keep the old benefits and amounts until the named insured and the insurer agree in writing to change them.","SABS s. 2 (1.0.2)",ALLOPT],
+ "caregiver":["Changed July 1, 2026: caregiver and housekeeping were mandatory and for catastrophic impairment only. Now they are optional, and the standard covers all impairments.","SABS s. 13; FSRA Q&A",[5,6],"ch"],
+ "housekeeping":["Changed July 1, 2026: caregiver and housekeeping were mandatory and for catastrophic impairment only. Now they are optional, and the standard covers all impairments.","SABS s. 13; FSRA Q&A",[5,6],"ch"],
+ "mig":["Exception: a pre-existing condition, documented before the accident, with compelling evidence from a health practitioner.","SABS s. 18 (2)",[0,1]],
+ "catastrophic":["The July 1, 2026 changes did not alter the definition of catastrophic impairment.","FSRA Q&A",MAND]};
+// per-question: qid → line ids (from the checked map; exam2#70 and law#129 are one question), plus a question-only step
+const ABQ={iv680i:["mandatory-core","optional-rule"],"307hi4":["mig"],ni21r9:["income-replacement"],"1uocj1":["optional-rule"],xqvwe4:["no-fault"],"1al1xa9":["no-fault"],
+ hzd9p0:["optional-rule"],q9cb3y:["income-replacement","optional-rule"],"1obsfhu":["catastrophic"],"16z0h8n":["mig"],"33puo":["mandatory-core"],fr1jbf:["optional-rule"],"14wdg2l":["optional-rule"],
+ f1d97h:["attendant-care","payment-times"],"1a198ha":["non-earner"],bay5r1:["death"],h22cdw:["time-limit-medical"],"3lyapt":["incomplete-10"],lrfowg:["medical-rehab-standard","opt-130k"],
+ "1yargb7":["income-replacement","limits-4.3"],"1h3svr0":["income-replacement"],v8rg3m:["caregiver"],l94syh:["optional-rule"],"1utfbkj":["optional-rule"],r8ye9m:["caregiver","optional-rule"],
+ zc4jm2:["optional-rule","income-replacement"],"1853mto":["optional-rule"],"1g58n31":["optional-rule","income-replacement"],"17kq9oe":["optional-rule"],vf38i4:["optional-rule"],"1cxg09u":["optional-rule"],
+ "1p5o9u9":["caregiver","housekeeping"],"10v060x":["caregiver","housekeeping"],"7285kt":["caregiver","housekeeping"],"1najdui":["catastrophic"],ydjd0p:["caregiver"],"1dtfg45":["optional-rule"],
+ z2vya5:["income-replacement"],"1ca0kc5":["optional-rule"],z51gzg:["optional-rule"],"1py583p":["optional-rule","income-replacement","death","funeral"],"1jxu7ey":["mandatory-core","attendant-care"],
+ "1ib4pic":["optional-rule","income-replacement"],"19ui883":["optional-rule","income-replacement"],pyt7eh:["optional-rule","income-replacement"],"4mg027":["income-replacement"],xm7izk:["irb-test"],
+ "6nic8q":["income-replacement","irb-test"],"1cb4r21":["non-earner"],y2g35o:["caregiver"],fuzgc5:["income-replacement","caregiver","election"],"1vcmvbs":["mig"],"1epv3kv":["opt-no-time-limit","attendant-care"],
+ "1q2t3xa":["attendant-care"],"1g8731k":["time-limit-medical"],"12ndk53":["time-limit-medical","opt-no-time-limit"],cjk7w2:["catastrophic","opt-no-time-limit"],"1qzc6c8":["death"],
+ "1suampd":["incomplete-10"],"10j7p71":["attendant-care","payment-times"],ovxu3b:["income-replacement","limits-4.3"],qu4zvt:["buy-time"]};
+const ABQX={ni21r9:["The cap is the amount of the optional benefit the client bought, not a dollar figure set in the SABS.","SABS s. 7 (1)",[3]],
+ "1epv3kv":["For the para. 3, 4 and 5 options, no attendant care benefit is payable for a minor injury.","SABS s. 28 (6)",[2]]};
+const abq=q=>{try{return typeof qid==="function"?ABQ[qid(q.q)]:null}catch(e){return null}};
+function abGrid(on){const w=k=>on===-1?"pot":on.includes(k)?"a":"none",b=t=>`<div class="abbd">${t}</div>`;
+  return b("MANDATORY")+row(MAND.map(k=>[ABBOX[k],w(k)]))+gap+b("OPTIONAL since July 1, 2026")+row([3,4,5].map(k=>[ABBOX[k],w(k)]))+'<div style="height:4px"></div>'+row([6,7,8].map(k=>[ABBOX[k],w(k)]))}
+const abChip=t=>t?`<div class="abchip">⏱ ${esc(t)}</div>`:"";
+function abSteps(q){const ids=abq(q),st=[{cap:"Since July 1, 2026, only medical, rehabilitation and attendant care stay mandatory; the other accident benefits are optional (SABS s. 2 (1.0.1))",html:abGrid(-1)}],seen=new Set();
+  const xs=[];for(const id of ids){const L=ABL[id];st.push({cap:`${L[1]} (${L[2]})`,html:abChip(L[4])+abGrid(L[3])});
+    const X=ABX[id];if(X&&!seen.has(X[3]||id)){seen.add(X[3]||id);xs.push({cap:`${X[0]} (${X[1]})`,html:abGrid(X[2])})}}
+  st.push(...xs);
+  const Y=ABQX[qid(q.q)];if(Y)st.push({cap:`${Y[0]} (${Y[1]})`,html:abGrid(Y[2])});
+  return st}
+{const c2=document.createElement("style");c2.textContent=`.sp .abbd{display:inline-block;font:800 11px/1.2 var(--body,system-ui,sans-serif);letter-spacing:.06em;border:1.5px solid currentColor;border-radius:999px;padding:2px 8px;margin:2px 0 4px;color:var(--ink)} .sp .abchip{display:inline-block;font:700 13px/1.2 var(--body,system-ui,sans-serif);border-radius:6px;padding:3px 8px;margin:0 0 6px;background:var(--ink);color:var(--card,#fff)}`;document.head.appendChild(c2)}
+
 const C=[
+/* Batch E first: an accident benefits question gets this picture, not a family or concept one */
+{id:"ab",title:"ACCIDENT BENEFITS: MANDATORY · OPTIONAL",test:q=>!!abq(q),steps:abSteps},
 /* 3. Occurrence vs claims-made: topics.js "Occurrence vs claims-made". */
 {id:"occ",title:"OCCURRENCE: when it happens · CLAIMS-MADE: when it's claimed",
  test:q=>/claims[- ]made|occurrence[- ](form|basis|based|policy|wording|trigger)/i.test(txt(q)),
