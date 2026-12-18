@@ -8,7 +8,7 @@
 body{font:15px/1.5 Helvetica,Arial,sans-serif;color:#111;background:#f3f5f4;margin:0}
 .wrap{max-width:860px;margin:0 auto;padding:12px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:#f3f5f4;padding:8px 0;border-bottom:1px solid #d9e6e4}
-.bar a,.bar button{font:600 15px Helvetica,Arial,sans-serif;padding:8px 14px;border:1px solid #0f5e56;border-radius:999px;background:#fff;color:#0f5e56;text-decoration:none;cursor:pointer}
+.bar a,.bar button{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;font:600 15px Helvetica,Arial,sans-serif;padding:8px 14px;border:1px solid #0f5e56;border-radius:999px;background:#fff;color:#0f5e56;text-decoration:none;cursor:pointer}
 .bar .main{background:#0f5e56;color:#fff}
 h1{font-size:24px;margin:14px 0 4px}
 .intro{background:#eef5f3;border-left:4px solid #0f5e56;padding:8px 12px;border-radius:4px;margin:8px 0 14px}
@@ -36,8 +36,8 @@ ol.sc li::before{counter-increment:sc;content:counter(sc) ".";position:absolute;
 .split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
 .split div{border:1px dashed #0f5e56;border-radius:6px;padding:6px 10px;font-size:14px}
 .auto{background:#eef2fb;border:1px solid #9db1e0;border-radius:6px;padding:8px 12px;margin:18px 0}
-.cred{font-size:12px;color:#333;margin:18px 0}
-@media (max-width:640px){.pg{padding:44px 14px 40px}.pg::before,.pg .pf{left:14px;right:14px}.toc{columns:1}.split{grid-template-columns:1fr}table{font-size:13px}}
+.cred{font-size:12px;color:#333;margin:18px 0}.cred small{font-size:12px}
+@media (max-width:640px){.pg{padding:44px 14px 40px}.pg::before,.pg .pf{left:14px;right:14px}.toc{columns:1}.split{grid-template-columns:1fr}table{font-size:13px}th,td{padding:4px 5px;overflow-wrap:anywhere}}
 @page{size:auto;margin:12mm}
 @media print{body{background:#fff}.bar,.scr{display:none!important}.wrap{max-width:none;padding:0}.pg{box-shadow:none;break-after:page;border:0;margin:0}.pg:last-of-type{break-after:auto}}
 </style></head><body><div class="wrap">

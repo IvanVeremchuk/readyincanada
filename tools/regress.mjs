@@ -828,7 +828,8 @@ const FEATURES = {
         notes: pg.map(x => /^What the exam asks here/i.test(((x.querySelector(".exam b.t") || {}).textContent || "").trim())),
         sc: [...document.querySelectorAll("#p6 ol.sc > li")].map(li => li.querySelector("b").textContent),
         body: document.body.innerText, over: document.documentElement.scrollWidth - innerWidth,
-        back: (e => e && e.getAttribute("href"))(document.querySelector(".bar a.main")) };
+        back: (e => e && e.getAttribute("href"))(document.querySelector(".bar a.main")),
+        tap: [...document.querySelectorAll(".bar a,.bar button")].map(x => Math.round(x.getBoundingClientRect().height)) };
     });
     if (!/not a real policy/i.test(r.title)) bad(`title doesn't say it isn't a real policy: '${r.title}'`);
     const want = ["declarations", "insuring agreement", "definitions", "coverages", "exclusions", "conditions"];
@@ -841,6 +842,7 @@ const FEATURES = {
     if (!/Sample Mutual/.test(r.body) || /\b(Intact|TD Insurance|Desjardins|Aviva|Square One)\b/.test(r.body)) bad("the insurer is not only the made-up Sample Mutual");
     if (/OPCF\s?\d/.test(r.body)) bad("an OPCF table or number is on the sample page");
     if (r.back !== "./#practice") bad(`'Back to the course' goes to '${r.back}'`);
+    if (r.tap.some(h => h < 44)) bad(`top buttons ${r.tap.join("/")}px tall (want 44+ to tap)`);
     if (r.over > 1) bad(`the page scrolls sideways by ${r.over}px`);
   },
 
