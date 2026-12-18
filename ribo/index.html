@@ -523,6 +523,8 @@ body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock
 .mrow{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex:1;min-width:0}
 @media (max-width:760px){.mockhead .mrow{order:3;flex-basis:100%} .mbook small,.mset{display:none}}
 .mleave{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;min-height:38px;padding:0 6px;cursor:pointer;white-space:nowrap} .mleave.arm{color:var(--bad);white-space:normal;text-align:right}
+.mready .mone,.mready .mbuild{margin:6px 0} .mhow{margin-top:14px;border-top:1px solid var(--line)} .mhow summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;font-weight:600;color:var(--accent);list-style:none}
+.mhow summary::-webkit-details-marker{display:none} .mhow summary::after{content:"▸"} .mhow[open] summary::after{content:"▾"} .mhow p{margin:4px 0 8px}
 .mpick{margin:18px 0 2px;font-size:17px} .mready ul{margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .opt.sel{background:var(--accent-soft);border-color:var(--accent)}
 .opt.sel .k{color:var(--accent)}
@@ -2099,13 +2101,15 @@ function mockReady(set){const wk=set==="weak"&&window.WEAKMOCK?(SETS.weak.pendin
     ${s?`<p class="mwarn" id="mUnf"><b>You have an unfinished ${sv.t}: ${sv.n} of ${sv.m} answered, ${sv.left} left.</b> Resume it, or start over: that erases it.</p>
     <div class="rowbtns"><button class="btn" type="button" id="mResumeR">Resume it</button></div>`:""}
     <div class="qtext">${x?(x.title||set):"Random mock exam"}: ${n} questions, ${mockDur(min)}</div>
+    ${wk?`<p class="mbuild">${WEAKMOCK.brief(wk)}</p>`:""}
+    <p class="mone">Timer starts when you tap Start. Answers at the end.</p>
+    <div class="rowbtns"><button class="btn${s?" ghost":""}" type="button" id="mGo">${s?"Start over (erases the unfinished one)":"Start: the timer begins"}</button><button class="btn ghost" type="button" id="mPick">Back to the list</button></div>
+    <details class="mhow"><summary>How it works</summary>
     <p>${what}</p>
-    <ul><li><b>The timer starts when you tap Start</b> and keeps running if you close the page. You see the answers when you finish.</li>
-    <li><b>"On pace: question N by now"</b>, under the timer, is the question an even pace would put you on. More than 10 behind, it says <b>"Behind pace: guess, flag, move on"</b>.</li>
-    <li><b>The real exam:</b> <a href="#examday" data-examday>Exam day</a> has the timing plan, the ID to bring and RIBO's rules.</li>
-    <li><b>Exam book</b> opens the policy in a side panel, like the reference PDF in the real exam. Only the OAP 1 is in it for now.</li>
-    <li><b>Stop and leave</b>, at the top, ends it with no score. <b>Finish and see my score</b> is at the bottom, under the question numbers.</li></ul>
-    <div class="rowbtns"><button class="btn${s?" ghost":""}" type="button" id="mGo">${s?"Start over (erases the unfinished one)":"Start: the timer begins"}</button><button class="btn ghost" type="button" id="mPick">Back to the list</button></div></div>`;
+    <ul><li><b>Pace:</b> "On pace: question N by now" is under the timer. Over 10 behind, it says to guess, flag and move on.</li>
+    <li><b>Exam book:</b> opens the OAP 1 in a side panel, like the real exam's reference PDF.</li>
+    <li><b>Leaving:</b> Stop and leave, at the top, ends it with no score. Finish and see my score is at the bottom. Closing the page doesn't stop the timer.</li>
+    <li><b>The real exam:</b> <a href="#examday" data-examday>Exam day</a> has the timing plan, the ID to bring and RIBO's rules.</li></ul></details></div>`;
   let arm=false;
   $("#mGo").onclick=()=>{if(savedMock()&&!arm){arm=true;const b=$("#mGo");b.textContent=`Tap again to erase your ${sv?sv.n:0} answers and start`;b.classList.add("arm");b.focus();return}
     mockStart(x?set:undefined)};
@@ -2767,7 +2771,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="cardpics.js?v=1"></script>
 <script src="calc.js?v=1"></script>
 <script src="examday.js?v=3"></script>
-<script src="mock/weak.js?v=1"></script>
+<script src="mock/weak.js?v=2"></script>
 <script src="finalplan.js?v=1"></script>
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=27"></script>

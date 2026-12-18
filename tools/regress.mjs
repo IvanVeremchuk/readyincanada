@@ -667,16 +667,18 @@ const FEATURES = {
     await tap(p, s, "#mWeak button"); await W(400);
     const r0 = await p.evaluate(() => ({ t: document.querySelector("#mockUI .mready").innerText, n: SETS.weak.pending ? SETS.weak.pending.q.length : 0, mock: !!mock }));
     if (r0.mock) bad("the timer started before Start");
-    if (!/No answers are saved on this device yet/.test(r0.t)) bad("with no saved answers the page doesn't say so");
+    if (!/No answers saved on this device yet/.test(r0.t)) bad("with no saved answers the page doesn't say so");
     if (r0.n !== 40 || !/Weak-topics mock: 40 questions, 1 hour/.test(r0.t)) bad(`with no saved answers: ${r0.n} questions`);
     // saved answers: 30 Practice questions wrong (one of them 3 times), 6 questions of a full mock wrong, 30 right twice
     const seed = await p.evaluate(() => { const inQ = new Set(Q.map(q => q.id)), full = Object.keys(SETS).find(k => SETS[k].q.length >= 115);
       const m = SETS[full].q.filter(q => !inQ.has(q.id)).slice(0, 6), pr = Q.slice(0, 30), ok = Q.slice(30, 60);
       m.concat(pr).forEach(q => record(q, false)); record(Q[0], false); record(Q[0], false); ok.forEach(q => { record(q, true); record(q, true); });
-      mockReady("weak"); return { top: Q[0].id, t: document.querySelector("#mockUI .mready").innerText }; });
+      mockReady("weak"); return { top: Q[0].id, t: document.querySelector("#mockUI .mready").textContent, seen: document.querySelector("#mockUI .mready").innerText.replace(/\s+/g, " ") }; });
     const said = +(seed.t.match(/(\d+) questions you got wrong/) || [0, 0])[1];
     if (said < 24 || !/most-missed of your 36/.test(seed.t)) bad(`the page doesn't count the wrong answers: ${seed.t.slice(0, 300)}`);
     if (!/saved on this device/.test(seed.t)) bad("the page doesn't say where the answers come from");
+    if (!new RegExp(`This build: ${said} you got wrong`).test(seed.seen)) bad(`the short line doesn't say what this build holds: "${seed.seen.slice(0, 200)}"`);
+    if (/most-missed of your/.test(seed.seen)) bad("the long account of the build is on show, not folded");
     await tap(p, s, "#mGo"); await W(500);
     const run = await p.evaluate(top => { if (!mock) return null; const inQ = new Set(Q.map(q => q.id)), qs = mock.qs.map((x, k) => mq(k));
       return { set: mock.set, n: qs.length, ms: mock.ms, uniq: new Set(qs.map(q => q.id)).size, hasTop: qs.some(q => q.id === top), miss: qs.filter(needsReview).length,
@@ -749,6 +751,18 @@ const FEATURES = {
     if (ready.mock) bad("the timer started before the intro's Start");
     for (const w of ["25 questions, 39 minutes", "On pace", "Exam book", "Stop and leave", "Finish and see my score"]) if (!ready.txt.includes(w)) bad(`intro does not mention "${w}"`);
     if (ready.top < 0 || ready.top > 400) bad(`intro card starts at ${ready.top}px`);
+    // task 233: one short line and the two buttons; the rest is folded under "How it works" (4 bullets at most)
+    const sh = await p.evaluate(() => { const c = document.querySelector("#mockUI .mready"), h = c.querySelector("details.mhow"), g = document.getElementById("mGo").getBoundingClientRect();
+      return { seen: c.innerText.replace(/\s+/g, " ").trim(), fold: !!h, open: !!h && h.open, li: h ? h.querySelectorAll("li").length : -1, goBottom: Math.round(g.bottom), ih: innerHeight,
+        sumH: h ? Math.round(h.querySelector("summary").getBoundingClientRect().height) : 0, before: h ? !!(document.getElementById("mGo").compareDocumentPosition(h) & 4) : false }; });
+    if (!sh.fold || sh.open) bad("'How it works' is missing or open at first");
+    if (!sh.seen.includes("Timer starts when you tap Start. Answers at the end.")) bad("the one-line intro is missing");
+    if (sh.seen.length > 200) bad(`the intro shows ${sh.seen.length} characters before any tap: "${sh.seen.slice(0, 120)}…"`);
+    if (sh.li < 1 || sh.li > 4) bad(`'How it works' has ${sh.li} bullets`);
+    if (!sh.before || sh.goBottom > sh.ih) bad(`Start is not above the fold of the screen and 'How it works' (button bottom ${sh.goBottom}px of ${sh.ih}px)`);
+    if (sh.sumH < 43.5) bad(`'How it works' is ${sh.sumH}px tall`);
+    await tap(p, s, "#mockUI .mhow summary"); await W(200);
+    if (!(await p.evaluate(() => { const h = document.querySelector("#mockUI .mhow"); return h.open && /Stop and leave/.test(h.innerText); }))) bad("a tap on 'How it works' did not open it");
     await tap(p, s, "#mPick"); await W(300);
     if (!(await p.$("#mShort button"))) bad("'Back to the list' did not return to the mock list");
     await tap(p, s, "#mShort button"); await W(300); await tap(p, s, "#mGo"); await W(500);
@@ -1450,7 +1464,7 @@ const FEATURES = {
     await tap(p, s, "dialog.xday .xdx"); await W(200);
     if (await p.evaluate(() => document.querySelector("dialog.xday").open)) bad("the close button did not close the card");
     await p.evaluate(() => { location.hash = "#practice"; setMode("mock"); mockReady("exam1"); }); await W(300);
-    await tap(p, s, "#mockUI [data-examday]"); await W(300);
+    await tap(p, s, "#mockUI .mhow summary"); await W(200); await tap(p, s, "#mockUI [data-examday]"); await W(300);
     if (!(await p.evaluate(() => document.querySelector("dialog.xday").open))) bad("the Exam day link on Before you start did not open the card");
     await p.evaluate(() => document.querySelector("dialog.xday").close());
     // pace: 72 of 180 minutes gone puts an even pace at question 47

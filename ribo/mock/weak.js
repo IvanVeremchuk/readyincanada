@@ -33,7 +33,15 @@ function describe(p){
   if(p.nHard)parts.push(`${p.nHard} from the hard-topics drill (${esc(hard)})`);
   if(p.nFill)parts.push(`${p.nFill} from the area${p.nMiss||p.nSpot?"s":""} where your score is lowest and questions you haven't seen`);
   return `Built just now from your answers saved on this device, in practice and in mocks: ${parts.join("; ")}. ${p.nMiss?"":"You have no open mistakes right now. "}New questions come from the Practice bank only, so a full mock you haven't taken stays unseen. Each start builds a new one.`}
-window.WEAKMOCK={N,MISS,MIN,plan,describe};
+/* the one line above Start: what this build holds, in numbers; the full account (describe) is under "How it works" */
+function brief(p){
+  if(!p.answered)return "<b>No answers saved on this device yet.</b> This build uses the hard topics and all five areas.";
+  const rest=p.nHard+p.nFill,parts=[];
+  if(p.nMiss)parts.push(`<b>${p.nMiss} you got wrong</b>`);
+  if(p.nSpot)parts.push(`${p.nSpot} on your weakest topics`);
+  if(rest)parts.push(`${rest} from the hard topics and your lowest area`);
+  return `This build: ${list(parts)}.`}
+window.WEAKMOCK={N,MISS,MIN,plan,describe,brief};
 })();
 /* the mock list may already be on screen (drawn before this file loaded): draw it again, now with the weak-topics button */
 if(document.querySelector("#mockUI #mSets")&&!document.querySelector("#mockUI #mWeak")&&typeof mockIntro==="function")mockIntro();
