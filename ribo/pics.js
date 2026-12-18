@@ -229,7 +229,7 @@ function stepsEl(q,pick){const S=window.STEPS;if(!S||!q||!q.q)return null;
   if(P){const e=S.fromProcess(P,po,q);if(e)return ["process",e]}
   const c=S.calParse(q);if(c){const e=S.typed(c,q,null);if(e)return ["cal",e]}
   const ch=S.chainParse&&S.chainParse(q);if(ch){const e=S.typed(ch,q,null);if(e)return ["chain",e]}
-  const k=S.concept&&S.concept(q);if(k)return k;   // concepts.js: a principle with no numbers (E&O, ACV, claims-made…)
+  const k=S.concept&&S.concept(q,po);if(k)return k;   // concepts.js: a principle with no numbers (E&O, ACV, claims-made…)
   return null}
 CAP.steps="Each step uses this question's own numbers.";CAP.chain="The chain is this question's own words.";["eo","eo-pro","acv","occ","agent","neg","hazard","perils","faith","material","interest","indemnity","subro","rate","vicarious","reins","binder"].forEach(k=>CAP[k]="From the site's glossary and this question's explanation.");["home","oap","cgl","bizprop","rules"].forEach(k=>CAP[k]="The boxes and their words are the site's glossary.");CAP.conduct="From the checked conduct lines: RIBO's exam book (Reg. 991, the RIB Act, By-Law No. 3, OAP 1). By-Laws are paraphrased.";CAP.ab="From the checked accident benefits lines: the SABS (O. Reg. 34/10), FSRA's July 2026 Q&A, and OAP 1.";[].forEach(k=>CAP[k]="From the site's glossary and this question's explanation.");CAP.process="Each step comes from this question's explanation and its source.";CAP.cal="The days are counted from this question's own facts.";
 function figure(q,pick){const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)return null;const kind=sp?sp[0]:d.kind,pd=d||parse(q);

@@ -34,6 +34,63 @@ function famHit(F,q){const g=famGroup(F);if(!g)return null;const a=q.o[q.a];
 function famGrid(F,g,on){const cells=F.idx.map((ix,k)=>[g.items[ix][0],on<0?"pot":k===on?"a":"none"]);let h="";
   for(let k=0;k<cells.length;k+=F.cols)h+=(k?'<div style="height:4px"></div>':"")+row(cells.slice(k,k+F.cols));return h}
 
+/* Home coverages A to H (the "home" family only): one grid, drawn once and changed in place through three steps. Two bands (paid to you,
+   paid to others), a deductible chip that tags A to C and stops at D, then the answer letter in purple and a wrong pick in coral with its
+   glossary line. Tapping a box shows its glossary line. Captions are the glossary note's two sentences and the answer's glossary line;
+   the italic hooks are memory aids only and are labelled as such. If the glossary note ever changes shape, the plain grid shows instead. */
+const COV={hooks:["Attached too","Buildings apart","Contents","Displaced","Everywhere","Fell at my place","Goods of others","Helper at home"],home:{5:1,7:1},
+ house:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+ icons:['<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  '<path d="M1.5 12l5-4 5 4"/><path d="M3 11v9h7v-9"/><path d="M14.5 20v-8l1.5-2 1.5 2v8M19 20v-8l1.5-2 1.5 2v8M13 15h10"/>',
+  '<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3z"/><path d="M6 18v2M18 18v2"/>',
+  '<path d="M3 19V6M3 15h18v4M21 15v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>',
+  '<path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
+  '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
+  '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M13 4l-3 6 4 3-3 7"/>',
+  '<circle cx="9" cy="6" r="3"/><path d="M3 21v-3a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v3"/><path d="M19 4v10M16.5 20l1-6h3l1 6z"/>']};
+function covEl(F,q,pick){const g=famGroup(F),k=famHit(F,q);if(!g||k==null)return null;
+  const m=/^(.+?\.)\s+(.*\bdeductible\b.*)$/i.exec(g.note||""),its=F.idx.map(ix=>g.items[ix]);
+  if(!m||!/A to C/.test(m[2])||!/usually not D/.test(m[2])||its.length!==8||its.some(x=>!x))return null;
+  const it=its[k],caps=[m[1],m[2],`${it[1]}: ${it[2]}`],n=caps.length,rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let pk=null;if(pick&&!/\b[A-H],? (and|or) [A-H]\b|\b[A-H], [A-H]\b/.test(pick)){const h=F.keys.map((re,j)=>re.test(pick)?j:-1).filter(j=>j>=0);if(h.length===1&&h[0]!==k)pk=h[0]}
+  const box=(x,j)=>`<button type="button" class="spx cvx ${j<4?"cvy":"cvo"}${COV.home[j]?" cvhm":""}" data-k="${j}" aria-pressed="false">`+
+    `<span class="cvt"><span class="cvn"><svg class="cvi" viewBox="0 0 24 24" aria-hidden="true">${COV.icons[j]}</svg>${esc(x[0])}</span><span class="cvsr">, memory hook: </span><i class="cvh">${esc(COV.hooks[j])}</i></span>`+
+    (j<3?'<span class="cvtag" aria-hidden="true">deductible</span>':j===3?'<span class="cvtag no" aria-hidden="true">usually not</span>':"")+
+    (COV.home[j]?`<svg class="cvat" viewBox="0 0 24 24" aria-hidden="true">${COV.house}</svg>`:"")+(j===pk?'<span class="cvyp">your pick</span>':"")+`</button>`;
+  const band=(who,ab,cls,from)=>`<div class="cvband"><p class="cvb ${cls}"><span>${who}</span><span class="cvab"> · ${ab}</span></p><div class="cvr">${its.slice(from,from+4).map((x,j)=>box(x,from+j)).join("")}</div></div>`;
+  const hint="Words in italics are memory hooks, not definitions. Tap a box for its glossary line.",mine=pk!=null?`Your pick, ${its[pk][1]}. ${its[pk][2]}`:"";
+  const el=document.createElement("div");el.className="sp cv";el.setAttribute("data-noabbr","");
+  el.innerHTML=`<div class="sphd"><span class="spt">${esc("HOME "+g.h.toUpperCase())}</span><span class="spn" aria-live="polite"></span>`+
+    `<button type="button" class="spb" data-sp="back">Back</button><button type="button" class="spb go" data-sp="next">Next step</button></div>`+
+    `<div class="sps cur">${rm?caps.map((c,j)=>`<p class="spc">${j+1}. ${esc(c)}</p>`).join(""):'<p class="spc"></p>'}`+
+    `<div class="cvg" role="group" aria-label="${esc(g.h)}">${band("PAID TO YOU","A to D","cvby",0)}${band("PAID TO OTHERS","E to H","cvbo",4)}<span class="cvchip" aria-hidden="true">deductible</span></div>`+
+    `<p class="cvnote"><svg class="cvat" viewBox="0 0 24 24" aria-hidden="true">${COV.house}</svg>F and H: at your home, still paid to others.</p>`+
+    `<p class="cvd" aria-live="polite"></p>`+
+    `<ul class="cvsr">${its.map(x=>`<li>${esc(x[1])}: ${esc(x[2])}</li>`).join("")}</ul></div>`+
+    `<p class="spa">${esc(`Answer: ${q.o[q.a]}`)}</p>`;
+  const $=s=>el.querySelector(s),boxes=[...el.querySelectorAll(".cvx")],chip=$(".cvchip"),capEl=rm?null:$(".spc"),ans=$(".spa"),lab=$(".spn"),det=$(".cvd"),
+    back=$('[data-sp="back"]'),next=$('[data-sp="next"]');
+  let cur=0,run=0,open=-1;
+  // one line under the grid: the tapped box's glossary line, else (last step) the wrong pick's glossary line, else the hint
+  const line=()=>{const pick=open<0&&mine&&cur===n-1;det.className="cvd "+(open>=0?"box":pick?"pk":"leg");
+    if(open>=0)det.innerHTML=`<b>${esc(its[open][1])}:</b> ${esc(its[open][2])}`;else det.textContent=pick?mine:hint};
+  const ded=on=>boxes.slice(0,4).forEach(b=>b.classList.toggle("ded",on));
+  // the chip visits A, B, C and D in turn; each box keeps its tag once the chip has been there
+  function slide(){const id=++run;ded(false);if(!boxes[0].offsetWidth){ded(true);return}
+    const at=j=>{const b=boxes[j];return [b.offsetLeft+b.offsetWidth-chip.offsetWidth-6,b.offsetTop-11]},put=(x,y)=>{chip.style.transform=`translate(${x}px,${y}px)`};
+    let j=0,p0=at(0);chip.style.transition="none";put(p0[0]-36,p0[1]);void chip.offsetWidth;chip.style.transition="";chip.classList.add("on");
+    const go=()=>{if(id!==run)return;if(j>3){chip.classList.remove("on");return}const p=at(j);put(p[0],p[1]);
+      setTimeout(()=>{if(id!==run)return;boxes[j].classList.add("ded");j++;setTimeout(go,j>3?450:160)},440)};go()}
+  function show(anim){const last=cur===n-1;el.dataset.step=cur+1;if(capEl)capEl.textContent=`${cur+1}. ${caps[cur]}`;
+    if(anim&&cur===1)slide();else{run++;chip.classList.remove("on");ded(cur>=1)}
+    boxes.forEach((b,j)=>{b.classList.toggle("wa",last&&j===k);b.classList.toggle("wb",last&&j===pk);b.classList.toggle("dim",last&&j!==k&&j!==pk)});
+    ans.classList.toggle("fut",!last);line();lab.textContent=`Step ${cur+1} of ${n}`;back.disabled=cur===0;next.disabled=last}
+  back.onclick=()=>{if(cur>0){cur--;show(false)}};next.onclick=()=>{if(cur<n-1){cur++;show(true)}};
+  boxes.forEach((b,j)=>b.onclick=()=>{open=open===j?-1:j;boxes.forEach((x,i)=>{x.setAttribute("aria-pressed",String(i===open));x.classList.toggle("sel",i===open)});line()});
+  if(rm){cur=n-1;el.classList.add("all");back.hidden=next.hidden=true;show(false);lab.textContent=`${n} steps`}else show(false);
+  el.STEP={go:j=>{cur=Math.max(0,Math.min(n-1,j));show(false)},n};
+  return el}
+
 /* Batch E: accident benefits, "which benefit" (task: AB pictures). Every line is from the checked SABS line list (SABS O. Reg. 34/10
    key file, FSRA's July 2026 Q&A, and OAP 1 where the law file is silent). No dollar figure for a benefit the optional coverage fixes.
    Boxes: 0-2 stay mandatory; 3-8 are optional since July 1, 2026. Shown only for the questions mapped below (by qid). */
@@ -435,17 +492,42 @@ const C=[
   {cap:"The binder is temporary: it lasts until the formal policy is issued",html:row([["Binder","a"],["Formal policy issued","b"]],true)}]},
 /* Batch D: "which box" pictures for the biggest families with no picture. The boxes and every line come from the glossary (topics.js,
    read live, so the two never differ). Shown only when the question is in the family's area and its KEY names exactly one box. */
-...FAMS.map(F=>({id:F.id,title:F.title,
+...FAMS.map(F=>({id:F.id,title:F.title,el:F.id==="home"?(q,pick)=>covEl(F,q,pick):null,
  test:q=>F.area(q)&&famHit(F,q)!=null,
  steps:q=>{const g=famGroup(F),k=famHit(F,q),it=g.items[F.idx[k]];
   return [{cap:g.note,html:famGrid(F,g,-1)},{cap:`${it[1]}: ${it[2]}`,html:famGrid(F,g,k)}]}}))
 ];
-function concept(q){if(!q||!q.q||!q.o)return null;
+function concept(q,pick){if(!q||!q.q||!q.o)return null;   /* pick: the wrong option's text, when the student chose one */
   const off=typeof FIGOFF!=="undefined"&&typeof qid==="function"&&FIGOFF.has(qid(q.q));   /* the picture audit's off list counts here too, except for pictures */
   for(const c of C){if(off&&!c.byId)continue;let ok=false;   /* mapped per question from a checked list (byId): task 173 dropped those ids only because no picture fit */try{ok=c.test(q)}catch(e){}if(!ok)continue;
+  if(c.el){const e=c.el(q,pick);if(e){e.classList.add("spcon");return [c.id,e]}}
   const st=c.steps(q);if(!st||!st.length)continue;
   const el=S.render({title:typeof c.title==="function"?c.title(q):c.title,steps:st,answer:`Answer: ${q.o[q.a]}`,why:null});el.classList.add("spcon");return [c.id,el]}return null}
 S.concept=concept;S.CONCEPTS=C;
-const css=document.createElement("style");css.textContent=`.sp.spcon .spt{font-weight:800;font-size:15px;letter-spacing:.01em} .sp .sparr2{align-self:center;font:700 18px var(--body,system-ui,sans-serif);padding:0 2px;color:var(--ink)}`;
+const css=document.createElement("style");css.textContent=`.sp.spcon .spt{font-weight:800;font-size:15px;letter-spacing:.01em} .sp .sparr2{align-self:center;font:700 18px var(--body,system-ui,sans-serif);padding:0 2px;color:var(--ink)}
+.sp.cv .sps{margin-bottom:6px;container-type:inline-size} .sp.cv .cvg{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+.sp.cv .cvb{margin:4px 0 13px;font:800 12.5px/1.15 var(--body,system-ui,sans-serif);letter-spacing:.04em;color:var(--ink)} .sp.cv .cvby{color:color-mix(in srgb,#14a39a 62%,var(--ink))}
+.sp.cv .cvb .cvab{display:none} .sp.cv .sphd{margin-bottom:6px}
+.sp.cv .cvr{display:grid;grid-template-columns:1fr;grid-auto-rows:1fr;gap:13px 6px}
+@container (min-width:600px){.sp.cv .cvg{grid-template-columns:1fr} .sp.cv .cvr{grid-template-columns:repeat(4,1fr)} .sp.cv .cvb .cvab{display:inline}}
+.sp.cv .cvx{-webkit-appearance:none;appearance:none;position:relative;overflow:visible;justify-content:flex-start;text-align:left;width:100%;min-width:0;min-height:48px;margin:0;padding:8px 7px 5px;border:2px solid transparent;cursor:pointer;
+  font-size:13.5px;-webkit-hyphens:none;hyphens:none;overflow-wrap:break-word;color:var(--ink);transition:background-color .35s ease,border-color .35s ease,opacity .35s ease,color .35s ease}
+.sp.cv .cvy{background:color-mix(in srgb,#14a39a 20%,var(--card));border-color:color-mix(in srgb,#14a39a 60%,var(--card))}
+.sp.cv .cvo{background:transparent;border-color:color-mix(in srgb,var(--ink) 55%,transparent)}
+.sp.cv svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .sp.cv .cvi{display:inline-block;width:18px;height:18px;margin:-3px 4px 0 0;vertical-align:middle}
+.sp.cv .cvt{display:flex;flex-direction:column;gap:2px;min-width:0} .sp.cv .cvh{font:500 italic 13px/1.2 var(--body,system-ui,sans-serif);opacity:.9} .sp.cv .cvh::before{content:"“"} .sp.cv .cvh::after{content:"”"} .sp.cv .cvhm .cvh{padding-right:14px}
+.sp.cv .cvtag,.sp.cv .cvchip,.sp.cv .cvyp{position:absolute;top:-13px;right:6px;padding:2px 7px;border-radius:10px;font:800 12px/1.15 var(--body,system-ui,sans-serif);white-space:nowrap;pointer-events:none;background:var(--ink);color:var(--card);border:1.5px solid var(--ink)}
+.sp.cv .cvtag{opacity:0;transform:scale(.6);transition:opacity .25s ease,transform .25s ease} .sp.cv .cvx.ded .cvtag{opacity:1;transform:none}
+.sp.cv .cvtag.no{background:var(--card);color:var(--ink);border-style:dashed}
+.sp.cv .cvchip{left:0;top:0;right:auto;z-index:2;opacity:0;background:var(--accent);border-color:var(--accent);color:var(--paper);box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .42s cubic-bezier(.3,.7,.3,1),opacity .2s ease} .sp.cv .cvchip.on{opacity:1}
+.sp.cv .cvyp{right:auto;left:6px;display:none;background:#e06c52;border-color:#e06c52;color:#fff} .sp.cv .cvx.wb .cvyp{display:block} .sp.cv .cvx.wb .cvtag{opacity:0}
+.sp.cv .cvx.wa{background:#7a5bd0;border-color:#7a5bd0;color:#fff} .sp.cv .cvx.wb{background:#e06c52;border-color:#e06c52;color:#fff} .sp.cv .cvx.dim{opacity:.5}
+.sp.cv .cvx.sel{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 65%,transparent)}
+.sp.cv .cvat{width:14px;height:14px;flex:none} .sp.cv .cvx .cvat{position:absolute;right:4px;bottom:4px;opacity:.75}
+.sp.cv .cvnote{display:flex;align-items:center;gap:5px;margin:7px 0 0;font-size:14px;line-height:1.25;font-weight:600}
+.sp.cv .cvd{margin:5px 0 0;font-size:14px;line-height:1.3;font-weight:500} .sp.cv .cvd.leg{color:var(--muted)}
+.sp.cv .cvd.box,.sp.cv .cvd.pk{padding:1px 0 1px 8px;border-left:3px solid var(--accent)} .sp.cv .cvd.pk{border-left-color:#e06c52}
+.sp.cv .cvsr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.sp.cv .cvx,.sp.cv .cvtag,.sp.cv .cvchip{transition:none}}`;
 document.head.appendChild(css);
 })();

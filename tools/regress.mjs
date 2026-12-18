@@ -1594,6 +1594,71 @@ const FEATURES = {
   },
   // task 204 (phone check of the live site): step buttons 44 px tall, no long word clipped in the small step boxes,
   // a 44 px "Open the big picture" link, and no abbreviation spelled out inside a coloured bar segment
+  // Home coverages A to H: one grid changed in place. Two bands, a deductible chip that tags A to C and stops at D ("usually not"),
+  // the answer letter in purple, a wrong pick in coral with its glossary line; a tapped box shows its glossary line.
+  // All 16 home-family Practice questions (28 with the mock sets); phone and desktop; the reduced-motion end state.
+  "Practice: home coverages A to H, one grid changed in place": async (p, s, bad) => {
+    await go(p, "#practice");
+    const all = await p.evaluate(() => { const qs = Q.concat(MQ), seen = new Set(), out = { n: 0, q: 0, bad: [] }, L = "ABCDEFGH";
+      for (const q of qs) { const id = qid(q.q); if (seen.has(id)) continue; seen.add(id); const c = STEPS.concept(q); if (!c || c[0] !== "home") continue; out.n++; if (Q.includes(q)) out.q++;
+        const f = PICS.figure(q), e = f && f.querySelector(".sp.cv"); if (!e) { out.bad.push(id + ": no grid"); continue; }
+        const bx = [...e.querySelectorAll(".cvx")], on = c => bx.map((b, k) => b.classList.contains(c) ? L[k] : "").join(""), key = q.o[q.a];
+        if (e.querySelectorAll(".cvg").length !== 1 || bx.length !== 8 || e.querySelectorAll(".sps").length !== 1) out.bad.push(id + ": not one grid of 8 boxes");
+        if (bx.some(b => !b.querySelector("svg.cvi") || !b.querySelector(".cvh").textContent)) out.bad.push(id + ": a box lacks its icon or hook");
+        if (bx.map((b, k) => b.querySelector(".cvh").textContent[0] === L[k] && b.querySelector(".cvn").textContent[0] === L[k]).includes(false)) out.bad.push(id + ": a hook or name does not start with its letter");
+        if (bx.map(b => { const t = b.querySelector(".cvtag"); return t ? (t.classList.contains("no") ? "n" : "d") : "-"; }).join("") !== "dddn----") out.bad.push(id + ": deductible tags are not A, B, C plus 'usually not' on D");
+        if (on("wa") || on("ded")) out.bad.push(id + ": step 1 is already lit or tagged");
+        e.STEP.go(1); if (on("ded") !== "ABCD" || on("wa") || !/deductible applies to A to C \(usually not D/.test(e.querySelector(".spc").textContent)) out.bad.push(id + ": step 2 tags " + on("ded"));
+        e.STEP.go(2); const lit = on("wa"), m = /\bCoverage ([A-H])\b/.exec(key), a = e.querySelector(".spa");
+        if (lit.length !== 1 || (m && lit !== m[1])) out.bad.push(`${id}: lit "${lit}" for key "${key}"`);
+        if (!e.querySelector(".spc").textContent.includes(`Coverage ${lit}:`) || a.classList.contains("fut") || a.textContent !== "Answer: " + key || on("dim").length !== 7) out.bad.push(id + ": last step caption, answer or dimming");
+        if (e.STEP.n !== 3 || e.dataset.step !== "3") out.bad.push(id + ": not 3 steps"); }
+      const g = TOPICS.flatMap(d => d.groups).find(g => g.h === "Coverages A to H"), txt = JSON.stringify(g);   // every fixed word on the picture is in the glossary group
+      for (const w of ["at your home", "to others", "deductible", "usually not"]) if (!txt.includes(w)) out.bad.push(`the glossary no longer says "${w}"`);
+      return out; });
+    if (all.q !== 16 || all.n !== 28) bad(`home coverage pictures: ${all.q} in Practice and ${all.n} with the mocks, expected 16 and 28`);
+    all.bad.slice(0, 8).forEach(m => bad(m));
+    // the real flow: a wrong pick (Coverage A) on the "unlivable for three months" question (key: Coverage D)
+    const open = async () => { await p.evaluate(() => { const q = Q.concat(MQ).find(q => /^A fire makes a family's home unlivable/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });
+      await tap(p, s, `#quiz .opts .opt[data-oi="${await p.evaluate(() => deck[0].o.findIndex(o => /Coverage A\b/.test(o)))}"]`); await W(500); };
+    const st = () => p.evaluate(() => { const e = document.querySelector("#quiz .fb > .qpic .sp.cv"); if (!e) return null; const L = "ABCDEFGH", bx = [...e.querySelectorAll(".cvx")], R = x => x.getBoundingClientRect(),
+        vis = x => x && !x.hidden && +getComputedStyle(x).opacity > .9 && R(x).height > 0, nr = document.querySelector("#quiz .fb .nextrow"), f = e.closest(".qpic");
+      return { lab: e.querySelector(".spn").textContent, caps: e.querySelectorAll(".spc").length, tags: bx.map((b, k) => vis(b.querySelector(".cvtag")) ? L[k] : "").join(""), chip: +getComputedStyle(e.querySelector(".cvchip")).opacity,
+        wa: bx.map((b, k) => b.classList.contains("wa") ? L[k] : "").join(""), wb: bx.map((b, k) => b.classList.contains("wb") ? L[k] : "").join(""), bg: bx.map(b => getComputedStyle(b).backgroundColor),
+        yp: vis(e.querySelector('.cvx[data-k="0"] .cvyp')), pk: vis(e.querySelector(".cvd.pk")) ? e.querySelector(".cvd.pk").textContent : "", det: vis(e.querySelector(".cvd.box")) ? e.querySelector(".cvd.box").textContent : "", hint: vis(e.querySelector(".cvd.leg")) ? e.querySelector(".cvd.leg").textContent : "",
+        ansVis: vis(e.querySelector(".spa")), h: R(e).height, bar: (nr && getComputedStyle(nr).position === "sticky" ? R(nr).height : 0) + (document.querySelector("nav.tabs") ? R(document.querySelector("nav.tabs")).height : 0), ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth,
+        right: Math.max(...[...f.querySelectorAll("*")].map(x => R(x).right)), fr: R(f).right, minH: Math.min(...bx.map(b => R(b).height), ...[...e.querySelectorAll(".spb")].filter(b => !b.hidden).map(b => R(b).height)),
+        hy: getComputedStyle(bx[6]).hyphens || getComputedStyle(bx[6]).webkitHyphens, nameH: R(bx[6].querySelector(".cvn")).height, btnHidden: [...e.querySelectorAll(".spb")].every(b => b.hidden), all: e.classList.contains("all"),
+        sr: e.querySelectorAll("ul.cvsr li").length, bands: [...e.querySelectorAll(".cvb")].map(b => b.textContent).join(" | ") }; });
+    const fit = (a, when) => { if (a.sw > a.iw + 1 || a.right > a.fr + 1) bad(`${when}: sideways overflow (page ${a.sw}/${a.iw}, widest ${Math.round(a.right)} past ${Math.round(a.fr)})`);
+      if (a.h > a.ih - a.bar) bad(`${when}: the picture is ${Math.round(a.h)} px tall, more than the ${a.ih - a.bar} px between the tabs and the Next bar`); if (a.minH < 44) bad(`${when}: a tap target is ${Math.round(a.minH)} px`); };
+    await open(); let a = await st();
+    if (!a) return bad("no coverages grid under the Coverage D answer");
+    if (a.lab !== "Step 1 of 3" || a.caps !== 1 || a.tags || a.wa || a.wb || a.ansVis || !/memory hooks, not definitions/.test(a.hint)) bad(`step 1: ${JSON.stringify(a)}`);
+    if (a.bands !== "PAID TO YOU · A to D | PAID TO OTHERS · E to H" || a.sr !== 8) bad(`bands or the text list: ${a.bands}, ${a.sr} lines`);
+    if (a.bg[0] === a.bg[4] || new Set(a.bg.slice(0, 4)).size !== 1 || new Set(a.bg.slice(4)).size !== 1) bad("the two bands do not look different");
+    if (a.hy !== "none" || a.nameH > 40) bad(`"G · Damage to others' things" hyphenates or takes ${Math.round(a.nameH)} px`);
+    fit(a, "step 1");
+    await tap(p, s, '#quiz .fb .sp.cv [data-sp="next"]'); await W(3200); a = await st();
+    if (a.lab !== "Step 2 of 3" || a.tags !== "ABCD" || a.chip > .1 || a.wa) bad(`step 2 (after the chip's run): ${JSON.stringify({ lab: a.lab, tags: a.tags, chip: a.chip, wa: a.wa })}`);
+    fit(a, "step 2");
+    await tap(p, s, '#quiz .fb .sp.cv [data-sp="next"]'); await W(600); a = await st();
+    if (a.lab !== "Step 3 of 3" || a.wa !== "D" || a.wb !== "A" || !a.yp || !a.ansVis || a.bg[3] !== "rgb(122, 91, 208)" || a.bg[0] !== "rgb(224, 108, 82)") bad(`step 3: ${JSON.stringify({ lab: a.lab, wa: a.wa, wb: a.wb, yp: a.yp, ans: a.ansVis, bg: [a.bg[3], a.bg[0]] })}`);
+    if (!/^Your pick, Coverage A: Dwelling\. The house itself/.test(a.pk)) bad(`the wrong pick's glossary line: "${a.pk}"`);
+    fit(a, "step 3");
+    await tap(p, s, '#quiz .fb .sp.cv .cvx[data-k="5"]'); await W(300); a = await st();
+    if (!/^Coverage F: Voluntary medical payments: Medical costs of a guest/.test(a.det)) bad(`tapping F shows "${a.det}"`);
+    if (a.sw > a.iw + 1 || a.right > a.fr + 1) bad("step 3 with a box open: sideways overflow");
+    await tap(p, s, '#quiz .fb .sp.cv [data-sp="back"]'); await W(500); a = await st();
+    if (a.lab !== "Step 2 of 3" || a.tags !== "ABCD" || a.wa || a.wb) bad(`Back to step 2: ${JSON.stringify({ lab: a.lab, tags: a.tags, wa: a.wa })}`);
+    await tap(p, s, '#quiz .fb .sp.cv [data-sp="back"]'); await W(500); a = await st();
+    if (a.lab !== "Step 1 of 3" || a.tags) bad(`Back to step 1 keeps tags: ${a.tags}`);
+    // reduced motion: the end state at once, every caption listed, no Back / Next
+    await p.emulateMedia({ reducedMotion: "reduce" }); await open(); a = await st();
+    if (!a || !a.all || a.caps !== 3 || a.tags !== "BCD" /* A is the wrong pick here: its tag gives way to "your pick" */ || a.wa !== "D" || a.wb !== "A" || !a.ansVis || !a.btnHidden || a.lab !== "3 steps" || !a.pk) bad(`reduced motion: ${JSON.stringify(a && { all: a.all, caps: a.caps, tags: a.tags, wa: a.wa, wb: a.wb, ans: a.ansVis, hid: a.btnHidden, lab: a.lab })}`);
+    if (a && (a.sw > a.iw + 1 || a.right > a.fr + 1)) bad("reduced motion: sideways overflow");   // all three captions show at once here, so the height limit is for the stepped view only
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+  },
   "Phone fit: step buttons, step-box words, big-picture link, bar segments": async (p, s, bad) => {
     await go(p, "#practice");
     const r = await p.evaluate(() => { const all = Q.concat(MQ), host = document.querySelector("#v-practice") || document.body, out = { short: [], clip: [] };
@@ -1691,7 +1756,7 @@ const FEATURES = {
     for (const s of ["approved exam centre (Exam Rules 2.2)", "$10,000 to $50,000", "R.R.O. 1990, Reg. 668", "<td>40</td><td>Fire Deductible</td>", "$350,000 of injuries"]) if (!cc.includes(s)) bad(`course text is missing "${s}"`);
     // Batch D: a "which box" family picture lights the box the key names, with the glossary's own words; a "No…" key gets none
     const fam = await p.evaluate(() => { const all = Q.concat(MQ), f = re => { const q = all.find(q => re.test(q.q)), e = q && PICS.figure(q); if (!e) return null;
-        const sp = e.querySelector(".sp"), last = [...sp.querySelectorAll(".sps")].pop(); return { kind: e.dataset.kind, lit: [...last.querySelectorAll(".spx.wa")].map(x => x.textContent), cap: last.querySelector(".spc").textContent }; };
+        const sp = e.querySelector(".sp"); sp.STEP.go(sp.STEP.n - 1); const last = [...sp.querySelectorAll(".sps")].pop(); return { kind: e.dataset.kind, lit: [...last.querySelectorAll(".spx.wa")].map(x => (x.querySelector(".cvn") || x).textContent), cap: last.querySelector(".spc").textContent }; };
       return { shed: f(/^A windstorm destroys a homeowner's detached garden shed/), dc: f(/^A clothing store rents its unit in a mall/) }; });
     if (!fam.shed || fam.shed.kind !== "home" || fam.shed.lit.join() !== "B · Garage, shed, fence" || !/Detached private structures/.test(fam.shed.cap)) bad(`home coverage picture: ${JSON.stringify(fam.shed)}`);
     if (fam.dc && /^(home|oap|cgl|bizprop|rules)$/.test(fam.dc.kind)) bad("a two-part key got a one-box family picture");
