@@ -4,6 +4,7 @@
 //   PLAYWRIGHT_DIR=<folder whose node_modules has playwright> node tools/tts-coverage.mjs [site base URL] [--out steps.json] [--manifest index.json]
 //   site base URL defaults to http://127.0.0.1:8791/ribo/
 //   --manifest: a file path or URL of the clips' index.json; without it only the list is written
+//   --missing=<file>: with --manifest, also write the texts that have no clip (each once) to this file
 //   REGRESS_LOCK=<folder path>: optional; taken with mkdir before the browser starts and removed at the end (one browser job at a time)
 //
 // Headless and muted. Nothing is recorded or changed. Pictures are left out (they have no recorded descriptions yet).
@@ -66,6 +67,18 @@ add("topic-details", await p.evaluate(async () => { const out = [];
 await p.goto(BASE + "#practice"); await W(1500);
 add("practice-tab", (await p.evaluate(() => riboVoice.dump(document.querySelector("#v-practice")))).filter(s => !PICS.test(s.e)));
 
+// 2c. Practice, after an answer: what is shown under the explanation (the "how to think" steps, the "Answer:" line, the form cards); the verdict and the explanation are covered below
+add("practice-under", (await p.evaluate(async () => { const out = [], W = ms => new Promise(r => setTimeout(r, ms));
+  for (const q of Q) { try { deck = [q]; i = 0; render(); const b = document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`); if (!b) continue; b.click(); await W(30);
+    out.push(...riboVoice.dump(document.querySelector("#quiz")).filter(s => !/\.(qtext|opt|explain)\b/.test("." + s.e.split(".").slice(1).join(".")))); } catch (e) {} }
+  return out; })).filter(s => !PICS.test(s.e)));
+
+// 2d. Cards: every card's front and back, as the read button reads them
+await p.goto(BASE + "#cards"); await W(1200);
+add("cards", await p.evaluate(async () => { const out = [], W = ms => new Promise(r => setTimeout(r, ms)), face = () => { const d = riboVoice.dump(document.querySelector("#v-cards")); return d[d.length - 1]; };
+  for (const k of Object.keys(DECKS)) { deckKey = k; for (const c of DECKS[k].c) { queue = [c]; nextCard(); await W(5); out.push(face()); document.querySelector("#fcard").click(); await W(5); out.push(face()); } }
+  return out; }));
+
 // 3. Data-built lines: explainer captions, the OAP 1 map's parts, practice and law-practice questions
 const sp = "window.riboTTS.speakable";
 add("explainers", await p.evaluate(sp => { const f = eval(sp); return EXPLAINERS.flatMap(x => (x.steps || []).map(s => ({ k: [f(s.say)] }))); }, sp));
@@ -90,10 +103,13 @@ const enc = new TextEncoder(), key = t => { const u = enc.encode(String(t)); let
   for (let i = u.length - 1; i >= 0; i--) g = Math.imul(g ^ u[i], 0x01000193) >>> 0; return h.toString(16).padStart(8, "0") + g.toString(16).padStart(8, "0"); };
 const loose = t => String(t).toLowerCase().replace(/[^a-z0-9$%]+/g, "");
 const has = t => !!man && (!!man.clips[key(t)] || !!(man.loose && man.clips[man.loose[key(loose(t))]]));
-let T = 0, H = 0, missChars = 0;
+let T = 0, H = 0, missChars = 0; const missing = new Map();   // every text with no clip, once
 console.log("lines the site can read aloud" + (man ? ", and how many have a recorded clip" : "") + ":");
 for (const [src, list] of Object.entries(by)) { const hit = man ? list.filter(s => s.k.every(has)).length : 0; T += list.length; H += hit;
-  if (man) list.forEach(s => s.k.forEach(k => { if (!has(k)) missChars += k.length; }));
-  console.log(`  ${src.padEnd(16)} ${String(list.length).padStart(5)}` + (man ? `  with a clip: ${String(hit).padStart(5)}  (${Math.round(100 * hit / Math.max(1, list.length))}%)` : "")); }
+  let own = 0, ownChars = 0;
+  if (man) list.forEach(s => s.k.forEach(k => { if (!has(k) && !missing.has(k)) { missing.set(k, src); own++; ownChars += k.length; missChars += k.length; } }));
+  console.log(`  ${src.padEnd(16)} ${String(list.length).padStart(5)}` + (man ? `  with a clip: ${String(hit).padStart(5)}  (${Math.round(100 * hit / Math.max(1, list.length))}%)` + (own ? `; to record: ${own} clips, ${ownChars.toLocaleString("en-CA")} characters` : "") : "")); }
 console.log(`  ${"TOTAL".padEnd(16)} ${String(T).padStart(5)}` + (man ? `  with a clip: ${String(H).padStart(5)}  (${Math.round(100 * H / Math.max(1, T))}%); characters with no clip: ${missChars.toLocaleString("en-CA")}` : ""));
+const MISS = (process.argv.find(a => a.startsWith("--missing=")) || "").slice(10);   // optional: write the texts with no clip to a file
+if (MISS) fs.writeFileSync(MISS, JSON.stringify([...missing].map(([t, src]) => ({ src, t })), null, 1));
 if (errs.length) { console.log("page errors:\n  " + [...new Set(errs)].join("\n  ")); process.exit(1); }

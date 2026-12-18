@@ -176,6 +176,7 @@ function textFor(el,c){c=c||el;
   if(el.matches(".legend>div")){const b=c.querySelector(".bdg");return (b?"Number "+b.textContent+": ":"")+[...c.childNodes].filter(n=>n!==b).map(n=>n.textContent).join("")}
   if(el.matches(".explain")){const its=[...c.querySelectorAll(".wnl li")].map(li=>[...li.querySelectorAll(".wo")].map(x=>x.textContent).join(" and ")+((li.querySelector(".wr")||{}).textContent||"")+".");   // the main reason first, then each wrong option in words
     if(its.length)return [(c.querySelector("b")||{}).textContent,(c.querySelector("b+span")||{}).textContent,"Why not the others.",...its].filter(Boolean).join(" ")}
+  if(el.matches(".fback")&&c.querySelector(".fwhat"))return [...c.children].map(x=>x.textContent.trim()).filter(Boolean).map((t,k)=>k?t:t+".").join(" ");   // a flashcard back made of parts: what it is, its name, what it does
   return c===el?(el.innerText||el.textContent):c.textContent}
 // the text a recorded clip is found by: the element's own words, without the spelled-out abbreviations and without styling (capitals, line breaks)
 function keyText(el){const c=el.cloneNode(true);c.querySelectorAll(".abx,.yours,.wy").forEach(x=>x.remove());return speakable(textFor(el,c).replace(/\s+/g," ").trim())}
@@ -191,11 +192,20 @@ const READ="h2,h3,h4,p,li,tr,.legend>div,.diagram,.faults figure,.split,.tchips,
 const NOREAD="#scores,.modes,#practiceUI>.practicebar,nav,.searchbar,.rowbtns,.practicebar,#qres,thead,[data-noread],.gbar,.gvoice,#bigpanel,.navgrid,footer";
 function collect(root){let c=[...root.querySelectorAll(READ)].filter(el=>visible(el)&&!el.closest(NOREAD)&&!(el.closest("#bigmap")&&el.id!=="bigmap"));
   c=c.filter(el=>{const s=el.closest("summary"),d=s&&s.parentElement;return !(d&&!d.open)});
+  // Practice or a mock with a question on screen: the reading ends with the question's own box (the options; once answered, the explanation and what is under it), not with the lists further down the page
+  const qa=root.id==="v-practice"&&[...root.querySelectorAll("#quiz,#mockUI")].find(a=>visible(a)&&a.querySelector(".qcard"));
+  if(qa)c=c.filter(el=>qa.contains(el)||!(qa.compareDocumentPosition(el)&4));
+  // Cards: the card's box is one line, the face that is showing (the front, or the back once turned); the counter, the buttons and the feedback row are not read
+  const card=visible(root.querySelector("#fcard"))?root.querySelector("#fcard"):null;
+  if(card)c=c.filter(el=>!el.closest(".cardbox"));
   c=c.filter(el=>!c.some(o=>o!==el&&el.contains(o)&&!el.matches(".diagram,.faults figure,.opt,.tdet,.explain")));
   c=c.filter(el=>!c.some(o=>o!==el&&o.contains(el)&&o.matches(".diagram,.faults figure,.opt,.tdet,.explain")));
   const steps=[],qdone=new Set();c.forEach(el=>{if(el.id==="bigmap"){steps.push(...bigSteps());return}if(el.xplSteps){steps.push(...el.xplSteps());return}
     const qc=el.closest(".qcard");if(qc&&qc.__q&&el.closest(".qtext,.opt,.explain")){if(!qdone.has(qc)){qdone.add(qc);steps.push(...qSteps(qc))}return}
-    if(/[A-Za-z0-9]/.test(textFor(el)))steps.push({el,text:()=>textFor(el),kt:()=>keyText(el)})});return steps}
+    if(/[A-Za-z0-9]/.test(textFor(el)))steps.push({el,text:()=>textFor(el),kt:()=>keyText(el)})});
+  if(card){const face=card.querySelector("#fback:not([hidden])")||card.querySelector("#ffront");
+    if(face&&/[A-Za-z0-9]/.test(face.textContent)){steps.push({el:face,text:()=>textFor(face),kt:()=>keyText(face)});steps.start=steps.length-1}}   // the read button starts at the card; the page's intro is one step back
+  return steps}
 function bigSteps(){const box=$("#bigmap");if(!box)return[];const out=[{el:box,text:"The big picture. Five layers, from the rules at the top down to what happens with a client. I'll light up each item and say what it connects to."}];
   LAYERS.forEach(([k,label],li)=>{const layer=box.querySelectorAll(".layer")[li];out.push({el:layer,text:`Layer ${li+1}: ${label}.`,before:()=>bigSelect(null,true)});
     Object.entries(NODES).filter(([,n])=>n[0]===k).forEach(([id])=>out.push(nodeStep(id)))});
@@ -313,7 +323,7 @@ function activeView(){return document.querySelector(".view:not([hidden])")}
 fab.onclick=()=>{const v=activeView();if(!v)return;const steps=collect(v);
   const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh"))||120;
   let from=steps.findIndex(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&el.getBoundingClientRect().bottom>top+20});
-  startGuide(steps,from<0?0:from)};
+  startGuide(steps,steps.start!=null?steps.start:from<0?0:from)};
 addEventListener("hashchange",()=>{stopGuide()});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&guide.on)stopGuide()});
 // capture phase: the tapped button may be replaced by its own click handler, so note what it was first, then act once the page has updated

@@ -1892,6 +1892,38 @@ const FEATURES = {
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 
+  "Voice: Cards read the face that shows; Practice stops at the question": async (p, s, bad) => {
+    await p.addInitScript(() => { window.__said = []; try { speechSynthesis.speak = u => { if ((u.text || "").trim()) __said.push(u.text); setTimeout(() => u.onend && u.onend({}), 40); }; speechSynthesis.cancel = () => {}; } catch (e) {} });
+    const lines = sel => p.evaluate(sel => riboVoice.dump(document.querySelector(sel)).map(x => x.t), sel);
+    // Cards: the front, then the back once turned; never the counter, the buttons or the feedback row
+    await go(p, "#cards");
+    let c = await p.evaluate(() => ({ front: document.querySelector("#ffront").textContent.trim(), n: document.querySelector("#fcount").textContent.trim() }));
+    let l = await lines("#v-cards");
+    if (!c.front || !l.length || !l[l.length - 1].startsWith(c.front.slice(0, 12))) bad(`Cards: the last line read is not the card's front: "${(l[l.length - 1] || "").slice(0, 60)}"`);
+    if (l.some(t => /\d+ of \d+ known|left in this round|Reset this deck|Was this card clear|Tap to show the answer/.test(t))) bad("Cards: the counter, a button or the feedback row is read");
+    await tap(p, s, ".gfab"); await W(500);
+    let g = await p.evaluate(() => ({ i: guide.i, n: guide.steps.length, said: __said.slice() })); await tap(p, s, '.gbar [data-g="stop"]').catch(() => {});
+    if (g.i !== g.n - 1 && !(g.said[0] || "").startsWith(c.front.slice(0, 12))) bad(`Cards: Read to me does not start at the card (line ${g.i + 1} of ${g.n}, first words "${(g.said[0] || "").slice(0, 40)}")`);
+    await tap(p, s, "#fcard"); await W(300);
+    const bk = await p.evaluate(() => { const b = document.querySelector("#fback"), k = b.cloneNode(true); k.querySelectorAll(".abx,.fwhat").forEach(x => x.remove()); return { hidden: b.hidden, t: k.textContent.trim() }; });
+    l = await lines("#v-cards"); const last = l[l.length - 1] || "";
+    if (bk.hidden || !last.includes(bk.t.slice(0, 12))) bad(`Cards: after turning, the last line is not the back: "${last.slice(0, 60)}"`);
+    if (last.startsWith(c.front.slice(0, 12)) && !bk.t.startsWith(c.front.slice(0, 12))) bad("Cards: after turning, the front is read again");
+    if (l.some(t => /\d+ of \d+ known|left in this round|Reset this deck|Was this card clear/.test(t))) bad("Cards, turned: the counter or the feedback row is read");
+    // Practice: before the answer the last line is the last option; after it, nothing outside the question's box
+    await go(p, "#practice"); await p.evaluate(() => document.querySelector("#quiz .qcard").scrollIntoView());
+    const inQuiz = () => p.evaluate(() => { const st = riboVoice.dump(document.querySelector("#v-practice"));
+      return { n: st.length, last: st[st.length - 1], rules: st.some(x => /^Hard rules, step by step|^Your best scores/.test(x.t)) }; });
+    let pr = await inQuiz();
+    if (pr.rules || !/^Option D/.test(pr.last.t)) bad(`Practice, before answering: the reading does not stop at option D (last line "${pr.last.t.slice(0, 50)}"${pr.rules ? ", and the lists below are read" : ""})`);
+    await tap(p, s, "#quiz .opts .opt"); await W(500); pr = await inQuiz();
+    const out = await p.evaluate(() => { const q = document.querySelector("#quiz"); return riboVoice.dump(document.querySelector("#v-practice")).length - riboVoice.dump(q).length; });
+    const cap = (await lines("#v-practice")).findIndex(t => /^(Correct|Not quite|The answer is)/.test(t));
+    if (pr.rules) bad("Practice, after answering: the lists below the question are read");
+    if (cap < 0) bad("Practice, after answering: the explanation is not read");
+    if (out > 3) bad(`Practice, after answering: ${out} lines from outside the question's box are read`);
+  },
+
   "Voice: recorded clips for Read to me": async (p, s, bad) => {
     // the device voice is replaced by a log; clips are only tested when this server also serves them under /tts/ (serve_local.py in the recorder's folder)
     const reqs = []; p.on("request", r => { if (/\/tts\//.test(r.url())) reqs.push(r.url().replace(/^.*\/tts\//, "")); });
@@ -1953,6 +1985,8 @@ const FEATURES = {
     await tap(p, s, '.gbar [data-g="voice"]'); await W(200); await tap(p, s, '.gvoice [data-rate="1.25"]'); await W(300);
     const rt = await p.evaluate(() => riboTTS.audio.playbackRate); if (rt !== 1.25) bad("speed chip did not change the clip speed: " + rt);
     await p.evaluate(() => { store.set("ribo-guide-rate", 0.95); });
+    // the reading now ends with the last option: on a slow run it may be nearly there, so step back to the question before testing skip
+    await p.evaluate(async () => { const b = document.querySelector('.gbar [data-g="prev"]'); for (let n = 0; n < 8 && guide.on && guide.i > 1 && guide.i >= guide.steps.length - 2; n++) { b.click(); await new Promise(r => setTimeout(r, 80)); } }); await W(300);
     const i0 = await p.evaluate(() => guide.i); await tap(p, s, '.gbar [data-g="next"]'); await W(900);
     const nx = await p.evaluate(() => ({ i: guide.i, hl: !!document.querySelector(".rd-now"), bar: document.querySelector(".gbar").getBoundingClientRect().top, bottom: (document.querySelector(".rd-now") || document.body).getBoundingClientRect().bottom, top: (document.querySelector(".rd-now") || document.body).getBoundingClientRect().top }));
     if (nx.i !== i0 + 1 || !nx.hl) bad("skip did not move to the next line");
