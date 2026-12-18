@@ -732,7 +732,8 @@ const FEATURES = {
       const side = document.querySelector("#side"), bd = side.querySelector(".sidebody"), cur = side.querySelector(".rdcur"), R = side.getBoundingClientRect();
       const out = { extra, lbl, open: !side.hidden, head: side.querySelector("#sideT").textContent, cur: cur && cur.dataset.rd,
         inView: !!cur && cur.getBoundingClientRect().top >= bd.getBoundingClientRect().top - 1 && cur.getBoundingClientRect().top < innerHeight - 40,
-        links: [...side.querySelectorAll(".rdcard a")].map(a => ({ h: a.href, t: a.target, rel: a.rel })), frames: side.querySelectorAll("iframe").length,
+        links: [...side.querySelectorAll(".rdcard:not([data-rd=sample]) a")].map(a => ({ h: a.href, t: a.target, rel: a.rel })), frames: side.querySelectorAll("iframe").length,
+        sample: (e => e && e.getAttribute("href"))(side.querySelector("[data-rd=sample] a")),
         over: bd.scrollWidth - bd.clientWidth, w: R.width, right: R.right, show: [...side.querySelectorAll(".rdshow")].filter(x => getComputedStyle(x).display !== "none").length,
         oap: !!side.querySelector("[data-rd-oap]") };
       side.querySelector(".sideclose").click(); box.remove(); return out; });
@@ -746,8 +747,35 @@ const FEATURES = {
     if (r.frames) bad(`${r.frames} insurer page(s) loaded in the panel before anyone asked`);
     if (r.over > 1) bad(`the panel scrolls sideways by ${r.over}px`);
     if (!r.oap) bad("no 'Open the OAP 1' button");
+    if (r.sample !== "sample-policy.html") bad(`the sample policy card links to '${r.sample}' (want sample-policy.html)`);
     if (isPhone(s)) { if (r.w < 370) bad(`phone: the panel is only ${r.w}px wide`); if (r.show) bad("phone: 'Show it here' is offered"); }
     else if (r.show !== 1) bad(`desktop: ${r.show} 'Show it here' buttons (want 1, the one site that allows framing)`);
+  },
+
+  // task 192: our own sample home policy. Made-up insurer, SAMPLE on every part, six parts in order, an exam note on each, 15 statutory conditions
+  "Sample policy: six parts in order, SAMPLE on every part, an exam note on each, Ontario's 15 statutory conditions": async (p, s, bad) => {
+    await p.goto(BASE + "sample-policy.html"); await W(600);
+    const r = await p.evaluate(() => {
+      const pg = [...document.querySelectorAll("section.pg")];
+      return { title: document.title, parts: pg.map(x => x.dataset.part),
+        stamp: pg.map(x => getComputedStyle(x, "::before").content), foot: pg.map(x => (x.querySelector(".pf") || {}).textContent || ""),
+        notes: pg.map(x => /^What the exam asks here/i.test(((x.querySelector(".exam b.t") || {}).textContent || "").trim())),
+        sc: [...document.querySelectorAll("#p6 ol.sc > li")].map(li => li.querySelector("b").textContent),
+        body: document.body.innerText, over: document.documentElement.scrollWidth - innerWidth,
+        back: (e => e && e.getAttribute("href"))(document.querySelector(".bar a.main")) };
+    });
+    if (!/not a real policy/i.test(r.title)) bad(`title doesn't say it isn't a real policy: '${r.title}'`);
+    const want = ["declarations", "insuring agreement", "definitions", "coverages", "exclusions", "conditions"];
+    if (r.parts.join("|") !== want.join("|")) bad(`parts: ${r.parts.join(", ")} (want ${want.join(", ")})`);
+    r.stamp.forEach((c, k) => { if (!/SAMPLE.+not a real policy/i.test(c)) bad(`part ${k + 1} has no SAMPLE stamp (${c})`); });
+    r.foot.forEach((f, k) => { if (!/SAMPLE/.test(f)) bad(`part ${k + 1}'s footer doesn't say SAMPLE`); });
+    r.notes.forEach((n, k) => { if (!n) bad(`part ${k + 1} has no "What the exam asks here" note`); });
+    if (r.sc.length !== 15) bad(`${r.sc.length} statutory conditions (Ontario has 15, Insurance Act s. 148)`);
+    if (r.sc[13] !== "Action." || !/within one year after the loss/.test(r.body)) bad(`condition 14 isn't the one-year limit to sue (${r.sc[13]})`);
+    if (!/Sample Mutual/.test(r.body) || /\b(Intact|TD Insurance|Desjardins|Aviva|Square One)\b/.test(r.body)) bad("the insurer is not only the made-up Sample Mutual");
+    if (/OPCF\s?\d/.test(r.body)) bad("an OPCF table or number is on the sample page");
+    if (r.back !== "./#practice") bad(`'Back to the course' goes to '${r.back}'`);
+    if (r.over > 1) bad(`the page scrolls sideways by ${r.over}px`);
   },
 
   // HQ bug (Dec 17): "OAP 1 s. 5.2.3" opened at page ii, the summary line "Section 5 - Uninsured Automobile Coverage…"

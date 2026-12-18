@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SAMPLE home policy: what each part is, and what the exam asks (not a real policy)</title><link rel="icon" href="icons/icon-192.png">
+<!-- Task 192. A made-up homeowners policy from a made-up insurer, "Sample Mutual", in the six-part order real wordings use
+     (HQ's Duet 5 map, fact-checked Dec 17, 2026). Every word of the policy text is our own: nothing is copied from any insurer.
+     Facts in the "What the exam asks here" notes come from the course (Lesson 4), the Ontario Insurance Act s. 148 (read on e-Laws,
+     current to Dec 9, 2026) and the OAP 1 (OAP 1-EN.5, 07-2026, in docs/). Amounts are made up. tools/regress.mjs checks this page. -->
+<style>
+body{font:15px/1.5 Helvetica,Arial,sans-serif;color:#111;background:#f3f5f4;margin:0}
+.wrap{max-width:860px;margin:0 auto;padding:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:2;background:#f3f5f4;padding:8px 0;border-bottom:1px solid #d9e6e4}
+.bar a,.bar button{font:600 15px Helvetica,Arial,sans-serif;padding:8px 14px;border:1px solid #0f5e56;border-radius:999px;background:#fff;color:#0f5e56;text-decoration:none;cursor:pointer}
+.bar .main{background:#0f5e56;color:#fff}
+h1{font-size:24px;margin:14px 0 4px}
+.intro{background:#eef5f3;border-left:4px solid #0f5e56;padding:8px 12px;border-radius:4px;margin:8px 0 14px}
+.toc{columns:2;padding-left:20px;margin:6px 0 0}
+.pg{scroll-margin-top:64px;position:relative;background:#fff;border:1px solid #c9d3d1;border-radius:6px;margin:18px 0;padding:46px 26px 40px;box-shadow:0 1px 3px rgba(0,0,0,.06);
+ background-image:repeating-linear-gradient(-35deg,transparent 0 120px,rgba(200,40,40,.045) 120px 122px)}
+.pg::before{content:"SAMPLE – not a real policy";position:absolute;top:10px;left:26px;right:26px;font:800 13px Helvetica,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b3261e;border-bottom:2px solid #b3261e;padding-bottom:4px}
+.pg .pf{position:absolute;bottom:10px;left:26px;right:26px;font-size:12px;color:#666;display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:4px}
+.pg h2{font-size:20px;margin:6px 0 2px}
+.pg h2 .n{display:inline-block;min-width:1.6em;height:1.6em;line-height:1.6em;text-align:center;border-radius:50%;background:#0f5e56;color:#fff;font-size:14px;margin-right:6px;vertical-align:2px}
+.pg h3{font-size:16px;margin:14px 0 4px}
+.pol{font-family:Georgia,"Times New Roman",serif;font-size:15px}
+.pol p{margin:0 0 8px}
+table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:14px}
+th,td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}
+th{background:#f1f1f1}
+td.r{text-align:right;white-space:nowrap}
+.exam{margin:14px 0 0;background:#fff8e1;border:1px solid #e6c65c;border-left:5px solid #c79a00;border-radius:6px;padding:8px 12px;font-family:Helvetica,Arial,sans-serif;font-size:14.5px}
+.exam b.t{display:block;color:#7a5b00;text-transform:uppercase;letter-spacing:.06em;font-size:12.5px;margin-bottom:2px}
+.exam ul{margin:2px 0 0;padding-left:18px}
+.cite{color:#555;white-space:nowrap;font-size:13px}
+ol.sc{padding-left:0;list-style:none;counter-reset:sc}
+ol.sc li{margin:0 0 7px;padding-left:2.2em;position:relative}
+ol.sc li::before{counter-increment:sc;content:counter(sc) ".";position:absolute;left:0;font-weight:bold}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.split div{border:1px dashed #0f5e56;border-radius:6px;padding:6px 10px;font-size:14px}
+.auto{background:#eef2fb;border:1px solid #9db1e0;border-radius:6px;padding:8px 12px;margin:18px 0}
+.cred{font-size:12px;color:#333;margin:18px 0}
+@media (max-width:640px){.pg{padding:44px 14px 40px}.pg::before,.pg .pf{left:14px;right:14px}.toc{columns:1}.split{grid-template-columns:1fr}table{font-size:13px}}
+@page{size:auto;margin:12mm}
+@media print{body{background:#fff}.bar,.scr{display:none!important}.wrap{max-width:none;padding:0}.pg{box-shadow:none;break-after:page;border:0;margin:0}.pg:last-of-type{break-after:auto}}
+</style></head><body><div class="wrap">
+<div class="bar scr"><a class="main" href="./#practice">Back to the course</a><button type="button" onclick="print()">Print</button></div>
+
+<h1>A SAMPLE home policy, part by part</h1>
+<div class="intro">
+<p><b>Not a real policy.</b> "Sample Mutual" is a made-up insurer, and every word below is our own. Real home wordings differ from insurer to insurer, so check the actual wording for real cover.</p>
+<p>Real wordings follow the same six-part order. Under each part, <b>What the exam asks here</b> says what to know.</p>
+<ol class="toc"><li><a href="#p1">Declarations (Coverage Summary)</a></li><li><a href="#p2">Insuring agreement</a></li><li><a href="#p3">Definitions</a></li><li><a href="#p4">Coverages</a></li><li><a href="#p5">Exclusions</a></li><li><a href="#p6">Conditions, with the Statutory Conditions</a></li></ol>
+</div>
+
+<section class="pg" id="p1" data-part="declarations">
+<h2><span class="n">1</span>Declarations: the Coverage Summary</h2>
+<div class="pol">
+<p><b>Sample Mutual Insurance Company</b> (made up) · Homeowners Comprehensive Form SM-H1 (sample) · Policy number SAMPLE-0000-0000</p>
+<table>
+<tr><th>Named insured</th><td>Alex Sample</td><th>Broker</th><td>Maple Brokers (made up), 416-555-0100</td></tr>
+<tr><th>Insured location</th><td>1 Example Street, Anytown, Ontario</td><th>Policy period</th><td>Jan 1, 2027 to Jan 1, 2028, 12:01 a.m. standard time at the insured location</td></tr>
+<tr><th>Mortgagee</th><td>None</td><th>Form</th><td>Comprehensive: building and contents on an all risks basis</td></tr>
+</table>
+<table>
+<tr><th>Coverage</th><th>What it insures</th><th class="r">Limit</th></tr>
+<tr><td>A</td><td>Dwelling</td><td class="r">$500,000</td></tr>
+<tr><td>B</td><td>Detached private structures</td><td class="r">$50,000</td></tr>
+<tr><td>C</td><td>Personal property</td><td class="r">$350,000</td></tr>
+<tr><td>D</td><td>Additional living expense / fair rental value</td><td class="r">$100,000</td></tr>
+<tr><td>E</td><td>Legal liability, each occurrence</td><td class="r">$1,000,000</td></tr>
+<tr><td>F</td><td>Voluntary medical payments, each person</td><td class="r">$5,000</td></tr>
+<tr><td>G</td><td>Voluntary payment for damage to property</td><td class="r">$1,000</td></tr>
+<tr><td>H</td><td>Voluntary compensation for residence employees</td><td class="r">as in Section II</td></tr>
+<tr><td colspan="2">Deductible, each loss, Coverages A, B and C only</td><td class="r">$1,000</td></tr>
+</table>
+<p><b>Special limits under Coverage C (sample amounts):</b> money $500 · jewellery and watches, theft $5,000 · bicycles $2,000.</p>
+<p><b>Endorsements bought:</b> Sewer Backup, $10,000 (sample). <b>Not bought:</b> Overland Water, Ground Water.</p>
+</div>
+<div class="split"><div><b>This page</b>: the facts that change from client to client (who, where, when, limits, deductible, add-ons).</div><div><b>The wording (parts 2 to 6)</b>: the same printed text for every client who buys this form.</div></div>
+<div class="exam"><b class="t">What the exam asks here</b><ul>
+<li>Which letter is which: the house is <b>A</b>, the detached garage and fence <b>B</b>, belongings <b>C</b>, a hotel stay after a fire <b>D</b>; <b>E to H</b> are liability (injury or damage to others).</li>
+<li>The deductible applies to the property coverages, <b>A to C</b> (usually not D, living expenses), and never to E to H (liability).</li>
+<li>Limits, special limits and add-ons sit here, not in the wording. Many insurers print them in a separate Coverage Summary, so look here first for "how much".</li>
+<li>Sewer backup, overland water and ground water need an endorsement. Here the client bought only the sewer one.</li></ul></div>
+<div class="pf"><span>Sample Mutual · SAMPLE-0000-0000</span><span>Part 1 of 6 · SAMPLE</span></div>
+</section>
+
+<section class="pg" id="p2" data-part="insuring agreement">
+<h2><span class="n">2</span>Insuring agreement</h2>
+<div class="pol">
+<p>In return for the premium you pay, and on the terms set out in this policy, we agree to insure you as shown in the Coverage Summary during the policy period.</p>
+<p>Your policy is made up of this wording, your Coverage Summary, any endorsements we issue, and the information you gave us when you applied. Please read all of them together.</p>
+<p><b>Telling us about changes.</b> Tell us in writing, without delay, about any change that could affect the risk we insure: for example, renting out part of the home, starting a business there, major renovations, or leaving the home empty.</p>
+</div>
+<div class="exam"><b class="t">What the exam asks here</b><ul>
+<li>The contract is the wording, the declarations (Coverage Summary), the endorsements and the application.</li>
+<li>A <b>material change</b> the insured knows about and controls must be reported promptly in writing. If it isn't, the part of the contract affected is void. Then the insurer may cancel, or ask for more premium, which the insured has 15 days from receiving the notice to pay. <span class="cite">Insurance Act s. 148, Statutory Condition 4</span></li>
+<li>A false description or a hidden material fact on the application can void the contract for that property. <span class="cite">Statutory Condition 1</span></li></ul></div>
+<div class="pf"><span>Sample Mutual · SAMPLE-0000-0000</span><span>Part 2 of 6 · SAMPLE</span></div>
+</section>
+
+<section class="pg" id="p3" data-part="definitions">
+<h2><span class="n">3</span>Definitions</h2>
+<div class="pol">
+<p>In this sample, these words have these meanings:</p>
+<p><b>"You" and "your"</b>: the named insured in the Coverage Summary and, if they live with you, your spouse and the relatives of either of you, and anyone under 21 in your care.</p>
+<p><b>"We", "us" and "our"</b>: Sample Mutual.</p>
+<p><b>"Dwelling"</b>: the house at the insured location, and anything attached to it.</p>
+<p><b>"Unoccupied"</b>: your furniture and belongings are still in the dwelling, but no one is living there.</p>
+<p><b>"Vacant"</b>: no one is living in the dwelling and the belongings needed to live there have been taken out.</p>
+</div>
+<div class="exam"><b class="t">What the exam asks here</b><ul>
+<li>Definitions decide what the other parts mean. "You" usually means more people than the person named.</li>
+<li><b>Vacant</b> and <b>unoccupied</b> are different words. A home with furniture and no one living in it is unoccupied, not vacant. Each wording sets its own time limits for both, so read that wording's definitions.</li></ul></div>
+<div class="pf"><span>Sample Mutual · SAMPLE-0000-0000</span><span>Part 3 of 6 · SAMPLE</span></div>
+</section>
+
+<section class="pg" id="p4" data-part="coverages">
+<h2><span class="n">4</span>Coverages</h2>
+<div class="pol">
+<h3>Section I: your property</h3>
+<p><b>Coverage A, Dwelling.</b> Your house and anything attached to it.</p>
+<p><b>Coverage B, Detached private structures.</b> Structures on the insured location that are not attached to the house, such as a detached garage, a shed or a fence.</p>
+<p><b>Coverage C, Personal property.</b> The belongings of you and your household, at home or while temporarily away from it.</p>
+<p><b>Coverage D, Additional living expense.</b> If an insured loss makes your home unfit to live in, we pay the extra cost of living elsewhere, such as a hotel, until it can be lived in again. <b>Extension (sample):</b> we also pay this, for up to two weeks, when a civil authority bars you from your home because of damage nearby, even if your home is not damaged.</p>
+<p><b>What causes of loss we cover.</b> Under this comprehensive form, Coverages A, B and C are insured against all risks of direct physical loss, except what Part 5 excludes.</p>
+<h3>Section II: your liability to others</h3>
+<p><b>Coverage E, Legal liability.</b> We pay amounts you are legally responsible for because of bodily injury or property damage to others, and we defend you against those claims.</p>
+<p><b>Coverage F, Voluntary medical payments.</b> We pay reasonable medical costs of someone injured on your premises or by your activities, even if it was not your fault.</p>
+<p><b>Coverage G, Voluntary payment for damage to property.</b> We pay for damage you cause to someone else's property, even if you are not legally responsible.</p>
+<p><b>Coverage H, Voluntary compensation for residence employees.</b> Benefits for a person you employ at home, such as a nanny, who is injured at work.</p>
+</div>
+<div class="exam"><b class="t">What the exam asks here</b><ul>
+<li><b>A–D are property, E–H are liability.</b> F and G pay without fault ("voluntary"); E pays only when you are legally liable.</li>
+<li>How wide the form is: <b>basic</b> = named perils for building and contents; <b>broad</b> = all risks on the building, named perils on contents; <b>comprehensive</b> = all risks on both. A spilled-paint accident on a rug is covered only by all risks contents.</li>
+<li>Tenants have no Coverage A (the building isn't theirs); condo owners insure their improvements and loss assessment.</li>
+<li>Coverage D normally needs an insured loss to the home. Many wordings add a limited prohibited-access extension, like the sample one above.</li></ul></div>
+<div class="pf"><span>Sample Mutual · SAMPLE-0000-0000</span><span>Part 4 of 6 · SAMPLE</span></div>
+</section>
+
+<section class="pg" id="p5" data-part="exclusions">
+<h2><span class="n">5</span>Exclusions</h2>
+<div class="pol">
+<p>We do not insure loss or damage caused by:</p>
+<p>a) <b>flood, overland water or ground water</b>, unless the matching endorsement is shown in your Coverage Summary;</p>
+<p>b) <b>water backing up</b> through sewers, drains or sumps, unless the Sewer Backup endorsement is shown (you have it, up to $10,000);</p>
+<p>c) <b>gradual causes</b>: wear and tear, rust, rot, mould, or water leaking slowly over time;</p>
+<p>d) <b>earthquake</b>, though fire or explosion that follows it is insured;</p>
+<p>e) any loss after the dwelling has been <b>vacant for more than 30 days in a row</b> (sample period), unless we agreed in writing;</p>
+<p>f) <b>intentional acts</b> by you, war, or nuclear events.</p>
+<p>Under Section II we do not insure: damage to your own property; your business activities, except part-time work of a household member under 21 (in this sample); and the use of motor vehicles that must be insured under an auto policy.</p>
+</div>
+<div class="exam"><b class="t">What the exam asks here</b><ul>
+<li>The four kinds of water: a burst pipe is usually covered; sewer backup, overland water and ground water each need an endorsement. A slow leak over months is never covered.</li>
+<li>"Comprehensive" still doesn't mean flood or sewer backup unless the endorsement is bought.</li>
+<li>Vacancy cuts cover. Read how long the wording allows and whether it says vacant or unoccupied.</li>
+<li>Liability never pays for damage to your own property; a car needs an auto policy.</li></ul></div>
+<div class="pf"><span>Sample Mutual · SAMPLE-0000-0000</span><span>Part 5 of 6 · SAMPLE</span></div>
+</section>
+
+<section class="pg" id="p6" data-part="conditions">
+<h2><span class="n">6</span>Conditions</h2>
+<div class="pol">
+<h3>Our conditions</h3>
+<p><b>After a loss</b>, protect the property from more damage, tell the police about a theft, and give us the records we ask for.</p>
+<p><b>How we settle.</b> We pay replacement cost if you repair or replace within a reasonable time; otherwise we pay actual cash value. If other insurance covers the same loss, we share the loss with it. Once we pay, we may take over your right to recover from whoever caused the loss.</p>
+<h3 id="sc">Statutory Conditions (summary)</h3>
+<p><i>Ontario's Insurance Act (s. 148) sets 15 statutory conditions and makes them part of the contract. A real Ontario home policy prints them word for word under the heading "Statutory Conditions". Below is our plain-words summary, not the legal text.</i></p>
+<ol class="sc">
+<li><b>Misrepresentation.</b> If the applicant falsely describes the property or hides a material fact, the contract is void for the property affected.</li>
+<li><b>Property of others.</b> Property owned by someone else isn't covered unless the contract says so or states the insured's interest in it.</li>
+<li><b>Change of interest.</b> Cover continues after a change of title by death, succession, operation of law, or an authorized bankruptcy assignment.</li>
+<li><b>Material change.</b> A change in the risk that the insured knows of and controls voids the part affected unless promptly reported in writing. The insurer may then cancel, or ask for more premium, which the insured has 15 days from receiving the notice to pay.</li>
+<li><b>Termination.</b> The insurer may cancel with 15 days' notice by registered mail (counted from the day after the letter reaches the addressee's post office), or 5 days' written notice delivered personally, by courier, or electronically if the insured agreed to that. The insured may cancel at any time on request. If the insurer cancels, the refund is pro rata and normally comes with the notice; if the insured cancels, it is short rate.</li>
+<li><b>Requirements after loss.</b> Give written notice at once, then a proof of loss as soon as practicable, verified by a statutory declaration (what was lost, how and when, other insurance, others' interests). If asked, provide an inventory of undamaged property and the books and invoices.</li>
+<li><b>Fraud.</b> Fraud or a wilfully false statement in a statutory declaration defeats the claim of the person who made it.</li>
+<li><b>Who may give notice and proof.</b> The insured's agent, or someone to whom insurance money is payable, if the insured is absent, unable or refuses.</li>
+<li><b>Salvage.</b> The insured must take reasonable steps to prevent further damage; the insurer shares the reasonable cost.</li>
+<li><b>Entry, control, abandonment.</b> The insurer may enter to examine and estimate the loss, but doesn't take control of the property, and the property can't be abandoned to it without its consent.</li>
+<li><b>Appraisal.</b> A disagreement about value or the amount of loss goes to appraisal, after a written demand and once proof of loss has been delivered.</li>
+<li><b>When loss payable.</b> Within 60 days after proof of loss is completed, unless the contract sets a shorter time.</li>
+<li><b>Replacement.</b> Instead of paying, the insurer may repair, rebuild or replace. It gives written notice within 30 days after receiving the proofs of loss, and starts the work within 45 days.</li>
+<li><b>Action.</b> A lawsuit against the insurer must start within one year after the loss or damage.</li>
+<li><b>Notice.</b> How written notice is given to the insurer (personally or by registered mail to its chief agency or head office in Ontario, or electronically) and to the insured (personally, by courier, by registered mail to the latest address on file, or electronically if the insured consents).</li>
+</ol>
+<p class="cite">Source: Insurance Act, R.S.O. 1990, c. I.8, s. 148, <a href="https://www.ontario.ca/laws/statute/90i08" target="_blank" rel="noopener">on e-Laws</a> (read Dec 2026, current to Dec 9, 2026).</p>
+</div>
+<div class="exam"><b class="t">What the exam asks here</b><ul>
+<li>s. 148 sets <b>15</b> statutory conditions. They must be printed under the heading "Statutory Conditions", and any change, omission or addition doesn't bind the insured. <span class="cite">s. 148 (1)</span></li>
+<li>The numbers: <b>15</b> days by registered mail or <b>5</b> days other written delivery to cancel; <b>pro rata</b> refund when the insurer cancels, <b>short rate</b> when the insured does; loss payable in <b>60</b> days after proof of loss; replacement notice in <b>30</b> days, work starts in <b>45</b>; <b>one year</b> to sue.</li>
+<li>Some home forms found online are written for other provinces, and their statutory conditions are not Ontario's. For Ontario, learn these 15.</li></ul></div>
+<div class="pf"><span>Sample Mutual · SAMPLE-0000-0000</span><span>Part 6 of 6 · SAMPLE</span></div>
+</section>
+
+<div class="auto"><b>Auto is different: there is no sample.</b> In Ontario every insurer uses the same standard wording, the OAP 1, so a made-up auto policy would mislead. Two of its claim duties the exam likes:
+<ul><li>report the accident <b>within seven days</b>, and for a claim for damage to the car, tell the insurer <b>in writing</b> within seven days (or as soon as possible if unable);</li>
+<li>complete a <b>statutory declaration within 90 days</b>, if the insurer asks. That is a sworn statement, not a proof of loss form.</li></ul>
+<span class="cite">OAP 1 s. 1.4.4 and s. 7.5 (Loss or Damage claims)</span></div>
+
+<p class="cred">© 2026 Ready in Canada. Free for personal study. Do not copy, republish or sell without permission.<br><small>Laws and the Ontario Automobile Policy are © King's Printer for Ontario and are shown for study.</small></p>
+</div></body></html>

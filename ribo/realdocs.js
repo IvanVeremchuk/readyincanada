@@ -1,6 +1,5 @@
 /* Real documents (task 178): the side panel's "Real docs" tab.
-   1. Our own annotated sample policy (a made-up insurer, "Sample Mutual", marked SAMPLE). Its text is added after HQ's fact check;
-      until then the tab says it is being written. No dead button.
+   1. Our own annotated sample policy (a made-up insurer, "Sample Mutual", marked SAMPLE on every part): sample-policy.html (task 192).
    2. The OAP 1: opens in the Source tab, as before.
    3. Public insurer wordings that some questions were checked against. LINKS ONLY: none of their text is copied here.
       Each opens on the insurer's own site, in a new tab. Only where the site allows framing (headers checked with curl, Dec 17, 2026)
@@ -21,7 +20,9 @@ const PUB=[
   look:"Our commercial questions point to Coverages A to D, the Coverage A exclusions, and the definitions of occurrence and the products-completed operations hazard.",
   url:"https://premiergroup.ca/assets/PCFPSCGL2201.pdf",frame:true}
 ];
-const SAMPLE=[];   // the annotated sample policy's parts, [{t, look, text}], filled in after HQ's fact check
+const SAMPLE={url:"sample-policy.html",name:"SAMPLE home policy, part by part (not a real policy)",
+  what:"Our own made-up policy from a made-up insurer, in the six-part order real wordings use: declarations, insuring agreement, definitions, coverages, exclusions, conditions.",
+  look:"Each part has a note on what the exam asks there, and the conditions part sums up Ontario's 15 statutory conditions in plain words."};
 
 const css=`
 .rdocs h3{font:700 16px var(--display,inherit);margin:16px 0 6px}
@@ -41,8 +42,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 function card(d){return `<div class="rdcard" data-rd="${d.id}"><b>${esc(d.name)}</b><small>${esc(d.what)}</small><p>${esc(d.look)}</p>`+
   `<a class="rdgo" href="${d.url}" target="_blank" rel="noopener noreferrer">Opens the insurer's site</a>`+
   (d.frame?`<button type="button" class="rdshow" data-rd-frame="${d.id}">Show it here</button>`:"")+`</div>`}
-function sample(){if(!SAMPLE.length)return `<p class="rdnote">Our own sample policy is being written: a made-up insurer, clearly marked SAMPLE, with a note on what to look for in each part.</p>`;
-  return SAMPLE.map(p=>`<div class="rdcard"><b>${esc(p.t)}</b><small>What to look for: ${esc(p.look)}</small><p>${esc(p.text)}</p></div>`).join("")}
+function sample(){return `<div class="rdcard" data-rd="sample"><b>${esc(SAMPLE.name)}</b><small>${esc(SAMPLE.what)}</small><p>${esc(SAMPLE.look)}</p>`+
+  `<a class="rdgo" href="${SAMPLE.url}" target="_blank" rel="noopener">Open the sample policy</a></div>`}
 
 function view(head,body,key){head.textContent="Real documents";
   body.innerHTML=`<div class="rdocs">
