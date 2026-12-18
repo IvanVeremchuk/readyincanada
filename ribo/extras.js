@@ -114,11 +114,44 @@ if(glossary)glossary.setAttribute("data-noabbr","");
 const _nc=nextCard;nextCard=function(){$("#fcard").toggleAttribute("data-noabbr",(deckKey==="abbr"||deckKey==="book"));_nc()};
 $("#fcard").toggleAttribute("data-noabbr",(deckKey==="abbr"||deckKey==="book"));
 const _sa=showAnswer;showAnswer=function(){_sa.apply(this,arguments);const c=$("#quiz .qcard");if(c)c.classList.add("done");
-  const o=c&&c.querySelector(".opts[data-noabbr]");if(o&&!c.closest("#mockUI")){o.removeAttribute("data-noabbr");processTree(o)}};   // the meanings come back with the answer
+  const o=c&&c.querySelector(".opts[data-noabbr]");if(o&&!c.closest("#mockUI")){o.removeAttribute("data-noabbr");processTree(o);coverTerms(o)}};   // the meanings come back with the answer
 const pending=new Set();let sched=false;
 const mo=new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>pending.add(n)));if(!sched){sched=true;requestAnimationFrame(flush)}});
-function flush(){sched=false;mo.disconnect();pending.forEach(n=>{if(n.isConnected)processTree(n)});pending.clear();mo.observe(document.body,{childList:true,subtree:true})}
-processTree(document.body);mo.observe(document.body,{childList:true,subtree:true});
+function flush(){sched=false;mo.disconnect();pending.forEach(n=>{if(n.isConnected){const r=n.nodeType===3?n.parentElement:n;processTree(n);if(r&&r.isConnected){noticeKeys(r);coverTerms(r)}}});pending.clear();mo.observe(document.body,{childList:true,subtree:true})}
+/* task 240: in anything about cancellation notice days, the two keys stand out: the REASON (missed payment / other reasons) and the METHOD
+   (registered mail / in person / courier / e-mail), each method with a small icon. Bold and aria-hidden icons only: the words stay the same,
+   so Read to me and its recorded clips are unchanged. Not in answer options or question stems (the quiz stays as it is). */
+const NKI={reg:'<path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/>',hand:'<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5M11 5a1.5 1.5 0 0 1 3 0v6M14 6a1.5 1.5 0 0 1 3 0v6M8 11a1.5 1.5 0 0 0-3 0v3a7 7 0 0 0 7 7h1a5 5 0 0 0 5-5v-4"/>',
+ truck:'<path d="M2 6h12v10H2zM14 9h4l3 3.5V16h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',mail:'<circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.6 7.2"/>'};
+const NKRE=/\b(registered mail|registered letter|in person|personal delivery|prepaid courier|courier|e-mail|email|electronic means|electronically|electronic|missed payments?|non-payment(?: of premium)?|any other reasons?|other reasons?|another reason)\b/gi;
+const nkKind=t=>{t=t.toLowerCase();return /^regist/.test(t)?"reg":/person/.test(t)?"hand":/courier/.test(t)?"truck":/mail|electron/.test(t)?"mail":/payment/.test(t)?"pay":"oth"};
+const NKSKIP="script,style,svg,textarea,input,select,option,.nk,.opts,.opt,.qtext,#mockUI .mq,#mockUI .mopts,code,title,[data-nonk]";
+function noticeKeys(root){if(!root||(root.nodeType!==1&&root.nodeType!==3))return;const el=root.nodeType===3?root.parentElement:root;if(!el||el.closest&&el.closest(NKSKIP))return;
+  const list=[];if(root.nodeType===3)list.push(root);else{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))list.push(n)}
+  list.forEach(tn=>{const s=tn.nodeValue;NKRE.lastIndex=0;if(!NKRE.test(s))return;const p=tn.parentElement;if(!p||p.closest(NKSKIP))return;
+    const block=p.closest(BLOCK)||p,bt=block.textContent,ctx=(p.closest(".explain,.xpl,.xcap,.xtool,#fcard,.side,.lawsec,section,details,article,table")||block).textContent;
+    if(!(/\bcancel|\bterminat|\bnotice/i.test(bt)||(/\bdays?\b/i.test(bt)&&/\bcancel|\bterminat/i.test(ctx))))return;
+    const frag=document.createDocumentFragment();let last=0,m;NKRE.lastIndex=0;
+    while((m=NKRE.exec(s))){frag.append(s.slice(last,m.index));const k=nkKind(m[0]),b=document.createElement("strong");b.className="nk nk-"+k;
+      b.innerHTML=(NKI[k]?`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${NKI[k]}</svg>`:"");b.append(m[0]);frag.append(b);last=m.index+m[0].length}
+    frag.append(s.slice(last));tn.replaceWith(frag)})}
+/* task 240: the four Loss or Damage coverages are tappable terms like DCPD: the same underline and the same Term panel (with "See it in OAP 1"),
+   never spelled out in the text. Meanings: OAP 1, 7.1.2 (and 7.3), in plain words. Only where the text is about cars. */
+const COVER={"Collision or Upset":"Loss or Damage choice C: pays when your car hits something or tips over. Something includes the ground, things in or on it, and a car hooked to yours. Not offered if you elected out of DCPD. When DCPD also applies, it pays your at-fault share (OAP 1, 7.1.2, 7.3).",
+ "Comprehensive":"Loss or Damage choice B: pays for losses that Collision or Upset doesn't cover, such as fire, theft and the other Specified Perils, vandalism, missiles, and objects that fall or fly into the car (OAP 1, 7.1.2).",
+ "Specified Perils":"Loss or Damage choice A: pays only for the causes on its list, such as fire, theft, lightning, wind, hail, rising water, earthquake, explosion and riot (OAP 1, 7.1.2).",
+ "All Perils":"Loss or Damage choice D: Collision or Upset plus Comprehensive. It also covers theft of the car by someone in your household, or by an employee who drives, uses, services or repairs it (OAP 1, 7.1.2)."};
+COVER.Collision=COVER["Collision or Upset"];
+const CVRE=/\b(Collision or Upset|Collision|Comprehensive|Specified Perils|All Perils)\b(?![\w-])/g,CVCTX=/Loss or Damage|Section 7|\bOAP|DCPD|\bauto|\bcars?\b|vehicle|Collision|All Perils|Specified Perils|\b7\.\d/i;
+function coverTerms(root){if(!root||(root.nodeType!==1&&root.nodeType!==3))return;const el=root.nodeType===3?root.parentElement:root;if(!el||el.closest&&el.closest(SKIP))return;
+  const list=[];if(root.nodeType===3)list.push(root);else{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))list.push(n)}
+  list.forEach(tn=>{const s=tn.nodeValue;CVRE.lastIndex=0;if(!CVRE.test(s))return;const p=tn.parentElement;if(!p||p.closest(SKIP+",.opts,a[href]"))return;
+    const block=p.closest(BLOCK)||p,ctx=(p.closest(".explain,.xpl,.xtool,#fcard,.qcard,section,details,article,table")||block).textContent;
+    if(!CVCTX.test(block.textContent.replace(CVRE,""))&&!CVCTX.test(ctx.replace(/\bComprehensive\b/g,"")))return;
+    const frag=document.createDocumentFragment();let last=0,m;CVRE.lastIndex=0;
+    while((m=CVRE.exec(s))){frag.append(s.slice(last,m.index));const a=document.createElement("abbr");a.className="ab cv";a.title=COVER[m[1]];a.textContent=m[1];frag.append(a);last=m.index+m[0].length}
+    frag.append(s.slice(last));tn.replaceWith(frag)})}
+processTree(document.body);noticeKeys(document.body);coverTerms(document.body);mo.observe(document.body,{childList:true,subtree:true});
 /* spell each abbreviation out once per screen: in each visible tab (and the side panel) only the first visible spell-out shows;
    the rest keep the dotted underline (tap for the meaning). Progress has a switch for "always". */
 let onceT=0;

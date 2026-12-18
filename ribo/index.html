@@ -276,6 +276,8 @@ details.lesson h4.figt{scroll-margin-top:calc(var(--navh,110px) + 10px)}
 @media (min-width:900px){.omap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 20px;align-items:start} .omctl{grid-column:1/-1} .omwrap{grid-row:2} .omsvg{width:auto;height:min(78vh,900px);max-width:52vw} .ompanel{grid-column:2;grid-row:2;max-height:min(78vh,900px);overflow:auto} .omjump{grid-column:1/-1;grid-row:3}}
 .omtitle{font:800 40px var(--display);fill:var(--ink);transition:opacity .25s} .omap.zoomed .omtitle{opacity:0} .omc{cursor:pointer} .omc .omchip{stroke-dasharray:7 4} .omc:focus-visible .omchip,.omc:hover .omchip{stroke-width:3}
 .ompanel li[data-pw]{text-decoration:underline dotted;text-decoration-color:var(--muted);text-underline-offset:3px;cursor:help} .ompanel li.hl{background:#fff3c4;color:#111;border-radius:6px;box-shadow:0 0 0 4px #fff3c4}
+.nk{font-weight:800;white-space:nowrap} strong.nk>svg{display:inline!important;width:1.05em!important;height:1.05em!important;max-width:none!important;flex:none;vertical-align:-.17em;margin:0 .18em 0 0!important;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nk-pay,.nk-oth{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:4px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .pwpop{position:fixed;z-index:60;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:8px 12px;font-size:15px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.18)} .pwpop[hidden]{display:none} .ompic .py{fill:color-mix(in srgb,var(--t) 40%,var(--card));stroke:var(--ink);stroke-width:2.5} .ompic .po{fill:var(--paper);stroke:var(--ink);stroke-width:2.5} .ompic .pw{fill:var(--ink)} .ompic .pg{fill:color-mix(in srgb,var(--t) 22%,var(--card));stroke:var(--t);stroke-width:2.5} .ompic .pa{fill:none;stroke:var(--t);stroke-width:5;stroke-linecap:round;stroke-linejoin:round} .ompic .pb{fill:#f2b33d;stroke:var(--ink);stroke-width:1.5} .ompic .pt{font:700 15px var(--body);fill:var(--muted)} .ompic .ptb{font:800 17px var(--body);fill:var(--ink)} .omtile{fill:var(--card);stroke:var(--t);stroke-width:3} .ompart{--t:var(--line);cursor:pointer;outline:none} .ompart.t-a{--t:var(--c-com)} .ompart.t-b{--t:var(--c-hab)} .ompart.t-other{--t:var(--c-auto)}
 .ompart.on .omtile,.ompart:focus-visible .omtile{stroke-width:7} .omh{font-family:var(--display);font-weight:800;fill:var(--t)} .oms{font:600 20px var(--mono);fill:var(--muted)} .omo{fill:var(--ink);font-family:var(--body);font-weight:600}
 .omchip{fill:var(--paper);stroke:var(--t);stroke-width:2} .omct{fill:var(--ink);font-family:var(--body);font-weight:700} .ombar.nf{fill:var(--c-hab)} .ombar.af{fill:var(--c-com)} .ombt{fill:#fff;font:700 20px var(--body)} .omk.nf{fill:var(--c-hab)} .omk.af{fill:var(--c-com)}
@@ -2762,8 +2764,8 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 </script>
 <script src="topics.js?v=25"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=14"></script>
-<script src="side.js?v=9"></script>
+<script src="extras.js?v=15"></script>
+<script src="side.js?v=10"></script>
 <script src="opcf.js?v=9"></script>
 <script src="source.js?v=17"></script>
 <script src="cites.js?v=6"></script>

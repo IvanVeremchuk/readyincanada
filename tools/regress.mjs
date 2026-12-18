@@ -559,6 +559,50 @@ const FEATURES = {
 
   // task 237: Numbers and OPCF cards match their sources: OPCF 2 has a card (the sheet lists it); the accident card is about injury or damage
   // (OAP 1 1.4.4); the outside-law numbers name their law (HTA s. 199 (1) and Reg. 596 s. 11, CAIA s. 2 (3), O. Reg. 419/15 s. 3, Reg. 552 s. 1.5 (1))
+  // task 240: in cancellation notice text, the reason (missed payment / other reasons) and the method (registered mail / in person / courier / e-mail)
+  // stand out, each method with an aria-hidden icon; the words don't change (Read to me clips still match); never in a stem or option.
+  // Collision, Comprehensive, Specified Perils, All Perils are tappable terms like DCPD, with "See it in OAP 1 (s. 7.1.2)".
+  "Cancellation keys and coverage terms": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => { const q = Q.find(q => /reason other than non-payment, and sends the notice by registered mail/.test(q.q)); topic = "all"; deck = [q]; i = 0; right = 0; render(); });
+    await W(300);
+    const wrong = await p.evaluate(() => { const q = deck[0]; return q.o.findIndex((_, k) => k !== q.a); });
+    await tap(p, s, `#quiz .opts .opt >> nth=${wrong}`);
+    await p.waitForSelector("#quiz .explain b", { timeout: 5000 }).catch(() => null); await W(400);
+    const r = await p.evaluate(() => { const q = document.querySelector("#quiz"), ex = q.querySelector(".explain"), nk = [...ex.querySelectorAll(".nk")];
+      return { kinds: [...new Set(nk.map(x => x.className.replace(/.*nk-/, "")))], inQ: q.querySelectorAll(".qtext .nk, .opts .nk").length,
+        icons: nk.filter(x => x.querySelector("svg")).every(x => x.querySelector("svg").getAttribute("aria-hidden") === "true" && !x.querySelector("svg").textContent),
+        words: nk.every(x => /^(registered mail|registered letter|in person|personal delivery|prepaid courier|courier|e-mail|email|electronic means|electronically|electronic|missed payments?|non-payment( of premium)?|any other reasons?|other reasons?|another reason)$/i.test(x.textContent)),
+        key: typeof keyText === "function" ? keyText(ex) : null, plain: (() => { const c = ex.cloneNode(true); c.querySelectorAll(".nk").forEach(x => x.replaceWith(x.textContent)); return c.textContent; })(), now: ex.textContent }; });
+    if (!r.kinds.includes("reg") || !(r.kinds.includes("oth") || r.kinds.includes("pay"))) bad(`cancellation explanation keys: ${r.kinds.join(", ") || "none"}`);
+    if (r.inQ) bad(`${r.inQ} keys marked in the question or its options`);
+    if (!r.icons) bad("a method icon is not aria-hidden or has text");
+    if (!r.words) bad("a marked key is not one of the notice words");
+    if (r.plain !== r.now) bad("marking the keys changed the explanation's text");
+    const big = await p.evaluate(() => [...document.querySelectorAll("#quiz strong.nk>svg")].filter(x => x.getBoundingClientRect().width > 30).map(x => x.closest("[class]:not(.nk)").className));
+    if (big.length) bad(`a method icon is oversized in: ${[...new Set(big)].join(", ")}`);
+    // the cancellation cards: the reason and the methods stand out
+    await go(p, "#cards");
+    const c = await p.evaluate(() => { deckKey = "num"; const card = DECKS.num.c.find(c => /^Insurer cancels for another reason/.test(c[0])); queue = [card]; nextCard();
+      return [...new Set([...document.querySelectorAll("#fcard .nk")].map(x => x.className.replace(/.*nk-/, "")))]; });
+    await W(200); await p.evaluate(() => document.querySelector("#fcard").click()); await W(500);
+    const c2 = await p.evaluate(() => [...new Set([...document.querySelectorAll("#fcard .nk")].map(x => x.className.replace(/.*nk-/, "")))]);
+    if (!c2.includes("oth") || !c2.includes("reg")) bad(`cancellation card keys: ${c2.join(", ") || "none"}`);
+    // Collision is a tappable term with its OAP 1 section
+    await go(p, "#course");
+    await p.evaluate(() => { [...document.querySelectorAll("details.lesson")].find(d => /^3\./.test(d.querySelector("summary h3").textContent.trim())).open = true; });
+    await W(600);
+    const t = await p.evaluate(() => { const all = [...document.querySelectorAll("#v-course abbr.cv")]; const v = all.find(a => a.getClientRects().length && a.textContent === "Collision" && !a.closest("button,a[href],summary"));
+      if (v) { v.scrollIntoView({ block: "center" }); v.dataset.t240 = "1"; } return { n: all.length, kinds: [...new Set(all.map(a => a.textContent))], has: !!v }; });
+    if (!t.has) return bad(`no tappable Collision in Lesson 3 (${t.n} coverage terms: ${t.kinds.join(", ")})`);
+    await W(300);
+    await tap(p, s, '#v-course abbr[data-t240]');
+    await W(700);
+    const sd = await p.evaluate(() => { const side = document.querySelector("#side"); return { open: !!side && !side.hidden, h: (document.querySelector("#sideT") || {}).textContent, src: ((side || document).querySelector(".termsrc") || {}).textContent || "", body: ((side || document).querySelector(".sidebody") || {}).textContent || "" }; });
+    if (!sd.open || sd.h !== "Collision") bad(`tapping Collision didn't open its Term panel: ${JSON.stringify(sd).slice(0, 160)}`);
+    else { if (!/7\.1\.2/.test(sd.src)) bad(`Collision panel has no "See it in OAP 1 (s. 7.1.2)": '${sd.src}'`); if (!/tips over/.test(sd.body)) bad("Collision panel has no meaning"); }
+  },
+
   "Cards: Numbers and OPCF sources": async (p, s, bad) => {
     if (isPhone(s)) return;
     await go(p, "#cards");

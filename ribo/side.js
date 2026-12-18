@@ -76,7 +76,8 @@ function opcfNums(t){const m=String(t).match(/^OPCFs?\s*(.*)$/i);if(!m)return[];
 function termView(word,full){
   const key=word.replace(/['’]s$/,"").trim();lastTerm=[key,full];
   head.textContent=key;
-  let h=full&&full.toLowerCase()!==key.toLowerCase()?`<p class="sidefull">${esc(full)}</p>`:"";
+  // a "full" longer than any spelled-out abbreviation is a meaning (Collision etc.): shown once, in its card below
+  let h=full&&full.toLowerCase()!==key.toLowerCase()&&full.length<=70?`<p class="sidefull">${esc(full)}</p>`:"";
   const nums=opcfNums(key);
   if(nums.length){
     h+=`<p class="sidenote">An OPCF is an endorsement: a change form added to the auto policy (OAP 1) that adds, removes or changes coverage.</p>`;
