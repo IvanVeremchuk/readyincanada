@@ -153,12 +153,9 @@ const voiceScore=v=>(/en[-_]CA/i.test(v.lang)?2:/en[-_]US/i.test(v.lang)?1.5:/en
   +(/Google US English|Samantha|Ava|Allison|Aria|Jenny|Nathan|Zoe|Evan|Joelle|Noelle/i.test(v.name)?2:0)+(v.localService?0.5:0)-(/compact|eloquence|^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i.test(v.name)?3:0);
 function voiceList(){if(!synth)return[];return synth.getVoices().filter(v=>/^en[-_]/i.test(v.lang)&&!ODD.test(v.name)).sort((a,b)=>voiceScore(b)-voiceScore(a)||a.name.localeCompare(b.name))}
 function pickVoice(){const vs=voiceList();if(!vs.length)return null;const want=store.get("ribo-guide-voice","");return (want&&vs.find(v=>v.name===want))||vs[0]}
-function speakable(t){return String(t).replace(/[↓⬇]/g,"\n").replace(/([^.!?:;,\s])[ \t]*\n+\s*/g,"$1. ").replace(/\s+/g," ")
-  .replace(/→/g,", then ").replace(/×/g," times ").replace(/÷/g," divided by ").replace(/ · /g,". ").replace(/·/g,", ")
-  .replace(/\be\.g\.,?/gi,"for example").replace(/\bi\.e\.,?/gi,"that is").replace(/\bvs\.?(?=\s)/gi,"versus")
-  .replace(/\$(\d+(?:\.\d+)?)K\b/g,"$1 thousand dollars").replace(/\$(\d+(?:\.\d+)?)M\b/g,"$1 million dollars")
-  .replace(/(\d)\s*[–-]\s*(\d)/g,"$1 to $2").replace(/\b([A-H])\s*(?:–|-)\s*([A-H])\b/g,"$1 to $2").replace(/\s\/\s/g," or ").replace(/&/g," and ")
-  .replace(/\bPDF\b/g,"P D F").trim()}
+const TTS=window.riboTTS&&riboTTS.on()?riboTTS:null;   // recorded clips: null when they are switched off on this device (#tts=off)
+const speakable=riboTTS.speakable;
+const quiet=()=>{if(synth)synth.cancel();if(TTS)TTS.stop();guide.clip=false};
 // one sentence per chunk (short bits join the next one); very long sentences split at commas
 function chunksOf(t){const parts=t.match(/[^.!?;]+[.!?;]*["')]?\s*/g)||[t];const out=[];let cur="";
   parts.forEach(p=>{cur+=p;if(cur.trim().length>=40){out.push(...splitLong(cur.trim()));cur=""}});
@@ -170,28 +167,44 @@ function svgText(el){const svg=el.matches("svg")?el:el.querySelector("svg"),host
   if(!t&&host)t=host.getAttribute("aria-label")||"";
   if(!t&&svg)t="The picture shows: "+[...svg.querySelectorAll("text")].map(x=>x.textContent.trim()).filter(Boolean).join(", ").slice(0,300);
   return t}
-function textFor(el){
-  if(el.matches(".diagram,.split"))return el.matches(".split")?el.getAttribute("aria-label")||el.textContent:svgText(el);
-  if(el.matches("figure"))return [svgText(el),el.querySelector("figcaption")&&el.querySelector("figcaption").textContent].filter(Boolean).join(". ");
-  if(el.matches("tr"))return [...el.cells].map(c=>c.textContent.trim()).filter(Boolean).join(": ");
-  if(el.matches(".opt"))return "Option "+(el.querySelector(".k")||{}).textContent+": "+el.lastChild.textContent;
-  if(el.matches(".tchips"))return "Tap any of these to learn and test it: "+[...el.children].map(b=>b.textContent).join(", ")+".";
-  if(el.matches(".legend>div")){const b=el.querySelector(".bdg");return (b?"Number "+b.textContent+": ":"")+[...el.childNodes].filter(n=>n!==b).map(n=>n.textContent).join("")}
-  return el.innerText||el.textContent}
+function textFor(el,c){c=c||el;
+  if(el.matches(".diagram,.split"))return el.matches(".split")?el.getAttribute("aria-label")||c.textContent:svgText(c);
+  if(el.matches("figure"))return [svgText(c),c.querySelector("figcaption")&&c.querySelector("figcaption").textContent].filter(Boolean).join(". ");
+  if(el.matches("tr"))return [...c.cells].map(x=>x.textContent.trim()).filter(Boolean).join(": ");
+  if(el.matches(".opt"))return "Option "+(c.querySelector(".k")||{}).textContent+": "+(c.querySelector(".k+span")||c.lastChild).textContent;   // the option's own words, not the "Your answer" tag
+  if(el.matches(".tchips"))return "Tap any of these to learn and test it: "+[...c.children].map(b=>b.textContent).join(", ")+".";
+  if(el.matches(".legend>div")){const b=c.querySelector(".bdg");return (b?"Number "+b.textContent+": ":"")+[...c.childNodes].filter(n=>n!==b).map(n=>n.textContent).join("")}
+  if(el.matches(".explain")){const its=[...c.querySelectorAll(".wnl li")].map(li=>[...li.querySelectorAll(".wo")].map(x=>x.textContent).join(" and ")+((li.querySelector(".wr")||{}).textContent||"")+".");   // the main reason first, then each wrong option in words
+    if(its.length)return [(c.querySelector("b")||{}).textContent,(c.querySelector("b+span")||{}).textContent,"Why not the others.",...its].filter(Boolean).join(" ")}
+  return c===el?(el.innerText||el.textContent):c.textContent}
+// the text a recorded clip is found by: the element's own words, without the spelled-out abbreviations and without styling (capitals, line breaks)
+function keyText(el){const c=el.cloneNode(true);c.querySelectorAll(".abx,.yours,.wy").forEach(x=>x.remove());return speakable(textFor(el,c).replace(/\s+/g," ").trim())}
+// a practice question is read from its data, so every line has a clip whatever order the options are in: question, "Option A" + its words, then the verdict and the whole explanation
+function qSteps(qc){const q=qc.__q,out=[{el:qc.querySelector(".qtext"),text:q.q,clips:[q.q]}];
+  qc.querySelectorAll(".opts .opt").forEach(b=>{const L=(b.querySelector(".k")||{}).textContent||"",t=q.o[+b.dataset.oi];out.push({el:b,text:"Option "+L+": "+t,clips:["Option "+L,t]})});
+  const ex=qc.querySelector(".explain");
+  if(ex){const lab=(ex.querySelector("b")||{}).textContent||"";
+    out.push({el:ex,text:lab+" "+q.e,clips:/^Correct/.test(lab)?["Correct.",q.e]:[/^Not quite/.test(lab)?"Not quite. The correct answer is:":"The answer is:",q.o[q.a],q.e]})}
+  return out}
 const FIGKIDS=":is(h3,h4,p.cap) + div:not(.diagram,.legend,.branches,.bigmap,.tchips,.split,.faults,.traps,.onemin,.rowbtns,.bigpanel) > :not(button,input,select,.btn,.chip)";
 const READ="h2,h3,h4,p,li,tr,.legend>div,.diagram,.faults figure,.split,.tchips,.tdet,.qtext,.opt,.explain,.maproot,#bigmap,.xpl,.onemin,"+FIGKIDS;
 const NOREAD="#scores,.modes,#practiceUI>.practicebar,nav,.searchbar,.rowbtns,.practicebar,#qres,thead,[data-noread],.gbar,.gvoice,#bigpanel,.navgrid,footer";
 function collect(root){let c=[...root.querySelectorAll(READ)].filter(el=>visible(el)&&!el.closest(NOREAD)&&!(el.closest("#bigmap")&&el.id!=="bigmap"));
   c=c.filter(el=>{const s=el.closest("summary"),d=s&&s.parentElement;return !(d&&!d.open)});
-  c=c.filter(el=>!c.some(o=>o!==el&&el.contains(o)&&!el.matches(".diagram,.faults figure,.opt,.tdet")));
-  c=c.filter(el=>!c.some(o=>o!==el&&o.contains(el)&&o.matches(".diagram,.faults figure,.opt,.tdet")));
-  const steps=[];c.forEach(el=>{if(el.id==="bigmap"){steps.push(...bigSteps());return}if(el.xplSteps){steps.push(...el.xplSteps());return}if(/[A-Za-z0-9]/.test(textFor(el)))steps.push({el,text:()=>textFor(el)})});return steps}
+  c=c.filter(el=>!c.some(o=>o!==el&&el.contains(o)&&!el.matches(".diagram,.faults figure,.opt,.tdet,.explain")));
+  c=c.filter(el=>!c.some(o=>o!==el&&o.contains(el)&&o.matches(".diagram,.faults figure,.opt,.tdet,.explain")));
+  const steps=[],qdone=new Set();c.forEach(el=>{if(el.id==="bigmap"){steps.push(...bigSteps());return}if(el.xplSteps){steps.push(...el.xplSteps());return}
+    const qc=el.closest(".qcard");if(qc&&qc.__q&&el.closest(".qtext,.opt,.explain")){if(!qdone.has(qc)){qdone.add(qc);steps.push(...qSteps(qc))}return}
+    if(/[A-Za-z0-9]/.test(textFor(el)))steps.push({el,text:()=>textFor(el),kt:()=>keyText(el)})});return steps}
 function bigSteps(){const box=$("#bigmap");if(!box)return[];const out=[{el:box,text:"The big picture. Five layers, from the rules at the top down to what happens with a client. I'll light up each item and say what it connects to."}];
   LAYERS.forEach(([k,label],li)=>{const layer=box.querySelectorAll(".layer")[li];out.push({el:layer,text:`Layer ${li+1}: ${label}.`,before:()=>bigSelect(null,true)});
     Object.entries(NODES).filter(([,n])=>n[0]===k).forEach(([id])=>out.push(nodeStep(id)))});
   return out}
 function nodeStep(id,lead){const box=$("#bigmap"),n=NODES[id];return {el:()=>box.querySelector(`[data-node="${id}"]`),also:()=>[$("#bigpanel")],before:()=>bigSelect(id,true),
-  text:()=>`${lead||""}${$("#bigpanel h3")?$("#bigpanel h3").textContent.replace(/\bPDF\b/,""):n[1]}. ${n[3]}${n[2]?" It's in the reference document you get on screen during the exam.":""} It connects to: ${linksOf(id).map(o=>NODES[o][1]).join(", ")}.`}}
+  text:()=>`${lead||""}${$("#bigpanel h3")?$("#bigpanel h3").textContent.replace(/\bPDF\b/,""):n[1]}. ${n[3]}${n[2]?" It's in the reference document you get on screen during the exam.":""} It connects to: ${linksOf(id).map(o=>NODES[o][1]).join(", ")}.`,
+  kt:()=>speakable(`${n[1]}. ${n[3]}${n[2]?" It's in the reference document you get on screen during the exam.":""} It connects to: ${linksOf(id).map(o=>NODES[o][1]).join(", ")}.`)}}
+const plain=el=>{const c=el.cloneNode(true);c.querySelectorAll(".abx").forEach(x=>x.remove());return c.textContent.replace(/\s+/g," ").trim()};
+const tdetStep=(d,tc)=>({el:d,also:()=>[tc],text:()=>d.querySelector(".tt").textContent+". "+d.querySelector("p").textContent,kt:()=>speakable(plain(d.querySelector(".tt"))+". "+plain(d.querySelector("p")))});
 function clearHL(){guide.cur.forEach(x=>x.classList.remove("rd-now","rd-badge"));guide.cur=[]}
 function highlight(s){clearHL();const el=typeof s.el==="function"?s.el():s.el;if(!el)return;const extra=s.also?s.also():[];
   if(el.matches(".legend>div")){const b=el.querySelector(".bdg"),dg=el.parentElement.previousElementSibling;
@@ -200,14 +213,28 @@ function highlight(s){clearHL();const el=typeof s.el==="function"?s.el():s.el;if
   const r=el.getBoundingClientRect();if(r.top<80||r.bottom>innerHeight-90)el.scrollIntoView({block:"center",behavior:reduced?"auto":"smooth"})}
 function prep(){const s=guide.steps[guide.i];if(!s)return false;if(s.before)s.before();const t=typeof s.text==="function"?s.text():s.text;
   guide.chunks=chunksOf(speakable(t||""));guide.chunk=0;if(!guide.chunks.length)guide.chunks=[" "];highlight(s);updBar();return true}
-function speak(){if(!guide.on||guide.paused)return;const t=guide.chunks[guide.chunk];const tok=++guide.token;
-  const u=new SpeechSynthesisUtterance(t);u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
+const stepText=s=>speakable((typeof s.text==="function"?s.text():s.text)||"");
+// the texts a step's clips are found by (one per clip)
+const stepKeys=s=>s.clips?s.clips.map(speakable):[s.kt?s.kt():stepText(s)];
+function clipsFor(s){if(!TTS||!s)return null;try{const ks=stepKeys(s).map(t=>TTS.find(t));return ks.length&&ks.every(Boolean)?ks:null}catch(e){return null}}
+const sessionH={play:()=>{if(guide.on&&guide.paused)bar.querySelector('[data-g="play"]').click()},pause:()=>{if(guide.on&&!guide.paused)bar.querySelector('[data-g="play"]').click()},previoustrack:()=>jump(-1),nexttrack:()=>jump(1)};
+function speak(){if(!guide.on||guide.paused)return;const tok=++guide.token;
   // short pause between sentences, a longer one between parts of the page
   const next=()=>{if(tok!==guide.token||!guide.on||guide.paused)return;guide.chunk++;let wait=220;
     if(guide.chunk>=guide.chunks.length){guide.i++;wait=450;if(!prep()){if(guide.stack.length){resumeMain();return}stopGuide();return}}
     setTimeout(()=>{if(tok===guide.token)speak()},wait)};
-  u.onend=next;u.onerror=e=>{if(e.error==="interrupted"||e.error==="canceled")return;setTimeout(next,300)};
-  synth.speak(u)}
+  const voice=()=>{if(tok!==guide.token)return;guide.clip=false;bar.classList.remove("rec");
+    // screen locked or tab hidden: the device voice cannot speak there, so a line with no recording is skipped (only once recordings are in use)
+    if(guide.usedClip&&document.hidden){guide.skipped++;guide.chunk=guide.chunks.length-1;next();return}
+    const u=new SpeechSynthesisUtterance(guide.chunks[guide.chunk]);u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
+    u.onend=next;u.onerror=e=>{if(e.error==="interrupted"||e.error==="canceled")return;setTimeout(next,300)};
+    synth.speak(u)};
+  const s=guide.steps[guide.i],ks=guide.chunk===0?clipsFor(s):null;
+  if(!ks){voice();return}
+  guide.clip=true;guide.usedClip=true;bar.classList.add("rec");TTS.rate(guide.rate);
+  TTS.play(ks,{onend:()=>{if(tok!==guide.token)return;guide.clip=false;guide.chunk=guide.chunks.length-1;next()},onfail:voice,onblock:()=>{if(tok!==guide.token)return;guide.clip=false;guide.paused=true;updBar()}});
+  TTS.session(guide.chunks.join(" ").slice(0,80),"RIBO Level 1 · part "+(guide.i+1)+" of "+guide.steps.length,sessionH);
+  const nk=clipsFor(guide.steps[guide.i+1]);if(nk)TTS.preload(nk.slice(0,1))}   // one clip ahead, so there is no wait between lines
 const bar=document.createElement("div");bar.className="gbar";bar.hidden=true;bar.setAttribute("role","region");bar.setAttribute("aria-label","Read-aloud controls");
 const ic={prev:'<path d="M6 5h2v14H6zM20 5v14L9 12z"/>',next:'<path d="M16 5h2v14h-2zM4 5v14l11-7z"/>',pause:'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>',play:'<path d="M7 4v16l13-8z"/>',stop:'<path d="M6 6h12v12H6z"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg>`;
@@ -218,7 +245,7 @@ const vp=document.createElement("div");vp.className="gvoice";vp.hidden=true;vp.s
 vp.innerHTML=`<label for="gvSel">Voice</label><select id="gvSel"></select>
 <div class="gvrow" role="group" aria-label="Speed"><span>Speed</span>${RATES.map(r=>`<button type="button" class="chip" data-rate="${r}" aria-pressed="false">${r}×</button>`).join("")}</div>
 <div class="gvrow"><button type="button" class="btn ghost" data-gv="test">Test this voice</button><button type="button" class="btn ghost" data-gv="close">Done</button></div>
-<p class="gvnote">Computer voice (AI text-to-speech built into your device), not a person. Voices marked ★ sound most natural. More voices: on iPhone, Settings › Accessibility › Spoken Content › Voices; on Mac, System Settings › Accessibility › Spoken Content.</p>`;
+<p class="gvnote">${TTS?"Lines marked ● on the bar are a recorded AI voice (not a person); the other lines use the voice chosen here. ":""}Computer voice (AI text-to-speech built into your device), not a person. Voices marked ★ sound most natural. More voices: on iPhone, Settings › Accessibility › Spoken Content › Voices; on Mac, System Settings › Accessibility › Spoken Content.</p>`;
 document.body.appendChild(vp);
 const gvSel=vp.querySelector("#gvSel");
 function fillVoices(){const vs=voiceList(),cur=pickVoice();if(!vs.length){gvSel.innerHTML='<option>Default voice</option>';gvSel.disabled=true;return}gvSel.disabled=false;
@@ -228,17 +255,24 @@ function fillVoices(){const vs=voiceList(),cur=pickVoice();if(!vs.length){gvSel.
 function updVoicePanel(){vp.querySelectorAll("[data-rate]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.rate===guide.rate)))}
 function openVoice(show){vp.hidden=!show;bar.querySelector('[data-g="voice"]').setAttribute("aria-expanded",String(show));if(show){fillVoices();updVoicePanel()}}
 if(synth&&"onvoiceschanged" in synth)synth.addEventListener("voiceschanged",()=>{if(!vp.hidden)fillVoices()});
-function restartChunk(){if(guide.on&&!guide.paused){guide.token++;synth.cancel();speak()}else if(solo.who)solo.who.again()}
+function restartChunk(){if(TTS&&TTS.playing()){TTS.rate(guide.rate);return}if(guide.on&&!guide.paused){guide.token++;synth.cancel();speak()}else if(solo.who)solo.who.again()}
 /* the same voice for the step-by-step explainers: one short text at a time */
 const solo={who:null,token:0};
 function soloSay(who,text,done){if(!synth)return false;if(guide.on)stopGuide();document.querySelectorAll("audio,video").forEach(a=>a.pause());
-  const tok=++solo.token,parts=chunksOf(speakable(text));synth.cancel();solo.who=who;let n=0;
+  const tok=++solo.token,parts=chunksOf(speakable(text));quiet();solo.who=who;let n=0;
   const one=()=>{if(tok!==solo.token)return;if(n>=parts.length){solo.who=null;done();return}
     const u=new SpeechSynthesisUtterance(parts[n++]);u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
     u.onend=()=>setTimeout(one,220);u.onerror=e=>{if(e.error!=="interrupted"&&e.error!=="canceled")setTimeout(one,300)};solo.u=u;synth.speak(u)};
-  one();return true}
-function soloHush(who){if(who&&solo.who!==who)return;solo.token++;if(solo.who){solo.who=null;synth.cancel()}}
-if(synth)window.riboVoice={say:soloSay,hush:soloHush,owner:()=>solo.who,quietGuide:()=>{if(guide.on)stopGuide()},panel:()=>openVoice(vp.hidden)};
+  if(!TTS){one();return true}
+  TTS.unlock();TTS.load().then(()=>{if(tok!==solo.token)return;const k=TTS.find(speakable(text));if(!k){one();return}
+    TTS.rate(guide.rate);TTS.play([k],{onend:()=>{if(tok!==solo.token)return;solo.who=null;done()},onfail:()=>{if(tok===solo.token)one()},onblock:()=>{if(tok===solo.token)one()}})});
+  return true}
+function soloHush(who){if(who&&solo.who!==who)return;solo.token++;if(solo.who){solo.who=null;quiet()}}
+if(synth)window.riboVoice={say:soloSay,hush:soloHush,owner:()=>solo.who,quietGuide:()=>{if(guide.on)stopGuide()},panel:()=>openVoice(vp.hidden),
+  read:steps=>startGuide(steps,0),   // read a list of steps made elsewhere (the OAP 1 map's parts)
+  dump:root=>(root?collect(root):guide.steps).map(s=>{const el=typeof s.el==="function"?s.el():s.el;let t=stepText(s);if(el&&s.kt&&el.querySelectorAll)el.querySelectorAll(".abx").forEach(x=>{t=t.replace(x.textContent,"")});
+    return {k:stepKeys(s),t:t.replace(/\s+/g," ").trim(),e:el&&el.tagName?el.tagName.toLowerCase()+"."+String(el.getAttribute("class")||""):""}}),
+  tdet:(d,tc)=>tdetStep(d,tc)};   // for the recording tools: each step's clip texts, its spoken text and what kind of element it is   // for the recording tools: each step's clip texts and its spoken text
 gvSel.onchange=()=>{store.set("ribo-guide-voice",gvSel.value);restartChunk()};
 vp.addEventListener("click",e=>{const r=e.target.closest("[data-rate]");
   if(r){guide.rate=+r.dataset.rate;store.set("ribo-guide-rate",guide.rate);updVoicePanel();updBar();restartChunk();return}
@@ -251,20 +285,29 @@ document.body.appendChild(fab);
 if(!synth){fab.hidden=true}
 function updBar(){bar.querySelector(".gpos").textContent=(guide.stack&&guide.stack.length?"More · ":"")+`${Math.min(guide.i+1,guide.steps.length)} / ${guide.steps.length}`;
   bar.querySelector(".grate").textContent=(guide.rate===1?"1":String(guide.rate))+"×";updVoicePanel();
+  if(guide.skipped)bar.querySelector(".gpos").textContent+=" · "+guide.skipped+" skipped";
   const p=bar.querySelector('[data-g="play"]');p.innerHTML=svgI(guide.paused?"play":"pause");p.setAttribute("aria-label",guide.paused?"Resume":"Pause")}
-function startGuide(steps,from){if(!synth||!steps.length)return;if(solo.who)solo.who.stop();synth.cancel();document.querySelectorAll("audio,video").forEach(a=>a.pause());
-  guide.stack=[];guide.steps=steps;guide.i=Math.max(0,from||0);guide.on=true;guide.paused=false;bar.hidden=false;fab.hidden=true;document.body.classList.add("guiding");
-  if(prep())speak()}
+function startGuide(steps,from){if(!synth||!steps.length)return;if(solo.who)solo.who.stop();quiet();document.querySelectorAll("audio,video").forEach(a=>a.pause());
+  guide.stack=[];guide.steps=steps;guide.i=Math.max(0,from||0);guide.on=true;guide.paused=false;guide.skipped=0;guide.usedClip=false;bar.hidden=false;fab.hidden=true;document.body.classList.add("guiding");
+  if(!TTS){if(prep())speak();return}
+  // recorded clips: unlock the audio element and the device voice inside this tap, fetch the list of clips once, then start
+  const st=guide.start=(guide.start||0)+1;TTS.unlock();try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}catch(e){}
+  prep();TTS.load().then(()=>{if(st!==guide.start||!guide.on||guide.paused)return;
+    // Today changes with the date and your progress, so some of its lines can have no recording: there only the recorded lines are read, never a mix with the device voice
+    if(document.body.dataset.tab==="plan"){const keep=guide.steps.map((x,n)=>clipsFor(x)?n:-1).filter(n=>n>=0);
+      if(keep.length){const at=keep.findIndex(n=>n>=guide.i);guide.steps=keep.map(n=>guide.steps[n]);guide.i=at<0?0:at;prep()}}
+    synth.cancel();speak()})}
 /* "learn more" while reading: read the new thing, then return to the same spot */
-function detour(steps){if(!guide.on||!steps.length)return;guide.token++;synth.cancel();
+function detour(steps){if(!guide.on||!steps.length)return;guide.token++;quiet();
   guide.stack.push({steps:guide.steps,i:guide.i,chunk:guide.chunk});guide.steps=steps;guide.i=0;guide.paused=false;if(prep())speak()}
-function resumeMain(){const r=guide.stack.pop();guide.token++;synth.cancel();guide.steps=r.steps;guide.i=Math.min(r.i,r.steps.length-1);guide.paused=false;
+function resumeMain(){const r=guide.stack.pop();guide.token++;quiet();guide.steps=r.steps;guide.i=Math.min(r.i,r.steps.length-1);guide.paused=false;
   if(!prep()){stopGuide();return}guide.chunks=["Back to where we were."].concat(guide.chunks.slice(Math.min(r.chunk,guide.chunks.length-1)));guide.chunk=0;speak()}
-function stopGuide(){openVoice(false);guide.stack=[];guide.on=false;guide.token++;if(synth)synth.cancel();clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding")}
-function jump(d){if(!guide.on)return;if(d>0&&guide.i>=guide.steps.length-1&&guide.stack.length){resumeMain();return}guide.token++;synth.cancel();guide.i=Math.max(0,Math.min(guide.steps.length-1,guide.i+d));guide.paused=false;if(prep())speak()}
+function stopGuide(){openVoice(false);guide.stack=[];guide.on=false;guide.token++;quiet();bar.classList.remove("rec");clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding")}
+function jump(d){if(!guide.on)return;if(d>0&&guide.i>=guide.steps.length-1&&guide.stack.length){resumeMain();return}guide.token++;quiet();guide.i=Math.max(0,Math.min(guide.steps.length-1,guide.i+d));guide.paused=false;if(prep())speak()}
 bar.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g;
   if(g==="stop")stopGuide();else if(g==="prev")jump(-1);else if(g==="next")jump(1);
-  else if(g==="play"){if(guide.paused){guide.paused=false;guide.chunk=0;updBar();speak()}else{guide.paused=true;guide.token++;synth.cancel();updBar()}}
+  else if(g==="play"){if(guide.paused){guide.paused=false;updBar();if(guide.clip&&TTS.resume())return;guide.chunk=0;speak()}   // a recorded line goes on from where it stopped
+    else{guide.paused=true;if(guide.clip&&TTS.pause()){updBar();return}guide.token++;synth.cancel();updBar()}}
   else if(g==="voice")openVoice(vp.hidden)});
 function activeView(){return document.querySelector(".view:not([hidden])")}
 fab.onclick=()=>{const v=activeView();if(!v)return;const steps=collect(v);
@@ -277,7 +320,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&guide.on)stopGuide()});
 document.addEventListener("click",e=>{if(!guide.on)return;const later=f=>setTimeout(()=>{if(guide.on)f()},0);
   if(e.target.closest("#bigmap .node,#bigpanel [data-go]")){later(()=>{if(bigSel)detour([nodeStep(bigSel,"More about ")])});return}
   const tc=e.target.closest(".tchip");if(tc){later(()=>{const d=tc.nextElementSibling;if(tc.classList.contains("on")&&d&&d.matches(".tdet"))
-    detour([{el:d,also:()=>[tc],text:()=>d.querySelector(".tt").textContent+". "+d.querySelector("p").textContent}])});return}
+    detour([tdetStep(d,tc)])});return}
   const sm=e.target.closest("details.lesson > summary");if(sm){const dt=sm.parentElement;later(()=>{if(dt.open)detour(collect(dt.querySelector(".body")))})}},true);
 // tap any paragraph while reading to jump there
 document.addEventListener("click",e=>{if(!guide.on||e.target.closest(".gbar,.gvoice,button,a,summary,input,select,label"))return;

@@ -223,7 +223,7 @@ details.lesson h4.figt{scroll-margin-top:calc(var(--navh,110px) + 10px)}
 .gbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:55;display:flex;align-items:center;gap:4px;background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 8px;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:calc(100vw - 20px)}
 .gbar button{border:0;background:transparent;color:inherit;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font:700 14px var(--body)}
 .gbar button svg{width:22px;height:22px;fill:currentColor} .gbar .gmain{background:var(--accent);color:var(--paper)}
-.gbar .grate{width:auto;padding:0 8px;border-radius:999px} .gpos{font:600 12.5px var(--mono);opacity:.75;padding:0 4px;white-space:nowrap}
+.gbar .grate{width:auto;padding:0 8px;border-radius:999px} .gpos{font:600 12.5px var(--mono);opacity:.75;padding:0 4px;white-space:nowrap} .gbar.rec .gpos::before{content:"● ";color:var(--accent)}
 .gvoice{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 66px);z-index:56;width:min(420px,calc(100vw - 20px));max-height:calc(100vh - 110px);overflow:auto;background:var(--ink);color:var(--paper);border-radius:16px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px;font:15px var(--body)}
 .gvoice[hidden]{display:none}
 .gvoice label{font-weight:700}
@@ -1932,7 +1932,7 @@ function render(){
   const order=orderFor(q);
   box.innerHTML=`<div class="qcard"><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
     <div class="qtext"></div><div class="opts" data-noabbr></div><div class="fb" hidden></div></div>`;   // no glossary links inside unanswered options: a tap there must pick (task 147 #8); they come back with the answer
-  box.querySelector(".qtext").textContent=q.q;
+  box.querySelector(".qtext").textContent=q.q;box.querySelector(".qcard").__q=q;   // read-aloud takes the question's own words from here (extras.js)
   const opts=box.querySelector(".opts");
   order.forEach((oi,n)=>{const b=document.createElement("button");b.type="button";b.className="opt";b.dataset.oi=oi;
     b.innerHTML=`<span class="k">${"ABCD"[n]}</span><span></span>`;b.lastChild.textContent=q.o[oi];
@@ -2747,7 +2747,8 @@ if(savedMock()&&document.body.dataset.tab==="practice"){mockResumeSaved();setTim
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 <script src="topics.js?v=25"></script>
-<script src="extras.js?v=11"></script>
+<script src="tts.js?v=1"></script>
+<script src="extras.js?v=12"></script>
 <script src="side.js?v=9"></script>
 <script src="opcf.js?v=9"></script>
 <script src="source.js?v=17"></script>
@@ -2758,7 +2759,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="calc.js?v=1"></script>
 <script src="examday.js?v=2"></script>
 <script src="feedback.js?v=2"></script>
-<script src="explainers.js?v=26"></script>
+<script src="explainers.js?v=27"></script>
 <script src="think.js?v=6"></script>
 <script src="steps.js?v=4"></script>
 <script src="concepts.js?v=7"></script>

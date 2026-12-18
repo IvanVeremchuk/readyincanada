@@ -146,4 +146,33 @@ document.addEventListener("click",e=>{if(!document.body.classList.contains("test
   else r.classList.remove("shown","missed");
   keep();count()});
 let on0=false;try{on0=localStorage.getItem("ribo-nb-testme")==="1"}catch(e){}set(on0)})();
+</script>
+<script src="tts.js?v=1"></script>
+<script>
+/* "Read to me" in the recorded AI voice. Shown only where the recorded clips are served (see tts.js); otherwise this page is unchanged.
+   Reads each heading, line and table row in order; a row or line with no recording uses the device voice. */
+(()=>{const T=window.riboTTS;if(!T||!T.on())return;const synth=window.speechSynthesis;
+const rows=()=>[...document.querySelectorAll("h1,h2,h3,p,li,tr")].filter(el=>!el.closest(".bar,.nbr")&&!(el.matches("tr")&&!el.querySelector("td"))&&/[A-Za-z0-9]/.test(el.textContent));
+const text=el=>T.speakable((el.matches("tr")?[...el.cells].map(c=>c.textContent.trim()).filter(Boolean).join(": "):el.textContent).replace(/\s+/g," ").trim());
+let steps=[],i=0,on=false,paused=false,clip=false,tok=0,rate=0.95;try{rate=+JSON.parse(localStorage.getItem("ribo-guide-rate"))||0.95}catch(e){}
+const box=document.createElement("div");box.className="nbr";box.innerHTML='<button type="button" data-n="play">▶ Read to me</button><button type="button" data-n="stop" hidden aria-label="Stop reading">■</button>';
+const st=document.createElement("style");st.textContent=".nbr{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:9;display:flex;gap:6px}.nbr button{min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:999px;background:#0b3d5c;color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25)}.nbnow{outline:3px solid #2a9d8f;outline-offset:2px;background:rgba(42,157,143,.12)}@media print{.nbr{display:none}.nbnow{outline:0;background:none}}";
+document.head.appendChild(st);document.body.appendChild(box);const bp=box.querySelector('[data-n="play"]'),bs=box.querySelector('[data-n="stop"]');
+const mark=()=>{document.querySelectorAll(".nbnow").forEach(x=>x.classList.remove("nbnow"));const el=on&&steps[i];if(el){el.classList.add("nbnow");const r=el.getBoundingClientRect();if(r.top<60||r.bottom>innerHeight-80)el.scrollIntoView({block:"center"})}
+  bp.textContent=!on?"▶ Read to me":paused?"▶ Resume":"❚❚ Pause";bs.hidden=!on};
+const stop=()=>{on=false;paused=false;clip=false;tok++;T.stop();if(synth)synth.cancel();mark()};
+function say(){if(!on||paused)return;const me=++tok;if(i>=steps.length){stop();return}mark();
+  const next=()=>{if(me!==tok)return;clip=false;i++;setTimeout(()=>{if(me===tok)say()},400)},t=text(steps[i]),k=T.find(t);
+  const voice=()=>{if(me!==tok)return;clip=false;if(!synth||document.hidden){next();return}const u=new SpeechSynthesisUtterance(t);u.rate=rate;u.lang="en-US";u.onend=next;u.onerror=e=>{if(e.error!=="interrupted"&&e.error!=="canceled")next()};synth.speak(u)};
+  if(!k){voice();return}
+  clip=true;T.rate(rate);T.play([k],{onend:next,onfail:voice,onblock:()=>{if(me===tok){paused=true;mark()}}});
+  T.session(t.slice(0,80),"RIBO Level 1: the night before · "+(i+1)+" of "+steps.length,{play:()=>{if(paused)bp.click()},pause:()=>{if(!paused)bp.click()},previoustrack:()=>{i=Math.max(0,i-1);tok++;T.stop();say()},nexttrack:()=>{i++;tok++;T.stop();say()}});
+  const nk=steps[i+1]&&T.find(text(steps[i+1]));if(nk)T.preload([nk])}
+bp.onclick=()=>{if(!on){steps=rows();const top=steps.findIndex(el=>el.getBoundingClientRect().bottom>70);i=Math.max(0,top);on=true;paused=false;T.unlock();mark();T.load().then(()=>{if(on&&!paused)say()});return}
+  if(paused){paused=false;mark();if(clip&&T.resume())return;say()}else{paused=true;if(clip)T.pause();else{tok++;if(synth)synth.cancel()}mark()}};
+bs.onclick=stop;
+// tap a line while it reads to jump there
+document.addEventListener("click",e=>{if(!on||e.target.closest(".nbr,.bar,a,button"))return;const k=steps.findIndex(el=>el.contains(e.target));if(k>=0&&k!==i){i=k;paused=false;tok++;T.stop();if(synth)synth.cancel();say()}});
+window.nbRead={rows,text};   // for the recording tools
+})();
 </script></body></html>

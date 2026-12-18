@@ -1734,6 +1734,102 @@ const FEATURES = {
     cf.bad.forEach(m => bad(m));
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
+
+  "Voice: recorded clips for Read to me": async (p, s, bad) => {
+    // the device voice is replaced by a log; clips are only tested when this server also serves them under /tts/ (serve_local.py in the recorder's folder)
+    const reqs = []; p.on("request", r => { if (/\/tts\//.test(r.url())) reqs.push(r.url().replace(/^.*\/tts\//, "")); });
+    await p.addInitScript(() => { window.__said = []; try { speechSynthesis.speak = u => { if ((u.text || "").trim()) __said.push(u.text); setTimeout(() => u.onend && u.onend({}), 40); }; speechSynthesis.cancel = () => {}; } catch (e) {} });
+    await go(p, "#course");
+    const k = await p.evaluate(() => [riboTTS.key("Option A"), riboTTS.key("Peril = cause; hazard = condition (physical or moral)."), riboTTS.key("Café – $25,000"), riboTTS.on(), riboTTS.loose("The BIG, picture: $5 = 10%!")]);
+    if (k[0] !== "44301d876108b0df" || k[1] !== "986bca926cba1700" || k[2] !== "9c60b6131a6134cb") bad("clip names differ from the recorder's: " + k.slice(0, 3).join(" "));
+    if (k[4] !== "thebigpicture$510%") bad("loose form: " + k[4]);
+    if (k[3]) bad("recorded voice is on although it was switched off");
+    // switched off: no request, and the device voice gets the lines as before
+    await tap(p, s, ".gfab"); await W(900);
+    const off = await p.evaluate(() => ({ said: __said.length, bar: !document.querySelector(".gbar").hidden })); await tap(p, s, '.gbar [data-g="stop"]');
+    if (!off.said || !off.bar) bad(`switched off: device voice got ${off.said} lines, bar shown: ${off.bar}`);
+    if (reqs.length) bad("a request to /tts/ was made with the recorded voice switched off");
+    // a new visitor: the public audio address is used, and nothing is fetched before a read button is tapped
+    await p.evaluate(() => { window.name = "tts-default"; localStorage.removeItem("ribo-tts-base"); }); await p.reload(); await W(1200);
+    const pub = await p.evaluate(() => [riboTTS.base, riboTTS.on()]); await p.evaluate(() => { window.name = ""; });
+    if (pub[0] !== "https://audio.readyincanada.com/tts/" || !pub[1]) bad("a new visitor does not get the public audio address: " + pub[0]);
+    if (reqs.length) bad("the audio server was asked before any read button was tapped");
+    await go(p, "#tts=off");
+    // a link can never point the reader at someone else's audio
+    await go(p, "#tts=https://example.com/"); await go(p, "#tts=//example.com/x/");
+    await go(p, "#tts=https://audio.readyincanada.com.example.com/tts/"); await go(p, "#tts=http://audio.readyincanada.com/tts/");
+    const b1 = await p.evaluate(() => [localStorage.getItem("ribo-tts-base"), riboTTS.base]); if (b1[0] !== "off" || b1[1]) bad("an outside audio address was accepted: " + b1.join(" "));
+    // Practice is read from the question's own words: the picked option keeps its text, the explanation is one line with the main reason in it
+    await go(p, "#practice"); if (!(await p.$("#quiz .opts .opt"))) return bad("no question on the Practice tab");
+    await tap(p, s, "#quiz .opts .opt"); await W(500);
+    const pr = await p.evaluate(() => { const q = document.querySelector("#quiz .qcard").__q, d = riboVoice.dump(document.querySelector("#v-practice")), sp = riboTTS.speakable;
+      const i = d.findIndex(x => x.k[0] === sp(q.q)), ex = d.find(x => /^div\.explain/.test(x.e));
+      return { i, opts: d.slice(i + 1, i + 5).map(x => x.k.join("|")), want: [...document.querySelectorAll("#quiz .opt")].map(b => "Option " + b.querySelector(".k").textContent + "|" + sp(q.o[+b.dataset.oi])),
+        yours: d.some(x => /Your answer/.test(x.t)), ex: ex ? ex.k.length : 0, exMain: !!ex && ex.t.includes(sp(q.e).slice(0, 40)), glued: d.some(x => /^li\./.test(x.e) && /^[A-D][A-Z]/.test(x.t)) }; });
+    if (pr.i < 0) bad("the question is not read from its own words");
+    if (pr.opts.join("§") !== pr.want.join("§")) bad("options are not read as letter + own words: " + pr.opts[0]);
+    if (pr.yours) bad('a line still reads "Your answer"');
+    if (pr.ex < 2 || !pr.exMain) bad("the explanation is not one line with the main reason");
+    if (pr.glued) bad("why-not items are still read with the letter glued on");
+    const has = await p.evaluate(async () => { try { const r = await fetch("/tts/index.json"); return r.ok && !!(await r.json()).clips; } catch (e) { return false; } });
+    if (!has) { console.log("      (no clips under /tts/ on this server: playback not tested)"); return; }
+    // with clips: the line plays from the one audio element, the device voice gets nothing for it
+    reqs.length = 0; await go(p, "#tts=/tts/"); await go(p, "#practice"); await p.evaluate(() => { __said.length = 0; });
+    await p.evaluate(() => { document.querySelector("#quiz .qtext").scrollIntoView({ block: "center" }); });
+    await tap(p, s, ".gfab"); await W(2500);
+    const on = await p.evaluate(() => ({ on: riboTTS.on(), t: riboTTS.audio.currentTime, paused: riboTTS.audio.paused, rec: document.querySelector(".gbar").classList.contains("rec"), said: __said.slice(), i: guide.i, n: guide.steps.length,
+      hl: !!document.querySelector(".rd-now"), q: riboTTS.speakable(document.querySelector("#quiz .qcard").__q.q) }));
+    if (!on.on) return bad("audio address /tts/ was not accepted on this site");
+    if (!reqs.includes("index.json")) bad("the clip list was not fetched on the first tap");
+    if (!on.rec || !(on.t > 0)) bad(`no clip is playing (time ${on.t}, marked ${on.rec}); device voice got: ${on.said.join(" / ").slice(0, 120)}`);
+    if (on.said.some(x => on.q.startsWith(x.slice(0, 30)))) bad("the device voice also read the recorded line");
+    if (!on.hl) bad("no line is highlighted while a clip plays");
+    if (reqs.filter(r => /\.mp3$/.test(r)).length < 2) bad("the next clip was not fetched ahead");
+    // pause keeps the place inside the clip; resume goes on from there
+    await tap(p, s, '.gbar [data-g="play"]'); await W(300);
+    const p1 = await p.evaluate(() => [riboTTS.audio.paused, riboTTS.audio.currentTime, guide.i]); await W(500);
+    const p2 = await p.evaluate(() => [riboTTS.audio.paused, riboTTS.audio.currentTime]); await tap(p, s, '.gbar [data-g="play"]'); await W(700);
+    const p3 = await p.evaluate(() => [riboTTS.audio.paused, riboTTS.audio.currentTime, guide.i]);
+    if (!p1[0] || p2[1] !== p1[1]) bad("pause did not hold the clip");
+    if (p3[2] === p1[2] && (p3[0] || p3[1] < p1[1])) bad(`resume did not go on from the same place (${p1[1]} then ${p3[1]})`);
+    // speed chips drive the clip; skip moves on and pauses nothing else
+    await tap(p, s, '.gbar [data-g="voice"]'); await W(200); await tap(p, s, '.gvoice [data-rate="1.25"]'); await W(300);
+    const rt = await p.evaluate(() => riboTTS.audio.playbackRate); if (rt !== 1.25) bad("speed chip did not change the clip speed: " + rt);
+    await p.evaluate(() => { store.set("ribo-guide-rate", 0.95); });
+    const i0 = await p.evaluate(() => guide.i); await tap(p, s, '.gbar [data-g="next"]'); await W(900);
+    const nx = await p.evaluate(() => ({ i: guide.i, hl: !!document.querySelector(".rd-now"), bar: document.querySelector(".gbar").getBoundingClientRect().top, bottom: (document.querySelector(".rd-now") || document.body).getBoundingClientRect().bottom, top: (document.querySelector(".rd-now") || document.body).getBoundingClientRect().top }));
+    if (nx.i !== i0 + 1 || !nx.hl) bad("skip did not move to the next line");
+    if (nx.top > nx.bar) bad("the line being read is under the bar");
+    // a line with no clip, and a clip that cannot be fetched, go to the device voice in order, with no page error
+    const k2 = await p.evaluate(() => riboTTS.find("The answer is:"));   // a clip not fetched so far in this test
+    await p.route("**/tts/" + k2 + ".mp3", r => r.fulfill({ status: 404, body: "" }));
+    await p.evaluate(() => { __said.length = 0; const h = document.querySelector("#v-practice h2,#v-practice .qtext");
+      riboVoice.read([{ el: h, text: "Zebra line with no recording at all." }, { el: h, text: "The answer is:" }, { el: h, text: "Option A" }]); });
+    await W(2600);
+    const fb = await p.evaluate(() => ({ said: __said.slice(), i: guide.on ? guide.i : -1, t: riboTTS.audio.currentTime }));
+    if (!fb.said.some(x => /Zebra line/.test(x))) bad("a line with no clip was not given to the device voice");
+    if (!fb.said.some(x => /^The answer is/.test(x))) bad("a clip that cannot be fetched did not fall back to the device voice");
+    if (fb.said.findIndex(x => /Zebra/.test(x)) > fb.said.findIndex(x => /^The answer is/.test(x))) bad("fallback lines were read out of order");
+    // leaving the tab stops everything
+    await p.evaluate(() => { const h = document.querySelector("#v-practice .qtext"); riboVoice.read([{ el: h, text: "Option A" }, { el: h, text: "Option C" }, { el: h, text: "Option D" }]); }); await W(500);
+    await p.evaluate(() => { location.hash = "#map"; }); await W(600);
+    const lv = await p.evaluate(() => [document.querySelector(".gbar").hidden, riboTTS.audio.paused, riboTTS.playing()]);
+    if (!lv[0] || !lv[1] || lv[2]) bad("leaving the tab did not stop the recorded voice: " + lv.join(" "));
+    // explainer captions: the whole caption is one clip
+    const cap = await p.evaluate(async () => { const x = EXPLAINERS.find(x => (x.steps || []).length); await riboTTS.load(); return { say: x.steps[0].say, k: riboTTS.find(riboTTS.speakable(x.steps[0].say)) }; });
+    if (cap.k) { await p.evaluate(say => { __said.length = 0; window.__done = 0; riboVoice.say({ stop() {}, again() {} }, say, () => { window.__done = 1; }); }, cap.say); await W(1500);
+      const c2 = await p.evaluate(() => [__said.length, riboTTS.audio.currentTime > 0, riboTTS.playing()]); if (c2[0] || !c2[1]) bad("an explainer caption with a clip went to the device voice");
+      await p.evaluate(() => riboVoice.hush()); }
+    // the night-before sheet gets its own button only where clips are served
+    await p.goto(BASE + "night-before.html"); await W(900);
+    if (!(await p.$(".nbr button"))) return bad("no Read to me button on the night-before sheet with clips served");
+    await tap(p, s, '.nbr [data-n="play"]'); await W(2200);
+    const nb = await p.evaluate(() => ({ t: riboTTS.audio.currentTime, hl: !!document.querySelector(".nbnow"), found: nbRead.rows().filter(el => riboTTS.find(nbRead.text(el))).length, n: nbRead.rows().length }));
+    if (!(nb.t > 0) || !nb.hl) bad(`night-before: nothing plays (time ${nb.t}, highlighted ${nb.hl})`);
+    console.log(`      night-before lines with a clip: ${nb.found} of ${nb.n}`);
+    await tap(p, s, '.nbr [data-n="stop"]');
+    await p.goto(BASE + "#tts=off"); await W(300);
+  },
 };
 
 /* ---------- helpers and the shared checks ---------- */
@@ -1756,6 +1852,8 @@ for (const [name, fn] of Object.entries(FEATURES)) {
   if (ONLY && !name.toLowerCase().includes(ONLY)) continue;
   for (const s of Object.keys(SCREENS)) {
     const ctx = await browser.newContext({ ...SCREENS[s], serviceWorkers: "block", timezoneId: "America/Toronto" });
+    // the recorded read-aloud voice is off in every test except its own block, so no test depends on the audio server
+    await ctx.addInitScript(() => { try { if (window.name !== "tts-default" && !localStorage.getItem("ribo-tts-base")) localStorage.setItem("ribo-tts-base", "off"); } catch (e) {} });
     const p = await ctx.newPage(), errs = [], fails = [];
     p.on("pageerror", e => errs.push(e.message));
     const bad = m => fails.push(m);
