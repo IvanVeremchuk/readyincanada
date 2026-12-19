@@ -2838,6 +2838,33 @@ const FEATURES = {
     if (!/Answer every question \(our plan\)\. A blank can't earn a mark/.test(t)) bad("Exam day: the blank line is not marked as our plan");
   },
 
+  "Practice explanations keep the law's condition (task 307)": async (p, s, bad) => {
+    // a check of all Practice questions against ribo/laws: 18 explanations get the law's condition or the right cite; questions and answers are unchanged
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const e = re => (Q.find(x => re.test(x.q)) || {}), out = [];
+      const need = [[/^A client pays their annual premium to the brokerage by cheque/, /only money that belongs to the brokerage, such as earned commission, may move to its general account/],
+        [/^A broker's brokerage is partly owned by one of the insurers/, /in writing, tied to the recommendation \(Reg\. 991, s\. 14, para\. 7\.1\)/],
+        [/^An insurer wants to cancel an auto policy for a reason other than non-payment/, /electronically if the client consented/],
+        [/^A client starts using their personal car for paid food delivery/, /promptly, in writing \(OAP 1, 1\.4\.1\)/],
+        [/^A client's 19-year-old son lives at home/, /is an added driver, so list him/],
+        [/^A client wants to rent their personal car to strangers/, /excluded, except certain accident benefits \(OAP 1, 1\.8\.3\)/],
+        [/^Your client's car is damaged in a collision in New York State/, /its owner or driver is identified \(OAP 1, 5\.1\.2, 5\.2\.3\)/],
+        [/^What is the purpose of the deductible under Section 7/, /none for fire or lightning, if you are insured for them/],
+        [/^A client asks what the minimum limit is for uninsured automobile coverage/, /Section 5 has no minimum: it pays at most the minimum liability limit where the accident happens/],
+        [/^A client's car is written off\. They still owe \$25,000/, /at most the actual cash value, less the deductible/],
+        [/^A client owns a rare classic car/, /set the car's value in advance/],
+        [/^OPCF 28 \(reduction of coverage for named persons\)/, /except the accident benefits the law requires \(OAP 1, 1\.3\)/],
+        [/^A client asks if their OAP 1 covers personal belongings stolen/, /damage caused by another person's use of a car in Ontario, with another insured car involved, not theft/],
+        [/^A client's car is damaged in a car wash/, /damage caused by another person's use of a car in Ontario/]];
+      need.forEach(([q, re]) => { const x = e(q); if (!x.e) out.push("not found: " + q.source.slice(1, 50)); else if (!re.test(x.e)) out.push("no condition: " + q.source.slice(1, 50)); });
+      if (Q.some(x => /Statutory Condition 5 \(2\) \(a\)|SABS s\. 2 \(1\.0\.4\) \(d\)/.test(x.e))) out.push("a cite with a paragraph the law file doesn't have is back");
+      const c = e(/^A client cancels their auto policy mid-term/); if (!c.o || c.o[c.a] !== "Short-rate: the refund is less the insurer's handling costs" || c.o.some(o => /share|depending/i.test(o))) out.push("mid-term cancel: options " + JSON.stringify(c.o));
+      return out; });
+    const oq = await p.evaluate(async () => (await (await fetch("laws/oap.js", { cache: "no-store" })).text()).includes("All three share equally"));
+    if (oq) bad('laws/oap.js: the s. 3.3.5 quiz still says "All three share equally"');
+    r.forEach(x => bad(x));
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

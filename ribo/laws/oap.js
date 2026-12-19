@@ -346,7 +346,7 @@ const DATA=[
  fig:FIG.rented,figcap:"The order the policies pay in (s. 3.3.5).",links:["rented-car"],
  more:"<p>The policy's two examples (you rent and a friend drives; a friend rents and you drive) only illustrate section 277 of the Insurance Act (Ontario). If they differ, section 277 prevails. <i class=\"lw-oap-s\">s. 3.3.5</i></p>",
  quiz:{q:"You rent a car and your friend drives it. Your friend causes an accident in Ontario. Whose policy responds first to the liability claims?",
-  o:["The rental company's","Your friend's (the driver)","Yours (the renter)","All three share equally"],a:2,yes:"Right: the renter's policy, yours.",no:"Not yet. Look at the 1-2-3 order.",
+  o:["The rental company's","Your friend's (the driver)","Yours (the renter)","All three pay equal amounts"],a:2,yes:"Right: the renter's policy, yours.",no:"Not yet. Look at the 1-2-3 order.",
   steps:["<b>s. 3.3.5</b>: the renter's policy responds first, then the driver's, then the owner's.","You rented the car, so your policy is first. Your friend's is next; the rental company's is last."]}},
 {num:"3.4",title:"Your and Other Insured Persons' Responsibilities",exam:"med",
  plain:"You and other insured persons agree to these duties. And if the law makes the insurer pay something it doesn't owe under the policy, you must <b>pay it back</b> when asked.",
