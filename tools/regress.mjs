@@ -2038,6 +2038,9 @@ const FEATURES = {
     if (!d) return bad("recipes.js or the calculator's press() did not load");
     if (d.n !== 32 || d.deck !== 32) bad(`${d.n} recipes, ${d.deck} cards (32 each)`);
     if (d.check.length) bad(`sums or pictures that don't add up: ${d.check.slice(0, 4).join("; ")}`);
+    // task 294: six cards keep the condition a fact-check found missing (OAP 1 s. 5.5; SABS s. 7 (1); and the formula sheet's own words)
+    const lostC = await p.evaluate(HOLD => { const t = JSON.stringify(RECIPES.list); return HOLD.filter(x => !t.includes(x)); }, ["the car comes first on this part", "injuries come first on this part", "Here the 95/5 priority decides (OAP 1 s. 5.5)", "gross weekly income × 0.70, less any other income replacement assistance", "step 3 × loss, never more than the limit", "replacement cost basis, and it is actually replaced", "(usually no deductible on D)", "splits its deductible equally among the units"]);
+    if (lostC.length) bad(`a recipe lost a condition: ${lostC.join("; ")}`);
     if (d.diff.length) bad(`not the checked card's words: ${d.diff.slice(0, 3).join("; ")}`);
     if (d.sums < 80) bad(`only ${d.sums} rows of keys`);
     if (d.wrong.length) bad(`keys that give another result: ${d.wrong.slice(0, 3).join("; ")}`);
@@ -2309,6 +2312,9 @@ const FEATURES = {
     const f = await p.evaluate(() => ({ n: document.querySelectorAll("section.f").length,
       cites: [...document.querySelectorAll("[data-mock]")].map(e => ({ m: e.dataset.mock, q: +e.dataset.q, k: e.dataset.key, t: e.innerText })) }));
     if (f.n !== 8) bad(`${f.n} formulas on the sheet, not 8`);
+    // task 294: the conditions a fact-check found missing (OAP 1 s. 6.1, 7.7, 5.2.3; Reg. 991 s. 12 (1), (2)), and the Code's own words for a fee (s. 14, para. 8)
+    const lost = await p.evaluate(HOLD => { const t = document.querySelector(".grid").innerText.replace(/\s+/g, " "); return HOLD.filter(x => !t.includes(x)).concat(/out of proportion/.test(t) ? ['it says "out of proportion"'] : []); }, ["only in Ontario with at least one other insured car involved", "Collision, if you bought it", "the lower of the repair cost and the actual cash value", "never below $0", "usually once it is actually replaced", "damage to the car and its contents + loss of use", "Only when you charge a fee and also keep part of the premium", "Interest on overdue or instalment accounts is not a fee", "so disproportionate to the service provided as to be unconscionable"]);
+    if (lost.length) bad(`the sheet lost a condition: ${lost.join("; ")}`);
     for (const c of f.cites) { const k = keys[c.m] && keys[c.m][c.q - 1];
       if (k === undefined) bad(`${c.m} Q${c.q} doesn't exist`); else if (k !== c.k) bad(`${c.m} Q${c.q}: its answer is "${k}", the sheet says "${c.k}"`); }
     if (!isPhone(s)) {
