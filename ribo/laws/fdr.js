@@ -553,6 +553,23 @@ const CSS=`
 .${P}res{margin:0;font-size:16px;line-height:1.45} .${P}res:empty{display:none} .${P}res b.ok{color:var(--ok)} .${P}res b.no{color:var(--bad)}
 .${P}qs{display:flex;flex-direction:column;gap:6px}
 @media (prefers-reduced-motion:reduce){.${P}hit,.${P}bd{transition:none}}
+/* most tested (task 264): chips, the crash, the A / B bars; on a phone all of it on one screen */
+.${P}mt{gap:6px;padding:10px}
+.${P}mtc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.${P}mtc button{min-height:44px;padding:4px 6px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:700 14px/1.15 var(--body);cursor:pointer}
+.${P}mtc button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.${P}mtc button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.${P}mtp .${P}svg{max-height:40vh}
+.${P}mtcap{margin:0;font:600 15px/1.3 var(--body);min-height:2.6em}
+.${P}mtf{display:grid;gap:4px}
+.${P}mtr{display:grid;grid-template-columns:26px 50px minmax(0,1fr);gap:8px;align-items:center;opacity:0;transform:translateY(-10px);transition:opacity .25s ease,transform .35s cubic-bezier(.3,1.5,.5,1)}
+.${P}mt.on .${P}mtr{opacity:1;transform:none} .${P}mt.on .${P}mtr+.${P}mtr{transition-delay:.12s}
+.${P}mtk{width:26px;height:24px;border-radius:8px;display:grid;place-items:center;color:var(--card);font:800 15px var(--display)}
+.${P}mtt{position:relative;height:18px;border-radius:6px;background:var(--paper);border:1px solid var(--line);overflow:hidden}
+.${P}mtt i{position:absolute;left:0;top:0;bottom:0;width:0;transition:width .6s ease .25s}
+.${P}mtv{font:800 17px/24px var(--display);text-align:left;font-variant-numeric:tabular-nums}
+.${P}mts{margin:0;font:700 14px var(--mono);color:var(--ink);text-align:center;min-height:1.3em}
+@media (prefers-reduced-motion:reduce){.${P}mtr,.${P}mtt i{transition:none}}
 `;
 
 /* ================= the page ================= */
@@ -639,10 +656,36 @@ function game(sec){
     if(t.dataset.a==="next"){if(n<0){start();return}if(n<list.length-1){n++;load()}else finish()}});
   start()}
 
+/* ================= most tested: six crashes on one screen (task 264) =================
+   Only the rule keys and the chip names are new: each crash, caption, % and section is the rule's own entry above. */
+const TOP=[["6-2","Rear-end"],["10-5","Left turn + pass"],["12-5","Oncoming left"],["15-2","Red light"],["17-1","Parked"],["19-a","Backing"]];
+function mostTested(sec){
+  const items=TOP.map(([k,n])=>({it:I.find(x=>x.k===k),n})).filter(x=>x.it&&x.it.f);
+  const b=el("div",P+"box "+P+"mt");
+  b.innerHTML=`<div class="${P}mtc" role="group" aria-label="Crash">${items.map((x,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(x.n)}</button>`).join("")}</div>
+<div class="${P}mtp"></div><p class="${P}mtcap" aria-live="polite"></p>
+<div class="${P}mtf" role="group" aria-label="Fault">${["A","B"].map(c=>`<div class="${P}mtr" data-c="${c}"><b class="${P}mtk" style="background:${COL[c]}">${c}</b><b class="${P}mtv"></b><span class="${P}mtt"><i style="background:${COL[c]}"></i></span></div>`).join("")}<p class="${P}mts"></p></div>`;
+  sec.appendChild(b);
+  const q=s=>b.querySelector(s),pic=q("."+P+"mtp");let st=null,tm=0,k=0;
+  function bars(it,on){b.querySelectorAll("."+P+"mtr").forEach(r=>{const v=it.f[r.dataset.c];r.querySelector("i").style.width=on?v+"%":"0";r.querySelector("."+P+"mtv").textContent=on?v+"%":""});
+    b.classList.toggle("on",on);q("."+P+"mts").textContent=on?"Reg. 668, s. "+it.s:""}
+  function show(i,auto){clearTimeout(tm);if(st)st.stop();k=i;const it=items[i].it;
+    b.querySelectorAll("."+P+"mtc button").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.i===i)));
+    q("."+P+"mtcap").textContent=it.cap;
+    st=stage(it,{badges:false});st.svg.setAttribute("aria-label",`${it.t}. ${it.cap} Fault: ${splitText(it)}. Reg. 668, s. ${it.s}.`);pic.innerHTML="";pic.appendChild(st.svg);
+    if(!auto||RM()){st.end();bars(it,true);return}
+    bars(it,false);st.play();tm=setTimeout(()=>bars(it,true),2600)}   // the bars drop in once the crash has played (stage: 2.4 s)
+  b.addEventListener("click",e=>{const t=e.target.closest("."+P+"mtc button");if(t)show(+t.dataset.i,true)});
+  show(0,false);
+  const det=sec.closest("details");if(det)det.addEventListener("toggle",()=>{if(!det.open){clearTimeout(tm);if(st)st.stop()}})}
+
 function render(host){
   addCss();
   const XP=window.XPL;const w=el("div",P+"wrap");host.appendChild(w);
   w.appendChild(el("p",P+"lead",`An insurer sets its own insured's share of the fault with these rules (s. 2 (1)). In every rule, <b style="color:var(--c-com)">A</b> and <b style="color:var(--c-hab)">B</b> are the cars the rule names, and a split like 0 / 100 reads A / B.`));
+
+  // 0. the most tested crashes, one screen (task 264)
+  mostTested(section(w,P+"top","Most tested: who is at fault?"));
 
   // 1. the map
   const m=section(w,P+"map","The whole Reg. on one page");
@@ -678,6 +721,7 @@ LAWS.add({id:"fdr",n:"1",title:"Fault Determination Rules",sub:"R.R.O. 1990, Reg
  about:"Who is at fault, and by how much: every rule drawn as a crash with each car's %, a guess-the-fault game and a map.",
  source:SRC,
  search:[
+  {t:"Most tested fault rules: rear-end, left turn, red light, parked, backing",a:"Six crashes animated, each car's % and the section",at:"#"+P+"top"},
   {t:"Fault Determination Rules: every rule as a crash",a:"Sections 6 to 19 animated, each car's % shown",at:"#"+P+"rules"},
   {t:"Guess the fault",a:"Watch a crash, pick A's %, see the section",at:"#"+P+"game"},
   {t:"Fault rules on one page",a:"Zoomable map of Reg. 668, sections 1 to 20",at:"#"+P+"map"},

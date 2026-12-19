@@ -2500,6 +2500,43 @@ const FEATURES = {
     const off = Object.entries(g).filter(([k, v]) => v === false).map(([k]) => k);
     if (off.length || g.marker !== "none" || !/counter/.test(g.num) || g.radius !== "12px") bad(`"Do this next": ${off.join(", ") || "ok"}; ${JSON.stringify(g)}`);
   },
+  // task 264: the six most tested crashes at the top of the Fault Determination Rules page, reached from the Course and the Map;
+  // each chip plays its rule's own crash, then the bars show the rule's own % and section (fdr.js); on a phone chips, crash and bars fit one screen
+  "Fault rules: Most tested, six crashes on one screen, each with the rule's % and section": async (p, s, bad) => {
+    const KEYS = ["6-2", "10-5", "12-5", "15-2", "17-1", "19-a"];
+    await go(p, "#course");
+    const links = await p.evaluate(() => ["#v-course", "#v-map"].map(v => document.querySelectorAll(`${v} .fdrtop a[data-open-law="fdr"][data-at="lw-fdr-top"]`).length).join(","));
+    if (links !== "1,1") bad(`links to Most tested in Course, Map: ${links}`);
+    await p.evaluate(() => { const a = document.querySelector("#v-course .fdrtop a"); for (let d = a.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; a.scrollIntoView({ block: "center" }); });
+    await W(300); await tap(p, s, "#v-course .fdrtop a"); await W(2200);
+    if (!(await p.$("#lw-fdr-top .lw-fdr-mtc button"))) return bad("the Course link did not open the Most tested screen");
+    const first = await p.evaluate(() => { const sec = document.getElementById("lw-fdr-top"), law = document.getElementById("law-fdr");
+      return { top: law.querySelector(".lw-fdr-sec") === sec, n: sec.querySelectorAll(".lw-fdr-mtc button").length }; });
+    if (!first.top || first.n !== 6) bad(`Most tested is not the page's first section, or has ${first.n} chips`);
+    if (isPhone(s)) {
+      const f = await p.evaluate(() => { const nav = document.querySelector("nav.tabs").getBoundingClientRect().bottom, bk = document.getElementById("lawBack"), sec = document.getElementById("lw-fdr-top");
+        const lim = Math.max(nav, bk && !bk.hidden ? bk.getBoundingClientRect().bottom : 0), r = x => sec.querySelector(x).getBoundingClientRect();
+        return { lim: Math.round(lim), chips: Math.round(r(".lw-fdr-mtc").top), bars: Math.round(r(".lw-fdr-mtf").bottom), vh: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+      if (f.chips < f.lim || f.bars > f.vh || f.sw > f.iw) bad(`on a phone the chips, crash and bars are not on one screen: ${JSON.stringify(f)}`);
+    }
+    const want = await p.evaluate(K => K.map(k => { const it = LAWS.items.fdr._data.I.find(x => x.k === k); return it ? { k, v: `${it.f.A}%/${it.f.B}%`, cite: "Reg. 668, s. " + it.s, cap: it.cap } : { k }; }), KEYS);
+    const read = () => p.evaluate(() => ({ v: [...document.querySelectorAll("#lw-fdr-top .lw-fdr-mtv")].map(x => x.textContent).join("/"), cite: document.querySelector("#lw-fdr-top .lw-fdr-mts").textContent, cap: document.querySelector("#lw-fdr-top .lw-fdr-mtcap").textContent,
+      w: [...document.querySelectorAll("#lw-fdr-top .lw-fdr-mtt i")].map(x => Math.round(x.getBoundingClientRect().width / x.parentElement.getBoundingClientRect().width * 100)).join("/"), svg: !!document.querySelector("#lw-fdr-top .lw-fdr-mtp svg .lw-fdr-car") }));
+    for (let i = 0; i < KEYS.length; i++) {
+      if (!want[i].v) { bad(`rule ${KEYS[i]} is not in fdr.js`); continue; }
+      await tap(p, s, `#lw-fdr-top .lw-fdr-mtc button[data-i="${i}"]`);
+      const early = await read();
+      if (i === 1 && early.v.replace("/", "")) bad(`the bars show before the crash has played: ${early.v}`);
+      await W(3500); const g = await read(), pc = want[i].v.replace(/%/g, "");
+      if (g.v !== want[i].v || g.cite !== want[i].cite || g.cap !== want[i].cap || !g.svg) bad(`${KEYS[i]}: shows ${JSON.stringify(g)}, fdr.js has ${JSON.stringify(want[i])}`);
+      else if (g.w.split("/").some((w, j) => Math.abs(+w - +pc.split("/")[j]) > 2)) bad(`${KEYS[i]}: bars ${g.w}, % ${pc}`);
+    }
+    // reduced motion: the end state right away
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await tap(p, s, '#lw-fdr-top .lw-fdr-mtc button[data-i="1"]'); await W(200);
+    const rm = await read(); await p.emulateMedia({ reducedMotion: "no-preference" });
+    if (rm.v !== want[1].v || rm.cite !== want[1].cite) bad(`with reduced motion the end state does not show at once: ${JSON.stringify(rm)}`);
+  },
   "Practice: Where this fits maps tap to their glossary line": async (p, s, bad) => {
     await go(p, "#practice");
     const pick = await p.evaluate(() => { const qs = Q.concat(MQ).filter(q => { const r = ruleFor(q); return r && r[1] === "Six principles to know by name" && whyNot(q); });
