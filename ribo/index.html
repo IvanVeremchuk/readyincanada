@@ -993,7 +993,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       </table></div>
       <ul>
         <li><b>Fault Determination Rules</b> (R.R.O. 1990, Reg. 668) set fault from diagrams, not from what drivers say. Rear-ending a car in the same lane = 100% at fault. Chain reactions and lane changes have their own rules.</li>
-        <li><b>DCPD math</b>: payment = (damage − DCPD deductible) × (100% − your fault %). The deductible is cut by the same % (OAP 1, 6.4.2). The at-fault share is paid only under Collision or All Perils, minus the same share of its deductible (7.3).</li>
+        <li><b>DCPD math</b>: payment = (damage − DCPD deductible) × (100% − your fault %). The deductible counts only at your not-at-fault % (OAP 1, 6.4.2). The at-fault part is paid only under Collision or All Perils, minus its deductible at your at-fault % (7.3).</li>
         <li><b>Statutory conditions</b>: report material changes, cooperate on claims, file proof of loss on time.</li>
         <li><b>Cancelling</b>: you can cancel at any time (OAP 1, 1.7.1). After the policy has run more than <b>60 days</b>, the insurer can cancel only if: you didn't pay the premium; you gave false facts about the car, to the insurer's harm; you knowingly gave false information, or left out information, that the application asked for; or the risk changed in an important way (materially). In the first 60 days it can cancel only for a reason it has filed with FSRA (1.7.2).</li>
         <li><b>Notice the insurer must give</b>: for a missed payment, <b>10 days</b> in person, by prepaid courier or electronically (if you agreed to that), or <b>30 days</b> by registered mail (1.7.3). For any other reason, or a missed payment after 2 earlier notices in the term: <b>5 days</b>, or <b>15 days</b> by registered mail (1.7.4). The registered-mail days start on the 2nd day after mailing.</li>
@@ -2515,7 +2515,7 @@ function addFigLink(host,q,collapsed){const r=ruleFor(q);if(!r)return;const [,ti
   const acts=document.createElement("div");acts.className="acts";
   const b=document.createElement("button");b.type="button";b.className="figlink";b.textContent="Open the big picture →";
   b.onclick=()=>{if(window.SIDE){SIDE.big(node,b);return}location.hash="#map";setTimeout(()=>{bigSelect(node);$("#big").scrollIntoView({block:"start"})},80)};acts.appendChild(b);box.appendChild(acts);
-  host.appendChild(box)}
+  host.appendChild(box);if(window.FIGMAP)FIGMAP.wire(box,q,path)}   // task 265: the map's boxes show their glossary line; the question's part glows
 
 /* ---------- mock score chart ---------- */
 function drawMockChart(){const box=$("#pChart");const ms=log.mocks.slice(-12);if(!ms.length){box.innerHTML="";return}
@@ -2813,6 +2813,8 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=29"></script>
 <script src="think.js?v=6"></script>
+<script src="gloss.js?v=1"></script>
+<script src="figmap.js?v=1"></script>
 <script src="steps.js?v=5"></script>
 <script src="concepts.js?v=9"></script>
 <script src="mathsteps.js?v=2"></script>

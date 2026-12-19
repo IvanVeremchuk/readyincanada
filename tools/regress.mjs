@@ -2288,6 +2288,54 @@ const FEATURES = {
     for (const f of ["bizprop", "cgl", "rules"]) if (!all.n[f]) bad(`no ${f} picture found to check`);
     console.log("      family grids checked: " + JSON.stringify(all.n));
   },
+  // task 265: under an answer, the "Where this fits" map's boxes that the glossary names are buttons; a tap shows the glossary's own line in one
+  // strip, full width under the map; the question's part glows; "Why not the others" lines light their own box
+  "Practice: Where this fits maps tap to their glossary line": async (p, s, bad) => {
+    await go(p, "#practice");
+    const pick = await p.evaluate(() => { const qs = Q.concat(MQ).filter(q => { const r = ruleFor(q); return r && r[1] === "Six principles to know by name" && whyNot(q); });
+      const q = qs.find(q => /^subrogation$/i.test(q.o[q.a])); if (!q) return null; deck = [q]; i = 0; answered = false; figSeen.clear(); render(); return (q.a + 1) % q.o.length; });
+    if (pick == null) return bad("no Six principles question with Subrogation as its answer");
+    await tap(p, s, `#quiz .opts .opt[data-oi="${pick}"]`); await W(600);
+    const st = () => p.evaluate(() => { const f = document.querySelector("#quiz .qfig"); if (!f) return null; const ps = [...f.querySelectorAll(".fmk")], d = f.querySelector(".figdef"), nm = x => (x.querySelector("b")||x).textContent.trim();
+      const last = Math.max(...ps.map(x => x.getBoundingClientRect().bottom));
+      return { n: ps.length, on: ps.filter(x => x.classList.contains("fon")).map(nm), sel: ps.filter(x => x.getAttribute("aria-pressed") === "true").map(nm), why: ps.filter(x => x.classList.contains("fwhy")).map(nm),
+        btn: ps.every(x => x.getAttribute("role") === "button" && x.tabIndex === 0), def: d && !d.hidden ? d.textContent : "", below: d && !d.hidden ? d.getBoundingClientRect().top >= last : null,
+        full: d && !d.hidden ? d.getBoundingClientRect().width / (f.clientWidth - 2 * parseFloat(getComputedStyle(f).paddingLeft)) : 0, lines: document.querySelectorAll("#quiz .wnl li.fwl").length }; });
+    const gl = name => p.evaluate(n => { for (const d of TOPICS) for (const g of d.groups) for (const it of g.items) if (it[1] === n) return `${it[1]}: ${it[2]}`; return null; }, name);
+    let a = await st();
+    if (!a) return bad("no map under the answer");
+    if (a.n !== 6 || !a.btn) bad(`the six principles are not six buttons: ${JSON.stringify({ n: a.n, btn: a.btn })}`);
+    if (a.on.join() !== "Subrogation") bad(`the glowing box is "${a.on.join()}", not Subrogation`);
+    if (a.def || a.sel.length) bad("a meaning shows before any tap");
+    const k = await p.evaluate(() => [...document.querySelectorAll("#quiz .qfig .fmk")].findIndex(x => (x.querySelector("b")||x).textContent.trim() === "Indemnity"));
+    await tap(p, s, `#quiz .qfig .fmk >> nth=${k}`); await W(300); a = await st();
+    const ind = await gl("Indemnity");
+    if (!ind || a.def !== ind) bad(`tapping Indemnity shows "${a.def.slice(0, 70)}", not the glossary line "${(ind || "").slice(0, 70)}"`);
+    if (a.sel.join() !== "Indemnity" || !a.below || a.full < 0.95) bad(`after the tap: ${JSON.stringify({ sel: a.sel, below: a.below, full: Math.round(a.full * 100) + "%" })}`);
+    const k2 = await p.evaluate(() => [...document.querySelectorAll("#quiz .qfig .fmk")].findIndex(x => (x.querySelector("b")||x).textContent.trim() === "Contribution"));
+    await tap(p, s, `#quiz .qfig .fmk >> nth=${k2}`); await W(300); a = await st();
+    if (a.sel.join() !== "Contribution" || a.def !== await gl("Contribution") || (await p.$$("#quiz .qfig .figdef:not([hidden])")).length !== 1) bad(`a second box does not replace the first: ${JSON.stringify(a.sel)}`);
+    await tap(p, s, `#quiz .qfig .fmk >> nth=${k2}`); await W(300); a = await st();
+    if (a.def || a.sel.length) bad("tapping the open box again does not close its line");
+    if (!a.lines) bad("no Why not the others line is linked to a box");
+    else { await tap(p, s, "#quiz .wnl li.fwl"); await W(300); a = await st();
+      const want = await p.evaluate(() => { const li = document.querySelector("#quiz .wnl li.fwl"); return (document.querySelectorAll("#quiz .qfig .fmk")[+li.dataset.fk].querySelector("b")||{}).textContent.trim(); });
+      if (a.why.join() !== want || a.sel.join() !== want || a.def !== await gl(want)) bad(`tapping a Why not line: ${JSON.stringify({ want, why: a.why, sel: a.sel })}`); }
+    // every map: its buttons sit in the figure (never its caption, vote or source), each with a glossary line; which maps get none
+    const all = await p.evaluate(() => { const out = { maps: 0, with: 0, none: [], bad: [] };
+      for (const t of [...new Set(FIGRULES.map(r => r[1]))]) { const qs = Q.concat(MQ).filter(q => { const r = ruleFor(q); return r && r[1] === t; }); if (!qs.length) continue; out.maps++;
+        const host = document.createElement("div"); host.className = "qcard"; document.body.appendChild(host); figSeen.clear(); addFigLink(host, qs[0], false);
+        const f = host.querySelector(".qfig"), ps = f ? [...f.querySelectorAll(".fmk")] : [];
+        if (ps.length) out.with++; else out.none.push(t);
+        if (ps.some(x => x.closest(".vote,.cap,.srcbtn,.acts,.path,.figt"))) out.bad.push(t + ": a button in the caption, vote or source");
+        const ck = x => x.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        ps.forEach(x => { ck(x); const d = f.querySelector(".figdef"); if (d.hidden || !GLOSSARY.all().some(e => d.textContent === e.name + ": " + e.meaning)) out.bad.push(t + ": " + x.textContent.trim().slice(0, 30) + " shows no glossary line"); ck(x); });
+        host.remove(); }
+      return out; });
+    all.bad.slice(0, 6).forEach(m => bad(m));
+    if (all.with < 16) bad(`only ${all.with} of ${all.maps} maps have boxes`);
+    console.log(`      maps with boxes: ${all.with} of ${all.maps}; none named by the glossary: ${all.none.join(" | ")}`);
+  },
   "Practice: home coverages A to H, one grid changed in place": async (p, s, bad) => {
     await go(p, "#practice");
     const all = await p.evaluate(() => { const qs = Q.concat(MQ), seen = new Set(), out = { n: 0, q: 0, bad: [] }, L = "ABCDEFGH";
