@@ -91,7 +91,9 @@ let owner=null;   // task 242: the "Your turn" box whose button opened the calcu
 /* a box inside a folded <details> keeps its layout boxes in some browsers, so the fold is asked directly */
 function shown(z){if(!z.isConnected||!z.getClientRects().length)return false;for(let d=z.closest("details");d;d=d.parentElement&&d.parentElement.closest("details"))if(!d.open)return false;return true}
 function room(c){const r=c.getBoundingClientRect();return r.left-GAP-CW>=8?r.left-GAP-CW:null}
-function place(){const c=owner||card();if(!c)return;const x=room(c);
+function place(){let c=owner||card();if(!c)return;
+  if(c.closest(".mrpanel"))c=document.querySelector(".wrap")||c;   // opened from a recipe in the Recipes panel: it stands left of the page, or docks; never over the page
+  const x=room(c);
   if(x!==null){box.classList.remove("dock");dockPad(false);box.style.left=x+"px";box.style.bottom="";box.style.top=Math.max(8,Math.min(150,innerHeight-box.offsetHeight-12))+"px";return}
   if(auto){close();return}   // no room left of the question any more: a calculator nobody asked for goes away
   box.classList.add("dock");box.style.left="";box.style.top="";dockPad(true);document.body.style.setProperty("--calcdock",(box.offsetHeight+24)+"px")}

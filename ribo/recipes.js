@@ -4,6 +4,8 @@
    A picture never moves by itself: one tap on Play runs all of it, on one screen. What is subtracted is cut off and drops away
    (a deductible is cut out of its bar); nothing that is taken away grows as a second bar. Under the picture: the step's own sum and a few words.
    Where it shows: the "Recipes" button on the calculator opens a panel beside it; the Cards deck "Math recipes" links to it; every card on #last gets a button.
+   On a computer the open panel pushes the page aside (the page keeps a lane on the left for the calculator when there is room): nothing covers the question.
+   Under 900px wide the panel takes the screen, as on a phone.
    Nothing here is read aloud (data-noread): the spoken lines of #last stay as they were. */
 (function(){
 const R=[
@@ -142,10 +144,11 @@ const css=document.createElement("style");css.textContent=`
 .mrpbody .mrl{display:block;width:100%;min-height:44px;margin:0 0 6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:600 15.5px var(--body);text-align:left;cursor:pointer}
 .mrpbody .mrl small{display:block;font-weight:400;font-size:13.5px;color:var(--muted)} .mrpbody .mrl:hover{border-color:var(--accent)}
 .mrpbody .mrnone{color:var(--muted)}
-@media (max-width:720px){.mrpanel{left:0;right:0;top:0;bottom:0;width:auto;max-width:none;border-radius:0;border:0} body.calcdock .mrpanel{bottom:var(--calcdock,372px);border-bottom:1px solid var(--line)} body.calcdock .mrpbody{padding-bottom:16px}
+@media (min-width:900px){body.mrpush{padding-right:462px}} @media (min-width:1162px){body.mrpush{padding-left:220px}}
+@media (max-width:899px){.mrpanel{left:0;right:0;top:0;bottom:0;width:auto;max-width:none;border-radius:0;border:0} body.calcdock .mrpanel{bottom:var(--calcdock,372px);border-bottom:1px solid var(--line)} body.calcdock .mrpbody{padding-bottom:16px}
   body.calcdock .mrpanel.mrbig{bottom:0;z-index:61;border-bottom:0}}
 @media (prefers-reduced-motion:reduce){.mr *,.mr .mrrow{transition:none!important}}
-@media print{.mrpanel,.mrgo,.mr.mrin{display:none}}`;
+@media print{.mrpanel,.mrgo,.mr.mrin{display:none} body.mrpush{padding-left:0;padding-right:0}}`;
 document.head.appendChild(css);
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -237,9 +240,11 @@ function list(){run++;panel.classList.remove("mrbig");back.hidden=true;panel.que
     box.innerHTML=n?h:`<p class="mrnone">No recipe has these words. Try one word: deductible, limit, refund, fault.</p>`};
   inp.oninput=draw;box.onclick=e=>{const b=e.target.closest(".mrl");if(b)one(+b.dataset.n)};draw();body.scrollTop=0}
 function one(n){const r=R.find(x=>x.n===n);if(!r)return;run++;back.hidden=false;panel.querySelector(".mrphead b").hidden=true;body.innerHTML="";body.appendChild(card(r,{full:true}));body.scrollTop=0}
-function open(n){if(!panel)build();panel.hidden=false;if(n)one(n);else if(!body.firstChild||!body.querySelector(".mr"))list();
+/* the page moves aside while the panel is open; the calculator hears a resize and takes its place again */
+function push(on){if(document.body.classList.contains("mrpush")===on)return;document.body.classList.toggle("mrpush",on);window.dispatchEvent(new Event("resize"))}
+function open(n){if(!panel)build();panel.hidden=false;push(true);if(n)one(n);else if(!body.firstChild||!body.querySelector(".mr"))list();
   const f=panel.querySelector(n?".mrplay":".mrx");if(f&&matchMedia("(hover:hover) and (pointer:fine)").matches)f.focus({preventScroll:true})}
-function close(){if(!panel)return;run++;panel.classList.remove("mrbig");panel.hidden=true}
+function close(){if(!panel)return;run++;panel.classList.remove("mrbig");panel.hidden=true;push(false)}
 API.open=open;API.close=close;API.card=card;API.isOpen=()=>!!panel&&!panel.hidden;
 
 /* a link to a recipe (the Cards deck), and "the whole card" on #last */

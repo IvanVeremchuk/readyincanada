@@ -1728,8 +1728,8 @@ const FEATURES = {
     const d = await p.evaluate(async () => { const R = window.RECIPES; if (!R || !R.list || !window.CALC || !CALC.press) return null;
       const doc = new DOMParser().parseFromString(await (await fetch("last-look.html")).text(), "text/html");
       const tx = el => { if (!el) return ""; const c = el.cloneNode(true); c.querySelectorAll("br").forEach(b => b.replaceWith("\n")); return c.textContent.trim(); };
-      // seven lines say the card's rule without "share" or "pro rata ... share": they are this file's own words
-      const OWN = new Set(["1.trap", "3.trap", "10.trap", "18.trap", "21.steps.0", "25.use", "28.steps.0"]), diff = [];
+      // every word is the card's own: last-look.html no longer says "share", so no line is exempt
+      const OWN = new Set(), diff = [];
       const same = (key, mine, theirs) => { if (!OWN.has(key) && mine !== theirs) diff.push(`${key}: "${String(mine).slice(0, 70)}" is not the card's "${String(theirs).slice(0, 70)}"`); };
       R.list.forEach(r => { const sec = doc.getElementById("rcp-" + r.n); if (!sec) { diff.push(r.n + ": no such card"); return; }
         const ols = [...sec.querySelectorAll("ol.rsteps")].map(o => [...o.children].map(tx)), part = c => tx(sec.querySelector(c)).replace(/^(Use when|Trap|Source):\s*/, "");
@@ -1765,6 +1765,14 @@ const FEATURES = {
     if (v.low) bad(`${v.low} things to tap in the panel are under 44px`);
     if (v.over || !v.inView || !v.calc) bad(`the panel covers the calculator, is off the screen, or closed it: ${JSON.stringify(v)}`);
     if (v.read) bad("the panel would be read aloud");
+    // on a computer the open panel pushes the page aside: nothing covers the question column, at this width and at 1280
+    const hitJs = "(a, b) => !(a.right <= b.left + 1 || a.left >= b.right - 1 || a.bottom <= b.top + 1 || a.top >= b.bottom - 1)";
+    if (!isPhone(s)) { const size = p.viewportSize();
+      for (const w of [size.width, 1280]) { await p.setViewportSize({ width: w, height: w === 1280 ? 800 : size.height }); await W(500);
+        const g = await p.evaluate(hitJs => { const hit = eval(hitJs), r = e => e.getBoundingClientRect(), P = r(document.querySelector(".mrpanel")), q = r(document.querySelector("#quiz .qcard") || document.querySelector("#v-practice")), c = r(document.querySelector(".calc")), wr = r(document.querySelector(".wrap"));
+          return { panelOnPage: hit(P, wr), calcOnQuestion: hit(c, q), calcOnPanel: hit(c, P), width: Math.round(q.width), wide: document.scrollingElement.scrollWidth > innerWidth + 1, docked: document.body.classList.contains("calcdock"), calc: CALC.isOpen() }; }, hitJs);
+        if (g.panelOnPage || g.calcOnQuestion || g.calcOnPanel || g.wide || g.docked || !g.calc || g.width < 480) bad(`at ${w}px wide with the Recipes panel open: ${JSON.stringify(g)}`); }
+      await p.setViewportSize(size); await W(400); }
     const find = async w => { await p.evaluate(w => { const i = document.querySelector(".mrpanel input"); i.value = w; i.dispatchEvent(new Event("input", { bubbles: true })); }, w); await W(200); return p.$$eval(".mrpanel .mrl", b => b.map(x => x.dataset.n).join(",")); };
     const f1 = await find("trailer"); if (f1 !== "7") bad(`"trailer" finds recipes "${f1}", not 7`);
     await find("");
@@ -1808,6 +1816,7 @@ const FEATURES = {
     if ((await p.$$eval(".mrpanel .mrl", b => b.length)) !== 32) bad("All recipes did not bring the list back");
     await tap(p, s, ".mrpanel .mrx"); await W(300);
     if (await p.evaluate(() => RECIPES.isOpen() || !CALC.isOpen())) bad("the × did not close the panel, or closed the calculator opened for the question");
+    if (await p.evaluate(() => document.body.classList.contains("mrpush") || parseFloat(getComputedStyle(document.body).paddingRight) > 0)) bad("the page stays pushed aside after the panel is closed");
     // Cards: the deck, and the link from a turned card to its picture
     await go(p, "#cards"); await W(400);
     const dk = await p.evaluate(() => { const b = [...document.querySelectorAll("#deckChips .chip")].find(b => /^Math recipes \(\d+ of 32 known\)/.test(b.textContent)); if (!b) return null; b.click(); return { front: document.getElementById("ffront").textContent }; });
@@ -1818,7 +1827,12 @@ const FEATURES = {
       if (!/picture/.test(bk.link)) bad("a turned math card has no link to its picture");
       else { await tap(p, s, "#fsee a[data-recipe]"); await W(500);
         const o = await p.evaluate(() => { const c = document.querySelector(".mrpanel:not([hidden]) .mr"); return c ? c.dataset.n : ""; });
-        if (!o || o !== bk.n) bad(`the card's link opened recipe "${o}", not ${bk.n}`); await p.evaluate(() => RECIPES.close()); }
+        if (!o || o !== bk.n) bad(`the card's link opened recipe "${o}", not ${bk.n}`);
+        if (!isPhone(s)) {   // a row of keys opens the calculator from the panel: it stands left of the page, not on the card
+          await p.evaluate(() => document.querySelector(".mrpanel .mrkrow").scrollIntoView({ block: "center" })); await W(150); await tap(p, s, ".mrpanel .mrkrow"); await W(900);
+          const k = await p.evaluate(hitJs => { const hit = eval(hitJs), r = e => e.getBoundingClientRect(), c = r(document.querySelector(".calc")); return { open: CALC.isOpen(), onCard: hit(c, r(document.getElementById("fcard"))), onPanel: hit(c, r(document.querySelector(".mrpanel"))), panelOnCard: hit(r(document.querySelector(".mrpanel")), r(document.getElementById("fcard"))) }; }, hitJs);
+          if (!k.open || k.onCard || k.onPanel || k.panelOnCard) bad(`Cards, a row of keys in the panel: ${JSON.stringify(k)}`); }
+        await p.evaluate(() => RECIPES.close()); }
       const other = await p.evaluate(() => { [...document.querySelectorAll("#deckChips .chip")].find(b => /^Numbers/.test(b.textContent)).click(); document.getElementById("fcard").click(); return !!document.querySelector("#fsee:not([hidden]) a[data-recipe]"); });
       if (other) bad("a Numbers card shows the recipe link"); }
     // #last: every recipe card has the button; it opens the picture in place and leaves the card's own "more" alone
