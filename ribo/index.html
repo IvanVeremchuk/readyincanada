@@ -393,8 +393,11 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 @media (max-width:640px){#quiz .fb .nextrow{position:sticky;bottom:0;z-index:5;margin:12px -16px 0!important;padding:10px 76px calc(10px + env(safe-area-inset-bottom,0px)) 16px;background:var(--paper);box-shadow:0 -8px 12px -10px rgba(0,0,0,.3)} #quiz .fb .nextrow .btn{width:100%}} .final li.fdone>b{color:var(--muted)}
 .final li.fdone summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:32px} .final li.fdone summary::-webkit-details-marker{display:none}
 .final li.fdone summary b{color:var(--muted);font-weight:600} .final li.fdone summary .fdtick{margin:0} .final li.fdone details[open] summary{margin-bottom:4px}
-.final li.fnow{outline:2px solid var(--accent);outline-offset:6px;border-radius:6px}
-.final li.fnow::before{content:"\25B6\FE0E  Do this next";display:table;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--paper,#fff);font-weight:800;font-size:.85em;letter-spacing:.02em}
+/* task 278: "Do this next" is one soft tinted card that holds the whole step, its number too; the text starts where steps 2-4 start, and the pill has its own line */
+.final{counter-reset:fstep} .final li{counter-increment:fstep}
+.final li.fnow{position:relative;list-style:none;margin:0 -10px 0 -30px;padding:36px 10px 12px 30px;background:var(--accent-soft);border-radius:12px}
+.final li.fnow::after{content:counter(fstep) ".";position:absolute;left:0;top:36px;width:26px;text-align:right;line-height:24px;font-variant-numeric:tabular-nums}   /* its number, where steps 2-4 have theirs, on the title's line */
+.final li.fnow::before{content:"\25B6\FE0E  Do this next";position:absolute;top:10px;left:30px;margin:0;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--paper,#fff);font-weight:800;font-size:.85em;line-height:1.45;letter-spacing:.02em}
 .tdnext{display:block;width:100%;min-height:48px;margin-top:14px;padding:14px 16px;font-size:1.05em;text-align:center;box-sizing:border-box} .final .fdtick{display:table;margin:2px 0 4px;padding:1px 10px;border-radius:999px;background:#e3f1ec;color:#0f5e56;font-weight:700;font-size:13.5px}.final .btn{margin-top:6px}
 .today .vtime{margin:0}
 .wnh{margin:12px 0 4px;font-weight:700}.wnl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.wnl li{padding:6px 0 6px 10px;border-left:3px solid var(--line);line-height:1.45}.wnl li.mine{border-left-color:var(--accent)}.wnl .wk{font-weight:800;margin-right:6px}.wnl .wo{font-weight:700}.wnl .wy{font-style:normal;font-size:.85em;font-weight:700;color:var(--accent);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
@@ -2816,7 +2819,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="realdocs.js?v=2"></script>
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
-<script src="calc.js?v=5"></script>
+<script src="calc.js?v=6"></script>
 <script src="examday.js?v=3"></script>
 <script src="night.js?v=2"></script>
 <script src="mock/weak.js?v=2"></script>

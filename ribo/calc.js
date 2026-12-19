@@ -36,8 +36,10 @@ const css=document.createElement("style");css.textContent=`
 .calc .chint{margin:7px 0 0;font-size:12px;line-height:1.3;color:var(--muted)}
 .calc.dock{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 body.calcdock{padding-bottom:var(--calcdock,372px)}
-/* task 275: on a phone the docked calculator is one short band across the bottom (3 rows of 8 keys), so the answers stay readable above it */
-@media (max-width:600px){.calc.dock{left:8px;right:8px;width:auto;padding:6px 8px 8px}.calc.dock .ckeys{grid-template-columns:repeat(8,1fr);gap:4px}.calc.dock .ckeys button{min-height:40px}
+/* task 275: on a phone the docked calculator is one short band across the bottom (3 rows of 7 keys), so the answers stay readable above it */
+/* the keys as on a phone calculator: the 7 8 9 / 4 5 6 / 1 2 3 block on the left, then 0 . =, then the operators, brackets, C, ⌫ and % */
+@media (max-width:600px){.calc.dock{left:8px;right:8px;width:auto;padding:6px 8px 8px}.calc.dock .ckeys{grid-template-columns:repeat(7,1fr);gap:4px}.calc.dock .ckeys button{min-height:40px}
+  .calc.dock .ckeys [data-k="7"]{grid-area:1/1}.calc.dock .ckeys [data-k="8"]{grid-area:1/2}.calc.dock .ckeys [data-k="9"]{grid-area:1/3}.calc.dock .ckeys [data-k="4"]{grid-area:2/1}.calc.dock .ckeys [data-k="5"]{grid-area:2/2}.calc.dock .ckeys [data-k="6"]{grid-area:2/3}.calc.dock .ckeys [data-k="1"]{grid-area:3/1}.calc.dock .ckeys [data-k="2"]{grid-area:3/2}.calc.dock .ckeys [data-k="3"]{grid-area:3/3}.calc.dock .ckeys [data-k="0"]{grid-area:1/4}.calc.dock .ckeys [data-k="."]{grid-area:2/4}.calc.dock .ckeys [data-k="="]{grid-area:3/4}.calc.dock .ckeys [data-k="÷"]{grid-area:1/5}.calc.dock .ckeys [data-k="×"]{grid-area:1/6}.calc.dock .ckeys [data-k="C"]{grid-area:1/7}.calc.dock .ckeys [data-k="−"]{grid-area:2/5}.calc.dock .ckeys [data-k="+"]{grid-area:2/6}.calc.dock .ckeys [data-k="⌫"]{grid-area:2/7}.calc.dock .ckeys [data-k="("]{grid-area:3/5}.calc.dock .ckeys [data-k=")"]{grid-area:3/6}.calc.dock .ckeys [data-k="%"]{grid-area:3/7}
   .calc.dock .cres{margin-bottom:6px}
   body.calcdock nav.tabs{position:static}}   /* while it is docked the tab bar scrolls away with the page: question, answers and calculator fit on one screen */
 .calcbtn{border:1px solid var(--line);background:var(--paper);color:var(--accent);font:600 12px/13px var(--mono);text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:0 9px;cursor:pointer;margin:-1px 0 -1px auto}   /* no taller than the tags: the row must not grow */

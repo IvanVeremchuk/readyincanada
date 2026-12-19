@@ -2472,8 +2472,33 @@ const FEATURES = {
     if (cb.w < cb.iw - 24 || cb.h > 280) bad(`the docked calculator is ${cb.w} x ${cb.h} on a ${cb.iw} px screen`);
     if (cb.covered || cb.qt < 0) bad(`the docked calculator hides ${cb.covered} answers, or the question's first line is off screen: ${JSON.stringify(cb)}`);
     if (await p.evaluate(() => getComputedStyle(document.querySelector("nav.tabs")).position) !== "static") bad("the tab bar still sticks while the calculator is docked");
+    // the digits read as on a phone calculator: 7 8 9 / 4 5 6 / 1 2 3, a 3 x 3 block on the left; then 0 . = in the next column
+    const kp = await p.evaluate(() => { const at = k => { const r = document.querySelector(`.calc .ckeys button[data-k="${k}"]`).getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; };
+      const g = [["7", "8", "9"], ["4", "5", "6"], ["1", "2", "3"]].map(r => r.map(at)), c4 = ["0", ".", "="].map(at), left = Math.min(...[...document.querySelectorAll(".calc .ckeys button")].map(b => b.getBoundingClientRect().left));
+      const cols = [0, 1, 2].every(c => g.every(r => Math.abs(r[c].x - g[0][c].x) <= 1)), rows = g.every(r => r.every(k => Math.abs(k.y - r[0].y) <= 1));
+      const order = g[0][0].x < g[0][1].x && g[0][1].x < g[0][2].x && g[0][0].y < g[1][0].y && g[1][0].y < g[2][0].y, onLeft = Math.abs(g[0][0].x - (left + (g[0][1].x - g[0][0].x) / 2)) <= 3;
+      const next = c4.every((k, i) => Math.abs(k.y - g[i][0].y) <= 1 && k.x > g[0][2].x && Math.abs(k.x - c4[0].x) <= 1);
+      return { cols, rows, order, onLeft, next }; });
+    if (Object.values(kp).some(v => !v)) bad(`the phone keypad is not 7 8 9 / 4 5 6 / 1 2 3 on the left with 0 . = beside it: ${JSON.stringify(kp)}`);
     await tap(p, s, ".calc .cx"); await W(300);
     if (await p.evaluate(() => getComputedStyle(document.querySelector("nav.tabs")).position) !== "sticky") bad("the tab bar does not stick again once the calculator is closed");
+  },
+  // task 278: Today's "Do this next" step in the last week is one calm tinted card: no outline or shadow, its number inside it and lined up with the
+  // other steps' numbers, the pill on its own line above the title (it touches neither the number nor the title), the text where steps 2-4 start
+  "Today: Do this next holds its whole step, number included, the pill on its own line": async (p, s, bad) => {
+    await go(p, "#plan");
+    await p.evaluate(() => { const d = new Date(Date.now() + 2 * 864e5), e = document.getElementById("examDate"); e.value = d.toISOString().slice(0, 10); e.dispatchEvent(new Event("change", { bubbles: true })); renderToday(); });
+    await W(300);
+    const g = await p.evaluate(() => { const li = document.querySelector("#today .final li.fnow"); if (!li) return null; const o = [...li.parentElement.children].find(x => x !== li && x.querySelector(":scope > b"));
+      const R = x => x.getBoundingClientRect(), L = R(li), B = R(li.querySelector(":scope > b")), OB = o ? R(o.querySelector(":scope > b")) : null, C = R(li.closest(".today") || li.parentElement.parentElement);
+      const cs = getComputedStyle(li), bf = getComputedStyle(li, "::before"), af = getComputedStyle(li, "::after");
+      const pillTop = L.top + parseFloat(bf.top), pillBot = pillTop + parseFloat(bf.height), numL = L.left + parseFloat(af.left), numR = numL + parseFloat(af.width), numT = L.top + parseFloat(af.top);
+      return { marker: cs.listStyleType, num: af.content, numInside: numL >= L.left && numR <= B.left - 2, numOnTitle: Math.abs(numT - B.top) <= 2, pillAbove: pillBot <= B.top - 2 && pillTop >= L.top + 4,
+        pillClearOfNum: parseFloat(bf.left) >= parseFloat(af.width) + 2, textStart: OB ? Math.abs(B.left - OB.left) <= 1 : false, inCard: L.left >= C.left + 4 && L.right <= C.right - 4,
+        calm: cs.outlineStyle === "none" && cs.boxShadow === "none" && parseFloat(cs.borderTopWidth) === 0 && cs.backgroundColor !== "rgba(0, 0, 0, 0)", radius: cs.borderTopLeftRadius }; });
+    if (!g) return bad('no "Do this next" step on Today with the exam 2 days away');
+    const off = Object.entries(g).filter(([k, v]) => v === false).map(([k]) => k);
+    if (off.length || g.marker !== "none" || !/counter/.test(g.num) || g.radius !== "12px") bad(`"Do this next": ${off.join(", ") || "ok"}; ${JSON.stringify(g)}`);
   },
   "Practice: Where this fits maps tap to their glossary line": async (p, s, bad) => {
     await go(p, "#practice");
