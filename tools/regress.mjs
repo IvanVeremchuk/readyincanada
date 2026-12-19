@@ -2672,7 +2672,7 @@ const FEATURES = {
   // task 360: OAP 1 s. 1.7.3 / 1.7.4. A 1st or 2nd missed payment gets a 1.7.3 notice; after two notices in the term a 3rd gets the 1.7.4 one.
   // The "5 days" / "15 days" why-not lines for "other reasons" say so, the 3-step picture comes before the day count (alone on Hugo's question), and one new
   // Practice question asks for the 3rd notice. No stem changed: the ids are the ids from before.
-  "Non-payment: 1st, 2nd and 3rd missed payment, why-not lines and the 3-step picture (task 360)": async (p, s, bad) => {
+  "Non-payment: 1st, 2nd and 3rd missed payment, why-not lines and the 3-step picture (task 360, 360b)": async (p, s, bad) => {
     await go(p, "#practice"); await W(400);
     const r = await p.evaluate(() => { const out = [], all = Q.concat(MQ), byId = id => all.filter(q => qid(q.q) === id), T3 = "3rd non-payment after two notices in the term";
       const CAL = { vvxqtf: [3, 1], "75p010": [1, 1], "1b54h5d": [3, 0], wf4rlf: [3, 1], hf5w1a: [1, 0], "8r1mgy": [1, 1], "1ylm3l9": [3, 0] };   // rung the answer is on, registered mail
@@ -2688,6 +2688,14 @@ const FEATURES = {
       const hu = byId("6o0u7x")[0], he = hu && PICS.figure(hu); if (!he || he.dataset.kind !== "np" || !/3rd miss/.test(he.textContent) || /is the last day/.test(he.textContent)) out.push(`Hugo: 3-step picture ${he ? he.dataset.kind : "none"}`);
       const nq = byId("1ylm3l9")[0]; const ap = Q.findIndex(q => q.q.startsWith("Which statement about the All Perils option"));   // the bank ends with task 332's questions, law drills follow
       if (!nq || ap < 0 || Q.indexOf(nq) !== ap + 1 || nq.o[nq.a] !== "5 days" || !/OAP 1, 1\.7\.3, 1\.7\.4/.test(nq.e)) out.push("the new question: " + (nq ? `index ${Q.indexOf(nq)} of ${Q.length}, key ${nq.o[nq.a]}` : "missing"));
+      // task 360b: a wrong pick lights its own rung in the second colour and gets its why-not line; a right pick gets neither
+      const nw = nq && PICS.figure(nq, nq.o.indexOf("10 days")), nr = nq && PICS.figure(nq, nq.a), n15 = nq && PICS.figure(nq, nq.o.indexOf("15 days"));
+      const wb = e => e ? [...e.querySelectorAll(".spx.wb")].map(x => x.textContent).filter(x => /miss$/.test(x)) : [], sw = e => e && e.querySelector(".spw") ? e.querySelector(".spw").textContent : "";
+      if (!nw || !wb(nw).includes("1st miss") || !wb(nw).includes("2nd miss") || wb(nw).includes("3rd miss") || !sw(nw).startsWith("Your pick: “10 days”: that is a 1st or 2nd non-payment notice")) out.push(`pick 10 days: rungs ${JSON.stringify([...new Set(wb(nw))])}, line "${sw(nw).slice(0, 60)}"`);
+      if (!nr || wb(nr).length || sw(nr)) out.push("a right pick lights a wrong rung or gets a Your pick line");
+      if (!n15 || wb(n15).length || !sw(n15).startsWith("Your pick: “15 days”: that is the 1.7.4 notice by registered mail")) out.push(`pick 15 days (same rung, other method): ${JSON.stringify(wb(n15))}, "${sw(n15).slice(0, 60)}"`);
+      const hw = hu && PICS.figure(hu, hu.o.findIndex(o => /noon/.test(o))); if (!hw || !wb(hw).includes("1st miss") || !sw(hw).startsWith("Your pick: “The insurer must accept the payment if it arrives by noon")) out.push(`Hugo, the noon pick: ${JSON.stringify(wb(hw))}, "${sw(hw).slice(0, 60)}"`);
+      if (he && /arrears|1\.7\.3 notice|need not/.test(he.textContent)) out.push("the picture still has a word a fresh reader didn't know (arrears, a 1.7.3 notice, need not)");
       const oh = Q.filter(q => q.o.some(o => o.startsWith("Pay OHIP back for its"))); if (oh.length !== 1 || !oh[0].o.includes("Pay OHIP back for its part of the costs before coming home")) out.push("the OHIP option still says share");   // HQ: no "share"
       const caps = he ? [...he.querySelectorAll(".sps > .spc")].map(x => x.textContent) : [];   // the 3 captions, each within the step-caption cap (35 words)
       if (caps.length !== 3 || caps.some(c => c.trim().split(/\s+/).length > 36 || /▸|Details/.test(c))) out.push(`Hugo's captions: ${caps.length}, ${caps.map(c => c.split(/\s+/).length).join("/")} words`);

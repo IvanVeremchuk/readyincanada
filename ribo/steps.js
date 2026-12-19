@@ -233,14 +233,18 @@ const WK=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
    term a 3rd, like any other reason, gets the shorter 1.7.4 notice. NP: the non-payment questions (by id) and the rung each one is about. */
 const NP={vvxqtf:3,"6o0u7x":3,"1ylm3l9":3,"75p010":1,"1b54h5d":3,wf4rlf:3,hf5w1a:1,"8r1mgy":1};
 const npOf=q=>typeof qid==="function"&&q&&q.q?NP[qid(q.q)]||0:0;
-const npRow=(on,up)=>`<div class="sprow">${["1st miss","2nd miss","3rd miss"].map((t,k)=>`<div class="spx ${W[k>up?"none":k===on-1?"a":k===up?"b":"pot"]}" style="flex:1 1 0;min-width:0">${t}</div>`).join("")}</div>`;
-const npSteps=on=>[
-  {cap:"1st missed payment: a 1.7.3 notice, 10 days in person, by courier or electronically (if agreed), 30 by registered mail. Paying the arrears and a fee in time keeps the policy (OAP 1 1.7.3)",html:npRow(on,0)},
-  {cap:"2nd missed payment in the same term: the same 1.7.3 notice again, and paying in time still keeps the policy (OAP 1 1.7.3)",html:npRow(on,1)},
-  {cap:"3rd missed payment after two notices in the term, or another reason: 1.7.4, 5 days in person, by courier or electronically, 15 by registered mail; no late payment need be accepted (OAP 1 1.7.4)",html:npRow(on,2)}];
-const npParse=q=>{const on=npOf(q);return on?{kind:"np",on}:null};
-T.np=d=>({title:"1st, 2nd, 3rd missed payment",steps:npSteps(d.on)});
-T.cal=function(d){const r=calSteps(d);if(r&&d.np){r.steps=npSteps(d.np).concat(r.steps);r.title="Which notice, then count the days"}return r};
+// the rung the question is about in the answer colour; the rung of a wrong pick (pk) in the second colour
+const npRow=(on,up,pk=[])=>`<div class="sprow">${["1st miss","2nd miss","3rd miss"].map((t,k)=>`<div class="spx ${W[k>up?"none":k===on-1?"a":pk.includes(k)?"b":"pot"]}" style="flex:1 1 0;min-width:0">${t}</div>`).join("")}</div>`;
+const npSteps=(on,pk)=>[
+  {cap:"1st missed payment: a written notice, 10 days in person, by courier or electronically (if you agreed), 30 by registered mail. Paying what you owe plus a fee in time stops it (OAP 1 1.7.3)",html:npRow(on,0,pk)},
+  {cap:"2nd missed payment in the same policy term: the same notice again. Paying in time still stops the cancellation (OAP 1 1.7.3)",html:npRow(on,1,pk)},
+  {cap:"3rd missed payment after two notices this policy term, or any other reason: 5 days in person, by courier or electronically, 15 by registered mail; a late payment can be refused (OAP 1 1.7.4)",html:npRow(on,2,pk)}];
+// a wrong pick: its rung (10 or 30 days, or paying by noon: the 1st and 2nd; 5 or 15 days: the 3rd) and its own why-not line from the explanation
+const npPick=o=>/\b(5|15)[- ]days?\b/.test(o)?[2]:/\b(10|30)[- ]days?\b|\bnoon\b/i.test(o)?[0,1]:[];
+const npWhy=(q,o)=>{const seg=((q.e.split("Why not the others:")[1]||"").split(/(?=“)/)).find(x=>{const m=x.match(/^“([^”]*)”/);return m&&o.startsWith(m[1].replace(/…$/,""))});return seg?"Your pick: "+seg.trim().replace(/[;.]$/,""):null};
+const npParse=(q,o)=>{const on=npOf(q);return on?{kind:"np",on,pk:o?npPick(o):[]}:null};
+T.np=d=>({title:"1st, 2nd, 3rd missed payment",steps:npSteps(d.on,d.pk||[])});
+T.cal=function(d){const r=calSteps(d);if(r&&d.np){r.steps=npSteps(d.np,d.npPk||[]).concat(r.steps);r.title="1st, 2nd, 3rd missed payment, then the days"}return r};
 function calSteps(d){
   if(d.type==="quarter"){const inQ=k=>k>=d.qs&&k<=d.qe;return {steps:[
     {cap:`The risk is placed in ${MON[d.mo]}`,html:strip(k=>k===d.mo?"b":"pot")},
@@ -326,5 +330,5 @@ T.chain=function(d){const L=d.links,n=L.length,col=(upto,first)=>`<div class="sp
 function typed(d,q,why){const f=T[d.kind];if(!f)return null;const r=f(d);if(!r||!r.steps.length)return null;
   return render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why,ms:r.ms})}
 
-window.STEPS={answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,npParse,esc,capFit,setCap,CAPMAX};
+window.STEPS={answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,npParse,npPick,npWhy,esc,capFit,setCap,CAPMAX};
 })();
