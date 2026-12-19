@@ -331,21 +331,24 @@ const CQ={cl0r5v:["oap-change"],nf3sez:["unlic-cond","unlic-risks"],"1mz9f39":["
 const cq=q=>{try{return typeof qid==="function"?CQ[qid(q.q)]:null}catch(e){return null}};
 // pictures: a flow of boxes (steps), two columns (DO / DON'T), or a row of bodies
 const vstack=(items,cur)=>items.map((t,k)=>`<div class="spx ${K[k<cur?"pot":k===cur?"a":"none"]}" style="padding:4px 8px;text-align:left">${esc(t)}</div>`).join('<div class="cfdn" aria-hidden="true">↓</div>');
-function ddCols(dd,on){const col=([h,items],w)=>`<div class="cfcol"><div class="abbd">${esc(h)}</div>${items.map(t=>`<div class="spx ${K[on===-1?"pot":w===on?(w?"b":"a"):"none"]}" style="padding:3px 6px;text-align:left">${esc(t)}</div>`).join("")}</div>`;
-  return `<div class="cfdd">${col(dd[0],0)}${col(dd[1],1)}</div>`}
+// on: -1 all grey, 0 or 1 that side lit, "play" both lit, the left first, then the right (one pair of boxes that plays; HQ)
+function ddCols(dd,on){const pl=on==="play",col=([h,items],w)=>`<div class="cfcol"><div class="abbd">${esc(h)}</div>${items.map(t=>`<div class="spx ${K[pl?(w?"b":"a"):on===-1?"pot":w===on?(w?"b":"a"):"none"]}" style="padding:3px 6px;text-align:left">${esc(t)}</div>`).join("")}</div>`;
+  return `<div class="cfdd${pl?" cfplay":""}">${col(dd[0],0)}${col(dd[1],1)}</div>`}
 const bodyRow=(b,on)=>`<div class="cfbody">${b.map(([n,w],k)=>`<div class="spx ${K[on===-1?"pot":k===on?"a":"none"]}" style="padding:4px 6px"><b>${esc(n)}</b><br>${esc(w)}</div>`).join("")}</div>`;
 /* task 317: short captions for the two rule lines that are over 35 words with no shorter fit; a DO / DON'T list that long points to its boxes.
    The full line in CR stays as checked and opens under "Details". */
 const CRS={"other-jurisdiction":"A broker or agent regulator outside Ontario finds you incompetent or guilty of misconduct: tell RIBO. (Reg. 991 s. 14 para. 15)",
  "trust-invest":"Only the five kinds listed in the boxes. (Reg. 991 s. 16 (5))"};
-function crSteps(r,sh){const [,cite,line,kind,d]=r,rule=`${line} (${cite})`,side=w=>S.capFit(`${d[w][0]}: ${d[w][1].join("; ")}`)[1]?`${d[w][0]}: the ${d[w][1].length} boxes on the ${w?"right":"left"}`:"";
+function crSteps(r,sh){const [,cite,line,kind,d]=r,rule=`${line} (${cite})`;
   if(kind==="steps")return d.map((t,k)=>({cap:t,html:vstack(d.concat(["The rule"]),k)})).concat([{cap:rule,short:sh,html:vstack(d.concat(["The rule"]),d.length)}]);
-  if(kind==="dd")return [{cap:rule,short:sh,html:ddCols(d,-1)},{cap:`${d[0][0]}: ${d[0][1].join("; ")}`,short:side(0),html:ddCols(d,0)},{cap:`${d[1][0]}: ${d[1][1].join("; ")}`,short:side(1),html:ddCols(d,1)}];
+  if(kind==="dd")return [{cap:`${rule} ${d[0][0]}: ${d[0][1].join("; ")}. ${d[1][0]}: ${d[1][1].join("; ")}.`,short:sh||rule,html:ddCols(d,"play")}];   // one pair that plays; the lists' words under Details (HQ)
   return [{cap:rule,short:sh,html:bodyRow(d,-1)}].concat(d.map(([n,w],k)=>({cap:`${n}: ${w}`,html:bodyRow(d,k)})))}
 function crAll(q){const ids=cq(q),st=crSteps(CR[ids[0]],CRS[ids[0]]);
   for(const id of ids.slice(1)){const r=CR[id];st.push({cap:`Also: ${r[2]} (${r[1]})`,short:CRS[id]?`Also: ${CRS[id]}`:"",html:r[3]==="steps"?vstack(r[4],r[4].length):r[3]==="dd"?ddCols(r[4],-1):bodyRow(r[4],-1)})}
   return st}
-{const c3=document.createElement("style");c3.textContent=`.sp .cfdn{text-align:center;font:700 14px/1 var(--body,system-ui,sans-serif);color:var(--muted);margin:1px 0} .sp .cfdd{display:flex;gap:8px;align-items:flex-start} .sp .cfcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px} .sp .cfbody{display:flex;gap:6px;flex-wrap:wrap} .sp .cfbody>.spx{flex:1 1 120px;min-width:0}`;document.head.appendChild(c3)}
+{const c3=document.createElement("style");c3.textContent=`.sp .cfdn{text-align:center;font:700 14px/1 var(--body,system-ui,sans-serif);color:var(--muted);margin:1px 0} .sp .cfdd{display:flex;gap:8px;align-items:flex-start} .sp .cfcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px} .sp .cfbody{display:flex;gap:6px;flex-wrap:wrap} .sp .cfbody>.spx{flex:1 1 120px;min-width:0}
+.sp .sps.cur .cfplay .cfcol:first-child .spx,.sp.all .cfplay .cfcol:first-child .spx{animation:cfon .5s ease .3s both} .sp .sps.cur .cfplay .cfcol:last-child .spx,.sp.all .cfplay .cfcol:last-child .spx{animation:cfon .5s ease 1.3s both}
+@keyframes cfon{from{filter:grayscale(1);opacity:.45}to{filter:none;opacity:1}} @media (prefers-reduced-motion:reduce){.sp .cfplay .spx{animation:none!important}}`;document.head.appendChild(c3)}
 
 const qd=q=>{try{return typeof qid==="function"?qid(q.q):""}catch(e){return ""}};
 /* task 346: the SABS limits ladder from the Laws page (laws/sabs.js: s. 18 (1), (3)), minor injury lit, then the Guideline's payment as a piece cut off */
