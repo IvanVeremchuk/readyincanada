@@ -159,7 +159,7 @@ const TOPICS=[
   ["Medical questionnaire","Medical questionnaire","Answer every question exactly. A wrong answer can void the coverage when you claim.",/questionnaire/i,6],
   ["Call assistance first","Call the assistance company first","In an emergency, call the assistance company before treatment, or as soon as you can. Not calling can reduce what's paid.",{d:"trv",re:/assistance|call/i},6],
   ["Advisories","Travel advisories","If a government travel advisory was in place before you left, related claims are excluded.",/advisor/i,6],
-  ["OHIP 212 days","OHIP: the 212-day rule","OHIP (Ontario Health Insurance Plan) lets you be away up to 212 days in 12 months. Longer can cost you OHIP coverage, and most travel plans need valid OHIP.",/OHIP|212/i,6]]}]}
+  ["OHIP 153 days","OHIP: 153 days in Ontario","OHIP (Ontario Health Insurance Plan) needs you in Ontario for 153 days in any 12-month period, so at most about 212 days away. Longer can cost you OHIP, and most travel plans need valid OHIP.",/OHIP|153 days|212 days/i,6]]}]}
 ];
 /* task 317: few words on the main screen. A line over 35 words shows a short form in the topic grids and in the step pictures, and opens in full
    under a "Details" tap. These four are written here, by item label, each from words of its own line; any other long line shows its leading whole

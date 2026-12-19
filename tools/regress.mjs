@@ -2498,6 +2498,56 @@ const FEATURES = {
       if (e.run || !e.score || !(e.last > t0)) bad(`${name}: the second tap did not finish the mock (score on the page: ${e.score}, result saved: ${e.last > t0})`);
     }
   },
+  // task 332: Section 7 (loss or damage). Three Practice answers keep a condition the audit found missing, two out-of-Ontario answers cite the
+  // territory section, and three new Practice questions cover missiles against Specified Perils, the surface of the ground, and what All Perils is.
+  // No stem of an existing question changed: the ids below are the ids from before.
+  "Section 7 questions: conditions kept, same ids, and three new ones (missiles, the surface of the ground, All Perils)": async (p, s, bad) => {
+    await go(p, "#practice"); await W(400);
+    const r = await p.evaluate(() => { const out = [], find = t => Q.concat(MQ).filter(q => q.q.startsWith(t)), words = t => t.trim().split(/\s+/).length;
+      const OLD = [["Your client is 100% at fault, has no collision or all perils coverage", "1tki5ij", 2, ["Read “100% at fault” as a collision with another car", "A loss with no collision, such as fire, theft or hail, is a different claim: comprehensive or specified perils, if bought (OAP 1, 7.1.2)"]],
+        ["Your client's car is damaged in a collision in New York State", "qh8u2f", 1, ["covers incidents in Canada and the United States (OAP 1, 1.2)"]],
+        ["A client's car is stolen and not recovered. Which coverage pays?", "1fzvwvm", 1, ["unless the option is all perils (OAP 1, 7.2.3)", "a sale the client agreed to, even one brought about by fraud (OAP 1, 7.2.1)"]],
+        ["Lucy is driving in Winnipeg, Manitoba", "hkik9v", 3, ["anywhere in Canada (OAP 1 s. 1.2, 7.1.2)"]]];
+      for (const [t, id, a, must] of OLD) { const f = find(t); if (f.length !== 1) { out.push(`${f.length} questions start "${t.slice(0, 40)}"`); continue; } const q = f[0];
+        if (qid(q.q) !== id) out.push(`"${t.slice(0, 40)}": its id changed (${qid(q.q)}), saved progress is lost`); if (q.a !== a) out.push(`"${t.slice(0, 40)}": the key moved`);
+        must.forEach(m => { if (!q.e.includes(m)) out.push(`"${t.slice(0, 40)}": the explanation lost "${m.slice(0, 50)}"`); }); const w = whyNot(q); if (!w || w.items.length !== 3) out.push(`"${t.slice(0, 40)}": not one line per wrong answer`); }
+      // the car-wash question: the facts decide now (the car hits the equipment), so its stem is new and the old one is gone
+      const wash = find("A client's car rolls forward in an automatic car wash and hits the wash equipment."), old = find("A client's car is damaged in a car wash.");
+      if (wash.length !== 1 || old.length || wash[0].o[wash[0].a] !== "Collision or Upset (or All Perils), because the car collided with another object" || /Collision or comprehensive|claim against the car wash/i.test(wash[0].o.join() + wash[0].e) || !wash[0].e.includes("collides with another object, and the wash equipment is an object (OAP 1, 7.1.2)")) out.push("the car-wash question: " + (wash[0] ? wash[0].o[wash[0].a] : "missing") + (old.length ? ", and the old one is still there" : ""));
+      else { const w = whyNot(wash[0]); if (!w || w.items.length !== 3 || w.items.some(it => it.ois.length !== 1)) out.push("the car-wash question: not one line per wrong answer"); if (Q.indexOf(wash[0]) !== 315) out.push("the car-wash question moved in the bank"); }
+      const NEW = [["A client has only the Specified Perils option under Section 7. Which loss is NOT covered?", "A rock thrown at the car (a missile) smashes the windshield", ["no flying objects or missiles (OAP 1, 7.1.2)"]],
+        ["Kenji's car drops off a broken road edge and its underside strikes the surface of the ground.", "Collision or Upset (or All Perils), because the surface of the ground counts as an object", ["includes the surface of the ground and any object in or on the ground (OAP 1, 7.1.2)"]],
+        ["Which statement about the All Perils option under Section 7 is correct?", "It combines Collision or Upset and Comprehensive, and it also covers theft by a household member or an employee", ["(OAP 1, 7.1.2, 7.2.3)", "subject to the exclusions in 7.2"]]];
+      for (const [t, key, must] of NEW) { const f = Q.filter(q => q.q.startsWith(t)); if (f.length !== 1) { out.push(`${f.length} Practice questions start "${t.slice(0, 40)}"`); continue; } const q = f[0];
+        if (q.d !== "auto" || q.o.length !== 4 || q.o[q.a] !== key) out.push(`"${t.slice(0, 40)}": the key is "${q.o[q.a]}"`); if (/pothole/i.test(q.q + q.o.join() + q.e)) out.push(`"${t.slice(0, 40)}": says pothole (the law says the surface of the ground)`);
+        must.forEach(m => { if (!q.e.includes(m)) out.push(`"${t.slice(0, 40)}": the explanation lost "${m.slice(0, 50)}"`); }); const w = whyNot(q); if (!w || w.items.length !== 3 || w.items.some(it => it.ois.length !== 1)) out.push(`"${t.slice(0, 40)}": not one line per wrong answer`);
+        const last = Q.findIndex(x => x.e.endsWith("that list applies after 60 days.")), k = NEW.findIndex(x => x[0] === t);   // the bank's old last question, then the three new ones
+        if (last < 0 || Q.indexOf(q) !== last + 1 + k) out.push(`"${t.slice(0, 40)}": not right after the bank's old last question, older questions moved`); }
+      // task 335: six small fixes from the FSRA and travel audit; same stems, same keys
+      const M = (f, i) => window.RIBO_MOCKS[f].q[i], F = [[Q[258], "1onkixq", 1, "Yes, unless its approved rules allow it to non-renew; the price can change within approved rates", []],
+        [Q[270], "hzd9p0", 1, "The named insured chooses; on a renewal, a change needs the named insured and the insurer to agree in writing", ["(SABS s. 2 (1.0.2)-(1.0.3))"]],
+        [M("exam5", 96), "v8rg3m", 3, "The legislated standard covering all impairments", ["(FSRA Q&A on optional accident benefits, Individual coverages)", "optional (SABS s. 2 (1.0.1))"]],
+        [M("exam1", 62), "1duscy", 2, "July 30", ["the premium taxes are paid to the Minister of Finance at the same time (Reg. 991 s. 10 (3))"]],
+        [M("exam2", 40), "bdfei8", 1, "A Superior Court judge, on RIBO's application", ["to preserve, carry on or wind up the business (RIB Act s. 24 (2))"]],
+        [M("exam4", 75), "154r9ns", 3, "$28,500", ["“$30,000, on top of OHIP's $1,500”: OHIP's part is already paid"]]];
+      F.forEach(([q, id, a, key, must], k) => { const t = q.q.slice(0, 40); if (qid(q.q) !== id) out.push(`"${t}": its id changed (${qid(q.q)})`); if (q.a !== a || q.o[a] !== key) out.push(`"${t}": the key reads "${q.o[q.a]}"`);
+        must.forEach(m => { if (!q.e.includes(m)) out.push(`"${t}": the explanation lost "${m.slice(0, 50)}"`); }); const w = whyNot(q); if (!w || w.items.length !== 3 || w.items.some(it => it.ois.length !== 1)) out.push(`"${t}": not one line per wrong answer`); });
+      if (/SABS s\. 13 \(1\)/.test(M("exam5", 96).e + M("exam5", 96).s) || /without notice/.test(M("exam2", 40).e) || M("exam4", 75).o[0] !== "$30,000, on top of OHIP's $1,500") out.push("an old cite or wording is back (exam 5 Q97, exam 2 Q41 or exam 4 Q76)");
+      // OHIP days: the official rule first (153 days in Ontario in any 12-month period), 212 only as what is left; same stems
+      const O = [[Q[181], "6tq6vo", 1, "Being in Ontario fewer than 153 days in the 12 months could cost them OHIP, which most travel plans need"], [M("exam5", 31), "1un53mh", 1, "His total would be 220 days away, leaving 145 in Ontario: fewer than the 153 OHIP needs"]];
+      O.forEach(([q, id, a, key]) => { const t = q.q.slice(0, 40); if (qid(q.q) !== id) out.push(`"${t}": its id changed (${qid(q.q)})`); if (q.a !== a || q.o[a] !== key) out.push(`"${t}": the key reads "${q.o[q.a]}"`);
+        if (!/physically in Ontario for 153 days in any 12-month period, so at most about 212 days away/.test(q.e) || !q.e.includes("ontario.ca, Apply for OHIP and get a health card") || /allows up to 212|212-day limit|lets a resident be away/.test(q.e + q.o.join())) out.push(`"${t}": does not lead with the 153-day rule`);
+        const w = whyNot(q); if (!w || w.items.length !== 3 || w.items.some(it => it.ois.length !== 1)) out.push(`"${t}": not one line per wrong answer`); });
+      const oh = TOPICS.flatMap(t => t.groups.flatMap(g => g.items)).filter(it => /OHIP/.test(it[0])); if (oh.length !== 1 || oh[0][0] !== "OHIP 153 days" || !/^OHIP \(Ontario Health Insurance Plan\) needs you in Ontario for 153 days in any 12-month period, so at most about 212 days away\./.test(oh[0][2]) || oh[0][2].trim().split(/\s+/).length > 35) out.push("the OHIP topic line: " + (oh[0] || [])[2]);
+      const ids = Q.concat(MQ).map(q => qid(q.q)); if (new Set(ids).size !== ids.length) out.push("two questions share an id");
+      return out; });
+    if (r.length) bad(r.slice(0, 6).join("; "));
+    // a new question on the page, by a real tap: the answer and its explanation show
+    await p.evaluate(() => { const q = Q.find(q => q.q.startsWith("Kenji's car drops off a broken road edge")); setMode("practice"); deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); }); await W(200);
+    await tap(p, s, '#quiz .opts .opt[data-oi="1"]'); await W(500);
+    const k = await p.evaluate(() => ({ ok: !!document.querySelector('#quiz .opts .opt.right[data-oi="1"]'), fb: (document.querySelector("#quiz .fb") || { textContent: "" }).textContent, sx: document.documentElement.scrollWidth - innerWidth }));
+    if (!k.ok || !k.fb.includes("the surface of the ground") || k.sx > 1) bad(`the new question on the page: marked right ${k.ok}, sideways scroll ${k.sx}px, text "${k.fb.slice(0, 80)}"`);
+  },
   "Formula sheet: from Today and the exam-day card, one printed page, examples match their mocks": async (p, s, bad) => {
     // task 163: every cited mock question exists and its right answer is the one the sheet shows; the sheet prints on one page
     await go(p, "#plan");
