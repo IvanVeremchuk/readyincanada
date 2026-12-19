@@ -186,7 +186,7 @@ const CR={
    ["The broker plans a service fee on top of the commission","Before placing, the broker tells the person who pays it: the fee, the part of the premium kept, and the broker's total pay","Then the broker places the policy"]],
  "fee-interest":["Interest is not a fee","Reg. 991 s. 12 (2)","Interest on overdue or instalment accounts is not a fee for service under the disclosure rule.","dd",
    [["Counts as a fee",["A service charge"]],["Does not count",["Interest on instalments","Interest on overdue accounts"]]]],
- "fee-code":["Fees under the code of conduct","Reg. 991 s. 14 para. 8","The fee and its basis are disclosed before the service, and the fee is not “grossly out of proportion” (far too high) for the service.","dd",
+ "fee-code":["Fees under the code of conduct","Reg. 991 s. 14 para. 8","The fee and its basis are disclosed before the service, and the fee is not so out of proportion that it is unconscionable (far too high).","dd",
    [["Do",["Tell the fee and its basis before the service","Keep the fee in line with the work"]],["Don't",["Tell the fee only on the bill, after the service","Charge far too much for a small task, even if disclosed"]]]],
  "code-service":["Standard of service","Reg. 991 s. 14 para. 3","Serve conscientiously, diligently and efficiently, at least to the standard members would expect in like situations.","steps",
    ["A client asks for a review","The broker serves to the standard other brokers would expect in the same situation (not “the best in Ontario”, not “what the client pays for”)"]],

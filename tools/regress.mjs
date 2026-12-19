@@ -2714,14 +2714,14 @@ const FEATURES = {
     if (r.n !== 40) bad(`${r.n} of the 40 questions found`);
     if (r.bad.length) bad(r.bad.slice(0, 8).join("; "));
     if (r.links + r.dx !== 2) bad(`${r.links} recipe links and ${r.dx} DC-PD pictures for the 2 recipe sums`);
-    if (r.words > 3170) bad(`the 40 explanations are ${r.words} words together (4,411 before the cut; 3,064 after it, then task 286 added the law's conditions to five of them)`);
+    if (r.words > 3190) bad(`the 40 explanations are ${r.words} words together (4,411 before the cut; 3,064 after it, then tasks 286 and 292 added the law's conditions to five of them)`);
     // task 286: two right answers say only what the law or the wording backs
     const t286 = await p.evaluate(() => { const v = Q.find(x => /^A homeowner leaves on a 6-week trip/.test(x.q)), b = Q.find(x => /^A broker finds out a coworker is using client premiums/.test(x.q));
       return { v: v && v.o[v.a], ve: v && v.e, b: b && b.o[b.a], be: b && b.e }; });
     if (!t286.v || /30 days/.test(t286.v) || !/not the law \(30 days in a row is common\)/.test(t286.ve)) bad(`vacancy question: right answer "${t286.v}" should give no day count; the explanation says the wording sets it`);
     const f286 = await p.evaluate(() => { const g = re => (Q.find(x => re.test(x.q)) || {}).e || ""; return { car: g(/^A client drives a friend's car occasionally/), ab: g(/^Which statement about Ontario's no-fault accident benefits/), tr: g(/^The brokerage is short of cash for this month's rent/) }; });
     if (/Uninsured Automobile and DCPD/.test(f286.car) || !/DCPD only if the car is not described on another motor vehicle liability policy/.test(f286.car)) bad("friend's car: DCPD is listed without its condition (OAP 1, 2.2.3 (7))");
-    if (!/\$3,500 for a minor injury \(SABS s\. 18 \(1\)\)/.test(f286.ab) || !/Parts II, IV, V and VI/.test(f286.ab)) bad("no-fault benefits: the minor-injury cap or the optional Parts are missing");
+    if (!/for a minor injury, medical and rehab together up to \$3,500 plus HST \(s\. 18 \(1\)\)/.test(f286.ab) || /attendant care are mandatory, up to \$3,500/.test(f286.ab) || !/a car you own or regularly use gets only Accident Benefits \(2\.2\.3 \(5\)\)/.test(f286.car) || !/Parts II, IV, V and VI/.test(f286.ab)) bad("no-fault benefits: the minor-injury cap or the optional Parts are missing");
     if (!/Premiums are trust money \(RIB Act, s\. 32 \(1\)\)/.test(f286.tr)) bad("trust account: premiums as trust money should cite RIB Act s. 32 (1)");
     if (!t286.b || /RIBO/.test(t286.b) || !/s\. 16 \(4\), para\. 4/.test(t286.be) || !/s\. 15 \(1\), para\. 16/.test(t286.be)) bad(`coworker question: right answer "${t286.b}"; the explanation needs Reg. 991 s. 16 (4) para. 4 and s. 15 (1) para. 16`);
     // under an answer in Practice: the main part and one line per wrong answer
@@ -2735,6 +2735,26 @@ const FEATURES = {
       const t = await p.evaluate(() => Math.round(document.querySelector("nav.tabs").getBoundingClientRect().top));
       if (t > 12) bad(`${h}: the tabs start ${t}px from the top (a blank band above them)`);
     }
+  },
+
+  "Night before and last look keep each rule's condition (task 292)": async (p, s, bad) => {
+    // a fact-check found lines that left out the law's condition; each must keep it (OAP 1, Reg. 668, Reg. 991, SABS, Stat. Cond., RIB Act)
+    const txt = async u => { await p.goto(BASE + u); await W(400); return p.evaluate(() => document.body.textContent.replace(/\s+/g, " ")); };
+    const nb = await txt("night-before.html"), ll = await txt("last-look.html");
+    const need = [[nb, "night-before", [/at-fault %, less that % of the Collision deductible, when DC-PD also applies; if not, Collision pays all the damage less its full deductible/,
+        /two cars, two rules giving 100 and 0 = 50% \(s\. 4 \(2\)\)/, /except acting as a licensed life insurance agent \(Reg\. 991 s\. 15 \(1\) para\. 10, 15 \(2\)\)/,
+        /Theft rental \(All Perils, Comprehensive or Specified Perils, not Collision\): from 72 hours after the theft is reported/, /Fire or lightning, if you are insured for them: no deductible/,
+        /\$3,500 plus HST, for medical and rehabilitation only, less what was paid under the Minor Injury Guideline/, /\$1M catastrophic, plus HST/,
+        /Insurer pays \(if it doesn't repair, rebuild or replace\)/, /tell insurer and pay any extra premium/, /places insurance \(not life insurance\)/]],
+      [ll, "last-look", [/\$1,800 back, if no minimum retained premium was set/, /14 days of delivery and pay any extra premium/, /no deductible, if you are insured for them/,
+        /same lane, the car in front stopped or moving forward: the car behind is 100%/, /Two cars, and two rules apply, one gives 100% and the other 0%/,
+        /charged, as a result of the incident, with impaired driving/, /when the other driver is wholly or partly at fault/, /except acting as a licensed life insurance agent/,
+        /Damage − your deductible, but at most owner's deductible − your deductible/, /damage \$800: \$300/, /The local minimum, but never more than the \$200,000 Ontario minimum/]]];
+    for (const [t, where, res] of need) for (const re of res) if (!re.test(t)) bad(`${where}: no "${re.source.replace(/\\/g, "").slice(0, 70)}"`);
+    if (/In another province/i.test(ll) || /Two rules apply, one gives/.test(ll)) bad("last-look: an old line without its condition is back");
+    // concepts: the fee line uses laws/reg991.js's line for s. 14 para. 8 (not quoted), not "grossly out of proportion"
+    const fee = await p.evaluate(async () => { const t = await (await fetch("concepts.js", { cache: "no-store" })).text(), m = t.match(/"fee-code":\[[^\]]*/); return m ? m[0] : ""; });
+    if (!/not so out of proportion that it is unconscionable \(far too high\)/.test(fee) || /grossly/.test(fee)) bad(`fee line: "${fee.slice(0, 90)}"`);
   },
 
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
