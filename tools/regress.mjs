@@ -4339,6 +4339,35 @@ const FEATURES = {
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 
+  // task 374 (b): the other five of task 346's questions with no picture: one step that plays, the answer box(es) purple, a wrong pick in
+  // coral (19dxvuo: the OAP 1 box; all: the pick's own why-not line in the coral box under the picture).
+  "Pictures for 346's other five questions: one step that plays, a wrong pick in coral (task 374b)": async (p, s, bad) => {
+    const look = async (id, pick) => { await go(p, "#practice");
+      const k = await p.evaluate(([id, pick]) => { const q = Q.concat(MQ).find(x => qid(x.q) === id); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return pick === "right" ? q.a : pick; }, [id, pick]);
+      if (k == null) { bad(id + ": question not found"); return null; }
+      await p.evaluate(k => document.querySelector(`#quiz .opt[data-oi="${k}"]`).click(), k); await W(2800);
+      return p.evaluate(k => { const q = deck[0], pic = document.querySelector("#quiz .fb .qpic"), sp = pic && pic.querySelector(".sp"); if (!sp) return { kind: pic ? pic.dataset.kind : "" };
+        const boxes = [...sp.querySelectorAll(".cfseq > .spx")], w = sp.querySelector(".spw"), fc = pic.querySelector("figcaption");
+        return { kind: pic.dataset.kind, steps: sp.querySelectorAll(".sps").length, boxes: boxes.map(b => b.className.replace(/\bspx\b/, "").trim() + ":" + b.textContent),
+          anim: boxes.length ? getComputedStyle(boxes[boxes.length - 1]).animationName : "", cap: (sp.querySelector(".spc") || {}).textContent || "", more: (sp.querySelector(".spm") || {}).textContent || "",
+          note: fc ? fc.textContent : "", why: w ? w.textContent : "", whyCoral: !!(w && w.classList.contains("spwp")), key: q.o[q.a], picked: q.o[k], wide: document.scrollingElement.scrollWidth > innerWidth + 1 }; }, k); };
+    const CASE = { v51nwt: ["friendcar", 3, /unless|own or regularly use/], "19dxvuo": ["garage", 1, /unless they own the car or are the owner's partner or employee/], "1dl67rx": ["excl722", 1, null], "1azyems": ["excl722", 1, null], "3wy1pt": ["drivers", 1, null] };
+    for (const [id, [kind, nLit, cond]] of Object.entries(CASE)) {
+      const r = await look(id, "right"); if (!r) continue;
+      if (r.kind !== kind) { bad(`${id}: picture ${r.kind || "none"}, not ${kind}`); continue; }
+      if (r.steps !== 1) bad(`${id}: ${r.steps} steps, not one that plays`);
+      if (r.boxes.filter(b => /^wa:/.test(b)).length !== nLit) bad(`${id}: ${r.boxes.filter(b => /^wa:/.test(b)).length} purple boxes, expected ${nLit}: ${r.boxes.join(" | ")}`);
+      if (r.anim !== "cfin") bad(`${id}: the boxes do not play in: ${r.anim}`);
+      if (r.why || r.boxes.some(b => /^wb:/.test(b))) bad(`${id}: a right answer shows a pick colour or line`);
+      if (cond && !cond.test(r.cap + " " + r.more)) bad(`${id}: the law's condition is not in the step or its Details`);
+      if (/numbers/.test(r.note)) bad(`${id}: the note says the picture uses this question's numbers: ${r.note}`);
+      if (r.wide) bad(id + ": sideways scroll");
+      if (/\bshar(e|es|ed|ing)\b|proportion/i.test(r.cap + r.boxes.join(" "))) bad(id + ": says share or proportion");
+      for (let oi = 0; oi < 4; oi++) { const w = await look(id, oi); if (!w || w.key === w.picked) continue;
+        if (id === "19dxvuo" && /^OAP 1/.test(w.picked) && !w.boxes.some(b => /^wb:OAP 1/.test(b))) bad("19dxvuo: a pick of OAP 1 does not turn its box coral: " + w.boxes.join(" | "));
+        if (!w.why.startsWith("Your pick: “" + w.picked.slice(0, 12)) || !w.whyCoral) bad(`${id}: a pick of "${w.picked.slice(0, 40)}" has no coral line of its own: "${w.why.slice(0, 80)}"`); }
+    }
+  },
   // task 374 (a): three of task 346's questions get a picture of their own: one step that plays (boxes in one after another, the answer
   // last in purple). A wrong pick is in the second colour: its own box in coral (up71go), else its own why-not line in a coral box.
   "Pictures for 346's questions: one step that plays, a wrong pick in coral (task 374)": async (p, s, bad) => {
