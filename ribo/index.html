@@ -560,6 +560,31 @@ body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock
 .mbook{min-height:38px;padding:4px 12px;font-size:14px;margin-left:auto} .mbook small{color:var(--muted);font-weight:500}
 .qcount{display:inline-flex;align-items:center;gap:8px;flex-wrap:nowrap}
 .qarrows{display:inline-flex;gap:6px;flex:none}
+/* task 379: the Practice focus timer, under "Question n of 20" (the ‹ › arrows keep their place on the right) */
+:root{--coral:#c2412b} @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--coral:#ff8a70}} :root[data-theme="dark"]{--coral:#ff8a70}
+.qctr{display:inline-flex;flex-direction:column;gap:5px;min-width:0}
+.ftime{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font:500 12px/1 var(--mono);letter-spacing:.04em;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ftime[hidden],.ftime>[hidden]{display:none}
+.ftime .fclock{font:700 15px/1 var(--mono);color:var(--ink)}
+.ftime.low .fclock{color:var(--coral)}
+.ftime .fplus{color:var(--ok);font-weight:700;opacity:0;transition:opacity .25s}
+.ftime .fplus.on{opacity:1}
+.ftime .fmath{color:var(--ink);letter-spacing:0}
+#quiz .nextrow:has(.fread){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fread{font:500 12px/1 var(--mono);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fread small{font:inherit;letter-spacing:.06em;text-transform:uppercase}
+.fread b{font:700 15px/1 var(--mono);color:var(--ink)}
+@media (max-width:640px){#quiz .fb .nextrow:has(.fread){flex-wrap:nowrap} #quiz .fb .nextrow:has(.fread) .btn{flex:1;min-width:0;width:auto}}
+@keyframes ftglow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--coral) 45%,transparent)}}
+@keyframes ftbeat{50%{opacity:.45}}
+.fread.nudge b{color:var(--coral);animation:ftbeat 1.8s ease-in-out infinite}
+#next.nudge{animation:ftglow 1.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.fread.nudge b,#next.nudge{animation:none} #next.nudge{box-shadow:0 0 0 2px var(--coral)}}
+.chip.sw{display:inline-flex;align-items:center;gap:8px}
+.chip.sw::before{content:"";flex:none;width:24px;height:14px;border-radius:999px;background:var(--line);background-image:radial-gradient(circle at 7px 7px,var(--card) 4.5px,transparent 5px)}
+.chip.sw[aria-pressed="true"]::before{background-color:var(--card);background-image:radial-gradient(circle at 17px 7px,var(--accent) 4.5px,transparent 5px)}
+.ftout .rowbtns{margin-top:12px}
+.ftout .ftrules{margin:8px 0 0;padding-left:1.2em} .ftout .ftrules li{margin:2px 0}
 .ctrrow{flex-wrap:wrap;align-items:center}
 .mockhead .mrow{flex-wrap:wrap}.mockhead .mrow>.eyebrow{white-space:nowrap}
 @media (max-width:760px){.mockhead{row-gap:6px}.mockhead .mrow{row-gap:4px}}   /* the ‹ › row keeps the sticky header under 130px on phones */
@@ -1360,7 +1385,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <div class="controls">
         <button class="btn ghost" id="restart" type="button">New round</button>
         <button class="chip" type="button" id="reveal" aria-pressed="false">Show answers right away</button>
-        <span class="qcount"><span class="eyebrow" id="counter"></span><span class="qarrows" id="qnav" hidden><button class="qarr" type="button" id="qPrev" aria-label="Previous question" data-key-prev disabled>‹</button><button class="qarr" type="button" id="qNext" aria-label="Next question" disabled>›</button></span></span>
+        <button class="chip sw" type="button" id="focusT" aria-pressed="true" title="A clock for practice only: a right answer adds time. It never changes your score.">Focus timer</button>
+        <span class="qcount"><span class="qctr"><span class="eyebrow" id="counter"></span><span class="ftime" id="ftime" role="timer" aria-label="Focus timer: time left" hidden><b class="fclock">1:00</b><span class="fmath" hidden></span><span class="fstreak" hidden></span><span class="fplus" aria-hidden="true"></span></span></span><span class="qarrows" id="qnav" hidden><button class="qarr" type="button" id="qPrev" aria-label="Previous question" data-key-prev disabled>‹</button><button class="qarr" type="button" id="qNext" aria-label="Next question" disabled>›</button></span></span>
       </div>
       <div class="bar" aria-hidden="true"><i id="progress"></i></div>
       <div id="quiz" data-keys></div>
@@ -1994,6 +2020,7 @@ function render(){
     if($("#toMixed"))$("#toMixed").onclick=()=>{topic="smart";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)};
     box.insertAdjacentHTML("beforeend",planNext());$("#counter").textContent="";drawScores();buildFilters();return}
   if(picksDeck!==deck){picks=[];picksDeck=deck}   // a new deck (a round, a redo, a test) starts with no answers
+  if(ft.deck!==deck)ftReset();if(i>ft.hi)ft.hi=i;if(ftActive()){ftTick();if(ft.out){ftOutCard();return}}   // task 379: time ran out, the question waits behind "Keep going"
   const q=deck[i];answered=false;saveRound(null);
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
   const order=orderFor(q);
@@ -2006,7 +2033,7 @@ function render(){
     b.onclick=()=>pick(b,q,opts);opts.appendChild(b)});
   if(reveal){answered=true;showAnswer(q,opts,null,false);$("#counter").textContent=`Question ${i+1} of ${deck.length} · answers shown`}
   else if(picks[i]!=null){const b=opts.querySelector(`.opt[data-oi="${picks[i]}"]`);if(b){answered=true;showAnswer(q,opts,b,picks[i]===q.a);saveRound(picks[i])}}
-  qNavState()
+  qNavState();ftDraw()
 }
 /* task 215: the ‹ › arrows at the top. › = the Next button under the answer (only once answered); ‹ = the question before, as answered */
 function qNavState(){const nv=$("#qnav");if(!nv)return;const on=deck.length&&i<deck.length;nv.hidden=!on;if(!on)return;
@@ -2016,10 +2043,10 @@ function centerQ(){const c=$("#quiz .qcard"),cn=$("#counter");if(!c||!cn)return;
   scrollTo({top:scrollY+a-nb-(h<avail-16?(avail-h)/2:8)})}
 $("#qPrev").onclick=()=>{if(i>0&&(reveal||picks[i-1]!=null)){i--;render();centerQ()}};
 $("#qNext").onclick=()=>{const n=$("#next");if(n)n.click()};
-function pick(btn,q,opts){if(answered)return;answered=true;
-  const ok=+btn.dataset.oi===q.a;if(ok)right++;else roundMiss.push([q.id,+btn.dataset.oi]);picks[i]=+btn.dataset.oi;
+function pick(btn,q,opts){if(answered)return;if(ftActive()){ftTick();if(ft.out)return}answered=true;
+  const ok=+btn.dataset.oi===q.a;if(ok)right++;else roundMiss.push([q.id,+btn.dataset.oi]);picks[i]=+btn.dataset.oi;ftAnswer(ok);
   record(q,ok);saveRound(+btn.dataset.oi);
-  showAnswer(q,opts,btn,ok);
+  showAnswer(q,opts,btn,ok);fxStart();
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
   $("#next").focus({preventScroll:true});   // the answer grew: never scroll the verdict off the screen
   // if the verdict lands below the screen (options low on a phone), bring it up to mid-screen; the options stay in view above it
@@ -2093,6 +2120,56 @@ function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.i
 let reveal=!!store.get("ribo-reveal",false);
 $("#reveal").setAttribute("aria-pressed",reveal);
 $("#reveal").onclick=()=>{reveal=!reveal;store.set("ribo-reveal",reveal);$("#reveal").setAttribute("aria-pressed",reveal);start()};
+/* task 379: the focus timer, two clocks. The question clock runs only while the newest question of the round waits for an answer and stops
+   the moment one is picked. It starts at 1:00; a right answer adds 1:00, from 3 right in a row 1:30, from 5 in a row 2:00, never above 5:00;
+   a wrong answer adds nothing and ends the streak. At 0:00 the round stops until "Keep going" (1:00 again, same question, no streak).
+   On a math question it holds still ("math: take your time"). The reading clock starts when the answer shows: 1 minute per 120 words
+   of the explanation (at least 1), 1 more with a picture or a step-by-step, 5 at most. At 0:00 it blocks nothing: it and Next glow.
+   Each clock is an end time minus Date.now(), so both keep going while the page is hidden or the window is in the back (the browser slows
+   a hidden page's timers; the 250 ms tick only redraws and notices 0:00). A round's clock waits to start until Practice is on screen, and
+   it waits while the mock exam is open (that has its own clock); after that, another tab of this site doesn't stop it. Off with "Focus timer". */
+const FT_START=60000,FT_CAP=300000;
+let ftOn=store.get("ribo-focus",true)!==false,ft={run:false,end:0,left:FT_START,out:false,streak:0,armed:true,hi:0,deck:null},fx={i:-1,deck:null,end:0,len:0},ftFlashId=0;
+$("#focusT").setAttribute("aria-pressed",ftOn);
+function ftActive(){return ftOn&&!reveal&&deck.length>0&&i<deck.length&&ft.deck===deck}
+function ftLeft(){return ft.run?Math.max(0,ft.end-Date.now()):ft.left}
+function ftFmt(ms){const t=Math.ceil(Math.max(0,ms)/1000);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
+/* a math question: the calculator's own test (calc.js), the step pictures' list (mathsteps.js), or four options that are all amounts */
+function ftMath(q){if(!q)return false;if(window.CALC&&CALC.wantsCalc&&CALC.wantsCalc(q.q,q.o))return true;if(window.MATHSTEPS&&MATHSTEPS[qid(q.q)])return true;
+  return q.o.every(o=>/^\s*\$?\s?\d[\d,]*(\.\d+)?\s*%?\s*$/.test(o))}
+function ftReset(){ft={run:false,end:0,left:FT_START,out:false,streak:0,armed:true,hi:i,deck};fx={i:-1,deck:null,end:0,len:0};clearTimeout(ftFlashId);
+  const f=document.querySelector("#ftime .fplus");if(f){f.textContent="";f.classList.remove("on")}}
+function ftWaiting(){const k=ft.hi;return ftActive()&&k<deck.length&&picks[k]==null&&!ft.out&&!ftMath(deck[k])}
+function ftTick(){const want=ftWaiting()&&!$("#practiceUI").hidden&&(!ft.armed||(!$("#v-practice").hidden&&document.visibilityState==="visible"));   // Practice, not the mock exam
+  if(ft.run&&!want){ft.left=ftLeft();ft.run=false}
+  else if(!ft.run&&want&&ft.left>0){ft.run=true;ft.armed=false;ft.end=Date.now()+ft.left}
+  if(ft.run&&Date.now()>=ft.end){ft.run=false;ft.left=0;ft.out=true;ft.streak=0;ftOutCard()}
+  ftDraw()}
+function ftDraw(){const el=$("#ftime");if(!el)return;const on=ftActive();if(el.hidden===on)el.hidden=!on;
+  const nr=$("#quiz .nextrow"),rd=nr&&nr.querySelector(".fread"),reading=on&&fx.deck===deck&&fx.i===i&&picks[i]!=null&&nr;
+  if(!reading&&rd){rd.remove();const n=$("#next");if(n)n.classList.remove("nudge")}
+  if(reading){let r=rd;if(!r){r=document.createElement("span");r.className="fread";r.setAttribute("role","timer");r.setAttribute("aria-label","Time to read the answer");r.title="Time to read the answer. Next always works.";r.innerHTML='<small>Read</small> <b></b>';nr.appendChild(r)}
+    const l=fx.end-Date.now(),t=ftFmt(l),b=r.querySelector("b"),z=l<=0,n=$("#next");if(b.textContent!==t)b.textContent=t;r.classList.toggle("nudge",z);if(n)n.classList.toggle("nudge",z)}
+  if(!on)return;
+  const l=ftLeft(),c=el.querySelector(".fclock"),t=ftFmt(l);if(c.textContent!==t)c.textContent=t;el.classList.toggle("low",l<15000);
+  const m=el.querySelector(".fmath"),mt=ftActive()&&picks[ft.hi]==null&&ft.hi<deck.length&&ftMath(deck[ft.hi])?"\u23F8 math: take your time":"";if(m.textContent!==mt)m.textContent=mt;m.hidden=!mt;
+  const st=el.querySelector(".fstreak"),k=ft.streak,x=k>=3?"\u{1F525}"+k+" \u00D7"+(k>=5?2:1.5):"";if(st.textContent!==x)st.textContent=x;st.hidden=!x;
+  st.title=x?k+" right in a row: a right answer now adds "+(k>=5?"2:00":"1:30"):""}
+function ftAnswer(ok){if(!ftActive()||ft.out)return;const l=ftLeft();ft.run=false;let add=0;
+  ft.streak=ok?ft.streak+1:0;if(ok)add=Math.max(0,Math.min(FT_CAP-l,ft.streak>=5?120000:ft.streak>=3?90000:60000));
+  ft.left=l+add;
+  if(ok){const f=document.querySelector("#ftime .fplus");if(f){const s=Math.round(add/1000);f.textContent=s?"+"+ftFmt(s*1000):"5:00 max";f.classList.add("on");clearTimeout(ftFlashId);ftFlashId=setTimeout(()=>f.classList.remove("on"),1600)}}
+  ftDraw()}
+/* the reading clock for the answer just picked: its length from the explanation's words, +1 minute for a picture or a step-by-step */
+function fxMinutes(fb){const ex=fb&&fb.querySelector(".explain"),w=ex?(ex.textContent.match(/\S+/g)||[]).length:0,pic=!!(fb&&fb.querySelector(".qfig,.qpic,.qxpl,.rcp"));
+  return Math.min(5,Math.max(1,Math.ceil(w/120))+(pic?1:0))}
+function fxStart(){if(!ftActive())return;const n=fxMinutes($("#quiz .fb"));fx={i,deck,end:Date.now()+n*60000,len:n};ftDraw()}
+function ftOutCard(){const n=ft.hi+(picks[ft.hi]!=null?1:0),box=$("#quiz");
+  box.innerHTML=`<div class="qcard ftout"><div class="eyebrow">Focus timer</div><div class="qtext">Time ran out</div><p>Score so far: ${right} of ${n} correct. Your score and your place are kept.</p><ul class="cap ftrules"><li>A right answer adds 1:00.</li><li>3 right in a row: +1:30. 5 in a row: +2:00.</li><li>The clock never goes above 5:00.</li><li>It stops while you read the answer, and on math questions.</li></ul><div class="rowbtns"><button class="btn" type="button" id="ftGo" data-key-next>Keep going</button></div><p class="cap">Keep going: the clock starts again at 1:00, on the same question.</p></div>`;
+  $("#ftGo").onclick=()=>{i=ft.hi;ftReset();render();ftTick()};
+  const nv=$("#qnav");if(nv)nv.hidden=true;ftDraw()}
+$("#focusT").onclick=()=>{ftOn=!ftOn;store.set("ribo-focus",ftOn);$("#focusT").setAttribute("aria-pressed",ftOn);const was=ft.out;ftReset();if(was&&deck.length&&i<deck.length)render();ftTick()};
+setInterval(ftTick,250);document.addEventListener("visibilitychange",ftTick);addEventListener("focus",ftTick);addEventListener("pageshow",ftTick);
 function drawScores(){const s=$("#scores");s.innerHTML="";
   [["mock","Mock exam"],["all","All topics"],...Object.entries(DOMAINS),["weak","Hard-topics drill"],["weak10","Hard-topics drill (10)"]].forEach(([k,v])=>{const d=document.createElement("div");const p=best[k];
     d.innerHTML=`<b class="${p==null?"":p>=75?"pass":"fail"}">${p==null?"—":p+"%"}</b><span>${v}</span>`;s.appendChild(d)});}
@@ -2101,7 +2178,7 @@ $("#restart").onclick=start;
 /* mode switch */
 function setMode(m){$("#m-practice").setAttribute("aria-pressed",m==="practice");$("#m-mock").setAttribute("aria-pressed",m==="mock");
   $("#practiceUI").hidden=m!=="practice";$("#mockUI").hidden=m!=="mock";if(m==="mock"&&!mock)mockIntro();
-  document.body.classList.toggle("inmock",m==="mock"&&!!mock&&!mock.done);mockBanner();}
+  document.body.classList.toggle("inmock",m==="mock"&&!!mock&&!mock.done);mockBanner();ftTick();}
 /* a reload during a mock exam: offer to go straight back to it */
 function savedMock(){const s=store.get("ribo-mock-run",null);return s&&!s.done&&s.end>Date.now()?s:null}
 function mockBanner(){let b=$("#mockBack");const s=!mock&&savedMock();
@@ -2635,11 +2712,11 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
     ol.onclick=()=>window.SIDE&&SIDE.open("opcf",null,ol);cr.appendChild(ol)}
   const sum=()=>{const ts=$("#topicSel"),fixed=ts&&/^(weak|mockredo)/.test(ts.value);   // drills have their own size: leave the round size out
     const sel=[...f.querySelectorAll("select")].filter(x=>!(fixed&&x!==ts)).map(x=>x.options[x.selectedIndex]?x.options[x.selectedIndex].text:"").filter(Boolean);
-    const rv=$("#reveal").getAttribute("aria-pressed")==="true";$("#rsetSum").textContent=sel.join(" · ")+(rv?" · answers shown":"")};
+    const rv=$("#reveal").getAttribute("aria-pressed")==="true",fo=$("#focusT").getAttribute("aria-pressed")!=="true";$("#rsetSum").textContent=sel.join(" · ")+(rv?" · answers shown":"")+(fo?" · no timer":"")};
   const wide=()=>innerWidth>640,sync=()=>{const w=wide();if(d._w!==w){d._w=w;d.open=w}};sync();addEventListener("resize",sync);
   d.addEventListener("change",sum);
   d.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;setTimeout(sum,0);
-    if(!wide()&&b.id!=="reveal"){d.open=false;setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}});
+    if(!wide()&&b.id!=="reveal"&&b.id!=="focusT"){d.open=false;setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}});
   const bf=buildFilters;buildFilters=function(){const r=bf.apply(this,arguments);sum();return r};sum();window.RSET_SUM=sum})();   // extras.js adds "This topic" after this runs: it calls RSET_SUM again
 
 /* ---------- the four-week plan folds away in the last week ---------- */

@@ -3946,6 +3946,133 @@ const FEATURES = {
     if (r.ibao.length !== 1 || !/not a regulator/.test(r.ibao[0])) bad(`"IBAO" lost "not a regulator" (the trap: RIBO is the regulator): ${JSON.stringify(r.ibao).slice(0, 200)}`);
   },
 
+  "Practice: focus timer (task 379)": async (p, s, bad) => {
+    // a fixed clock: Date.now() moves only when clk() moves it; the page's own timers keep running, so the 250 ms tick redraws
+    let now = Date.parse("2026-12-19T15:00:00Z");
+    await p.clock.setFixedTime(new Date(now));
+    const clk = async sec => { now += sec * 1000; await p.clock.setFixedTime(new Date(now)); await W(400); };
+    await go(p, "#practice");
+    const st = () => p.evaluate(() => { const e = $("#ftime"), r = document.querySelector("#quiz .fread"), sk = e.querySelector(".fstreak"), m = e.querySelector(".fmath");
+      return { left: ftLeft(), run: ft.run, out: ft.out, streak: ft.streak, shown: !e.hidden && e.getBoundingClientRect().height > 0, clock: e.querySelector(".fclock").textContent,
+        streakT: sk.hidden ? "" : sk.textContent, plus: e.querySelector(".fplus").textContent, math: m.hidden ? "" : m.textContent, low: e.classList.contains("low"),
+        read: r ? r.textContent.replace(/\s+/g, " ").trim() : "", nudge: !!document.querySelector("#next.nudge") && !!document.querySelector("#quiz .fread.nudge"), len: fx.len }; });
+    const answer = async ok => { const a = await p.evaluate(() => deck[i].a); await tap(p, s, ok ? `#quiz .opt[data-oi="${a}"]` : `#quiz .opt:not([data-oi="${a}"])`); await W(300); return st(); };
+    const next = async () => { await p.evaluate(() => document.getElementById("next").click()); await W(300); };
+    const hide = h => p.evaluate(h => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => h ? "hidden" : "visible" });
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); document.dispatchEvent(new Event("visibilitychange")); window.dispatchEvent(new Event(h ? "blur" : "focus")); }, h);
+    await p.evaluate(() => { deck = Q.filter(q => !ftMath(q)).slice(0, 14); i = 0; right = 0; render(); }); await W(400);
+    let r = await st();
+    if (!r.shown || r.clock !== "1:00" || r.left !== 60000 || !r.run) bad("a round does not start at 1:00, running: " + JSON.stringify(r));
+    // the question clock: it stops on a pick; right +1:00, from the 3rd in a row +1:30, from the 5th +2:00; never above 5:00; wrong +0 and no streak
+    await clk(10);
+    r = await answer(true);
+    if (r.left !== 110000 || r.run || r.plus !== "+1:00") bad(`1st right answer: expected 1:50, stopped, "+1:00": ${JSON.stringify(r)}`);
+    await clk(100); r = await st();
+    if (r.left !== 110000) bad(`the question clock ran on while the answer showed: ${r.left} ms`);
+    if (!/^Read \d:\d\d$/.test(r.read)) bad(`no reading clock beside Next: "${r.read}"`);
+    await next(); r = await st();
+    if (!r.run || r.read) bad("the next question: the question clock does not run, or a reading clock is left: " + JSON.stringify(r));
+    r = await answer(true);
+    if (r.left !== 170000 || r.plus !== "+1:00" || r.streakT) bad(`2nd right answer: expected 2:50 and "+1:00", no streak shown: ${JSON.stringify(r)}`);
+    await next(); r = await answer(true);
+    if (r.left !== 260000 || r.plus !== "+1:30" || !/3/.test(r.streakT) || !/[×x]1\.5/.test(r.streakT)) bad(`3rd in a row: expected 4:20, "+1:30" and the streak x1.5: ${JSON.stringify(r)}`);
+    await next(); await clk(200); r = await st();
+    if (r.left !== 60000) bad(`200 s on a question: expected 1:00 left, got ${r.left} ms`);
+    r = await answer(true);
+    if (r.left !== 150000 || r.plus !== "+1:30") bad(`4th in a row: expected +1:30 to 2:30: ${JSON.stringify(r)}`);
+    await next(); r = await answer(true);
+    if (r.left !== 270000 || r.plus !== "+2:00" || !/5/.test(r.streakT) || !/[×x]2/.test(r.streakT)) bad(`5th in a row: expected +2:00 to 4:30 and x2: ${JSON.stringify(r)}`);
+    await next(); r = await answer(true);
+    if (r.left !== 300000 || r.plus !== "+0:30") bad(`the 5:00 cap: expected 5:00 and "+0:30": ${JSON.stringify(r)}`);
+    await next(); await clk(100); r = await answer(false);
+    if (r.left !== 200000 || r.streak !== 0 || r.streakT) bad(`a wrong answer: expected +0 (3:20) and the streak gone: ${JSON.stringify(r)}`);
+    await next(); r = await answer(true);
+    if (r.left !== 260000 || r.streak !== 1 || r.plus !== "+1:00") bad(`after a wrong answer the streak starts again (+1:00): ${JSON.stringify(r)}`);
+    // the reading clock: 1 minute per 120 words, +1 with a picture or a step-by-step, 1 to 5
+    const fm = await p.evaluate(() => { const mk = (w, pic) => { const d = document.createElement("div"); d.innerHTML = `<div class="explain">${"word ".repeat(w)}</div>${pic ? '<div class="qfig"></div>' : ""}`; return fxMinutes(d); };
+      return [mk(5), mk(120), mk(130), mk(250, true), mk(600, true), mk(2000), mk(10, true)].join(); });
+    if (fm !== "1,1,2,4,5,5,2") bad(`reading minutes for 5, 120, 130, 250+picture, 600+picture, 2000, 10+picture words: ${fm}, expected 1,1,2,4,5,5,2`);
+    const wc = await p.evaluate(() => { const fb = document.querySelector("#quiz .fb"); return { w: (fb.querySelector(".explain").textContent.match(/\S+/g) || []).length, pic: !!fb.querySelector(".qfig,.qpic,.qxpl,.rcp") }; });
+    const want = Math.min(5, Math.max(1, Math.ceil(wc.w / 120)) + (wc.pic ? 1 : 0));
+    if (r.len !== want || r.read !== `Read ${want}:00`) bad(`reading clock for ${wc.w} words${wc.pic ? " and a picture" : ""}: ${r.len} min, "${r.read}", expected ${want}`);
+    await clk(want * 60 - 2); r = await st();
+    if (r.nudge || r.read !== "Read 0:02") bad(`2 s before the end: "${r.read}", glowing ${r.nudge}`);
+    await clk(3); r = await st();
+    const glow = await p.evaluate(() => ({ next: getComputedStyle(document.getElementById("next")).animationName, clock: getComputedStyle(document.querySelector("#quiz .fread b")).animationName }));
+    if (!r.nudge || r.read !== "Read 0:00" || glow.next === "none" || glow.clock === "none") bad(`at 0:00 the reading clock and Next do not pulse: ${r.read} ${JSON.stringify(glow)}`);
+    if (r.left !== 260000 || r.out) bad("the question clock moved while the answer was read");
+    await p.emulateMedia({ reducedMotion: "reduce" }); await W(200);
+    const calm = await p.evaluate(() => { const c = document.createElement("i"); c.style.color = "var(--coral)"; document.body.appendChild(c); const coral = getComputedStyle(c).color; c.remove();
+      const n = getComputedStyle(document.getElementById("next")), b = getComputedStyle(document.querySelector("#quiz .fread b"));
+      return { anim: n.animationName + "/" + b.animationName, color: b.color === coral, ring: n.boxShadow.includes(coral) }; });
+    if (calm.anim !== "none/none" || !calm.color || !calm.ring) bad("reduced motion: expected no pulse, the clock and a ring on Next in coral: " + JSON.stringify(calm));
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    // nothing is blocked: the explanation is there and Next works
+    const i0 = await p.evaluate(() => i);
+    if (!(await p.$("#quiz .explain")) || await p.$eval("#next", b => b.disabled)) bad("at 0:00 the explanation or Next is not there");
+    await tap(p, s, "#next"); await W(400);
+    if ((await p.evaluate(() => i)) !== i0 + 1 || !(await p.$("#quiz .opt:not([disabled])"))) bad("Next does not go on after the reading clock ends");
+    // a hidden tab: both the question clock and the end of the round keep their time
+    r = await st(); if (!r.run || r.left !== 260000) bad("the next question's clock: " + JSON.stringify(r));
+    await hide(true); await clk(200); await hide(false); r = await st();
+    if (!r.run || r.left !== 60000 || r.clock !== "1:00") bad(`200 s in a hidden tab: expected 1:00 left, got ${r.clock} (${r.left} ms)`);
+    await clk(50); r = await st();
+    const low = await p.evaluate(() => { const c = document.createElement("i"); c.style.color = "var(--coral)"; document.body.appendChild(c); const coral = getComputedStyle(c).color; c.remove();
+      return getComputedStyle(document.querySelector("#ftime .fclock")).color === coral; });
+    if (r.clock !== "0:10" || !r.low || !low) bad(`10 s left: "${r.clock}", coral ${r.low && low}`);
+    await hide(true); await clk(15); await hide(false); r = await st();
+    const card = await p.evaluate(() => ({ t: $("#quiz").innerText, opts: document.querySelectorAll("#quiz .opt").length, right, n: ft.hi, keys: !!document.querySelector("#ftGo[data-key-next]") }));
+    if (!r.out || r.clock !== "0:00" || !/Time ran out/.test(card.t)) bad("0:00 in a hidden tab does not stop the round with Time ran out: " + JSON.stringify(r));
+    if (!new RegExp(`Score so far: ${card.right} of ${card.n} correct`).test(card.t)) bad("no score so far on the Time ran out card: " + card.t.slice(0, 200));
+    if (card.opts) bad("the question's options still show after time ran out");
+    if (/share|proportion|computer voice|printable/i.test(card.t)) bad("a banned word on the Time ran out card");
+    const before = await p.evaluate(() => ({ i, id: deck[i].id }));
+    await tap(p, s, "#ftGo"); await W(400); r = await st();
+    const after = await p.evaluate(() => ({ i, id: deck[i].id, opts: document.querySelectorAll("#quiz .opt:not([disabled])").length }));
+    if (after.i !== before.i || after.id !== before.id || after.opts !== 4) bad(`Keep going is not the same question: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
+    if (r.left !== 60000 || !r.run || r.streak || r.out) bad("Keep going does not restart at 1:00 with no streak: " + JSON.stringify(r));
+    // fits a 390 px phone, with a long streak and the flash showing, and the reading clock beside Next
+    await p.evaluate(() => { ft.streak = 12; ftDraw(); const f = $("#ftime .fplus"); f.textContent = "+2:00"; f.classList.add("on"); });
+    const fit = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), t = R($("#ftime")), c = R($("#counter")), n = R($("#qnav"));
+      return { right: Math.round(t.right), w: innerWidth, oneLine: c.height < 20 && t.height < 22, side: n.left >= Math.max(c.right, t.right) - 1, below: t.top >= c.bottom - 1 }; });
+    if (fit.right > fit.w || !fit.oneLine || !fit.side || !fit.below) bad("the timer does not fit beside the arrows under the counter: " + JSON.stringify(fit));
+    await answer(true);
+    const fit2 = await p.evaluate(() => { const r = document.querySelector("#quiz .fread").getBoundingClientRect(), n = document.getElementById("next").getBoundingClientRect();
+      return { right: Math.round(r.right), w: innerWidth, apart: r.left >= n.right - 1 || r.top >= n.bottom - 1, h: Math.round(r.height) }; });
+    if (fit2.right > fit2.w - (isPhone(s) ? 64 : 0) || !fit2.apart || fit2.h > 24) bad("the reading clock does not fit beside Next: " + JSON.stringify(fit2));
+    // a math question: the question clock holds still and never reaches 0
+    await p.evaluate(() => { deck = Q.filter(q => ftMath(q)).slice(0, 2); i = 0; right = 0; render(); }); await W(400);
+    await clk(600); r = await st();
+    if (r.run || r.out || r.left !== 60000 || r.math !== "\u23F8 math: take your time") bad("a math question: the clock is not held at 1:00 with the math note: " + JSON.stringify(r));
+    r = await answer(true);
+    if (r.left !== 120000 || r.math) bad("a right answer on a math question: " + JSON.stringify(r));
+    // Hard-topics drill and Quick 10 start with it at 1:00
+    for (const k of ["weak10", "weak"]) {
+      if (isPhone(s)) await p.evaluate(() => { const d = document.querySelector("details.rset"); if (d) d.open = true; });
+      await tap(p, s, `[data-weak="${k}"]`); await W(500); r = await st();
+      if (!r.shown || r.left !== 60000 || r.clock !== "1:00") bad(`${k === "weak" ? "Hard-topics drill" : "Quick 10"}: the timer does not start at 1:00: ${JSON.stringify(r)}`);
+      await clk(5);
+    }
+    // the switch: off, remembered after a reload, and on again
+    const sw = async () => { if (isPhone(s)) await p.evaluate(() => { const d = document.querySelector("details.rset"); if (d) d.open = true; }); await tap(p, s, "#focusT"); await W(400); };
+    const swl = await p.$eval("#focusT", b => b.textContent.trim());
+    if (swl !== "Focus timer") bad(`the switch says "${swl}"`);
+    await sw(); r = await st();
+    const off = await p.evaluate(() => ({ pressed: $("#focusT").getAttribute("aria-pressed"), stored: store.get("ribo-focus", true), sum: ($("#rsetSum") || {}).textContent || "" }));
+    if (off.pressed !== "false" || off.stored !== false || r.shown || r.run) bad("Focus timer off: " + JSON.stringify({ ...off, shown: r.shown }));
+    if (!/no timer/.test(off.sum)) bad("the Round settings line does not say the timer is off: " + off.sum);
+    await p.reload(); await W(1500); r = await st();
+    if ((await p.$eval("#focusT", b => b.getAttribute("aria-pressed"))) !== "false" || r.shown) bad("Focus timer off is not remembered after a reload");
+    await sw(); r = await st();
+    if ((await p.$eval("#focusT", b => b.getAttribute("aria-pressed"))) !== "true" || !r.shown || r.left !== 60000) bad("Focus timer back on: " + JSON.stringify(r));
+    // the mock exam keeps its own clock and has none of this
+    await p.evaluate(() => { const g = Object.keys(SETS).find(k => SETS[k].q.length < 115); setMode("mock"); mockStart(g); }); await W(600);
+    await p.evaluate(() => { const b = document.querySelector("#mockUI .opt"); if (b) b.click(); }); await W(300);
+    const mk = await p.evaluate(() => ({ q: !!document.querySelector("#mockUI .qcard"), ours: !!document.querySelector("#mockUI .ftime, #mockUI .fread, #mockUI .nudge"), vis: $("#ftime").getBoundingClientRect().height, run: ft.run }));
+    if (!mk.q) bad("the mock exam did not start");
+    if (mk.ours || mk.vis || mk.run) bad("the mock exam shows or runs the focus timer: " + JSON.stringify(mk));
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
