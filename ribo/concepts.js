@@ -349,7 +349,6 @@ function crAll(q){const ids=cq(q),st=crSteps(CR[ids[0]],CRS[ids[0]]);
 {const c3=document.createElement("style");c3.textContent=`.sp .cfdn{text-align:center;font:700 14px/1 var(--body,system-ui,sans-serif);color:var(--muted);margin:1px 0} .sp .cfdd{display:flex;gap:8px;align-items:flex-start} .sp .cfcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px} .sp .cfbody{display:flex;gap:6px;flex-wrap:wrap} .sp .cfbody>.spx{flex:1 1 120px;min-width:0}
 .sp .cfseq{display:flex;gap:6px;align-items:stretch} .sp .cfseq.cfdown{flex-direction:column;gap:2px} .sp .cfseq.cfdown .cfdn{margin:0}
 .sp .sps.cur .cfseq>*,.sp.all .cfseq>*{animation:cfin .4s ease both;animation-delay:calc(var(--i) * .5s + .2s)} @keyframes cfin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
-.sp .spw.spwp{color:var(--ink);background:var(--xcard,var(--card));border-left:4px solid #e06c52;border-radius:10px;padding:8px 12px;line-height:1.4}
 @media (prefers-reduced-motion:reduce){.sp .cfseq>*{animation:none!important}}
 .sp .sps.cur .cfplay .cfcol:first-child .spx,.sp.all .cfplay .cfcol:first-child .spx{animation:cfon .5s ease .3s both} .sp .sps.cur .cfplay .cfcol:last-child .spx,.sp.all .cfplay .cfcol:last-child .spx{animation:cfon .5s ease 1.3s both}
 @keyframes cfon{from{filter:grayscale(1);opacity:.45}to{filter:none;opacity:1}} @media (prefers-reduced-motion:reduce){.sp .cfplay .spx{animation:none!important}}`;document.head.appendChild(c3)}
@@ -370,13 +369,13 @@ const HR=[[/^Uninsured Automobile/,"<b>Uninsured Automobile</b> (Section 5): onl
 const hrSteps=(q,pick)=>{const pk=pickOi(q,pick);return [{cap:"Never identified, so Section 5 pays nothing for the car (OAP 1 s. 5.2.3, note). Only optional Loss or Damage pays, if bought (OAP 1 s. 7.1.2)",
   html:seqBox(HR.map(([re,t])=>{const oi=q.o.findIndex(o=>re.test(o));return [t,oi===q.a?"a":oi===pk?"b":"none"]}),true)}]};
 /* task 346: the SABS limits ladder from the Laws page (laws/sabs.js: s. 18 (1), (3)), minor injury lit, then the Guideline's payment as a piece cut off */
-const ladder=on=>[["Minor injury: $3,500 (s. 18 (1))"],["Not catastrophic: $65,000 (s. 18 (3) (a))"],["Catastrophic: $1,000,000 (s. 18 (3) (b))"]].map(([t],k)=>row([[t,on===k?"a":"pot"]])).join('<div style="height:4px"></div>');
+const ladder=(on,pk)=>[["Minor injury: $3,500 (s. 18 (1))"],["Not catastrophic: $65,000 (s. 18 (3) (a))"],["Catastrophic: $1,000,000 (s. 18 (3) (b))"]].map(([t],k)=>row([[t,on===k?"a":pk===k?"b":"pot"]])).join('<div style="height:4px"></div>');
 const C=[
-{id:"sabs-lim",byId:1,title:"MEDICAL AND REHAB LIMITS: a minor injury has the lowest",test:q=>qd(q)==="307hi4",
- steps:()=>[
+{id:"sabs-lim",byId:1,pick:1,title:"MEDICAL AND REHAB LIMITS: a minor injury has the lowest",test:q=>qd(q)==="307hi4",
+ steps:(q,pick)=>{const pk=["$65,000","$1,000,000"].indexOf(q.o[pickOi(q,pick)])+1||-1;return [   // task 374c: a picked limit lights its own rung in coral
   {cap:"The limits for one accident, plus HST: $3,500 for a minor injury, $65,000 if not catastrophic, $1,000,000 if catastrophic (SABS s. 18 (1), (3))",html:ladder(-1)},
-  {cap:"A sprain, strain or whiplash is a minor injury: medical and rehab together, at most $3,500 plus HST (SABS s. 18 (1))",html:ladder(0)},
-  {cap:"What was already paid under the Minor Injury Guideline is cut off the $3,500 (SABS s. 18 (1))",html:`<div class="sprow"><div class="spx wa" style="flex:.65 1 0">Left of the $3,500</div><div class="spx wn" style="flex:.35 1 0">− already paid under the Guideline</div></div>`+S.note("the piece's size is a sketch, not an amount")}]},
+  {cap:"A sprain, strain or whiplash is a minor injury: medical and rehab together, at most $3,500 plus HST (SABS s. 18 (1))",html:ladder(0,pk)},
+  {cap:"What was already paid under the Minor Injury Guideline is cut off the $3,500 (SABS s. 18 (1))",html:`<div class="sprow"><div class="spx wa" style="flex:.65 1 0">Left of the $3,500</div><div class="spx wn" style="flex:.35 1 0">− already paid under the Guideline</div></div>`+S.note("the piece's size is a sketch, not an amount")}]}},
 /* task 374: three of task 346's questions get a picture of their own (one step that plays; a wrong pick in coral) */
 {id:"hitrun",byId:1,pick:1,title:"HIT-AND-RUN, NEVER IDENTIFIED: WHAT PAYS FOR THE CAR",test:q=>qd(q)==="up71go",steps:hrSteps},
 {id:"lender",byId:1,pick:1,title:"MORTGAGEE OR LOSS PAYEE: THE LENDER IS PAID TOO",test:q=>qd(q)==="k6aypw",
@@ -400,7 +399,7 @@ const C=[
  steps:()=>[{cap:"A paid ticket is a conviction (Provincial Offences Act s. 8 (2)) and shows on the driver's abstract: insurers may charge more or exclude the driver",
   html:seqBox([["Speeding tickets and an at-fault accident","pot"],["On the drivers' abstracts: a paid ticket counts","pot"],["A higher premium, or the insurer <b>excludes</b> the driver","a"]],true)}]},
 /* task 346: market value vs rebuild cost (topics.js "Building" and "RC vs ACV": insure for the rebuild cost, not the market value) */
-{id:"mv",byId:1,title:"INSURE THE REBUILD COST, NOT THE MARKET VALUE",test:q=>qd(q)==="8tfbc2",
+{id:"mv",byId:1,pick:1,title:"INSURE THE REBUILD COST, NOT THE MARKET VALUE",test:q=>qd(q)==="8tfbc2",
  steps:()=>[
   {cap:"Market value is a sale price: the land, the location and the building together",html:'<div class="abbd">MARKET VALUE</div>'+row([["Land","pot"],["Location","pot"],["Building","a"]])},
   {cap:"A fire doesn't destroy the land or the location, so they are cut off",html:'<div class="abbd">MARKET VALUE</div>'+row([["− Land","none"],["− Location","none"],["Building","a"]])},
@@ -410,7 +409,7 @@ const C=[
 /* Batch F: conduct and licensing; the rule's name is the title */
 {id:"conduct",byId:1,title:q=>CR[cq(q)[0]][0],test:q=>!!cq(q),steps:crAll},
 /* 3. Occurrence vs claims-made: topics.js "Occurrence vs claims-made". */
-{id:"occ",title:"OCCURRENCE: when it happens · CLAIMS-MADE: when it's claimed",
+{id:"occ",pick:1,title:"OCCURRENCE: when it happens · CLAIMS-MADE: when it's claimed",
  test:q=>/claims[- ]made|occurrence[- ](form|basis|based|policy|wording|trigger)/i.test(txt(q)),
  steps:q=>[
   {cap:"Occurrence: covers injury or damage that HAPPENS during the policy, whenever the claim comes",html:row([["Before","none"],["Policy period: the injury or damage happens ✓","a"],["Claim comes later: still covered","pot"]])},
@@ -516,7 +515,7 @@ const C=[
 
 /* 11. Subrogation: topics.js: after paying a claim, the insurer steps into the client's shoes and can sue whoever caused the loss to
    get its money back; the client must not give that right away. */
-{id:"subro",title:"SUBROGATION = the insurer steps into the client's shoes",
+{id:"subro",pick:1,title:"SUBROGATION = the insurer steps into the client's shoes",
  test:q=>/subrogat/i.test(txt(q))||/\binsurer recovers?\b.*\bat-fault\b/i.test(txt(q))||qd(q)==="1aq9cyu",
  steps:q=>[
   {cap:"Someone else causes the client's loss",html:row([["Person who caused it","none"],["Client's loss","b"]],true)},

@@ -4466,6 +4466,28 @@ const FEATURES = {
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 
+  // task 374c: item 12 on task 346's older pictures: a wrong pick gets its own line in the coral box (subro, occ, mv, sabs-lim, and every math
+  // step picture such as k8wda9), sabs-lim lights the picked limit's rung in coral, a right pick gets neither; the calendar note is back.
+  "Wrong pick in coral on 346's older pictures and every math step picture; the calendar note (task 374c)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const all = Q.concat(MQ), byId = id => all.find(q => qid(q.q) === id), out = [];
+      const look = (q, k) => { const f = PICS.figure(q, k); if (!f) return null; document.body.appendChild(f); const w = f.querySelector(".spw"), cs = w && getComputedStyle(w);
+        const o = { kind: f.dataset.kind, why: w ? w.textContent : "", coral: !!cs && /224, 108, 82/.test(cs.borderLeftColor) && parseFloat(cs.borderLeftWidth) >= 3,
+          wb: [...f.querySelectorAll(".spx.wb")].map(x => x.textContent), note: (f.querySelector("figcaption") || {}).textContent || "" }; f.remove(); return o; };
+      for (const [id, kind] of [["1aq9cyu", "subro"], ["t0xjvl", "occ"], ["8tfbc2", "mv"], ["307hi4", "sabs-lim"], ["k8wda9", "steps"]]) {
+        const q = byId(id); if (!q) { out.push(id + ": question not found"); continue; }
+        const ok = look(q, q.a); if (!ok || ok.kind !== kind) { out.push(`${id}: picture ${ok ? ok.kind : "none"}, not ${kind}`); continue; }
+        if (ok.why || ok.wb.some(t => /\$/.test(t))) out.push(`${id}: a right pick gets a pick line or a coral rung`);
+        q.o.forEach((o, k) => { if (k === q.a) return; const w = look(q, k);
+          if (!w || !w.why || !w.coral) out.push(`${id}: a pick of "${o.slice(0, 30)}" has no line in the coral box: "${w ? w.why.slice(0, 60) : "no picture"}"`);
+          else if (!(kind === "steps" ? w.why.startsWith("Your pick, " + o) : w.why.startsWith("Your pick: “" + o.slice(0, 12)))) out.push(`${id}: the line is not the pick's own: "${w.why.slice(0, 60)}"`);
+          if (kind === "sabs-lim") { const want = { "$65,000": "Not catastrophic", "$1,000,000": "Catastrophic" }[o];
+            if (want ? !(w.wb.length === 1 && w.wb[0].startsWith(want)) : w.wb.length) out.push(`307hi4: a pick of ${o} lights ${JSON.stringify(w.wb)} in coral`); } }); }
+      const cq = all.find(q => STEPS.calParse(q)), cf = cq && look(cq);
+      if (!cf || cf.kind !== "cal" || cf.note !== "The days are counted from this question's own facts.") out.push(`calendar note: ${cf ? cf.kind + " / " + cf.note : "no calendar picture"}`);
+      return out; });
+    r.forEach(bad);
+  },
   // task 374 (b): the other five of task 346's questions with no picture: one step that plays, the answer box(es) purple, a wrong pick in
   // coral (19dxvuo: the OAP 1 box; all: the pick's own why-not line in the coral box under the picture).
   "Pictures for 346's other five questions: one step that plays, a wrong pick in coral (task 374b)": async (p, s, bad) => {
