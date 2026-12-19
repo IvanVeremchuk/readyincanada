@@ -2638,6 +2638,54 @@ const FEATURES = {
     await tap(p, s, ".calc .cx"); await W(300);
     if (await p.evaluate(() => getComputedStyle(document.querySelector("nav.tabs")).position) !== "sticky") bad("the tab bar does not stick again once the calculator is closed");
   },
+  // task 268: the calculator moves by its head (the handle, or the whole head), stays on screen, keeps its spot through a resize, the next question
+  // and a reload (this visit), a double-click on the handle puts it back; docked on a phone it moves only up and down; arrow keys move it too
+  "Calculator: drag it by its head, it stays on screen and keeps its spot": async (p, s, bad) => {
+    await go(p, "#practice");
+    const ask = () => p.evaluate(() => { const ms = Q.filter(q => CALC.needsMath(q.q, q.o)); setMode("practice"); deck = ms.slice(0, 3); i = 0; answered = false; render(); });
+    const R = () => p.evaluate(() => { const b = document.querySelector(".calc"), r = b.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom), vw: innerWidth, vh: innerHeight, dock: b.classList.contains("dock"), open: !b.hidden }; });
+    const cdp = isPhone(s) ? await p.context().newCDPSession(p) : null;   // a phone drags by touch (the mouse sends no moves in phone emulation)
+    const drag = async (dx, dy) => { const h = await p.$(".calc .cdrag"), bb = await h.boundingBox(), x = bb.x + bb.width / 2, y = bb.y + bb.height / 2;
+      if (cdp) { const T = (type, k) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: x + dx * k / 5, y: y + dy * k / 5 }] });
+        await T("touchStart", 0); for (let k = 1; k <= 5; k++) await T("touchMove", k); await T("touchEnd", 5); }
+      else { await p.mouse.move(x, y); await p.mouse.down(); for (let k = 1; k <= 5; k++) await p.mouse.move(x + dx * k / 5, y + dy * k / 5); await p.mouse.up(); }
+      await W(150); };
+    await p.evaluate(() => sessionStorage.removeItem("ribo-calc-pos"));
+    await ask(); await W(300);
+    if (!(await R()).open) { await tap(p, s, "#quiz .calcbtn"); await W(300); }
+    const a = await R();
+    if (!a.open) return bad("the calculator did not open");
+    const hd = await p.evaluate(() => { const h = document.querySelector(".calc .cdrag"), r = h.getBoundingClientRect(); return { t: h.textContent, l: h.getAttribute("aria-label"), w: r.width, h: r.height }; });
+    if (hd.t !== "⠿" || !/Move the calculator/.test(hd.l || "") || hd.w < 36 || hd.h < 36) bad(`the handle: ${JSON.stringify(hd)}`);
+    try {
+      if (!isPhone(s)) {
+        const card = await p.evaluate(() => Math.round(document.querySelector("#quiz .qcard").getBoundingClientRect().left));
+        if (a.r > card) bad(`on first open the calculator covers the question (${a.r} > ${card})`);
+        await drag(60, 80); const b = await R();
+        if (Math.abs(b.x - a.x - 60) > 2 || Math.abs(b.y - a.y - 80) > 2) bad(`a drag of 60, 80 moved it from ${a.x},${a.y} to ${b.x},${b.y}`);
+        await p.setViewportSize({ width: a.vw - 40, height: a.vh }); await W(300); await p.setViewportSize({ width: a.vw, height: a.vh }); await W(300);
+        await p.evaluate(() => { i = 1; answered = false; render(); }); await W(400);
+        if (!(await R()).open) { await tap(p, s, "#quiz .calcbtn"); await W(300); }
+        const c = await R(); if (Math.abs(c.x - b.x) > 2 || Math.abs(c.y - b.y) > 2) bad(`after a resize and the next question it is at ${c.x},${c.y}, not ${b.x},${b.y}`);
+        await drag(4000, 4000); const d = await R();
+        if (d.r > d.vw - 7 || d.b > d.vh - 7 || d.x < 8 || d.y < 8) bad(`dragged far away it left the screen: ${JSON.stringify(d)}`);
+        await p.reload(); await W(1500); await ask(); await W(400);
+        if (!(await R()).open) { await tap(p, s, "#quiz .calcbtn"); await W(300); }
+        const e = await R(); if (Math.abs(e.x - d.x) > 2 || Math.abs(e.y - d.y) > 2) bad(`after a reload it is at ${e.x},${e.y}, not the spot it was moved to (${d.x},${d.y})`);
+        await p.dblclick(".calc .cdrag"); await W(200); const f = await R();
+        if (Math.abs(f.x - a.x) > 2 || Math.abs(f.y - a.y) > 2) bad(`a double-click on the handle left it at ${f.x},${f.y}, not back at ${a.x},${a.y}`);
+      } else {
+        if (!a.dock) bad("on a phone the calculator is not docked");
+        await drag(30, -200); const b = await R();
+        if (!b.dock || Math.abs(b.y - (a.y - 200)) > 2 || b.x !== a.x || b.w !== a.w) bad(`docked, a drag of 30, -200 moved it from ${a.x},${a.y} to ${b.x},${b.y} (width ${a.w} → ${b.w})`);
+        await drag(0, -4000); const c = await R(); if (c.y < 8) bad(`dragged up it left the screen: top ${c.y}`);
+        await p.focus(".calc .cdrag"); await p.keyboard.press("ArrowDown"); await W(100); const d = await R();
+        if (d.y !== c.y + 16) bad(`ArrowDown on the handle moved it from ${c.y} to ${d.y}`);
+        await p.dblclick(".calc .cdrag"); await W(200); const e = await R();
+        if (Math.abs(e.y - a.y) > 2) bad(`a double-click on the handle left it at top ${e.y}, not back at ${a.y}`);
+      }
+    } finally { await p.evaluate(() => { sessionStorage.removeItem("ribo-calc-pos"); CALC.close && CALC.close(); }); }
+  },
   // task 278: Today's "Do this next" step in the last week is one calm tinted card: no outline or shadow, its number inside it and lined up with the
   // other steps' numbers, the pill on its own line above the title (it touches neither the number nor the title), the text where steps 2-4 start
   "Today: Do this next holds its whole step, number included, the pill on its own line": async (p, s, bad) => {

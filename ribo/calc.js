@@ -19,9 +19,12 @@ const fine=matchMedia("(hover:hover) and (pointer:fine)"),CW=196,GAP=16;
 const css=document.createElement("style");css.textContent=`
 .calc{position:fixed;z-index:60;width:${CW}px;box-sizing:border-box;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:8px 10px 10px}
 .calc[hidden]{display:none}
-.calc .chead{display:flex;justify-content:space-between;align-items:center;gap:4px;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.calc .chead{touch-action:none;cursor:grab;display:flex;justify-content:space-between;align-items:center;gap:4px;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .calc .crec{margin-left:auto;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--accent);font:600 13px var(--body);text-transform:none;letter-spacing:0;cursor:pointer}
 .calc .crec:hover{border-color:var(--accent)}
+.calc .cdrag{flex:none;min-width:36px;min-height:36px;margin:0 2px 0 -8px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);font:700 20px/1 var(--body);cursor:grab;touch-action:none}
+.calc .cdrag:hover,.calc .cdrag:focus-visible{color:var(--accent);background:var(--paper)} .calc .cdrag:focus-visible{outline:2px solid var(--accent)}
+.calc.drag,.calc.drag .chead,.calc.drag .cdrag{cursor:grabbing;-webkit-user-select:none;user-select:none} .calc.drag{box-shadow:0 12px 36px rgba(0,0,0,.24)}
 .calc .cx{border:0;background:none;color:var(--muted);font:600 18px/1 var(--body);padding:4px 6px;margin-right:-6px;cursor:pointer;border-radius:6px}
 .calc .cexpr{font:13px var(--mono);color:var(--muted);min-height:18px;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:rtl;margin-top:4px}
 .calc .cexpr span{direction:ltr;unicode-bidi:isolate}
@@ -50,7 +53,7 @@ document.head.appendChild(css);
 
 const box=document.createElement("section");box.className="calc";box.hidden=true;box.setAttribute("aria-label","Calculator");box.setAttribute("data-noabbr","");
 const K=[["(","z op"],[")","z op"],["C","clear"],["⌫","back"],["%","op"],["÷","op"],["7"],["8"],["9"],["×","op"],["4"],["5"],["6"],["−","op"],["1"],["2"],["3"],["+","op"],["0","z"],["."],["=","eq"]];
-box.innerHTML=`<div class="chead"><span>Calculator</span><button type="button" class="crec" hidden>Recipes</button><button type="button" class="cx" aria-label="Close the calculator">×</button></div>
+box.innerHTML=`<div class="chead"><button type="button" class="cdrag" aria-label="Move the calculator (arrow keys; double-click puts it back)" title="Drag to move. Double-click: back to its place.">⠿</button><span>Calculator</span><button type="button" class="crec" hidden>Recipes</button><button type="button" class="cx" aria-label="Close the calculator">×</button></div>
 <div class="cexpr" aria-hidden="true"><span></span></div><output class="cres" aria-live="polite">0</output>
 <div class="ckeys">${K.map(([t,c])=>`<button type="button" data-k="${t}"${c?` class="${c==="clear"||c==="back"?"op":c}"`:""}>${t}</button>`).join("")}</div>
 ${fine.matches?'<p class="chint">Click it, then type. Esc closes.</p>':""}`;
@@ -97,18 +100,40 @@ let owner=null;   // task 242: the "Your turn" box whose button opened the calcu
 /* a box inside a folded <details> keeps its layout boxes in some browsers, so the fold is asked directly */
 function shown(z){if(!z.isConnected||!z.getClientRects().length)return false;for(let d=z.closest("details");d;d=d.parentElement&&d.parentElement.closest("details"))if(!d.open)return false;return true}
 function room(c){const r=c.getBoundingClientRect();return r.left-GAP-CW>=8?r.left-GAP-CW:null}
+/* task 268: moved by its head (drag, or arrow keys on the handle), it keeps that spot for this visit: place() puts it back there, kept on screen.
+   Beside the question it moves anywhere; docked (a phone, or no room) it moves only up and down. A double-click on the handle forgets the spot. */
+const PK="ribo-calc-pos";let pos=(()=>{try{return JSON.parse(sessionStorage.getItem(PK))||{}}catch(e){return {}}})();
+const keep=()=>{try{sessionStorage.setItem(PK,JSON.stringify(pos))}catch(e){}};
+const clampX=x=>Math.round(Math.max(8,Math.min(innerWidth-box.offsetWidth-8,x))),clampY=y=>Math.round(Math.max(8,Math.min(innerHeight-box.offsetHeight-8,y)));
 function place(){let c=owner||card();if(!c)return;
   if(c.closest(".mrpanel"))c=document.querySelector(".wrap")||c;   // opened from a recipe in the Recipes panel: it stands left of the page, or docks; never over the page
   const x=room(c);
-  if(x!==null){box.classList.remove("dock");dockPad(false);box.style.left=x+"px";box.style.bottom="";box.style.top=Math.max(8,Math.min(150,innerHeight-box.offsetHeight-12))+"px";return}
+  if(x!==null){box.classList.remove("dock");dockPad(false);box.style.bottom="";
+    if(pos.free){box.style.left=clampX(pos.free[0])+"px";box.style.top=clampY(pos.free[1])+"px";return}
+    box.style.left=x+"px";box.style.top=Math.max(8,Math.min(150,innerHeight-box.offsetHeight-12))+"px";return}
   if(auto){close();return}   // no room left of the question any more: a calculator nobody asked for goes away
-  box.classList.add("dock");box.style.left="";box.style.top="";dockPad(true);document.body.style.setProperty("--calcdock",(box.offsetHeight+24)+"px")}
+  box.classList.add("dock");box.style.left="";dockPad(true);document.body.style.setProperty("--calcdock",(box.offsetHeight+24)+"px");
+  if(pos.dock!=null){box.style.top=clampY(pos.dock)+"px";box.style.bottom="auto"}else{box.style.top="";box.style.bottom=""}}
+function moveTo(x,y){const dock=box.classList.contains("dock");
+  if(dock){pos.dock=clampY(y);box.style.top=pos.dock+"px";box.style.bottom="auto"}
+  else{pos.free=[clampX(x),clampY(y)];box.style.left=pos.free[0]+"px";box.style.top=pos.free[1]+"px"}}
+{const head=box.querySelector(".chead"),hd=box.querySelector(".cdrag");let drag=null;
+  head.addEventListener("pointerdown",e=>{if(e.button>0||(e.target.closest("button")&&e.target!==hd))return;const r=box.getBoundingClientRect();
+    drag={dx:e.clientX-r.left,dy:e.clientY-r.top,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};e.preventDefault()});
+  head.addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.id)return;
+    if(!drag.moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;drag.moved=true;box.classList.add("drag");try{head.setPointerCapture(e.pointerId)}catch(x){}}   // a click or double-click stays a click
+    moveTo(e.clientX-drag.dx,e.clientY-drag.dy)});
+  const end=e=>{if(!drag||e.pointerId!==drag.id)return;if(drag.moved)keep();drag=null;box.classList.remove("drag")};
+  head.addEventListener("pointerup",end);head.addEventListener("pointercancel",end);
+  hd.addEventListener("keydown",e=>{const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();
+    const r=box.getBoundingClientRect();moveTo(r.left+d[0],r.top+d[1]);keep()});
+  hd.addEventListener("dblclick",()=>{pos={};keep();place()})}
 /* touch body's class only on a real change: the observer below watches it, and a no-op write still counts as a change */
 function dockPad(on){if(document.body.classList.contains("calcdock")!==on)document.body.classList.toggle("calcdock",on)}
 const rec=box.querySelector(".crec");rec.onclick=()=>{if(window.RECIPES&&RECIPES.open)RECIPES.isOpen()?RECIPES.close():RECIPES.open()};
 function open(byItself){rec.hidden=!(window.RECIPES&&RECIPES.open);const was=isOpen;if(!isOpen){ex="";done=false;paint()}isOpen=true;auto=byItself;box.hidden=false;place();sync();if(!was)fit()}
 /* task 275: opened docked, the page moves up so the answers end above the calculator; the question's first line stays below the tab bar */
-function fit(){if(!box.classList.contains("dock"))return;const c=owner||card();if(!c)return;
+function fit(){if(!box.classList.contains("dock")||pos.dock!=null)return;const c=owner||card();if(!c)return;
   const nav=document.querySelector("nav.tabs"),nb=nav&&/sticky|fixed/.test(getComputedStyle(nav).position)?Math.max(0,nav.getBoundingClientRect().bottom):0,top=box.getBoundingClientRect().top;
   const end=(c.querySelector(".opts")||c).getBoundingClientRect().bottom,start=(c.querySelector(".qtext")||c).getBoundingClientRect().top;
   if(end>top-8){const d=Math.min(end-top+8,start-nb-8);if(d>0)scrollBy({top:d})}}
