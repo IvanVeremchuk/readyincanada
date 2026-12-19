@@ -1721,6 +1721,125 @@ const FEATURES = {
   },
 
   // task 242: "Your turn" under a step-by-step explainer gets the same Calculator button as a math question in Practice or a mock
+  // task 245: the math recipes in three forms (recipes.js): a picture that plays only when tapped, the calculator keys one by one, a worked example.
+  // A panel beside the calculator, a Cards deck, and a button on every recipe card of #last. The words and sums are the checked cards' own (last-look.html).
+  "Math recipes: picture, keys and worked example for all 32, beside the calculator, in Cards and on #last": async (p, s, bad) => {
+    await go(p, "#practice"); await W(600);
+    const d = await p.evaluate(async () => { const R = window.RECIPES; if (!R || !R.list || !window.CALC || !CALC.press) return null;
+      const doc = new DOMParser().parseFromString(await (await fetch("last-look.html")).text(), "text/html");
+      const tx = el => { if (!el) return ""; const c = el.cloneNode(true); c.querySelectorAll("br").forEach(b => b.replaceWith("\n")); return c.textContent.trim(); };
+      // seven lines say the card's rule without "share" or "pro rata ... share": they are this file's own words
+      const OWN = new Set(["1.trap", "3.trap", "10.trap", "18.trap", "21.steps.0", "25.use", "28.steps.0"]), diff = [];
+      const same = (key, mine, theirs) => { if (!OWN.has(key) && mine !== theirs) diff.push(`${key}: "${String(mine).slice(0, 70)}" is not the card's "${String(theirs).slice(0, 70)}"`); };
+      R.list.forEach(r => { const sec = doc.getElementById("rcp-" + r.n); if (!sec) { diff.push(r.n + ": no such card"); return; }
+        const ols = [...sec.querySelectorAll("ol.rsteps")].map(o => [...o.children].map(tx)), part = c => tx(sec.querySelector(c)).replace(/^(Use when|Trap|Source):\s*/, "");
+        same(r.n + ".title", r.n + ". " + r.t, tx(sec.querySelector("h3"))); same(r.n + ".use", r.use, part(".ruse")); same(r.n + ".trap", r.trap, part(".rtrap")); same(r.n + ".src", r.src, part(".rsource"));
+        same(r.n + ".example", ("Example (" + r.exl + "): " + r.ex).trim(), tx(sec.querySelector(".rex")));
+        if (ols.length < 2 || ols[0].length !== r.steps.length || ols[1].length !== r.lines.length) { diff.push(r.n + ": not the card's steps"); return; }
+        r.steps.forEach((x, k) => same(r.n + ".steps." + k, x, ols[0][k])); r.lines.forEach((x, k) => same(r.n + ".lines." + k, x.replace(/\*\*/g, ""), ols[1][k])); });
+      const wrong = []; let n = 0;   // every row of keys, through the calculator's own arithmetic
+      R.list.forEach(r => r.steps.forEach((x, k) => R.sums(r.lines[k] || (r.more && r.more[k]) || "").forEach(q => { if (!q.keys) return; n++;
+        const v = CALC.calc(q.keys.slice(0, 3).join("")), want = parseFloat(q.res.replace(/[$,%]/g, "")); if (v !== want) wrong.push(`${r.n}: ${q.txt} (the calculator says ${v})`); })));
+      const words = JSON.stringify(R.list) + JSON.stringify(window.MATHCARDS || []);
+      return { n: R.list.length, check: R.check(), diff, sums: n, wrong, banned: (words.match(/[^"]{0,30}(?:\bshare|proportion)[^"]{0,20}/gi) || []).slice(0, 3),
+        noPic: R.list.filter(r => !r.pic || r.pic.st.length !== r.steps.length || r.pic.st.some(x => !x.c)).map(r => r.n), deck: (window.MATHCARDS || []).length }; });
+    if (!d) return bad("recipes.js or the calculator's press() did not load");
+    if (d.n !== 32 || d.deck !== 32) bad(`${d.n} recipes, ${d.deck} cards (32 each)`);
+    if (d.check.length) bad(`sums or pictures that don't add up: ${d.check.slice(0, 4).join("; ")}`);
+    if (d.diff.length) bad(`not the checked card's words: ${d.diff.slice(0, 3).join("; ")}`);
+    if (d.sums < 80) bad(`only ${d.sums} rows of keys`);
+    if (d.wrong.length) bad(`keys that give another result: ${d.wrong.slice(0, 3).join("; ")}`);
+    if (d.banned.length) bad(`"share" or "proportion": ${d.banned.join(" | ")}`);
+    if (d.noPic.length) bad(`no picture step for each calculator step: recipes ${d.noPic.join(", ")}`);
+    // the panel opens from the calculator's Recipes button and sits clear of the calculator
+    await p.evaluate(() => { document.querySelectorAll("#quiz .calcbtn").forEach(b => { if (CALC.isOpen()) b.click(); }); CALC.openFor(document.querySelector("#quiz .qcard") || document.querySelector("#v-practice")); }); await W(300);
+    const rb = await p.evaluate(() => { const b = document.querySelector(".calc .crec"); return b && !b.hidden ? Math.round(b.getBoundingClientRect().height) : 0; });
+    if (rb < 36) return bad(`the Recipes button on the calculator is ${rb}px tall`);
+    await tap(p, s, ".calc .crec"); await W(400);
+    const v = await p.evaluate(() => { const P = document.querySelector(".mrpanel"), c = document.querySelector(".calc").getBoundingClientRect(), r = P ? P.getBoundingClientRect() : null;
+      return { open: !!P && !P.hidden && RECIPES.isOpen(), n: P ? P.querySelectorAll(".mrl").length : 0, groups: P ? P.querySelectorAll(".mrg").length : 0,
+        low: P ? [...P.querySelectorAll(".mrl, .mrphead button:not([hidden]), input")].filter(b => b.getBoundingClientRect().height < 43.5).length : -1,
+        over: r ? !(r.right <= c.left + 1 || r.left >= c.right - 1 || r.bottom <= c.top + 1 || r.top >= c.bottom - 1) : true,
+        inView: r ? r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 : false, calc: CALC.isOpen(), read: P ? !P.closest("[data-noread]") : true }; });
+    if (!v.open || v.n !== 32 || v.groups !== 9) return bad(`the panel after a tap on Recipes: ${JSON.stringify(v)}`);
+    if (v.low) bad(`${v.low} things to tap in the panel are under 44px`);
+    if (v.over || !v.inView || !v.calc) bad(`the panel covers the calculator, is off the screen, or closed it: ${JSON.stringify(v)}`);
+    if (v.read) bad("the panel would be read aloud");
+    const find = async w => { await p.evaluate(w => { const i = document.querySelector(".mrpanel input"); i.value = w; i.dispatchEvent(new Event("input", { bubbles: true })); }, w); await W(200); return p.$$eval(".mrpanel .mrl", b => b.map(x => x.dataset.n).join(",")); };
+    const f1 = await find("trailer"); if (f1 !== "7") bad(`"trailer" finds recipes "${f1}", not 7`);
+    await find("");
+    await p.evaluate(() => document.querySelector('.mrpanel .mrl[data-n="1"]').scrollIntoView({ block: "center" })); await W(150); await tap(p, s, '.mrpanel .mrl[data-n="1"]'); await W(400);
+    const cs = () => p.evaluate(() => { const c = document.querySelector(".mrpanel .mr"); if (!c) return null; const g = sel => [...c.querySelectorAll(sel)];
+      return { cap: c.querySelector(".mrcap").textContent, pos: c.dataset.step, on: g("ol li.on").map(li => li.dataset.k).join(","), green: g('.mrpic .pc[data-s="g"]').length, orange: g('.mrpic .pc[data-s="O"]').length, drop: g('.mrpic .pc[data-s="O"]').map(e => getComputedStyle(e).transform)[0] || "",
+        coins: g('.mrpic .cn[data-s="O"]').length, cut: (() => { const x = c.querySelector('.sl[data-s="o"]'); return x ? getComputedStyle(x.querySelector(".cut")).transform + " " + x.querySelector("text").textContent : ""; })(), dim: g(".mrrow.dim").length, val: g(".mrval").map(b => b.textContent).join("|"), play: c.querySelector(".mrplay").textContent, forms: g(".mrh").map(h => h.textContent).join(" / "),
+        keys: g(".mrkrow").length, lines: g(".mrlines li").length, text: c.textContent, low: g("button").filter(b => b.getBoundingClientRect().height < 43.5).length,
+        wide: c.scrollWidth > c.clientWidth + 1 || document.scrollingElement.scrollWidth > innerWidth + 1, res: document.querySelector(".calc .cres").textContent }; });
+    let c = await cs();
+    if (!c) return bad("a tap on recipe 1 did not open it");
+    if (c.forms !== "1. The picture / 2. The calculator, key by key / 3. A worked example") bad(`the three forms: ${c.forms}`);
+    if (c.keys !== 4 || c.lines !== 4 || !/Mock exam 1, Q5/.test(c.text) || !/Trap:/.test(c.text) || !/OAP 1 s\. 6\.4\.2/.test(c.text)) bad(`recipe 1: ${c.keys} rows of keys, ${c.lines} example lines`);
+    if (/\bshare|proportion/i.test(c.text)) bad("recipe 1 says share or proportion");
+    if (c.low) bad(`${c.low} buttons in the recipe are under 44px`);
+    if (c.wide) bad("the recipe scrolls sideways");
+    await W(3200); c = await cs();
+    if (c.pos !== "0" || c.on || c.green || c.dim) bad(`the picture moved before a tap: ${JSON.stringify({ pos: c.pos, on: c.on, green: c.green })}`);
+    const next = async () => { await p.evaluate(() => document.querySelector(".mrpanel .mrnext").scrollIntoView({ block: "center" })); await W(120); await tap(p, s, ".mrpanel .mrnext"); await W(900); };
+    await next(); await next(); c = await cs();
+    if (c.pos !== "2" || c.on !== "1,1" || c.green !== 7 || c.orange !== 3 || !/^Step 2 of 4\s*8,000 × 0\.70 = 5,600/.test(c.cap) || !/\$5,600/.test(c.val)) bad(`step 2 of recipe 1: ${JSON.stringify({ pos: c.pos, on: c.on, green: c.green, orange: c.orange, val: c.val })}`);
+    if (!c.dim) bad("the rows step 2 doesn't use are not dimmed");
+    if (!/^matrix\(1, 0, 0, 1, 0, 14\)$/.test(c.drop)) bad(`"100 − 30": your 3 blocks are not cut off the damage (they have not dropped): "${c.drop}"`);
+    // one tap on Play runs the whole picture, from the start, on one screen; what is subtracted is cut off; the words stay few
+    await p.evaluate(() => { const c = document.querySelector(".mrpanel .mr"); c._go(0); c.querySelector(".mrplay").scrollIntoView({ block: "center" }); }); await W(200); await tap(p, s, ".mrpanel .mrplay"); await W(1200);
+    const one = await p.evaluate(() => { const c = document.querySelector(".mrpanel .mr"), b = c.querySelector(".mrstage").getBoundingClientRect(), v = document.querySelector(".mrpbody").getBoundingClientRect(); return { top: Math.round(b.top - v.top), under: Math.round(v.bottom - b.bottom) }; });
+    if (one.top < -1 || one.under < -1) bad(`while it plays, the picture with its sum and buttons is not all on screen: ${JSON.stringify(one)}`);
+    await W(7000); c = await cs();
+    if (c.pos !== "4" || c.coins !== 7 || !/DC-PD pays \$5,250/.test(c.val) || !/Again/.test(c.play)) bad(`after one tap on Play: ${JSON.stringify({ pos: c.pos, coins: c.coins, val: c.val, play: c.play })}`);
+    if (!/^matrix\(1, 0, 0, 1, 0, 14\) −\$350$/.test(c.cut)) bad(`the $350 is not cut out of the green bar and dropped: "${c.cut}"`);
+    const fit = await p.evaluate(() => { let tall = 0, worst = 0, words = 0, long = ""; const room = document.querySelector(".mrpbody").clientHeight; RECIPES.list.forEach(r => { RECIPES.open(r.n); const c = document.querySelector(".mrpanel .mr");
+        for (let k = 1; k <= r.pic.st.length; k++) { c._go(k); const h = Math.round(c.querySelector(".mrstage").getBoundingClientRect().height); if (h > tall) { tall = h; worst = r.n; }
+          const t = c.querySelector(".mrlb").textContent; if (t.split(/\s+/).length > words) { words = t.split(/\s+/).length; long = t; } } }); RECIPES.open(1); return { tall, worst, words, long, room }; });
+    if (fit.tall > fit.room) bad(`the picture of recipe ${fit.worst} with its sum and buttons is ${fit.tall}px tall: more than the ${fit.room}px on screen`);
+    if (fit.words > 9) bad(`${fit.words} words under a picture: "${fit.long}"`);
+    // a row of keys: the calculator presses them one by one
+    await p.evaluate(() => document.querySelectorAll(".mrpanel .mrkrow")[1].scrollIntoView({ block: "center" })); await W(150); await tap(p, s, '.mrpanel .mrkrow[data-k="1"]'); await W(3600); c = await cs();
+    if (c.res !== "5,600" || c.pos !== "2") bad(`a tap on the keys 8000 × 0.70 = left the calculator at "${c.res}" and the picture at "${c.pos}"`);
+    if (await p.evaluate(() => { const a = document.querySelector(".mrpanel").getBoundingClientRect(), b = document.querySelector(".calc").getBoundingClientRect(); return document.body.classList.contains("calcdock") && a.bottom > b.top + 1; })) bad("after a tap on a row of keys the panel still covers the docked calculator");
+    await tap(p, s, ".mrpanel .mrback"); await W(300);
+    if ((await p.$$eval(".mrpanel .mrl", b => b.length)) !== 32) bad("All recipes did not bring the list back");
+    await tap(p, s, ".mrpanel .mrx"); await W(300);
+    if (await p.evaluate(() => RECIPES.isOpen() || !CALC.isOpen())) bad("the × did not close the panel, or closed the calculator opened for the question");
+    // Cards: the deck, and the link from a turned card to its picture
+    await go(p, "#cards"); await W(400);
+    const dk = await p.evaluate(() => { const b = [...document.querySelectorAll("#deckChips .chip")].find(b => /^Math recipes \(\d+ of 32 known\)/.test(b.textContent)); if (!b) return null; b.click(); return { front: document.getElementById("ffront").textContent }; });
+    if (!dk || !/^Math: .+ Which calculator steps\?$/.test(dk.front)) bad(`the Math recipes deck: ${JSON.stringify(dk)}`);
+    else { await tap(p, s, "#fcard"); await W(600);
+      const bk = await p.evaluate(() => { const a = document.querySelector("#fsee:not([hidden]) a[data-recipe]"); return { back: document.getElementById("fback").textContent, link: a ? a.textContent : "", n: a ? a.dataset.recipe : "", h: a ? Math.round(a.getBoundingClientRect().height) : 0 }; });
+      if (!/^1\. .+ Example \(.+\): /.test(bk.back)) bad(`the back of a math card: ${bk.back.slice(0, 80)}`);
+      if (!/picture/.test(bk.link)) bad("a turned math card has no link to its picture");
+      else { await tap(p, s, "#fsee a[data-recipe]"); await W(500);
+        const o = await p.evaluate(() => { const c = document.querySelector(".mrpanel:not([hidden]) .mr"); return c ? c.dataset.n : ""; });
+        if (!o || o !== bk.n) bad(`the card's link opened recipe "${o}", not ${bk.n}`); await p.evaluate(() => RECIPES.close()); }
+      const other = await p.evaluate(() => { [...document.querySelectorAll("#deckChips .chip")].find(b => /^Numbers/.test(b.textContent)).click(); document.getElementById("fcard").click(); return !!document.querySelector("#fsee:not([hidden]) a[data-recipe]"); });
+      if (other) bad("a Numbers card shows the recipe link"); }
+    // #last: every recipe card has the button; it opens the picture in place and leaves the card's own "more" alone
+    await go(p, "#last"); await W(3000);
+    const L = await p.evaluate(() => { const bs = [...document.querySelectorAll("#v-last section.rcp .mrgo button")]; return { n: bs.length, low: bs.filter(b => b.getBoundingClientRect().height < 43.5).length, read: bs.filter(b => !b.closest("[data-noread]")).length }; });
+    if (L.n !== 32 || L.low || L.read) return bad(`the buttons on #last: ${JSON.stringify(L)}`);
+    const lt = async sel => { await p.evaluate(sel => document.querySelector(sel).scrollIntoView({ block: "center" }), sel); await W(200); await tap(p, s, sel); await W(700); };
+    await lt("#rcp-18 .mrgo button");
+    const ws = () => p.evaluate(() => { const c = document.querySelector("#rcp-18 .mr"); return { rows: c ? c.querySelectorAll(".mrrow").length : 0, more: document.querySelectorAll("#v-last .nmore").length, exp: document.querySelector("#rcp-18").getAttribute("aria-expanded"),
+      wide: document.scrollingElement.scrollWidth > innerWidth + 1, val: c ? [...c.querySelectorAll(".mrval")].map(b => b.textContent).join("|") : "", third: c ? c.querySelectorAll(".mrlines").length : 0 }; });
+    let w = await ws();
+    if (w.rows !== 4 || w.third) bad(`the picture on the co-insurance card: ${JSON.stringify(w)}`);
+    if (w.wide) bad("#last scrolls sideways with a picture open");
+    for (let k = 0; k < 4; k++) await lt("#rcp-18 .mr .mrnext");
+    await lt("#rcp-18 .mr .mrcap"); w = await ws();
+    if (!/paid \$60,000/.test(w.val)) bad(`step 4 of the co-insurance picture: ${w.val}`);
+    if (w.more || w.exp === "true") bad("a tap inside the picture opened the card's own 'more'");
+    await lt("#rcp-18 .mrgo button"); w = await ws();
+    if (w.rows) bad("the button did not hide the picture again");
+  },
+
   "Calculator on 'Your turn': the button opens the same calculator, by touch too": async (p, s, bad) => {
     await go(p, "#practice");
     const info = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)), ds = [...document.querySelectorAll("#xplList details")];

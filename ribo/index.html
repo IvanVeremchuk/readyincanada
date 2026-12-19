@@ -1845,6 +1845,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <script src="mock/gaps.js?v=3"></script>
 <script src="tracks.js?v=8"></script>
 <script src="bookdeck.js?v=4"></script>
+<script src="recipes.js?v=1"></script>
 <script>
 const DOMAINS={gen:"General",auto:"Auto",hab:"Habitational",com:"Commercial",trv:"Travel"};
 
@@ -2369,6 +2370,8 @@ const DECKS={
 if((window.LAWCARDS||[]).length)DECKS.laws={n:"Laws",c:window.LAWCARDS.map(c=>[c[0],c[1]])};
 /* "Where is it in the book?": front = a checked cite summary, back = its section and heading (bookdeck.js, built and checked by tools/build-bookdeck.mjs); 10 a round, policy first */
 if((window.BOOKCARDS||[]).length)DECKS.book={n:"Where is it in the book?",c:window.BOOKCARDS,round:10};
+/* "Math recipes" (task 245): front = the kind of calculation, back = its calculator steps and worked example (recipes.js, from the checked recipe cards); a turned card links to its picture and keys */
+if((window.MATHCARDS||[]).length)DECKS.math={n:"Math recipes",c:window.MATHCARDS};
 const cardMem=store.get("ribo-cards",{});   // "deck|front" -> {k: times known in a row, t: last seen}
 let deckKey=store.get("ribo-deck","abbr"),queue=[],curCard=null,flipped=false;
 function cid(c){return deckKey+"|"+c[0]}
@@ -2802,7 +2805,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="realdocs.js?v=2"></script>
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
-<script src="calc.js?v=2"></script>
+<script src="calc.js?v=3"></script>
 <script src="examday.js?v=3"></script>
 <script src="night.js?v=2"></script>
 <script src="mock/weak.js?v=2"></script>

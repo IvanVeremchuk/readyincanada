@@ -4,6 +4,7 @@
    Phones and narrow windows: it never opens by itself; the small "Calculator" button on a math question opens it.
    Its result is display only: it never picks, fills or marks an answer. It is fixed in place, so nothing on the page moves.
    Brackets ( ) work too (task 242): the inner sum first. It is our own calculator, not a copy of the exam's.
+   "Recipes" in its head opens the math recipes beside it (task 245, recipes.js), which can press a row of keys here one by one.
    Keys: + - * / = % ( ) . and the number pad work while it is open; after a click on it, digits, Enter, Backspace, C and Esc do too. */
 (()=>{
 const AMT=/\$\s?\d[\d,]*(?:\.\d+)?|\b\d+(?:\.\d+)?\s?%/g;
@@ -18,7 +19,9 @@ const fine=matchMedia("(hover:hover) and (pointer:fine)"),CW=196,GAP=16;
 const css=document.createElement("style");css.textContent=`
 .calc{position:fixed;z-index:60;width:${CW}px;box-sizing:border-box;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:8px 10px 10px}
 .calc[hidden]{display:none}
-.calc .chead{display:flex;justify-content:space-between;align-items:center;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.calc .chead{display:flex;justify-content:space-between;align-items:center;gap:4px;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.calc .crec{margin-left:auto;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--accent);font:600 13px var(--body);text-transform:none;letter-spacing:0;cursor:pointer}
+.calc .crec:hover{border-color:var(--accent)}
 .calc .cx{border:0;background:none;color:var(--muted);font:600 18px/1 var(--body);padding:4px 6px;margin-right:-6px;cursor:pointer;border-radius:6px}
 .calc .cexpr{font:13px var(--mono);color:var(--muted);min-height:18px;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:rtl;margin-top:4px}
 .calc .cexpr span{direction:ltr;unicode-bidi:isolate}
@@ -32,7 +35,7 @@ const css=document.createElement("style");css.textContent=`
 .calc .ckeys .z{grid-column:span 2}
 .calc .chint{margin:7px 0 0;font-size:12px;line-height:1.3;color:var(--muted)}
 .calc.dock{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
-body.calcdock{padding-bottom:372px}
+body.calcdock{padding-bottom:var(--calcdock,372px)}
 .calcbtn{border:1px solid var(--line);background:var(--paper);color:var(--accent);font:600 12px/13px var(--mono);text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:0 9px;cursor:pointer;margin:-1px 0 -1px auto}   /* no taller than the tags: the row must not grow */
 .calcbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .xquiz h4.xcalch{display:flex;align-items:center;gap:10px} .calcbtn.xcalc{margin:0 0 0 auto;min-height:44px;padding:0 14px;font-size:13px}
@@ -41,7 +44,7 @@ document.head.appendChild(css);
 
 const box=document.createElement("section");box.className="calc";box.hidden=true;box.setAttribute("aria-label","Calculator");box.setAttribute("data-noabbr","");
 const K=[["(","z op"],[")","z op"],["C","clear"],["⌫","back"],["%","op"],["÷","op"],["7"],["8"],["9"],["×","op"],["4"],["5"],["6"],["−","op"],["1"],["2"],["3"],["+","op"],["0","z"],["."],["=","eq"]];
-box.innerHTML=`<div class="chead"><span>Calculator</span><button type="button" class="cx" aria-label="Close the calculator">×</button></div>
+box.innerHTML=`<div class="chead"><span>Calculator</span><button type="button" class="crec" hidden>Recipes</button><button type="button" class="cx" aria-label="Close the calculator">×</button></div>
 <div class="cexpr" aria-hidden="true"><span></span></div><output class="cres" aria-live="polite">0</output>
 <div class="ckeys">${K.map(([t,c])=>`<button type="button" data-k="${t}"${c?` class="${c==="clear"||c==="back"?"op":c}"`:""}>${t}</button>`).join("")}</div>
 ${fine.matches?'<p class="chint">Click it, then type. Esc closes.</p>':""}`;
@@ -91,10 +94,11 @@ function room(c){const r=c.getBoundingClientRect();return r.left-GAP-CW>=8?r.lef
 function place(){const c=owner||card();if(!c)return;const x=room(c);
   if(x!==null){box.classList.remove("dock");dockPad(false);box.style.left=x+"px";box.style.bottom="";box.style.top=Math.max(8,Math.min(150,innerHeight-box.offsetHeight-12))+"px";return}
   if(auto){close();return}   // no room left of the question any more: a calculator nobody asked for goes away
-  box.classList.add("dock");box.style.left="";box.style.top="";dockPad(true)}
+  box.classList.add("dock");box.style.left="";box.style.top="";dockPad(true);document.body.style.setProperty("--calcdock",(box.offsetHeight+24)+"px")}
 /* touch body's class only on a real change: the observer below watches it, and a no-op write still counts as a change */
 function dockPad(on){if(document.body.classList.contains("calcdock")!==on)document.body.classList.toggle("calcdock",on)}
-function open(byItself){if(!isOpen){ex="";done=false;paint()}isOpen=true;auto=byItself;box.hidden=false;place();sync()}
+const rec=box.querySelector(".crec");rec.onclick=()=>{if(window.RECIPES&&RECIPES.open)RECIPES.isOpen()?RECIPES.close():RECIPES.open()};
+function open(byItself){rec.hidden=!(window.RECIPES&&RECIPES.open);if(!isOpen){ex="";done=false;paint()}isOpen=true;auto=byItself;box.hidden=false;place();sync()}
 function close(){if(!isOpen){owner=null;return}isOpen=false;auto=false;lastIn=false;owner=null;box.hidden=true;box.classList.remove("dock");dockPad(false);
   if(box.contains(document.activeElement))document.activeElement.blur();sync()}
 /* every Calculator button: pressed only on the one whose question the calculator is open for */
@@ -148,6 +152,7 @@ document.addEventListener("keydown",e=>{if(!isOpen||e.ctrlKey||e.metaKey||e.altK
   if(k==="Escape"&&inside){e.preventDefault();e.stopPropagation();close();return}
   if(!v)return;e.preventDefault();if(!e.repeat||v!=="=")press(v)},true);
 
-window.CALC={needsMath,wantsCalc,calc,isOpen:()=>isOpen,check,turns,openFor:z=>{owner=z;open(false);ex="";done=false;paint()}};   // read by tools/regress.mjs
+window.CALC={needsMath,wantsCalc,calc,isOpen:()=>isOpen,check,turns,openFor:z=>{owner=z;open(false);ex="";done=false;paint()},
+  press,ensure:z=>{if(!isOpen){owner=z;open(false)}}};   /* press, ensure: the math recipes press a row of keys (recipes.js) */   // read by tools/regress.mjs
 check();turns();
 })();
