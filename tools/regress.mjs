@@ -1750,6 +1750,41 @@ const FEATURES = {
   // task 242: "Your turn" under a step-by-step explainer gets the same Calculator button as a math question in Practice or a mock
   // task 245: the math recipes in three forms (recipes.js): a picture that plays only when tapped, the calculator keys one by one, a worked example.
   // A panel beside the calculator, a Cards deck, and a button on every recipe card of #last. The words and sums are the checked cards' own (last-look.html).
+  // task 272: the 40 longest mock explanations were cut to the rule, the sum and one short line per wrong answer;
+  // a sum that has a math recipe links to that recipe's picture, under the answer and in a mock's results
+  "Mock explanations cut short: rule, sum, one line per wrong answer, and a link to the recipe's picture": async (p, s, bad) => {
+    await go(p, "#practice"); await W(500);
+    const CUT = [["exam1", 9, 3], ["exam4", 17, 0], ["exam4", 7, 0], ["exam5", 30, 4], ["exam5", 20, 5], ["gaps", 15, 3], ["exam4", 73, 0], ["exam3", 71, 3], ["exam5", 36, 3], ["exam5", 11, 4], ["exam5", 52, 8], ["exam5", 0, 6], ["exam5", 106, 0], ["exam4", 3, 0], ["exam4", 110, 0], ["exam1", 35, 0], ["exam5", 19, 4], ["exam4", 114, 5], ["exam5", 61, 0], ["exam5", 78, 0], ["exam4", 12, 0], ["exam5", 57, 0], ["exam3", 29, 0], ["exam1", 11, 0], ["exam1", 25, 4], ["exam5", 60, 0], ["exam3", 13, 0], ["exam3", 4, 0], ["exam4", 49, 4], ["exam3", 15, 4], ["exam5", 45, 0], ["exam1", 28, 0], ["exam2", 27, 0], ["exam3", 89, 2], ["exam4", 4, 0], ["exam5", 29, 0], ["exam1", 47, 0], ["exam2", 25, 0], ["exam4", 74, 0], ["exam5", 10, 18]];   // file, place in the file (from 0), math recipe (0 = none)
+    const r = await p.evaluate(CUT => { const out = { bad: [], links: 0 }, words = t => t.trim().split(/\s+/).length;
+      CUT.forEach(([f, i, mr]) => { const q = window.RIBO_MOCKS[f].q[i], id = f + " Q" + (i + 1), w = whyNot(q);
+        if (!w || w.items.length !== 3 || w.items.some(it => it.ois.length !== 1)) out.bad.push(id + ": not one line per wrong answer");
+        if (/\bshares?\b|proportion/i.test(q.e)) out.bad.push(id + ": says share or proportion");
+        if (words(q.e) > 115) out.bad.push(id + ": " + words(q.e) + " words");
+        if ((q.mr || 0) !== mr) out.bad.push(id + ": recipe " + q.mr + ", not " + mr);
+        const el = missEl(q, null, false), a = el.querySelector(".mbody .mrq a");
+        if (mr) { out.links++; const rec = RECIPES.list.find(x => x.n === mr); if (!a || +a.dataset.recipe !== mr || !rec || !a.textContent.includes(rec.t)) out.bad.push(id + ": no link to recipe " + mr + " in the mock result"); }
+        else if (a) out.bad.push(id + ": a recipe link with no recipe");
+        if (el.querySelectorAll(".mbody .wnl li").length !== 3) out.bad.push(id + ": the mock result does not list three wrong answers"); });
+      out.all = new Set(MQ.filter(q => q.mr)).size; out.words = CUT.reduce((n, [f, i]) => n + words(window.RIBO_MOCKS[f].q[i].e), 0);
+      return out; }, CUT);
+    if (r.bad.length) bad(r.bad.slice(0, 8).join("; "));
+    if (r.links !== 16 || r.all !== 16) bad(`${r.links} cut explanations link a recipe and ${r.all} mock questions carry one, not 16 and 16`);
+    if (r.words > 3395) bad(`the 40 explanations are ${r.words} words together (5,369 before the cut)`);
+    // under an answer in Practice: the rule and the sum, three lines, and the link before "Next question"; a tap opens that recipe's picture
+    const a = await p.evaluate(() => { const q = window.RIBO_MOCKS.exam1.q[9]; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
+    await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
+    const v = await p.evaluate(() => { const fb = document.querySelector("#quiz .fb"), l = fb.querySelector(".mrq a"), nr = fb.querySelector(".nextrow");
+      return { link: l ? l.textContent : "", h: l ? Math.round(l.getBoundingClientRect().height) : 0, lines: fb.querySelectorAll(".wnl li").length, main: (fb.querySelector(".explain span") || {}).textContent || "",
+        before: !!l && !!nr && !!(l.compareDocumentPosition(nr) & Node.DOCUMENT_POSITION_FOLLOWING), wide: document.scrollingElement.scrollWidth > innerWidth + 1 }; });
+    if (!/DC-PD and Collision together/.test(v.link) || v.h < 44 || !v.before || v.wide) bad(`the recipe link under the answer: ${JSON.stringify(v)}`);
+    if (v.lines !== 3 || !/\$5,250 \+ \$2,100 = \$7,350/.test(v.main) || /Why not/.test(v.main)) bad(`under the answer: ${v.lines} lines for the wrong answers, main part "${v.main.slice(0, 90)}"`);
+    await p.evaluate(() => document.querySelector("#quiz .fb .mrq a").scrollIntoView({ block: "center" })); await W(150);
+    await tap(p, s, "#quiz .fb .mrq a"); await W(700);
+    const o = await p.evaluate(() => { const c = document.querySelector(".mrpanel:not([hidden]) .mr"); return { open: RECIPES.isOpen(), n: c ? c.dataset.n : "" }; });
+    if (!o.open || o.n !== "3") bad(`the link opened ${JSON.stringify(o)}, not recipe 3`);
+    await p.evaluate(() => RECIPES.close());
+  },
+
   "Math recipes: picture, keys and worked example for all 32, beside the calculator, in Cards and on #last": async (p, s, bad) => {
     await go(p, "#practice"); await W(600);
     const d = await p.evaluate(async () => { const R = window.RECIPES; if (!R || !R.list || !window.CALC || !CALC.press) return null;

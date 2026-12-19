@@ -1848,15 +1848,15 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <script src="laws/rib-play.js?v=4"></script>
 <script src="laws/reg991-play.js?v=5"></script>
 <script src="laws/drill-play.js?v=3"></script>
-<script src="mock/exam1.js?v=4"></script>
-<script src="mock/exam2.js?v=4"></script>
-<script src="mock/exam3.js?v=3"></script>
-<script src="mock/exam4.js?v=2"></script>
-<script src="mock/exam5.js?v=1"></script>
-<script src="mock/gaps.js?v=3"></script>
+<script src="mock/exam1.js?v=5"></script>
+<script src="mock/exam2.js?v=5"></script>
+<script src="mock/exam3.js?v=4"></script>
+<script src="mock/exam4.js?v=3"></script>
+<script src="mock/exam5.js?v=2"></script>
+<script src="mock/gaps.js?v=4"></script>
 <script src="tracks.js?v=8"></script>
 <script src="bookdeck.js?v=4"></script>
-<script src="recipes.js?v=3"></script>
+<script src="recipes.js?v=4"></script>
 <script>
 const DOMAINS={gen:"General",auto:"Auto",hab:"Habitational",com:"Commercial",trv:"Travel"};
 
@@ -2038,7 +2038,7 @@ function showAnswer(q,opts,btn,ok){
   if(w){fb.querySelector(".explain span").textContent=w.main;
     fb.querySelector(".explain").appendChild(whyNotList(w,q,btn?+btn.dataset.oi:-1,oi=>{const k=opts.querySelector(`.opt[data-oi="${oi}"] .k`);return k?k.textContent:""}))}
   else fb.querySelector(".explain span").textContent=q.e;
-  addFigLink(fb,q,false);if(window.XPL)XPL.qlink(fb,q);
+  addFigLink(fb,q,false);if(window.XPL)XPL.qlink(fb,q);if(window.RECIPES)RECIPES.qlink(fb,q);
   $("#next").onclick=()=>{i++;render();const c=$("#quiz .qcard"),nav=document.querySelector("nav.tabs");if(!c)return;
     if(i<deck.length){centerQ();return}   // task 215: the new question in the middle of the screen
     const top=c.getBoundingClientRect().top,nb=nav?nav.getBoundingClientRect().bottom:0;if(top<nb||c.getBoundingClientRect().bottom>innerHeight)scrollTo({top:scrollY+top-nb-8})};
@@ -2055,7 +2055,7 @@ function missEl(q,a,f){const el=document.createElement("details");el.className="
   el.querySelector(".corr:last-child").textContent="Correct: "+q.o[q.a];
   const body=el.querySelector(".mbody"),w=whyNot(q),ex=el.querySelector(".ex");
   if(w){ex.textContent=w.main;ex.appendChild(whyNotList(w,q,a===null?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
-  else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(body,q,true);if(window.XPL)XPL.qlink(body,q);return el}
+  else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(body,q,true);if(window.XPL)XPL.qlink(body,q);if(window.RECIPES)RECIPES.qlink(body,q);return el}
 function saveRound(p){if(!deck.length)return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom,picks})}
 function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
   const byId={};Q.concat(MQ).forEach(q=>{byId[q.id]=q});const d=r.ids.map(id=>byId[id]);if(d.some(x=>!x))return false;

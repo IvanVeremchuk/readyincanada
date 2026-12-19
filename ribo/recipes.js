@@ -133,6 +133,7 @@ const css=document.createElement("style");css.textContent=`
 .mr .mrtrap,.mr .mrsrc,.mr .mrfull{font-size:15px}
 .mr.mrin{margin:8px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:auto}
 .mrgo{margin:6px 0 8px} .mrgo .btn{min-height:44px}
+.mrq{margin:6px 0 0} .mrq a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
 .calc .ckeys button.hit{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .mrpanel{position:fixed;z-index:59;right:16px;top:72px;bottom:16px;width:430px;max-width:calc(100vw - 32px);display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
 .mrpanel[hidden]{display:none}
@@ -246,6 +247,10 @@ function open(n){if(!panel)build();panel.hidden=false;push(true);if(n)one(n);els
   const f=panel.querySelector(n?".mrplay":".mrx");if(f&&matchMedia("(hover:hover) and (pointer:fine)").matches)f.focus({preventScroll:true})}
 function close(){if(!panel)return;run++;panel.classList.remove("mrbig");panel.hidden=true;push(false)}
 API.open=open;API.close=close;API.card=card;API.isOpen=()=>!!panel&&!panel.hidden;
+/* under an answer (Practice, mock results): a question whose sum is a recipe (mr, in the mock files) links to that recipe's picture */
+API.qlink=(host,q)=>{const r=q&&q.mr&&R.find(x=>x.n===q.mr);if(!r||!host||host.querySelector(".mrq"))return;
+  const p=el("p","mrq",`<a href="#" data-recipe="${r.n}">Picture: ${esc(r.t)} ›</a>`);p.dataset.noread="";p.dataset.noabbr="";
+  const at=host.querySelector(".explain,.ex");if(at)at.after(p);else host.appendChild(p)};
 
 /* a link to a recipe (the Cards deck), and "the whole card" on #last */
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-recipe],[data-recipe-full]");if(!t)return;e.preventDefault();
