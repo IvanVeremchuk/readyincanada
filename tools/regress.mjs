@@ -2308,6 +2308,40 @@ const FEATURES = {
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 
+  // task 259: Read to me reads a question, then each answer's own words, one line each; never "Option A", "Option 1" or the letter alone,
+  // in Practice (before and after answering) and a mock; the verdict names the right answer by its words. A "Your turn" box is not read (its explainer
+  // box is data-noread; the explainer reads its captions): nothing read there has a number, and if the box is ever read, its answers are their own words
+  "Voice: questions read the answers' own words, no Option letters": async (p, s, bad) => {
+    const look = (where, rootSel, boxSel) => p.evaluate(([where, rootSel, boxSel]) => {
+      const box = document.querySelector(boxSel); if (!box || !box.querySelector(".opts .opt")) return [`${where}: no question on screen`];
+      const lz = t => String(t).toLowerCase().replace(/[^a-z0-9$%]+/g, ""), out = [];
+      const lines = riboVoice.dump(document.querySelector(rootSel)).map(x => x.t);
+      const own = [...box.querySelectorAll(".opts .opt")].map(o => { const c = (o.querySelector(".k+span") || o.lastChild).cloneNode(true); if (c.querySelectorAll) c.querySelectorAll(".abx").forEach(x => x.remove()); return lz(riboTTS.speakable(c.textContent)); });
+      const lettered = lines.filter(t => /\b(?:Option|Choice)\s+[A-D1-9]\b|\banswer is\s+[A-D]\b/i.test(t) || /^\(?[A-D][).:]\s/.test(t));   // numbered steps ("1. ...") are fine
+      if (lettered.length) out.push(`${where}: read with a letter: "${lettered[0].slice(0, 60)}"`);
+      const miss = own.filter(w => !lines.some(t => lz(t) === w)); if (miss.length) out.push(`${where}: ${miss.length} of ${own.length} answers not read as their own words alone`);
+      return out; }, [where, rootSel, boxSel]).then(m => m.forEach(x => bad(x)));
+    await go(p, "#practice"); await W(300);
+    await look("Practice", "#v-practice", "#quiz .qcard");
+    const wrong = await p.evaluate(() => { const q = document.querySelector("#quiz .qcard").__q; return [...document.querySelectorAll("#quiz .opts .opt")].findIndex(b => +b.dataset.oi !== q.a); });
+    await tap(p, s, `#quiz .opts .opt >> nth=${wrong}`); await W(500);
+    await look("Practice, answered", "#v-practice", "#quiz .qcard");
+    const verdict = await p.evaluate(() => { const q = document.querySelector("#quiz .qcard").__q, l = riboVoice.dump(document.querySelector("#v-practice")).map(x => x.t).find(t => /^Not quite/.test(t)) || "";
+      return { l, ok: l.includes(riboTTS.speakable(q.o[q.a]).slice(0, 30)) }; });
+    if (!verdict.ok) bad(`Practice: the verdict does not name the right answer by its words: "${verdict.l.slice(0, 80)}"`);
+    await tap(p, s, "#m-mock"); await W(300);
+    await tap(p, s, "#mShort button"); await W(300); await tap(p, s, "#mGo"); await W(500);
+    await look("Mock", "#v-practice", "#mockUI .qcard");
+    await go(p, "#practice"); await W(300);
+    const ok = await p.evaluate(async () => { const d = document.querySelector('#xplList [data-xid="dcpd-collision-50"]'); if (!d) return false; d.open = true; await new Promise(r => setTimeout(r, 600));
+      const z = d.querySelector(".xquiz"); if (!z) return false; z.id = "t259q"; z.scrollIntoView({ block: "center" }); return true; });
+    if (!ok) bad("the 50% explainer has no 'Your turn'"); else { await W(300);
+      const yt = await p.evaluate(() => { const z = document.querySelector("#t259q"), lines = riboVoice.dump(z.closest("details")).map(x => x.t);
+        return { quiet: !!z.closest("[data-noread]"), lettered: lines.filter(t => /\b(?:Option|Choice)\s+[A-D1-9]\b/i.test(t)) }; });
+      if (!yt.quiet) await look("Your turn", "#t259q", "#t259q");   // if the box is ever read, its numbered answers must come out as their own words
+      if (yt.lettered.length) bad(`Your turn: read with a number: "${yt.lettered[0].slice(0, 60)}"`); }
+  },
+
   "Voice: Cards read the face that shows; Practice stops at the question": async (p, s, bad) => {
     await p.addInitScript(() => { window.__said = []; try { speechSynthesis.speak = u => { if ((u.text || "").trim()) __said.push(u.text); setTimeout(() => u.onend && u.onend({}), 40); }; speechSynthesis.cancel = () => {}; } catch (e) {} });
     const lines = sel => p.evaluate(sel => riboVoice.dump(document.querySelector(sel)).map(x => x.t), sel);
@@ -2334,7 +2368,8 @@ const FEATURES = {
     const inQuiz = () => p.evaluate(() => { const st = riboVoice.dump(document.querySelector("#v-practice"));
       return { n: st.length, last: st[st.length - 1], rules: st.some(x => /^Hard rules, step by step|^Your best scores/.test(x.t)) }; });
     let pr = await inQuiz();
-    if (pr.rules || !/^Option D/.test(pr.last.t)) bad(`Practice, before answering: the reading does not stop at option D (last line "${pr.last.t.slice(0, 50)}"${pr.rules ? ", and the lists below are read" : ""})`);
+    const lastOpt = await p.evaluate(() => { const o = [...document.querySelectorAll("#quiz .opts .opt")].pop(); return o ? riboTTS.speakable(document.querySelector("#quiz .qcard").__q.o[+o.dataset.oi]) : ""; });
+    if (pr.rules || !lastOpt || pr.last.t !== lastOpt) bad(`Practice, before answering: the reading does not stop at the last answer (last line "${pr.last.t.slice(0, 50)}"${pr.rules ? ", and the lists below are read" : ""})`);
     await tap(p, s, "#quiz .opts .opt"); await W(500); pr = await inQuiz();
     const out = await p.evaluate(() => { const q = document.querySelector("#quiz"); return riboVoice.dump(document.querySelector("#v-practice")).length - riboVoice.dump(q).length; });
     const cap = (await lines("#v-practice")).findIndex(t => /^(Correct|Not quite|The answer is)/.test(t));
@@ -2396,10 +2431,10 @@ const FEATURES = {
     await tap(p, s, "#quiz .opts .opt"); await W(500);
     const pr = await p.evaluate(() => { const q = document.querySelector("#quiz .qcard").__q, d = riboVoice.dump(document.querySelector("#v-practice")), sp = riboTTS.speakable;
       const i = d.findIndex(x => x.k[0] === sp(q.q)), ex = d.find(x => /^div\.explain/.test(x.e));
-      return { i, opts: d.slice(i + 1, i + 5).map(x => x.k.join("|")), want: [...document.querySelectorAll("#quiz .opt")].map(b => "Option " + b.querySelector(".k").textContent + "|" + sp(q.o[+b.dataset.oi])),
+      return { i, opts: d.slice(i + 1, i + 5).map(x => x.k.join("|")), want: [...document.querySelectorAll("#quiz .opt")].map(b => sp(q.o[+b.dataset.oi])),
         yours: d.some(x => /Your answer/.test(x.t)), ex: ex ? ex.k.length : 0, exMain: !!ex && ex.t.includes(sp(q.e).slice(0, 40)), glued: d.some(x => /^li\./.test(x.e) && /^[A-D][A-Z]/.test(x.t)) }; });
     if (pr.i < 0) bad("the question is not read from its own words");
-    if (pr.opts.join("§") !== pr.want.join("§")) bad("options are not read as letter + own words: " + pr.opts[0]);
+    if (pr.opts.join("§") !== pr.want.join("§")) bad("answers are not read as their own words alone (task 259): " + pr.opts[0]);
     if (pr.yours) bad('a line still reads "Your answer"');
     if (pr.ex < 2 || !pr.exMain) bad("the explanation is not one line with the main reason");
     if (pr.glued) bad("why-not items are still read with the letter glued on");

@@ -204,7 +204,7 @@ function textFor(el,c){c=c||el;
   if(el.matches(".diagram,.split"))return el.matches(".split")?el.getAttribute("aria-label")||c.textContent:svgText(c);
   if(el.matches("figure"))return [svgText(c),c.querySelector("figcaption")&&c.querySelector("figcaption").textContent].filter(Boolean).join(". ");
   if(el.matches("tr"))return [...c.cells].map(x=>x.textContent.trim()).filter(Boolean).join(": ");
-  if(el.matches(".opt"))return "Option "+(c.querySelector(".k")||{}).textContent+": "+(c.querySelector(".k+span")||c.lastChild).textContent;   // the option's own words, not the "Your answer" tag
+  if(el.matches(".opt"))return (c.querySelector(".k+span")||c.lastChild).textContent;   // the answer's own words only: no "Option A" and no letter or number (task 259), and not the "Your answer" tag
   if(el.matches(".tchips"))return "Tap any of these to learn and test it: "+[...c.children].map(b=>b.textContent).join(", ")+".";
   if(el.matches(".legend>div")){const b=c.querySelector(".bdg");return (b?"Number "+b.textContent+": ":"")+[...c.childNodes].filter(n=>n!==b).map(n=>n.textContent).join("")}
   if(el.matches(".explain")){const its=[...c.querySelectorAll(".wnl li")].map(li=>[...li.querySelectorAll(".wo")].map(x=>x.textContent).join(" and ")+((li.querySelector(".wr")||{}).textContent||"")+".");   // the main reason first, then each wrong option in words
@@ -213,9 +213,9 @@ function textFor(el,c){c=c||el;
   return c===el?(el.innerText||el.textContent):c.textContent}
 // the text a recorded clip is found by: the element's own words, without the spelled-out abbreviations and without styling (capitals, line breaks)
 function keyText(el){const c=el.cloneNode(true);c.querySelectorAll(".abx,.yours,.wy").forEach(x=>x.remove());return speakable(textFor(el,c).replace(/\s+/g," ").trim())}
-// a practice question is read from its data, so every line has a clip whatever order the options are in: question, "Option A" + its words, then the verdict and the whole explanation
+// a practice question is read from its data, so every line has a clip whatever order the options are in: the question, each answer's own words (one line each, so there is a pause between them; never "Option A" or the letter), then the verdict and the whole explanation
 function qSteps(qc){const q=qc.__q,out=[{el:qc.querySelector(".qtext"),text:q.q,clips:[q.q]}];
-  qc.querySelectorAll(".opts .opt").forEach(b=>{const L=(b.querySelector(".k")||{}).textContent||"",t=q.o[+b.dataset.oi];out.push({el:b,text:"Option "+L+": "+t,clips:["Option "+L,t]})});
+  qc.querySelectorAll(".opts .opt").forEach(b=>{const t=q.o[+b.dataset.oi];out.push({el:b,text:t,clips:[t]})});
   const ex=qc.querySelector(".explain");
   if(ex){const lab=(ex.querySelector("b")||{}).textContent||"";
     out.push({el:ex,text:lab+" "+q.e,clips:/^Correct/.test(lab)?["Correct.",q.e]:[/^Not quite/.test(lab)?"Not quite. The correct answer is:":"The answer is:",q.o[q.a],q.e]})}
