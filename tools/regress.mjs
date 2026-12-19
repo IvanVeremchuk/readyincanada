@@ -3544,6 +3544,73 @@ const FEATURES = {
     if (g.was && g.now) bad("Read to me kept going when a Listen-tab recording started");
   },
 
+  "Voice: Read to me follows the question: the answered order, Next question, a tapped line (task 348)": async (p, s, bad) => {
+    // a learner's live cases: an answered question read only its stem; after Next question the player read the old question, or closed.
+    // Stand-in for Chrome: a line sent within 200 ms of a cancel is dropped; "drop1" also drops the first real line.
+    await p.addInitScript(() => { window.__said = []; window.__mode = "race"; let at = 0, dropped = false;
+      try { speechSynthesis.cancel = () => { at = performance.now(); };
+        speechSynthesis.speak = u => { const t = (u.text || "").trim(); if (!t) return; const now = performance.now();
+          if (now - at < 200 || (__mode === "drop1" && !dropped && (dropped = true))) return;
+          __said.push(u.text); setTimeout(() => u.onstart && u.onstart({}), 10); setTimeout(() => u.onend && u.onend({}), 250); }; } catch (e) {} });
+    const unside = () => p.evaluate(() => { const sd = document.getElementById("side"), c = sd && sd.querySelector(".sideclose"); if (c && !sd.hidden) c.click(); });
+    const lz = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(f)) return true; await W(100); } return false; };
+    const deal = (ks, answer) => p.evaluate(([ks, answer]) => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); __said.length = 0;
+      setMode("practice"); deck = ks.map(k => Q[k]); i = 0; answered = false; render(); document.querySelector("#quiz .qcard").scrollIntoView({ block: "center" });
+      const q = deck[0], opts = [...document.querySelectorAll("#quiz .opt")];
+      if (answer) opts.find(b => +b.dataset.oi !== q.a).click();
+      return { stem: q.q, opts: opts.map(b => q.o[+b.dataset.oi]), next: deck[1] ? deck[1].q : "" }; }, [ks, answer]);
+    const read = async () => { await unside(); await W(150); await tap(p, s, "#quiz .qtext"); await W(150); await unside(); await tap(p, s, ".gfab"); };
+    const said = () => p.evaluate(() => __said.slice());
+    await go(p, "#practice"); await W(300);
+    // 1. an answered question is read in full: stem, A, B, C, D, the explanation; a dropped line is sent again, never skipped
+    for (const mode of ["race", "drop1"]) {
+      await p.evaluate(m => { window.__mode = m; }, mode); const d = await deal([5], true); await read();
+      await until(() => __said.some(t => /^Not quite/.test(t)), 12000);
+      const all = lz((await said()).join(" ")); let at = 0, miss = [];
+      for (const t of [d.stem, ...d.opts, "Not quite"]) { const k = all.indexOf(lz(t).slice(0, 30), at); if (k < 0) miss.push(t.slice(0, 30)); else at = k + 1; }
+      if (miss.length) bad(`${mode}: an answered question is not read stem, A to D, explanation; missing or out of order: ${miss.join(" | ")}`);
+    }
+    await p.evaluate(() => { window.__mode = "race"; });
+    // 2. playing: Next question stops the old reading at once and goes on with the new stem, with no new tap
+    let d = await deal([5, 6], true); await read(); await until(() => __said.length >= 3);
+    let n = (await said()).length; await p.evaluate(() => document.getElementById("next").click());
+    await until(() => __said.length > 0 && guide.steps[guide.i] && guide.steps[guide.i].q === deck[1], 4000); await W(600);
+    let after = (await said()).slice(n), on = await p.evaluate(() => guide.on && !document.querySelector(".gbar").hidden);
+    if (!on) bad("playing: the player closed on Next question");
+    else if (!after.length || !lz(d.next).startsWith(lz(after[0]).slice(0, 20))) bad(`playing: after Next question the first line is "${(after[0] || "nothing").slice(0, 50)}", not the new stem`);
+    if (after.some(t => d.opts.some(o => lz(o).startsWith(lz(t).slice(0, 20)) && lz(t).length > 3))) bad("playing: an old option was read after Next question");
+    // 3. paused: Next question moves to the new stem and stays paused; ▶ reads it
+    d = await deal([5, 6], true); await read(); await until(() => __said.length >= 2);
+    await p.evaluate(() => document.querySelector('.gbar [data-g="play"]').click()); await W(300); n = (await said()).length;
+    await p.evaluate(() => document.getElementById("next").click()); await W(1200);
+    let st = await p.evaluate(() => ({ on: guide.on, paused: guide.paused, atNew: !!(guide.steps[guide.i] && guide.steps[guide.i].q === deck[1] && guide.steps[guide.i].el.matches(".qtext")) }));
+    if (!st.on || !st.paused || !st.atNew || (await said()).length > n) bad(`paused: after Next question ${JSON.stringify(st)}, ${(await said()).length - n} lines read`);
+    await p.evaluate(() => document.querySelector('.gbar [data-g="play"]').click()); await until(() => __said.length > 0 && guide.steps[guide.i].q === deck[1], 3000); await W(500);
+    after = (await said()).slice(n); if (!after.length || !lz(d.next).startsWith(lz(after[0]).slice(0, 20))) bad(`paused: ▶ after Next question read "${(after[0] || "nothing").slice(0, 50)}"`);
+    // 4. stopped with ⏹: nothing reads on the next question
+    d = await deal([5, 6], true); await read(); await until(() => __said.length >= 2);
+    await p.evaluate(() => document.querySelector('.gbar [data-g="stop"]').click()); await W(300); n = (await said()).length;
+    await p.evaluate(() => document.getElementById("next").click()); await W(1500);
+    if ((await said()).length > n || await p.evaluate(() => guide.on)) bad("stopped: Next question started reading again");
+    // 5. tapping the question while the options are read goes back to it
+    d = await deal([5], true); await read(); await until(() => { const c = guide.steps[guide.i]; return !!(c && c.el && c.el.matches && c.el.matches(".opt")) && __said.length >= 2; }, 6000);
+    n = (await said()).length; await tap(p, s, "#quiz .qtext"); await W(900);
+    after = (await said()).slice(n); if (!after.length || !lz(d.stem).startsWith(lz(after[0]).slice(0, 20))) bad(`a tap on the question while reading went to "${(after[0] || "nothing").slice(0, 50)}"`);
+    await p.evaluate(() => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); });
+    // 6. content checklist: Read to me is in view with the side panel open; on a phone, where the panel covers the page, it reads the panel
+    await deal([5], true); await p.evaluate(() => { SOURCE.law("fdr", "10 (5)"); }); await W(1200);
+    const fab = await p.evaluate(() => { const sd = document.getElementById("side"), f = document.querySelector(".gfab"), r = f.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { side: !!sd && !sd.hidden, shown: !f.hidden && r.width > 0, top: !!t && f.contains(t), by: t && !f.contains(t) ? (t.id || String(t.className)).slice(0, 40) : "" }; });
+    if (!fab.side) bad("the side panel did not open for the check");
+    else if (!fab.shown || !fab.top) bad(`with the side panel open, the read button is ${fab.shown ? "covered by " + fab.by : "hidden"}`);
+    else { await p.evaluate(() => { __said.length = 0; }); await tap(p, s, ".gfab"); await until(() => __said.length > 0, 4000);
+      const r = await p.evaluate(() => { const sd = document.querySelector("#side .sidebody"), t = __said[0] || ""; return { t: t.slice(0, 60), inSide: !!sd && sd.textContent.replace(/\s+/g, " ").toLowerCase().replace(/[^a-z0-9]+/g, "").includes(t.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 25)) }; });
+      if (isPhone(s) && !r.inSide) bad(`phone, side panel open: Read to me read "${r.t}", not the panel`);
+      if (!r.t) bad("with the side panel open, Read to me said nothing"); }
+    await p.evaluate(() => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); const c = document.querySelector("#side .sideclose"); if (c) c.click(); });
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
@@ -3956,7 +4023,8 @@ const FEATURES = {
     await tap(p, s, `#quiz .opts .opt >> nth=${wrong}`); await W(500);
     await look("Practice, answered", "#v-practice", "#quiz .qcard");
     const verdict = await p.evaluate(() => { const q = document.querySelector("#quiz .qcard").__q, l = riboVoice.dump(document.querySelector("#v-practice")).map(x => x.t).find(t => /^Not quite/.test(t)) || "";
-      return { l, ok: l.includes(riboTTS.speakable(q.o[q.a]).slice(0, 30)) }; });
+      const bare = t => String(t).replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ");   // the glossary may add "(Registered Insurance Brokers of Ontario)" after a short name
+      return { l, ok: bare(l).includes(bare(riboTTS.speakable(q.o[q.a])).slice(0, 30)) }; });
     if (!verdict.ok) bad(`Practice: the verdict does not name the right answer by its words: "${verdict.l.slice(0, 80)}"`);
     await tap(p, s, "#m-mock"); await W(300);
     await tap(p, s, "#mShort button"); await W(300); await tap(p, s, "#mGo"); await W(500);
@@ -4088,7 +4156,7 @@ const FEATURES = {
     const pr = await p.evaluate(() => { const q = document.querySelector("#quiz .qcard").__q, d = riboVoice.dump(document.querySelector("#v-practice")), sp = riboTTS.speakable;
       const i = d.findIndex(x => x.k[0] === sp(q.q)), ex = d.find(x => /^div\.explain/.test(x.e));
       return { i, opts: d.slice(i + 1, i + 5).map(x => x.k.join("|")), want: [...document.querySelectorAll("#quiz .opt")].map(b => sp(q.o[+b.dataset.oi])),
-        yours: d.some(x => /Your answer/.test(x.t)), ex: ex ? ex.k.length : 0, exMain: !!ex && ex.t.includes(sp(q.e).slice(0, 40)), glued: d.some(x => /^li\./.test(x.e) && /^[A-D][A-Z]/.test(x.t)) }; });
+        yours: d.some(x => /Your answer/.test(x.t)), ex: ex ? ex.k.length : 0, exMain: !!ex && ex.t.includes(sp(q.e).slice(0, 40)), glued: d.some(x => /^li\./.test(x.e) && /^[A-D]/.test(x.t) && q.o.some(o => { const w = sp(o).slice(0, 15); return x.t.slice(1).startsWith(w) && !x.t.startsWith(w); })) }; });   // a letter stuck to an option's words; an option that starts "CCIR" or "DC-PD" is fine
     if (pr.i < 0) bad("the question is not read from its own words");
     if (pr.opts.join("§") !== pr.want.join("§")) bad("answers are not read as their own words alone (task 259): " + pr.opts[0]);
     if (pr.yours) bad('a line still reads "Your answer"');

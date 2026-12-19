@@ -231,6 +231,7 @@ details.lesson h4.figt{scroll-margin-top:calc(var(--navh,110px) + 10px)}
 .gbar button{border:0;background:transparent;color:inherit;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font:700 14px var(--body)}
 .gbar button svg{width:22px;height:22px;fill:currentColor} .gbar .gmain{background:var(--accent);color:var(--paper)}
 .gbar .grate{width:auto;padding:0 8px;border-radius:999px} .gpos{font:600 12.5px var(--mono);opacity:.75;padding:0 4px;white-space:nowrap} .gbar.rec .gpos::before{content:"● ";color:var(--accent)}
+body.sideopen .gfab,body.sideopen .gbar,body.sideopen .gvoice{z-index:75} @media (min-width:641px){body.sideopen .gfab{right:calc(var(--sidew,480px) + 14px)}}   /* task 348: Read to me stays in view with the side panel open */
 .gvoice{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 66px);z-index:56;width:min(420px,calc(100vw - 20px));max-height:calc(100vh - 110px);overflow:auto;background:var(--ink);color:var(--paper);border-radius:16px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px;font:15px var(--body)}
 .gvoice[hidden]{display:none}
 .gvoice label{font-weight:700}
@@ -2847,7 +2848,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 </script>
 <script src="topics.js?v=30"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=24"></script>
+<script src="extras.js?v=25"></script>
 <script src="side.js?v=12"></script>
 <script src="opcf.js?v=9"></script>
 <script src="source.js?v=19"></script>

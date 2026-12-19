@@ -239,7 +239,7 @@ function qSteps(qc){const q=qc.__q,out=[{el:qc.querySelector(".qtext"),text:q.q,
   const ex=qc.querySelector(".explain");
   if(ex){const lab=(ex.querySelector("b")||{}).textContent||"";
     out.push({el:ex,text:lab+" "+q.e,clips:/^Correct/.test(lab)?["Correct.",q.e]:[/^Not quite/.test(lab)?"Not quite. The correct answer is:":"The answer is:",q.o[q.a],q.e]})}
-  return out}
+  out.forEach(s=>{s.q=q});return out}
 const FIGKIDS=":is(h3,h4,p.cap) + div:not(.diagram,.legend,.branches,.bigmap,.tchips,.split,.faults,.traps,.onemin,.rowbtns,.bigpanel) > :not(button,input,select,.btn,.chip)";
 const READ="h2,h3,h4,p,li,tr,.legend>div,.diagram,.faults figure,.split,.tchips,.tdet,.qtext,.opt,.explain,.maproot,#bigmap,.xpl,.onemin,"+FIGKIDS;
 const NOREAD="#scores,.modes,#practiceUI>.practicebar,nav,.searchbar,.rowbtns,.practicebar,#qres,thead,[data-noread],.gbar,.gvoice,#bigpanel,.navgrid,footer";
@@ -284,7 +284,7 @@ const sessionH={play:()=>{if(guide.on&&guide.paused)bar.querySelector('[data-g="
 function speak(){if(!guide.on||guide.paused)return;const tok=++guide.token;
   // short pause between sentences, a longer one between parts of the page
   const next=()=>{if(tok!==guide.token||!guide.on||guide.paused)return;guide.chunk++;let wait=220;
-    if(guide.chunk>=guide.chunks.length){guide.i++;wait=450;if(!prep()){if(guide.stack.length){resumeMain();return}stopGuide();return}}
+    if(guide.chunk>=guide.chunks.length){guide.i++;wait=450;if(!prep()){if(guide.stack.length){resumeMain();return}if(holdQ())return;stopGuide();return}}
     setTimeout(()=>{if(tok===guide.token)speak()},wait)};
   const voice=()=>{if(tok!==guide.token)return;guide.clip=false;bar.classList.remove("rec");
     // a phone with its screen locked or the page in the background: the device voice cannot speak there, so a line with no recording is skipped (only once recordings are in use).
@@ -352,7 +352,7 @@ function updBar(){bar.querySelector(".gpos").textContent=(guide.stack&&guide.sta
   if(guide.skipped)bar.querySelector(".gpos").textContent+=" · "+guide.skipped+" skipped";
   const p=bar.querySelector('[data-g="play"]');p.innerHTML=svgI(guide.paused?"play":"pause");p.setAttribute("aria-label",guide.paused?"Resume":"Pause")}
 function startGuide(steps,from){if(!synth||!steps.length)return;if(solo.who)solo.who.stop();quiet();document.querySelectorAll("audio,video").forEach(a=>a.pause());
-  guide.stack=[];guide.steps=steps;guide.i=Math.max(0,from||0);guide.on=true;guide.paused=false;guide.skipped=0;guide.usedClip=false;bar.hidden=false;fab.hidden=true;document.body.classList.add("guiding");
+  guide.stack=[];guide.hold=false;guide.steps=steps;guide.i=Math.max(0,from||0);guide.on=true;guide.paused=false;guide.skipped=0;guide.usedClip=false;bar.hidden=false;fab.hidden=true;document.body.classList.add("guiding");
   if(!TTS){if(prep())speak();return}
   // recorded clips: unlock the audio element and the device voice inside this tap, fetch the list of clips once, then start
   const st=guide.start=(guide.start||0)+1;TTS.unlock();try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}catch(e){}
@@ -366,9 +366,19 @@ function detour(steps){if(!guide.on||!steps.length)return;guide.token++;quiet();
   guide.stack.push({steps:guide.steps,i:guide.i,chunk:guide.chunk});guide.steps=steps;guide.i=0;guide.paused=false;if(prep())speak()}
 function resumeMain(){const r=guide.stack.pop();guide.token++;quiet();guide.steps=r.steps;guide.i=Math.min(r.i,r.steps.length-1);guide.paused=false;
   if(!prep()){stopGuide();return}guide.chunks=["Back to where we were."].concat(guide.chunks.slice(Math.min(r.chunk,guide.chunks.length-1)));guide.chunk=0;speak()}
-function stopGuide(){openVoice(false);guide.stack=[];guide.on=false;guide.token++;quiet();bar.classList.remove("rec");clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding");
+// task 348: the reading of a Practice question that is still on screen ends with the player open and playing, so Next question goes on with it
+const qCard=q=>[...document.querySelectorAll("#quiz .qcard")].find(c=>c.__q===q&&c.isConnected)||null;
+function holdQ(){const l=guide.steps[guide.steps.length-1];if(!l||!l.q||!qCard(l.q))return false;guide.i=guide.steps.length-1;guide.hold=true;updBar();return true}
+// a new question on screen while Read to me is on (Next question, a new round): the old reading stops at once and goes on from the new question's
+// stem; paused, it moves there and stays paused; stopped with ⏹, nothing reads
+function onQuestion(){if(!guide.on||!guide.steps.some(s=>s.q))return;const qc=$("#quiz .qcard"),nq=qc&&qc.__q,cur=(guide.steps[guide.i]||{}).q;
+  if(nq&&nq===cur&&qCard(cur))return;guide.token++;quiet();
+  const v=activeView(),st=nq&&v?collect(v):[],k=st.findIndex(s=>s.q===nq);if(k<0){stopGuide();return}
+  guide.stack=[];guide.steps=st;guide.i=k;guide.hold=false;if(prep()&&!guide.paused)speak()}
+{const qz=$("#quiz");if(qz)new MutationObserver(()=>onQuestion()).observe(qz,{childList:true})}
+function stopGuide(){openVoice(false);guide.stack=[];guide.hold=false;guide.on=false;guide.token++;quiet();bar.classList.remove("rec");clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding");
   if(bar.parentElement!==document.body)document.body.append(bar,vp)}   // the controls come back out of a pop-up card
-function jump(d){if(!guide.on)return;if(d>0&&guide.i>=guide.steps.length-1&&guide.stack.length){resumeMain();return}guide.token++;quiet();guide.i=Math.max(0,Math.min(guide.steps.length-1,guide.i+d));guide.paused=false;if(prep())speak()}
+function jump(d){if(!guide.on)return;guide.hold=false;if(d>0&&guide.i>=guide.steps.length-1&&guide.stack.length){resumeMain();return}guide.token++;quiet();guide.i=Math.max(0,Math.min(guide.steps.length-1,guide.i+d));guide.paused=false;if(prep())speak()}
 bar.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g;
   if(g==="stop")stopGuide();else if(g==="prev")jump(-1);else if(g==="next")jump(1);
   else if(g==="play"){if(guide.paused){guide.paused=false;updBar();if(guide.clip&&TTS.resume())return;guide.chunk=0;speak()}   // a recorded line goes on from where it stopped
@@ -376,7 +386,7 @@ bar.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)retu
   else if(g==="voice")openVoice(vp.hidden)});
 function activeView(){return document.querySelector(".view:not([hidden])")}
 let lastTap=null;document.addEventListener("pointerdown",e=>{if(!e.target.closest||e.target.closest(".gbar,.gfab,.gvoice,nav"))return;lastTap={el:e.target,t:Date.now()}},true);
-fab.onclick=()=>{const v=activeView();if(!v)return;const steps=collect(v);
+fab.onclick=()=>{const sd=document.getElementById("side"),v=sd&&!sd.hidden&&innerWidth<=640?sd.querySelector(".sidebody"):activeView();if(!v)return;const steps=collect(v);
   const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh"))||120;
   let from=steps.findIndex(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&el.getBoundingClientRect().bottom>top+20});
   if(lastTap&&Date.now()-lastTap.t<120000&&v.contains(lastTap.el)){const k=steps.findIndex(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&(el===lastTap.el||el.contains(lastTap.el))});if(k>=0)from=k}   // the block tapped last (task 348)
