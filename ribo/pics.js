@@ -209,11 +209,10 @@ const css=`.qpic{margin:12px 0 0;background:var(--card);border:1px solid var(--l
 @media (min-width:640px){.qpic .pfdr.two{grid-template-columns:1fr 1fr}} .qpic .pfc.mine p b{color:var(--accent)}
 .qhelp{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-left:6px;padding:0;border-radius:50%;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);font:700 14px/1 var(--body,system-ui,sans-serif);cursor:pointer;vertical-align:middle} .qhelp::before{content:"?"}
 .qhelp[aria-expanded=true]{background:var(--accent);color:var(--paper)} @media (pointer:coarse){.qhelp{width:30px;height:30px}}
-.qpop{position:absolute;z-index:80;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.28);padding:10px 12px;max-height:72vh;overflow:auto}
-.qpop.sheet{position:fixed;left:0;right:0;bottom:0;top:auto!important;width:auto!important;border-radius:14px 14px 0 0;max-height:82vh}
-.qpop .qpophd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:15px}
-.qpop .qpopx{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 12px;font:600 14px var(--body,system-ui,sans-serif);cursor:pointer}
-.qpop .qpic{margin:0} .qpop .qfig{margin:0}
+.qinl{display:block;box-sizing:border-box;width:100%;margin:10px 0 12px;padding:10px 12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px}
+.qinl .qinlhd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:15px}
+.qinl .qpopx{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 14px;min-height:44px;font:600 14px var(--body,system-ui,sans-serif);cursor:pointer}
+.qinl .qpic,.qinl .qfig{margin:0} .qinl .qpic{border:0;padding:0;background:none} .qinl .sp{margin-top:6px;border:0;padding:0;background:none}
 .qpic figcaption{font-size:14px;color:var(--muted);margin-top:4px} .qpic.qsteps{padding:10px 10px 8px}`;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
@@ -247,32 +246,32 @@ function pickOf(host,q){const c=host.closest(".qcard");if(c){const b=c.querySele
 function place(host,q){if(!host||host.querySelector(":scope > .qpic"))return;const f=figure(q,pickOf(host,q));if(!f)return;
   const before=host.querySelector(":scope > .think")||host.querySelector(":scope > .qxpl")||host.querySelector(":scope > .nextrow");if(before)host.insertBefore(f,before);else host.appendChild(f)}
 
-/* ---------- the "?" after the question text: its picture in a small popover ----------
-   Added only where XPL.qlink runs: after an answer in Practice and in mock results, never while a timed mock runs. */
+/* ---------- the "?" after the question text: its picture, full width, right under the question (task 261) ----------
+   Added only where XPL.qlink runs: after an answer in Practice and in mock results, never while a timed mock runs. The panel is part of the
+   page: it pushes the answers down and covers nothing. The picture already placed lower in the answer moves up into it while it is open
+   (one copy on the page) and plays from its first step; Close (or the "?" again) puts it back. */
 function helpNode(q){const f=figure(q);if(f)return f;
   const r=typeof ruleFor==="function"&&typeof cloneFig==="function"?ruleFor(q):null;if(!r)return null;const fig=cloneFig(r[1]);if(!fig)return null;
   const box=document.createElement("div");box.className="qfig";const h=document.createElement("h4");h.className="figt";h.textContent=r[1];box.appendChild(h);box.appendChild(fig);return box}
-let pop=null,popBtn=null,popHow="",hoverT=0;
-function closePop(){clearTimeout(hoverT);if(pop)pop.remove();if(popBtn)popBtn.setAttribute("aria-expanded","false");pop=popBtn=null;popHow=""}
-function openPop(btn,q,how){closePop();const node=helpNode(q);if(!node)return;
-  pop=document.createElement("div");pop.className="qpop";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Picture for this question");
-  pop.innerHTML='<div class="qpophd"><b>Picture for this question</b><button type="button" class="qpopx">Close</button></div>';pop.appendChild(node);
-  const sheet=matchMedia("(max-width:600px), (hover:none)").matches;pop.classList.toggle("sheet",sheet);document.body.appendChild(pop);
-  if(!sheet){const r=btn.getBoundingClientRect(),w=Math.min(460,innerWidth-16),l=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8);
-    pop.style.width=w+"px";pop.style.left=Math.round(l+scrollX)+"px";pop.style.top=Math.round(r.bottom+scrollY+6)+"px"}
-  popBtn=btn;popHow=how;btn.setAttribute("aria-expanded","true");pop.querySelector(".qpopx").onclick=()=>{const b=popBtn;closePop();if(b)b.focus()};
-  pop.addEventListener("mouseenter",()=>clearTimeout(hoverT));pop.addEventListener("mouseleave",()=>{if(popHow==="hover")hoverT=setTimeout(closePop,300)});
-  if(how!=="hover")pop.querySelector(".qpopx").focus({preventScroll:true})}
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pop){const b=popBtn;closePop();if(b)b.focus()}});
-document.addEventListener("click",e=>{if(pop&&!pop.contains(e.target)&&!(popBtn&&popBtn.contains(e.target)))closePop()},true);
+let pop=null,popBtn=null,moved=null,nPop=0;
+function closePop(){if(moved){if(moved.mark.parentNode)moved.mark.replaceWith(moved.node);moved=null}if(pop)pop.remove();if(popBtn)popBtn.setAttribute("aria-expanded","false");pop=popBtn=null}
+function openPop(btn,q){closePop();const miss=btn.closest("details.miss"),card=btn.closest(".qcard")||miss;if(!card)return;
+  const placed=[...card.querySelectorAll(".qpic")].find(f=>!f.closest(".qinl"));let node=placed||helpNode(q);if(!node)return;
+  if(placed){const mark=document.createComment("qpic");placed.replaceWith(mark);moved={node:placed,mark}}
+  pop=document.createElement("section");pop.className="qinl";pop.id="qinl"+(++nPop);pop.setAttribute("aria-label","Picture for this question");
+  pop.innerHTML='<div class="qinlhd"><b>Picture for this question</b><button type="button" class="qpopx">Close</button></div>';pop.appendChild(node);
+  if(miss){miss.open=true;const mb=miss.querySelector(".mbody");mb.insertBefore(pop,mb.firstChild)}
+  else{const tx=card.querySelector(".qtext");tx.after(pop)}
+  popBtn=btn;btn.setAttribute("aria-expanded","true");btn.setAttribute("aria-controls",pop.id);
+  pop.querySelector(".qpopx").onclick=()=>{const b=popBtn;closePop();if(b)b.focus({preventScroll:true})};
+  pop.querySelectorAll(".sp").forEach(x=>{if(x.STEP&&x.STEP.play&&!x.classList.contains("all"))x.STEP.play()});
+  const r=pop.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.7)pop.scrollIntoView({block:"start",behavior:"smooth"})}
 addEventListener("hashchange",closePop);
 function helpBtn(host,q){const tx=host.closest(".qcard")&&host.closest(".qcard").querySelector(".qtext")||host.closest("details.miss")&&host.closest("details.miss").querySelector(".mq");
   if(!tx||host.closest("#mockUI")||tx.querySelector(".qhelp")||!helpNode(q))return;
   const b=document.createElement("button");b.type="button";b.className="qhelp";   // the "?" comes from CSS, so the question's own text stays the same for everything that reads it
-b.setAttribute("aria-label","Show a picture for this question");b.setAttribute("aria-expanded","false");
-  const hover=matchMedia("(hover:hover)").matches;
-  if(hover){b.addEventListener("mouseenter",()=>{clearTimeout(hoverT);if(popBtn!==b)openPop(b,q,"hover")});b.addEventListener("mouseleave",()=>{if(popHow==="hover")hoverT=setTimeout(closePop,300)})}
-  b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(popBtn===b&&popHow==="hover"){popHow="click";return}if(popBtn===b)closePop();else openPop(b,q,"click")});
+  b.setAttribute("aria-label","Show a picture for this question");b.setAttribute("aria-expanded","false");
+  b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(popBtn===b)closePop();else openPop(b,q)});
   tx.appendChild(b)}
 
 if(window.XPL&&XPL.qlink){const orig=XPL.qlink;XPL.qlink=function(host,q){const r=orig.apply(this,arguments);try{place(host,q)}catch(e){}try{helpBtn(host,q)}catch(e){}return r}}

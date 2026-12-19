@@ -90,7 +90,7 @@ const ctxOf=root=>{try{const fb=root.closest("#quiz");if(fb&&typeof deck!=="unde
   const m=root.closest("details.miss");return m?m.textContent:""};
 const answered=root=>!!(root.closest("details.miss")||root.closest(".qcard.done")||root.closest(".fb"));
 const ROOTS="#quiz .qtext,#quiz .opts .opt,#quiz .fb .explain,details.miss .mq,details.miss .mbody .ex";
-const SKIPI="svg,script,style,button.qhelp,[data-noabbr],.bico,.abx,.qpic,.sp,.qpop,.citelist,.cite,code";
+const SKIPI="svg,script,style,button.qhelp,[data-noabbr],.bico,.abx,.qpic,.sp,.qinl,.citelist,.cite,code";
 function inline(root){if(root.dataset.ico||!root.isConnected||root.closest("[data-noabbr]")||document.body.classList.contains("inmock"))return;
   if(!answered(root))return;   // never before an answer: a tap on the question or an option must pick (task 147 #8)
   const ctx=ctxOf(root),seen=new Set();

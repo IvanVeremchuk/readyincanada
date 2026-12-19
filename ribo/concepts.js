@@ -60,16 +60,14 @@ function covEl(F,q,pick){const g=famGroup(F),k=famHit(F,q);if(!g||k==null)return
   const band=(who,ab,cls,from)=>`<div class="cvband"><p class="cvb ${cls}"><span>${who}</span><span class="cvab"> · ${ab}</span></p><div class="cvr">${its.slice(from,from+4).map((x,j)=>box(x,from+j)).join("")}</div></div>`;
   const hint="Words in italics are memory hooks, not definitions. Tap a box for its glossary line.",mine=pk!=null?`Your pick, ${its[pk][1]}. ${its[pk][2]}`:"";
   const el=document.createElement("div");el.className="sp cv";el.setAttribute("data-noabbr","");
-  el.innerHTML=`<div class="sphd"><span class="spt">${esc("HOME "+g.h.toUpperCase())}</span><span class="spn" aria-live="polite"></span>`+
-    `<button type="button" class="spb" data-sp="back">Back</button><button type="button" class="spb go" data-sp="next">Next step</button></div>`+
+  el.innerHTML=`<div class="sphd"><span class="spt">${esc("HOME "+g.h.toUpperCase())}</span><button type="button" class="spb" data-sp="again">Play again</button></div>`+
     `<div class="sps cur">${rm?caps.map((c,j)=>`<p class="spc">${j+1}. ${esc(c)}</p>`).join(""):'<p class="spc"></p>'}`+
     `<div class="cvg" role="group" aria-label="${esc(g.h)}">${band("PAID TO YOU","A to D","cvby",0)}${band("PAID TO OTHERS","E to H","cvbo",4)}<span class="cvchip" aria-hidden="true">deductible</span></div>`+
     `<p class="cvnote"><svg class="cvat" viewBox="0 0 24 24" aria-hidden="true">${COV.house}</svg>F and H: at your home, still paid to others.</p>`+
     `<p class="cvd" aria-live="polite"></p>`+
     `<ul class="cvsr">${its.map(x=>`<li>${esc(x[1])}: ${esc(x[2])}</li>`).join("")}</ul></div>`+
     `<p class="spa">${esc(`Answer: ${q.o[q.a]}`)}</p>`;
-  const $=s=>el.querySelector(s),boxes=[...el.querySelectorAll(".cvx")],chip=$(".cvchip"),capEl=rm?null:$(".spc"),ans=$(".spa"),lab=$(".spn"),det=$(".cvd"),
-    back=$('[data-sp="back"]'),next=$('[data-sp="next"]');
+  const $=s=>el.querySelector(s),boxes=[...el.querySelectorAll(".cvx")],chip=$(".cvchip"),capEl=rm?null:$(".spc"),ans=$(".spa"),det=$(".cvd");
   let cur=0,run=0,open=-1;
   // one line under the grid: the tapped box's glossary line, else (last step) the wrong pick's glossary line, else the hint
   const line=()=>{const pick=open<0&&mine&&cur===n-1;det.className="cvd "+(open>=0?"box":pick?"pk":"leg");
@@ -84,12 +82,10 @@ function covEl(F,q,pick){const g=famGroup(F),k=famHit(F,q);if(!g||k==null)return
   function show(anim){const last=cur===n-1;el.dataset.step=cur+1;if(capEl)capEl.textContent=`${cur+1}. ${caps[cur]}`;
     if(anim&&cur===1)slide();else{run++;chip.classList.remove("on");ded(cur>=1)}
     boxes.forEach((b,j)=>{b.classList.toggle("wa",last&&j===k);b.classList.toggle("wb",last&&j===pk);b.classList.toggle("dim",last&&j!==k&&j!==pk)});
-    ans.classList.toggle("fut",!last);line();lab.textContent=`Step ${cur+1} of ${n}`;back.disabled=cur===0;next.disabled=last}
-  back.onclick=()=>{if(cur>0){cur--;show(false)}};next.onclick=()=>{if(cur<n-1){cur++;show(true)}};
+    ans.classList.toggle("fut",!last);line()}
   boxes.forEach((b,j)=>b.onclick=()=>{open=open===j?-1:j;boxes.forEach((x,i)=>{x.setAttribute("aria-pressed",String(i===open));x.classList.toggle("sel",i===open)});line()});
-  if(rm){cur=n-1;el.classList.add("all");back.hidden=next.hidden=true;show(false);lab.textContent=`${n} steps`}else show(false);
-  el.STEP={go:j=>{cur=Math.max(0,Math.min(n-1,j));show(false)},n};
-  return el}
+  // task 261: one screen that plays itself (the chip's run is step 2, then the answer lights up); "Play again" runs it once more
+  return S.player(el,n,(j,anim)=>{cur=j;show(anim)},[2200,3800])}
 
 /* Batch E: accident benefits, "which benefit" (task: AB pictures). Every line is from the checked SABS line list (SABS O. Reg. 34/10
    key file, FSRA's July 2026 Q&A, and OAP 1 where the law file is silent). No dollar figure for a benefit the optional coverage fixes.
@@ -492,17 +488,30 @@ const C=[
   {cap:"The binder is temporary: it lasts until the formal policy is issued",html:row([["Binder","a"],["Formal policy issued","b"]],true)}]},
 /* Batch D: "which box" pictures for the biggest families with no picture. The boxes and every line come from the glossary (topics.js,
    read live, so the two never differ). Shown only when the question is in the family's area and its KEY names exactly one box. */
-...FAMS.map(F=>({id:F.id,title:F.title,el:F.id==="home"?(q,pick)=>covEl(F,q,pick):null,
+...FAMS.map(F=>({id:F.id,title:F.title,fam:F,el:F.id==="home"?(q,pick)=>covEl(F,q,pick):null,
  test:q=>F.area(q)&&famHit(F,q)!=null,
  steps:q=>{const g=famGroup(F),k=famHit(F,q),it=g.items[F.idx[k]];
-  return [{cap:g.note,html:famGrid(F,g,-1)},{cap:`${it[1]}: ${it[2]}`,html:famGrid(F,g,k)}]}}))
+  // task 261: one grid that changes in place (all grey at step 1, the key's box lit at step 2), not the grid drawn twice
+  return [{cap:g.note,html:`<div class="fg1">${famGrid(F,g,k)}</div>`},{cap:`${it[1]}: ${it[2]}`,html:""}]}}))
 ];
 function concept(q,pick){if(!q||!q.q||!q.o)return null;   /* pick: the wrong option's text, when the student chose one */
   const off=typeof FIGOFF!=="undefined"&&typeof qid==="function"&&FIGOFF.has(qid(q.q));   /* the picture audit's off list counts here too, except for pictures */
   for(const c of C){if(off&&!c.byId)continue;let ok=false;   /* mapped per question from a checked list (byId): task 173 dropped those ids only because no picture fit */try{ok=c.test(q)}catch(e){}if(!ok)continue;
   if(c.el){const e=c.el(q,pick);if(e){e.classList.add("spcon");return [c.id,e]}}
   const st=c.steps(q);if(!st||!st.length)continue;
-  const el=S.render({title:typeof c.title==="function"?c.title(q):c.title,steps:st,answer:`Answer: ${q.o[q.a]}`,why:null});el.classList.add("spcon");return [c.id,el]}return null}
+  const el=S.render({title:typeof c.title==="function"?c.title(q):c.title,steps:st,answer:`Answer: ${q.o[q.a]}`,why:null});el.classList.add("spcon");
+  if(c.fam)try{famTap(el,c.fam,q)}catch(e){}return [c.id,el]}return null}
+/* task 261: every box in a family grid can be tapped; the line under the grid swaps to that box's glossary line (the glossary's own words,
+   read live from TOPICS); the answer's box keeps its ✓ and tapping it again brings the answer's line back. A tap while it plays jumps to the end. */
+function famTap(el,F,q){const g=famGroup(F),k=famHit(F,q),boxes=[...el.querySelectorAll(".fg1 .spx")],sp=[...el.querySelectorAll(".sps")][1];
+  if(!g||k==null||!sp||boxes.length!==F.idx.length)return;
+  const cap=sp.querySelector(".spc"),keyLine=cap.textContent,line=j=>{const it=g.items[F.idx[j]];return `2. ${it[1]}: ${it[2]}`};let sel=k;
+  const btns=boxes.map((b,j)=>{const n=document.createElement("button");n.type="button";n.className=b.className+" fgb";n.setAttribute("style",b.getAttribute("style")||"");n.innerHTML=b.innerHTML;n.dataset.k=j;
+    if(j===k)n.insertAdjacentHTML("beforeend",'<span class="fgok" aria-hidden="true">✓</span><span class="fgsr"> (the answer)</span>');b.replaceWith(n);return n});
+  const mark=()=>{btns.forEach((b,j)=>{b.classList.toggle("sel",j===sel&&j!==k);b.setAttribute("aria-pressed",String(j===sel))});cap.textContent=sel===k?keyLine:line(sel);sp.classList.toggle("other",sel!==k)};
+  btns.forEach((b,j)=>b.onclick=()=>{if(el.STEP&&+el.dataset.step!==el.STEP.n)el.STEP.go(el.STEP.n-1);sel=sel===j?k:j;mark()});
+  const again=el.querySelector('[data-sp="again"]');if(again)again.addEventListener("click",()=>{sel=k;mark()});
+  mark()}
 S.concept=concept;S.CONCEPTS=C;
 const css=document.createElement("style");css.textContent=`.sp.spcon .spt{font-weight:800;font-size:15px;letter-spacing:.01em} .sp .sparr2{align-self:center;font:700 18px var(--body,system-ui,sans-serif);padding:0 2px;color:var(--ink)}
 .sp.cv .sps{margin-bottom:6px;container-type:inline-size} .sp.cv .cvg{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
@@ -528,6 +537,13 @@ const css=document.createElement("style");css.textContent=`.sp.spcon .spt{font-w
 .sp.cv .cvd{margin:5px 0 0;font-size:14px;line-height:1.3;font-weight:500} .sp.cv .cvd.leg{color:var(--muted)}
 .sp.cv .cvd.box,.sp.cv .cvd.pk{padding:1px 0 1px 8px;border-left:3px solid var(--accent)} .sp.cv .cvd.pk{border-left-color:#e06c52}
 .sp.cv .cvsr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sp[data-step="1"] .fg1 .spx{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--ink);border-color:transparent}
+.sp .fg1 .spx{transition:background-color .35s ease,color .35s ease,border-color .35s ease}
+.sp .sps:has(> .spc:only-child){margin-bottom:6px}
+.sp .fgb{cursor:pointer;width:100%;font:700 14px/1.2 var(--body,system-ui,sans-serif)} .sp .fgb.wa,.sp .fgb.wp{border:2px solid transparent}
+.sp .fgb.sel{outline:3px solid var(--accent);outline-offset:1px;background:color-mix(in srgb,var(--accent) 18%,var(--card))} .sp .fgb:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sp .fgb .fgok{margin-left:6px;font-weight:800} .sp .fgsr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sp .sps.other .spc{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.sp.cv .cvx,.sp.cv .cvtag,.sp.cv .cvchip{transition:none}}`;
 document.head.appendChild(css);
 })();

@@ -2150,29 +2150,45 @@ const FEATURES = {
     if (f9.rev.length) bad(`a crash whose letters contradict the question (or a rule it doesn't cite): ${f9.rev.join(" ")}`);
     if (f9.m176 !== "steps 10 (5) true") bad(`176em1h math picture: ${f9.m176}`);
     if (fd && (fd.cite !== "<svg" || !fd.cite2 || fd.none !== null || fd.other !== null)) bad(`picForCite: ${JSON.stringify(fd)}`);
-    // the "?" after the question text: not before the answer, there after it, opens the picture, closes; the question's text is unchanged
+    // task 261: the "?" after the question text: not before the answer, there after it; it opens the picture in the page, full width, right under the
+    // question (the answers move down, nothing covers them); the picture placed lower moves up (one copy) and comes back on Close; the text is unchanged
     await p.evaluate(() => { const q = MQ.find(q => /^Your client \(Car A\) is turning left at an intersection/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });
     if (await p.$("#quiz .qhelp")) bad('a "?" shows before the question is answered');
     const before = await p.$eval("#quiz .qtext", e => e.textContent);
     await tap(p, s, "#quiz .opts .opt"); await W(300);
     if (!(await p.$("#quiz .qtext .qhelp"))) bad('no "?" after the question text once answered');
     else { if ((await p.$eval("#quiz .qtext", e => e.textContent)) !== before) bad('the "?" changed the question text');
-      await tap(p, s, "#quiz .qhelp"); await W(300);
-      const pp = await p.evaluate(() => { const e = document.querySelector(".qpop"); if (!e) return null; const r = e.getBoundingClientRect();
-        return { kind: (e.querySelector(".qpic") || {}).dataset ? e.querySelector(".qpic").dataset.kind : "", l: Math.round(r.left), r: Math.round(r.right), sheet: e.classList.contains("sheet") }; });
-      if (!pp || pp.kind !== "fdr") bad(`the "?" popover: ${JSON.stringify(pp)}`);
-      else { if (pp.l < 0 || pp.r > (isPhone(s) ? 391 : 1441)) bad(`the popover runs off the screen: ${pp.l}..${pp.r}`); if (isPhone(s) && !pp.sheet) bad("on a phone the popover is not a bottom sheet");
-        await tap(p, s, ".qpop .qpopx"); await W(200); if (await p.$(".qpop")) bad("Close did not close the popover"); } }
+      await tap(p, s, "#quiz .qhelp"); await W(400);
+      const pp = await p.evaluate(() => { const e = document.querySelector("#quiz .qinl"); if (!e) return null; const c = document.querySelector("#quiz .qcard"), r = e.getBoundingClientRect(), cr = c.getBoundingClientRect(),
+          cs = getComputedStyle(c), inner = cr.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth),
+          opts = [...c.querySelectorAll(".opts .opt")], covered = [];
+        opts.forEach((o, k) => { o.scrollIntoView({ block: "center" }); const b = o.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); if (!hit || !o.contains(hit)) covered.push(k); });
+        const fresh = e.getBoundingClientRect(), firstOpt = opts[0].getBoundingClientRect();
+        return { kind: e.querySelector(".qpic") ? e.querySelector(".qpic").dataset.kind : "", after: e.previousElementSibling && e.previousElementSibling.classList.contains("qtext"), pos: getComputedStyle(e).position,
+          w: Math.round(r.width), inner: Math.round(inner), above: fresh.bottom <= firstOpt.top + 1, covered, pics: c.querySelectorAll(".qpic").length,
+          exp: document.querySelector("#quiz .qhelp").getAttribute("aria-expanded"), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+      if (!pp || pp.kind !== "fdr") bad(`the "?" picture: ${JSON.stringify(pp)}`);
+      else { if (!pp.after || pp.pos !== "static") bad(`the "?" picture is not in the page right under the question (after the question: ${pp.after}, position ${pp.pos})`);
+        if (pp.w < pp.inner - 2) bad(`the "?" picture is not full width: ${pp.w} of ${pp.inner} px`);
+        if (!pp.above) bad("the \"?\" picture is not above the answers");
+        if (pp.covered.length) bad(`answers covered while the picture is open: ${pp.covered.map(k => "ABCD"[k]).join(", ")}`);
+        if (pp.pics !== 1) bad(`${pp.pics} copies of the picture in the question's box`);
+        if (pp.exp !== "true") bad('the "?" does not say it is expanded');
+        if (pp.sw > pp.iw + 1) bad(`sideways overflow with the picture open: ${pp.sw}/${pp.iw}`);
+        await tap(p, s, "#quiz .qinl .qpopx"); await W(200);
+        const cl = await p.evaluate(() => ({ open: !!document.querySelector("#quiz .qinl"), back: !!document.querySelector("#quiz .fb > .qpic"), exp: document.querySelector("#quiz .qhelp").getAttribute("aria-expanded") }));
+        if (cl.open || !cl.back || cl.exp !== "false") bad(`Close: ${JSON.stringify(cl)}`); } }
     // during a mock: answering shows nothing
     await p.evaluate(() => { setMode("mock"); mockStart("exam1"); }); await W(500);
     const k = await p.evaluate(() => { const k = mock.qs.findIndex(j => PICS.parse(window.RIBO_MOCKS.exam1.q[j])); mock.cur = k; mockRender(); return k; });
     if (k < 0) bad("no mock exam 1 question with a picture to try during the mock");
     await tap(p, s, "#mockUI .opts .opt"); await W(300);
     if (await p.$("#mockUI .qpic")) bad("a picture shows during a mock");
-    if (await p.$("#mockUI .qhelp, .qpop")) bad('a "?" or its popover shows during a mock');
+    if (await p.$("#mockUI .qhelp, #mockUI .qinl")) bad('a "?" or its picture shows during a mock');
     await p.evaluate(() => mockLeave());
   },
-  // task 179: pictures as numbered steps: "Step 1 of n", Back / Next step, later steps faded, the answer last; a wrong pick's grey line;
+  // task 179: pictures as numbered steps; task 261: one screen that plays itself (no "Step x of n", no Back / Next): every step is on the screen,
+  // future steps faded until they light up in turn, the answer last; "Play again" starts over; a wrong pick's grey line;
   // calendars for deadline questions; process scenes (who does what, by when); reduced motion shows every step. Every math question
   // (calc.js needsMath) has a picture: the ids without one are printed.
   "Practice: step-by-step pictures": async (p, s, bad) => {
@@ -2181,17 +2197,19 @@ const FEATURES = {
     const wrong = await p.evaluate(() => (deck[0].a + 1) % deck[0].o.length);
     await tap(p, s, `#quiz .opts .opt[data-oi="${wrong}"]`); await W(400);
     const st = () => p.evaluate(() => { const e = document.querySelector("#quiz .fb > .qpic .sp"); if (!e) return null; const a = e.querySelector(".spa");
-      return { n: e.querySelectorAll(".sps").length, lab: e.querySelector(".spn").textContent, fut: e.querySelectorAll(".sps.fut").length, ansFut: a ? a.classList.contains("fut") : null, why: (e.querySelector(".spw") || {}).textContent || "" }; });
+      return { n: e.querySelectorAll(".sps").length, step: +e.dataset.step, done: e.classList.contains("done"), words: /Step \d+ of \d+|Next step/.test(e.textContent),
+        btns: [...e.querySelectorAll(".spb")].filter(b => !b.hidden).map(b => b.textContent.trim()).join("|"), fut: e.querySelectorAll(".sps.fut").length, ansFut: a ? a.classList.contains("fut") : null, why: (e.querySelector(".spw") || {}).textContent || "" }; });
     let a = await st();
     if (!a) return bad("no step player under the co-insurance answer");
-    if (a.n < 3 || a.lab !== `Step 1 of ${a.n}` || a.fut !== a.n - 1 || a.ansFut !== true) bad(`step 1: ${JSON.stringify(a)}`);
-    await tap(p, s, '#quiz .fb .sp [data-sp="next"]'); await W(200); a = await st();
-    if (a.lab !== `Step 2 of ${a.n}` || a.fut !== a.n - 2) bad(`after Next: ${JSON.stringify(a)}`);
-    await tap(p, s, '#quiz .fb .sp [data-sp="back"]'); await W(200); a = await st();
-    if (a.lab !== `Step 1 of ${a.n}`) bad(`after Back: ${a.lab}`);
-    for (let k = 1; k < a.n; k++) { await tap(p, s, '#quiz .fb .sp [data-sp="next"]'); await W(120); }
-    a = await st(); if (a.fut !== 0 || a.ansFut !== false) bad(`the last step: ${JSON.stringify(a)}`);
+    if (a.n < 3 || a.words || a.btns !== "Play again") bad(`one screen: ${JSON.stringify(a)}`);
+    // it plays by itself once in view, to the end: every step lit, the answer last
+    await p.evaluate(() => document.querySelector("#quiz .fb > .qpic .sp").scrollIntoView({ block: "center" })); await W(a.n * 2200 + 900); a = await st();
+    if (!a.done || a.step !== a.n || a.fut !== 0 || a.ansFut !== false) bad(`after it played: ${JSON.stringify(a)}`);
     if (!/^Your pick, \$/.test(a.why)) bad(`no line on the wrong pick: "${a.why}"`);
+    // Play again: back to the first step, the rest faded, then the next step lights up by itself
+    await tap(p, s, '#quiz .fb .sp [data-sp="again"]'); await W(300); a = await st();
+    if (a.step !== 1 || a.done || a.fut !== a.n - 1 || a.ansFut !== true) bad(`Play again: ${JSON.stringify(a)}`);
+    await W(2500); a = await st(); if (a.step !== 2 || a.fut !== a.n - 2) bad(`Play again, 2.8 s later: ${JSON.stringify(a)}`);
     // a right pick gets no such line; step data from the helper names real questions
     const ww = await p.evaluate(() => { const all = Q.concat(MQ), ids = new Set(all.map(q => qid(q.q))), q = all.find(q => { const m = MATHSTEPS[qid(q.q)]; return m && Object.keys(m.wrongWhy || {}).length && !PICS.parse(q); });
       const m = q && MATHSTEPS[qid(q.q)], k = q ? q.o.findIndex((o, j) => j !== q.a && m.wrongWhy[o]) : -1, w = q && PICS.figure(q, k), r = q && PICS.figure(q, q.a);
@@ -2225,6 +2243,37 @@ const FEATURES = {
   // Home coverages A to H: one grid changed in place. Two bands, a deductible chip that tags A to C and stops at D ("usually not"),
   // the answer letter in purple, a wrong pick in coral with its glossary line; a tapped box shows its glossary line.
   // All 16 home-family Practice questions (28 with the mock sets); phone and desktop; the reduced-motion end state.
+  // task 261 add-on: in a family grid picture (business property, CGL, OAP, broker rules) every box can be tapped; the line under the grid
+  // swaps to that box's glossary line (TOPICS' own words); the answer's box keeps its ✓ and a second tap brings the answer's line back
+  "Practice: family grid boxes tap to their glossary line": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => { const q = Q.concat(MQ).find(q => /^A pharmaceutical warehouse has temperature-sensitive stock/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });
+    await tap(p, s, `#quiz .opts .opt[data-oi="${await p.evaluate(() => (deck[0].a + 1) % 4)}"]`); await W(500);
+    const st = () => p.evaluate(() => { const e = document.querySelector("#quiz .fb > .qpic .sp"); if (!e) return null; const b = [...e.querySelectorAll(".fg1 .fgb")];
+      return { n: b.length, key: b.filter(x => x.querySelector(".fgok")).map(x => x.firstChild.textContent.trim()), sel: b.filter(x => x.getAttribute("aria-pressed") === "true").map(x => x.firstChild.textContent.trim()),
+        cap: [...e.querySelectorAll(".sps")][1].querySelector(".spc").textContent, minH: Math.min(...b.map(x => x.getBoundingClientRect().height)), keyLit: b.some(x => x.querySelector(".fgok") && x.classList.contains("wa")) }; });
+    await p.evaluate(() => { const e = document.querySelector("#quiz .fb > .qpic .sp"); e.STEP.go(e.STEP.n - 1); e.scrollIntoView({ block: "center" }); });
+    let a = await st();
+    if (!a) return bad("no family grid under the warehouse answer");
+    if (a.n !== 8 || a.key.join() !== "Equipment breakdown" || a.sel.join() !== "Equipment breakdown" || !a.keyLit || !/^2\. Equipment breakdown: /.test(a.cap)) bad(`at the end: ${JSON.stringify(a)}`);
+    if (a.minH < 44) bad(`a box is ${Math.round(a.minH)} px tall`);
+    const gl = await p.evaluate(() => { for (const d of TOPICS) for (const g of d.groups) if (g.h === "Property side") { const it = g.items.find(x => x[0] === "Stock"); return it ? `2. ${it[1]}: ${it[2]}` : null; } return null; });
+    const stock = await p.evaluate(() => [...document.querySelectorAll("#quiz .fb .fg1 .fgb")].findIndex(x => x.firstChild.textContent.trim() === "Stock"));
+    await tap(p, s, `#quiz .fb .fg1 .fgb >> nth=${stock}`); await W(300); a = await st();
+    if (!gl || a.cap !== gl) bad(`tapping Stock shows "${a.cap.slice(0, 80)}", not the glossary line "${(gl || "").slice(0, 80)}"`);
+    if (a.sel.join() !== "Stock" || a.key.join() !== "Equipment breakdown" || !a.keyLit) bad(`after tapping Stock: ${JSON.stringify({ sel: a.sel, key: a.key, lit: a.keyLit })}`);
+    await tap(p, s, `#quiz .fb .fg1 .fgb >> nth=${stock}`); await W(300); a = await st();
+    if (!/^2\. Equipment breakdown: /.test(a.cap) || a.sel.join() !== "Equipment breakdown") bad(`a second tap does not bring the answer's line back: "${a.cap.slice(0, 60)}"`);
+    // every family picture: its boxes are buttons, one per box, the answer's box marked
+    const all = await p.evaluate(() => { const seen = new Set(), out = { n: {}, bad: [] };
+      Q.concat(MQ).forEach(q => { const id = qid(q.q); if (seen.has(id)) return; seen.add(id); const r = STEPS.concept(q); if (!r || !/^(bizprop|cgl|oap|rules)$/.test(r[0])) return;
+        out.n[r[0]] = (out.n[r[0]] || 0) + 1; const b = r[1].querySelectorAll(".fg1 .fgb"), d = r[1].querySelectorAll(".fg1 .spx:not(button)");
+        if (!b.length || d.length || r[1].querySelectorAll(".fg1 .fgok").length !== 1) out.bad.push(`${id} ${r[0]}: ${b.length} buttons, ${d.length} plain boxes`); });
+      return out; });
+    all.bad.slice(0, 6).forEach(m => bad(m));
+    for (const f of ["bizprop", "cgl", "rules"]) if (!all.n[f]) bad(`no ${f} picture found to check`);
+    console.log("      family grids checked: " + JSON.stringify(all.n));
+  },
   "Practice: home coverages A to H, one grid changed in place": async (p, s, bad) => {
     await go(p, "#practice");
     const all = await p.evaluate(() => { const qs = Q.concat(MQ), seen = new Set(), out = { n: 0, q: 0, bad: [] }, L = "ABCDEFGH";
@@ -2251,7 +2300,7 @@ const FEATURES = {
       await tap(p, s, `#quiz .opts .opt[data-oi="${await p.evaluate(() => deck[0].o.findIndex(o => /Coverage A\b/.test(o)))}"]`); await W(500); };
     const st = () => p.evaluate(() => { const e = document.querySelector("#quiz .fb > .qpic .sp.cv"); if (!e) return null; const L = "ABCDEFGH", bx = [...e.querySelectorAll(".cvx")], R = x => x.getBoundingClientRect(),
         vis = x => x && !x.hidden && +getComputedStyle(x).opacity > .9 && R(x).height > 0, nr = document.querySelector("#quiz .fb .nextrow"), f = e.closest(".qpic");
-      return { lab: e.querySelector(".spn").textContent, caps: e.querySelectorAll(".spc").length, tags: bx.map((b, k) => vis(b.querySelector(".cvtag")) ? L[k] : "").join(""), chip: +getComputedStyle(e.querySelector(".cvchip")).opacity,
+      return { step: +e.dataset.step, done: e.classList.contains("done"), words: /Step \d+ of \d+|Next step/.test(e.textContent), btns: [...e.querySelectorAll(".spb")].filter(b => !b.hidden).map(b => b.textContent.trim()).join("|"), caps: e.querySelectorAll(".spc").length, tags: bx.map((b, k) => vis(b.querySelector(".cvtag")) ? L[k] : "").join(""), chip: +getComputedStyle(e.querySelector(".cvchip")).opacity,
         wa: bx.map((b, k) => b.classList.contains("wa") ? L[k] : "").join(""), wb: bx.map((b, k) => b.classList.contains("wb") ? L[k] : "").join(""), bg: bx.map(b => getComputedStyle(b).backgroundColor),
         yp: vis(e.querySelector('.cvx[data-k="0"] .cvyp')), pk: vis(e.querySelector(".cvd.pk")) ? e.querySelector(".cvd.pk").textContent : "", det: vis(e.querySelector(".cvd.box")) ? e.querySelector(".cvd.box").textContent : "", hint: vis(e.querySelector(".cvd.leg")) ? e.querySelector(".cvd.leg").textContent : "",
         ansVis: vis(e.querySelector(".spa")), h: R(e).height, bar: (nr && getComputedStyle(nr).position === "sticky" ? R(nr).height : 0) + (document.querySelector("nav.tabs") ? R(document.querySelector("nav.tabs")).height : 0), ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth,
@@ -2262,28 +2311,32 @@ const FEATURES = {
       if (a.h > a.ih - a.bar) bad(`${when}: the picture is ${Math.round(a.h)} px tall, more than the ${a.ih - a.bar} px between the tabs and the Next bar`); if (a.minH < 44) bad(`${when}: a tap target is ${Math.round(a.minH)} px`); };
     await open(); let a = await st();
     if (!a) return bad("no coverages grid under the Coverage D answer");
-    if (a.lab !== "Step 1 of 3" || a.caps !== 1 || a.tags || a.wa || a.wb || a.ansVis || !/memory hooks, not definitions/.test(a.hint)) bad(`step 1: ${JSON.stringify(a)}`);
+    // task 261: one screen that plays itself; STEP.go(0) holds the first state to look at it: one caption, no tags, no answer yet
+    if (a.words || a.btns !== "Play again") bad(`one screen: no "Step x of n", only Play again (${JSON.stringify({ words: a.words, btns: a.btns })})`);
+    await p.evaluate(() => document.querySelector("#quiz .fb > .qpic .sp.cv").STEP.go(0)); a = await st();
+    if (a.step !== 1 || a.caps !== 1 || a.tags || a.wa || a.wb || a.ansVis || !/memory hooks, not definitions/.test(a.hint)) bad(`step 1: ${JSON.stringify(a)}`);
     if (a.bands !== "PAID TO YOU · A to D | PAID TO OTHERS · E to H" || a.sr !== 8) bad(`bands or the text list: ${a.bands}, ${a.sr} lines`);
     if (a.bg[0] === a.bg[4] || new Set(a.bg.slice(0, 4)).size !== 1 || new Set(a.bg.slice(4)).size !== 1) bad("the two bands do not look different");
     if (a.hy !== "none" || a.nameH > 40) bad(`"G · Damage to others' things" hyphenates or takes ${Math.round(a.nameH)} px`);
     fit(a, "step 1");
-    await tap(p, s, '#quiz .fb .sp.cv [data-sp="next"]'); await W(3200); a = await st();
-    if (a.lab !== "Step 2 of 3" || a.tags !== "ABCD" || a.chip > .1 || a.wa) bad(`step 2 (after the chip's run): ${JSON.stringify({ lab: a.lab, tags: a.tags, chip: a.chip, wa: a.wa })}`);
+    // Play again: step 2 comes after 2.2 s and the chip runs over A to D (about 2.7 s); the answer lights up 3.8 s after step 2
+    await tap(p, s, '#quiz .fb .sp.cv [data-sp="again"]'); await W(5400); a = await st();
+    if (a.step !== 2 || a.tags !== "ABCD" || a.chip > .1 || a.wa) bad(`step 2 (after the chip's run): ${JSON.stringify({ step: a.step, tags: a.tags, chip: a.chip, wa: a.wa })}`);
     fit(a, "step 2");
-    await tap(p, s, '#quiz .fb .sp.cv [data-sp="next"]'); await W(600); a = await st();
-    if (a.lab !== "Step 3 of 3" || a.wa !== "D" || a.wb !== "A" || !a.yp || !a.ansVis || a.bg[3] !== "rgb(122, 91, 208)" || a.bg[0] !== "rgb(224, 108, 82)") bad(`step 3: ${JSON.stringify({ lab: a.lab, wa: a.wa, wb: a.wb, yp: a.yp, ans: a.ansVis, bg: [a.bg[3], a.bg[0]] })}`);
+    await W(1400); a = await st();
+    if (a.step !== 3 || !a.done || a.wa !== "D" || a.wb !== "A" || !a.yp || !a.ansVis || a.bg[3] !== "rgb(122, 91, 208)" || a.bg[0] !== "rgb(224, 108, 82)") bad(`step 3: ${JSON.stringify({ step: a.step, done: a.done, wa: a.wa, wb: a.wb, yp: a.yp, ans: a.ansVis, bg: [a.bg[3], a.bg[0]] })}`);
     if (!/^Your pick, Coverage A: Dwelling\. The house itself/.test(a.pk)) bad(`the wrong pick's glossary line: "${a.pk}"`);
     fit(a, "step 3");
     await tap(p, s, '#quiz .fb .sp.cv .cvx[data-k="5"]'); await W(300); a = await st();
     if (!/^Coverage F: Voluntary medical payments: Medical costs of a guest/.test(a.det)) bad(`tapping F shows "${a.det}"`);
     if (a.sw > a.iw + 1 || a.right > a.fr + 1) bad("step 3 with a box open: sideways overflow");
-    await tap(p, s, '#quiz .fb .sp.cv [data-sp="back"]'); await W(500); a = await st();
-    if (a.lab !== "Step 2 of 3" || a.tags !== "ABCD" || a.wa || a.wb) bad(`Back to step 2: ${JSON.stringify({ lab: a.lab, tags: a.tags, wa: a.wa })}`);
-    await tap(p, s, '#quiz .fb .sp.cv [data-sp="back"]'); await W(500); a = await st();
-    if (a.lab !== "Step 1 of 3" || a.tags) bad(`Back to step 1 keeps tags: ${a.tags}`);
-    // reduced motion: the end state at once, every caption listed, no Back / Next
+    await p.evaluate(() => document.querySelector("#quiz .fb > .qpic .sp.cv").STEP.go(1)); await W(500); a = await st();
+    if (a.step !== 2 || a.tags !== "ABCD" || a.wa || a.wb) bad(`state 2 again: ${JSON.stringify({ step: a.step, tags: a.tags, wa: a.wa })}`);
+    await p.evaluate(() => document.querySelector("#quiz .fb > .qpic .sp.cv").STEP.go(0)); await W(500); a = await st();
+    if (a.step !== 1 || a.tags) bad(`state 1 again keeps tags: ${a.tags}`);
+    // reduced motion: the end state at once, every caption listed, no button
     await p.emulateMedia({ reducedMotion: "reduce" }); await open(); a = await st();
-    if (!a || !a.all || a.caps !== 3 || a.tags !== "BCD" /* A is the wrong pick here: its tag gives way to "your pick" */ || a.wa !== "D" || a.wb !== "A" || !a.ansVis || !a.btnHidden || a.lab !== "3 steps" || !a.pk) bad(`reduced motion: ${JSON.stringify(a && { all: a.all, caps: a.caps, tags: a.tags, wa: a.wa, wb: a.wb, ans: a.ansVis, hid: a.btnHidden, lab: a.lab })}`);
+    if (!a || !a.all || a.caps !== 3 || a.tags !== "BCD" /* A is the wrong pick here: its tag gives way to "your pick" */ || a.wa !== "D" || a.wb !== "A" || !a.ansVis || !a.btnHidden || a.words || !a.pk) bad(`reduced motion: ${JSON.stringify(a && { all: a.all, caps: a.caps, tags: a.tags, wa: a.wa, wb: a.wb, ans: a.ansVis, hid: a.btnHidden, words: a.words })}`);
     if (a && (a.sw > a.iw + 1 || a.right > a.fr + 1)) bad("reduced motion: sideways overflow");   // all three captions show at once here, so the height limit is for the stepped view only
     await p.emulateMedia({ reducedMotion: "no-preference" });
   },

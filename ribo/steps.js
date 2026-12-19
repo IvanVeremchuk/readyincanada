@@ -1,5 +1,6 @@
-/* Step pictures (task 179): one idea per step, a numbered plain-words caption above each step's picture, Back / Next step,
-   "Step x of n". Past steps stay, future steps are faded, so the story builds up; the answer ends it, big.
+/* Step pictures (task 179): one idea per step, a numbered plain-words caption above each step's picture.
+   Task 261: one idea = one screen. Every step is on the screen together and they light up in turn by themselves once the picture
+   is in view (future steps faded, past steps stay), the answer last and big; "Play again" runs it once more. No "Step x of n", no Back / Next.
    Shapes are HTML boxes (labels inside, 14 px+, bars 46 px tall), full column width. Two party colours (A purple, B coral),
    grey for the pot. CSS transitions only; with reduced motion every step shows at once.
    Used by pics.js (typed pictures) and for step data written per question: {steps:[{cap,parts:[{label,value,who}]}],answer,wrongWhy}. */
@@ -10,12 +11,9 @@ const RM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const css=`.sp{margin:12px 0 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font:500 15px/1.4 var(--body,system-ui,sans-serif);color:var(--ink)}
 .sp .sphd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .sp .spt{font-weight:700;margin-right:auto}
-.sp .spn{color:var(--muted);font-size:14px}
 .sp .spb{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:9px;padding:8px 14px;min-height:44px;font:600 15px var(--body,system-ui,sans-serif);cursor:pointer}
-.sp .spb.go{background:var(--accent);border-color:var(--accent);color:var(--paper)}
-.sp .spb:disabled{opacity:.4;cursor:default}
 .sp .sps{transition:opacity .35s ease;margin:0 0 14px}
-.sp .sps.fut{opacity:.12}
+.sp .sps.fut{opacity:.18}
 .sp .spc{margin:0 0 6px;font-weight:600}
 .sp .sps.cur .spc{color:var(--accent)}
 .sp .sprow{display:flex;width:100%;gap:3px;min-height:46px}
@@ -24,7 +22,7 @@ const css=`.sp{margin:12px 0 0;background:var(--card);border:1px solid var(--lin
 .sp .wn{background:transparent;color:var(--ink);border:2px dashed color-mix(in srgb,var(--muted) 70%,transparent)}
 .sp .spk{font-size:14px;color:var(--muted);margin:4px 0 0}
 .sp .spa{font:800 22px/1.3 var(--body,system-ui,sans-serif);margin:4px 0 0;transition:opacity .35s ease}
-.sp .spa.fut{opacity:.12}
+.sp .spa.fut{opacity:.18}
 .sp .spw{color:var(--muted);font-size:14px;margin:6px 0 0}
 .sp .spsvg svg{width:100%;height:auto;display:block}
 .sp .spf{font:700 13.5px var(--body,system-ui,sans-serif);fill:var(--ink)} .sp .spsvg svg{max-width:420px}
@@ -52,24 +50,30 @@ function pieces(n,who,label){let s="";for(let k=0;k<n;k++){let t=label?String(la
 const note=s=>`<p class="spk">${esc(s)}</p>`;
 
 /* ---------- the player ---------- */
+// one screen that plays itself (task 261): show(k, anim) draws state k (steps 0..k lit, the rest faded). Starts when a fifth of it is in view;
+// "Play again" restarts; STEP.go(k) shows state k at once (stops the play), STEP.play() runs it again. Reduced motion: the last state, no play.
+const STEPMS=2200;
+function player(el,n,show,ms){const again=el.querySelector('[data-sp="again"]');let cur=n-1,t=0,seen=false;
+  const set=(k,anim)=>{cur=k;el.dataset.step=k+1;show(k,anim)},stop=()=>{clearTimeout(t);t=0;el.classList.remove("playing")};
+  const end=()=>{stop();el.classList.add("done")};
+  function play(){stop();seen=true;el.classList.remove("done");el.classList.add("playing");set(0,true);if(n<2)return end();
+    const tick=k=>{t=setTimeout(()=>{set(k,true);if(k<n-1)tick(k+1);else end()},(ms&&ms[k-1])||STEPMS)};tick(1)}
+  if(again)again.onclick=play;
+  if(RM()||n<2){el.classList.add("all","done");if(again)again.hidden=true;set(n-1,false)}
+  else{set(0,false);
+    if(window.IntersectionObserver){const io=new IntersectionObserver(es=>{if(!seen&&es.some(e=>e.isIntersecting)){io.disconnect();play()}},{threshold:.2});io.observe(el)}else play()}
+  el.STEP={go:k=>{stop();seen=true;set(Math.max(0,Math.min(n-1,k)),false);el.classList.toggle("done",cur===n-1)},play,n,cur:()=>cur};
+  return el}
 // spec: {title, steps:[{cap, html}], answer, why}; returns an element
 function render(spec){const el=document.createElement("div");el.className="sp";el.setAttribute("data-noabbr","");
   const n=spec.steps.length;
-  el.innerHTML=`<div class="sphd"><span class="spt">${esc(spec.title||"Step by step")}</span><span class="spn" aria-live="polite"></span>`+
-    `<button type="button" class="spb" data-sp="back">Back</button><button type="button" class="spb go" data-sp="next">Next step</button></div>`+
+  el.innerHTML=`<div class="sphd"><span class="spt">${esc(spec.title||"Step by step")}</span>`+
+    `${n>1?'<button type="button" class="spb" data-sp="again">Play again</button>':""}</div>`+
     spec.steps.map((s,k)=>`<div class="sps"><p class="spc">${k+1}. ${esc(s.cap)}</p>${s.html||""}</div>`).join("")+
     (spec.answer?`<p class="spa">${esc(spec.answer)}</p>`:"")+(spec.why?`<p class="spw">${esc(spec.why)}</p>`:"");
-  const ss=[...el.querySelectorAll(".sps")],ans=el.querySelector(".spa"),why=el.querySelector(".spw"),lab=el.querySelector(".spn"),
-    back=el.querySelector('[data-sp="back"]'),next=el.querySelector('[data-sp="next"]');
-  let cur=0;
-  function show(){ss.forEach((s,k)=>{s.classList.toggle("cur",k===cur);s.classList.toggle("fut",k>cur)});
-    const last=cur===n-1;if(ans)ans.classList.toggle("fut",!last);if(why)why.classList.toggle("fut",!last);
-    lab.textContent=`Step ${cur+1} of ${n}`;back.disabled=cur===0;next.disabled=last;el.dataset.step=cur+1}
-  back.onclick=()=>{if(cur>0){cur--;show()}};next.onclick=()=>{if(cur<n-1){cur++;show()}};
-  if(RM()||n<2){cur=n-1;el.classList.add("all");back.hidden=next.hidden=true;show();lab.textContent=n>1?`${n} steps`:"";}
-  else show();
-  el.STEP={go:k=>{cur=Math.max(0,Math.min(n-1,k));show()},n};
-  return el}
+  const ss=[...el.querySelectorAll(".sps")],ans=el.querySelector(".spa"),why=el.querySelector(".spw");
+  return player(el,n,cur=>{ss.forEach((s,k)=>{s.classList.toggle("cur",k===cur);s.classList.toggle("fut",k>cur)});
+    const last=cur===n-1;if(ans)ans.classList.toggle("fut",!last);if(why)why.classList.toggle("fut",!last)})}
 
 /* step data written per question: {steps:[{cap,parts:[{label,value,who}]}],answer,wrongWhy:{optionText:line}}
    who: insurer or A = purple, client or B = coral, pot = grey. A step whose caption shows % and no $ has its values in percent:
@@ -268,5 +272,5 @@ T.chain=function(d){const L=d.links,n=L.length,col=(upto,first)=>`<div class="sp
 function typed(d,q,why){const f=T[d.kind];if(!f)return null;const r=f(d);if(!r||!r.steps.length)return null;
   return render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why})}
 
-window.STEPS={answerText,render,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,esc};
+window.STEPS={answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,esc};
 })();
