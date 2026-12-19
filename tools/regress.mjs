@@ -2708,7 +2708,16 @@ const FEATURES = {
     if (r.n !== 40) bad(`${r.n} of the 40 questions found`);
     if (r.bad.length) bad(r.bad.slice(0, 8).join("; "));
     if (r.links + r.dx !== 2) bad(`${r.links} recipe links and ${r.dx} DC-PD pictures for the 2 recipe sums`);
-    if (r.words > 3100) bad(`the 40 explanations are ${r.words} words together (4,411 before the cut)`);
+    if (r.words > 3170) bad(`the 40 explanations are ${r.words} words together (4,411 before the cut; 3,064 after it, then task 286 added the law's conditions to five of them)`);
+    // task 286: two right answers say only what the law or the wording backs
+    const t286 = await p.evaluate(() => { const v = Q.find(x => /^A homeowner leaves on a 6-week trip/.test(x.q)), b = Q.find(x => /^A broker finds out a coworker is using client premiums/.test(x.q));
+      return { v: v && v.o[v.a], ve: v && v.e, b: b && b.o[b.a], be: b && b.e }; });
+    if (!t286.v || /30 days/.test(t286.v) || !/not the law \(30 days in a row is common\)/.test(t286.ve)) bad(`vacancy question: right answer "${t286.v}" should give no day count; the explanation says the wording sets it`);
+    const f286 = await p.evaluate(() => { const g = re => (Q.find(x => re.test(x.q)) || {}).e || ""; return { car: g(/^A client drives a friend's car occasionally/), ab: g(/^Which statement about Ontario's no-fault accident benefits/), tr: g(/^The brokerage is short of cash for this month's rent/) }; });
+    if (/Uninsured Automobile and DCPD/.test(f286.car) || !/DCPD only if the car is not described on another motor vehicle liability policy/.test(f286.car)) bad("friend's car: DCPD is listed without its condition (OAP 1, 2.2.3 (7))");
+    if (!/\$3,500 for a minor injury \(SABS s\. 18 \(1\)\)/.test(f286.ab) || !/Parts II, IV, V and VI/.test(f286.ab)) bad("no-fault benefits: the minor-injury cap or the optional Parts are missing");
+    if (!/Premiums are trust money \(RIB Act, s\. 32 \(1\)\)/.test(f286.tr)) bad("trust account: premiums as trust money should cite RIB Act s. 32 (1)");
+    if (!t286.b || /RIBO/.test(t286.b) || !/s\. 16 \(4\), para\. 4/.test(t286.be) || !/s\. 15 \(1\), para\. 16/.test(t286.be)) bad(`coworker question: right answer "${t286.b}"; the explanation needs Reg. 991 s. 16 (4) para. 4 and s. 15 (1) para. 16`);
     // under an answer in Practice: the main part and one line per wrong answer
     const a = await p.evaluate(() => { const q = Q.find(x => x.id === "13l6v1c"); setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
     await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
