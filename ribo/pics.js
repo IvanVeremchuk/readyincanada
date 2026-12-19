@@ -234,11 +234,12 @@ CAP.steps="Each step uses this question's own numbers.";CAP.chain="The chain is 
 /* task 263: a DC-PD / Collision fault-split sum gets the one-bar picture (dcpd.js) in place of the numbered steps: the same figure under the
    answer and in the "?" panel. dcpd.js takes it only when the sum it works out from the question's own numbers is the key. A fault rule the source
    cites keeps its crash above the picture, with its caption. */
-function dcpdFig(q){const X=window.DCPD,c=X&&X.ofQ?X.ofQ(q):null;if(!c)return null;const p0=parse(q),one=p0&&p0.kind==="fdr"?null:fdrOne(q),fx=p0&&p0.kind==="fdr"?p0:one?{sk:one,pair:null}:null;
+function dcpdFig(q,pick){const X=window.DCPD,c=X&&X.ofQ?X.ofQ(q):null;if(!c)return null;const p0=parse(q),one=p0&&p0.kind==="fdr"?null:fdrOne(q),fx=p0&&p0.kind==="fdr"?p0:one?{sk:one,pair:null}:null;
   const f=document.createElement("figure");f.className="qpic qdx";f.dataset.kind="dcpd";f.setAttribute("data-noabbr","");
+  {const sl=pick!=null&&X.slip?X.slip(q,pick,c):null;if(sl)f.appendChild(sl)}   // task 323: a wrong pick that is a known mistake: one small "Your answer" step first, right under the explanation
   if(fx){f.dataset.fdr=fx.sk.s;f.insertAdjacentHTML("beforeend",drawFdr({sk:fx.sk,pair:fx.pair,bar:null}))}
   f.appendChild(X.el(c));if(fx){const cp=document.createElement("figcaption");cp.textContent=CAP.fdr;f.appendChild(cp)}return f}
-function figure(q,pick){const dx=dcpdFig(q);if(dx)return dx;const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)return null;const kind=sp?sp[0]:d.kind,pd=d||parse(q);
+function figure(q,pick){const dx=dcpdFig(q,pick);if(dx)return dx;const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)return null;const kind=sp?sp[0]:d.kind,pd=d||parse(q);
   const f=document.createElement("figure");f.className="qpic";f.dataset.kind=kind;f.setAttribute("data-noabbr","");
   const cap=kind in CAP?CAP[kind]+(pd&&pd.bar?" The bar uses this question's numbers.":""):"The picture uses this question's numbers.";
   const fx=sp&&sp[0]==="steps"?fdrOne(q):null;   // task 199: a math picture whose source cites one fault rule shows that rule's crash first

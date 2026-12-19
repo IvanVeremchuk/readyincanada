@@ -12,7 +12,8 @@
    The slider starts at the card's fault % and stops at 0, 25, 50, 75, 100 and the card's own %.
    forQ(q, d) reads the numbers from a question: its dp or rc numbers (mock files), else pics.js's own fault parse (d). It answers only when the
    sum it works out equals the question's key; otherwise null, and the page keeps the picture it had.
-   Colours: teal = DC-PD, amber = Collision, red = cut off (yours to pay). Source: OAP 1 s. 6.4.2; s. 7.3. Nothing here is read aloud (data-noread). */
+   Colours: teal = DC-PD, amber = Collision, red = cut off (yours to pay). Source: OAP 1 s. 6.4.2; s. 7.3. Nothing here is read aloud (data-noread).
+   Task 323: slip(q, pick) is a small "Your answer" step above this picture when the wrong option picked is a known mistake (see below). */
 (function(){
 const r2=n=>Math.round(n*100)/100;
 const money=n=>{n=r2(n);return (n<0?"−$":"$")+Math.abs(n).toLocaleString("en-US",Number.isInteger(n)?{}:{minimumFractionDigits:2,maximumFractionDigits:2})};
@@ -191,5 +192,194 @@ function forQ(q,d){if(!q||!q.o||q.a==null)return null;const noCol=/\bno collisio
   return c}
 // the same answer everywhere on the page (pics.js for the picture, explainers.js and recipes.js so no second DC-PD picture is offered): pics.js's own parse first
 function ofQ(q){let d=null;try{d=window.PICS&&PICS.parse?PICS.parse(q):null}catch(e){}return forQ(q,d&&d.kind==="fdr"?d.bar:d)}
-window.DCPD={el,forQ,ofQ,calc,money};
+/* ---- task 323: "Your answer", one small step above this picture when the option picked is a known wrong sum ----
+   slipOf(c, q, pick) finds the mistake from the question's own numbers (c = ofQ(q)); slip(q, pick) draws it. Nothing for the key, for no pick,
+   or when no mistake matches (within $1). The checks run in a fixed order, so a tie (fault 0% or 100%) always gives the same one:
+     one coverage asked: no deductible cut · the deductible at the other % · the full deductible · the other coverage's deductible · half of it ·
+       the whole damage · what the other coverage pays · the other part of the damage · the right sum at another fault % (0, 25, 50, 75, 100);
+     both (the total, "X from DC-PD; Y from Collision", or what the driver pays): each deductible cut in full, not at all, at the other %, or right;
+       then only DC-PD's part, the other coverage's deductible, another fault %.
+   An option with words the key does not have ("$5,700 from Collision") is not matched by sum. A question can carry its own lines for its options,
+   ml: {"option text": "line"} (or {l: "line", cut: n}: the deductible piece that option cut); a line there wins, and is the only step where no sum matches.
+   The picture is the bar of the picture below it (amber = Collision's part, teal = DC-PD's part, to scale) with each deductible a red piece CUT OFF
+   its part's end. Under the cut: his piece next to the right one, drawn to one scale with each other (larger than life, so two sizes can be told
+   apart); they drop once. A red bracket or mark above the bar shows a wrong part of the damage or a wrong fault %. ONE line says the mistake;
+   a tap on the step shows his sum and the right one with the question's numbers. Nothing here is read aloud. */
+const amts=s=>(String(s).match(/\$\d[\d,]*(?:\.\d\d)?/g)||[]).map(x=>+x.replace(/[$,]/g,""));
+const bare=s=>String(s).replace(/\$\d[\d,]*(?:\.\d\d)?/g,"$").replace(/\s+/g," ").trim();
+const near=(a,b)=>Math.abs(a-b)<=1;
+const mul=(a,p)=>p===100?money(a):`${money(a)} × ${p}%`;
+const expr=(first,terms,val)=>{let s=first||"";terms.forEach(([sg,t])=>{if(!t)return;s=s?`${s} ${sg} ${t}`:t});return /[×−+]/.test(s)?s+" = "+money(val):money(val)};   // "$6,000", not "$6,000 = $6,000"
+// "$2,900 from DC-PD; nothing from Collision", "DCPD $5,700 and Collision $3,800": {d, c}, or null
+function pairOf(s){const o={};for(const part of String(s).split(/;|\band\b/)){const k=/\bDC-?PD\b/i.test(part)?"d":/\bCollision\b/i.test(part)?"c":null;if(!k)continue;
+  const a=amts(part),v=a.length===1?a[0]:!a.length&&/\bnothing\b/i.test(part)?0:null;if(v==null||k in o)return null;o[k]=v}
+  return "d" in o&&"c" in o?o:null}
+const NAME={d:"DC-PD",c:"Collision"};
+
+/* one coverage asked (s = "d" or "c"): his value v */
+function oneOf(c,s,v,hc){const F=c.f,D=c.bill,p=s==="d"?100-F:F,o=100-p,ded=s==="d"?c.dc:c.co,xd=s==="d"?c.co:c.dc,S=NAME[s],X=NAME[s==="d"?"c":"d"];
+  if(typeof ded!=="number")return null;
+  const P=r2(D*p/100),O=r2(D*o/100),ok=r2(ded*p/100),right=r2(P-ok),base=mul(D,p),oth=s==="d"?[0,F]:[F,100];
+  const cut=(n,pp)=>({v:r2(n*pp/100),t:n>0&&pp>0?mul(n,pp):""}),okC=cut(ded,p),all=p===100?"all of it":p+"% of it";
+  const mk=(k,line,from,ft,cv,more)=>Object.assign({k,line,ask:s,F,D,val:r2(from-cv.v),right,pcs:{[s]:{you:cv.v,ok}},
+    you:[{s:expr(ft,[["−",cv.t]],from-cv.v)}],okSum:[{s:expr(base,[["−",okC.t]],right)}]},more||{});
+  if(hc!=null)return mk("cut","",P,base,{v:hc,t:money(hc)});
+  const T=[];
+  if(ded>0&&p>0){T.push(mk("none",`You cut no deductible. ${S} cuts ${all}.`,P,base,cut(0,0)));
+    if(o>0&&o!==p)T.push(mk("pct",`You cut ${o}% of the deductible. ${S} cuts ${p}%.`,P,base,cut(ded,o)));
+    if(p<100)T.push(mk("full",`You cut the full deductible. ${S} cuts ${p}% of it.`,P,base,cut(ded,100)))}
+  if(typeof xd==="number"&&xd>0&&xd!==ded&&p>0){T.push(mk("dedx",`You cut the ${X} deductible. ${S}'s is ${money(ded)}.`,P,base,cut(xd,100)));
+    if(p<100)T.push(mk("dedx",`You cut the ${X} deductible. ${S}'s is ${money(ded)}.`,P,base,cut(xd,p)))}
+  if(ded>0&&p>0&&p!==50&&o!==50)T.push(mk("half",`You cut half the deductible. ${S} cuts ${all}.`,P,base,cut(ded,50)));
+  if(p<100){const br={a:0,b:100,amt:D},pays=p>0?`${S} pays ${p}% of it.`:`${S} pays nothing at ${s==="d"?"100% at fault":"0% at fault"}.`;
+    for(const cv of [cut(ded,100),cut(0,0),cut(ded,p),cut(ded,o)])T.push(mk("whole",`You took the whole damage. ${pays}`,D,money(D),cv,{br}))}
+  if(typeof xd==="number"&&o>0){const xv=cut(xd,o);T.push(mk("swap",`You gave what ${X} pays. The question asks for ${S}.`,O,mul(D,o),xv,{br:{a:oth[0],b:oth[1],amt:O},pcs:{[s]:{you:null,ok}}}))}
+  if(o>0&&p>0){const line=s==="d"?`You took the at-fault ${o}%. DC-PD pays the other driver's ${p}%.`:`You took the not-at-fault ${o}%. Collision pays the at-fault ${p}%.`;
+    for(const cv of [cut(ded,o),cut(ded,100),cut(ded,p),cut(0,0)])T.push(mk("other",line,O,mul(D,o),cv,{br:{a:oth[0],b:oth[1],amt:O}}))}
+  for(const g of [0,25,50,75,100]){if(g===F)continue;const pg=s==="d"?100-g:g;
+    for(const cv of ded>0&&pg>0?[cut(ded,pg),cut(0,0)]:[cut(0,0)])T.push(mk("fault",`You used ${g}% at fault. Here it is ${F}%.`,r2(D*pg/100),mul(D,pg),cv,{g}))}
+  return T.find(m=>near(m.val,v)&&!near(m.val,right))||null}
+
+/* both coverages: mode "t" (the total), "dc" (each one's amount), "y" (what the driver pays); his value v (a number, or {d, c}) */
+function twoOf(c,mode,v){const F=c.f,N=100-F,D=c.bill,dd=c.dc,noC=c.co==="none",cd=noC?0:c.co;
+  if(typeof dd!=="number"||!(typeof c.co==="number"||(mode==="y"&&noC)))return null;
+  const dP=r2(D*N/100),cP=r2(D*F/100),pct={own:[N,F],full:[100,100],none:[0,0],swap:[F,N]};
+  const dT=pp=>dd>0&&pp>0?mul(dd,pp):"",cT=pp=>cd>0&&pp>0?mul(cd,pp):"";
+  // one reading: DC-PD's deductible at dp %, Collision's at cp %, the parts at fault g
+  const read=(k,line,dp,cp,g,more)=>{const n=100-g,dPart=r2(D*n/100),cPart=r2(D*g/100),dc=r2(dd*dp/100),cc=r2(cd*cp/100),m={k,line,ask:mode,F,D,pcs:{d:{you:dc,ok:r2(dd*N/100)},c:{you:cc,ok:r2(cd*F/100)}}};
+    if(g!==F)m.g=g;if(noC)m.pcs.c=null;
+    if(mode==="t"){m.val=r2(D-dc-cc);m.you=[{s:expr(money(D),[["−",dT(dp)],["−",cT(cp)]],m.val)}]}
+    else if(mode==="dc"){m.val={d:r2(dPart-dc),c:r2(cPart-cc)};if(m.val.d<0||m.val.c<0)return null;
+      m.you=[{l:"DC-PD",s:expr(mul(D,n),[["−",dT(dp)]],m.val.d)},{l:"Collision",s:expr(mul(D,g),[["−",cT(cp)]],m.val.c)}]}
+    else{m.val=r2(dc+(noC?cPart:cc));m.you=[{s:expr(dT(dp),[["+",noC?mul(D,g):cT(cp)]],m.val)}]}
+    return Object.assign(m,more||{})};
+  const ok=read("ok","",N,F,F),right=ok.val;
+  const rule=`DC-PD's counts at ${N}%, Collision's at ${F}%.`,T=[];
+  [["cfull","own","full",`You cut Collision's deductible in full. It counts only at ${F}%.`],["dfull","full","own",`You cut DC-PD's deductible in full. It counts only at ${N}%.`],
+   ["bothfull","full","full",`You cut both deductibles in full. ${rule}`],["bothnone","none","none",`You cut no deductible. ${rule}`],
+   ["conly","none","full",`You cut only Collision's deductible, in full. ${rule}`],["donly","full","none",`You cut only DC-PD's deductible, in full. ${rule}`],
+   ["cnone","own","none",`You left out Collision's deductible. It counts at ${F}%.`],["dnone","none","own",`You left out DC-PD's deductible. It counts at ${N}%.`],
+   ["swapped","swap","swap",`You used each deductible at the other %. ${rule}`]].forEach(([k,a,b,line])=>{
+    const dp=pct[a][0],cp=pct[b][1],dSame=r2(dd*dp/100)===r2(dd*N/100),cSame=noC||r2(cd*cp/100)===r2(cd*F/100);
+    if((!dSame&&!(dP>0))||(!cSame&&!(cP>0)))return;   // a deductible changed on a part that is $0: not a reading
+    if((a!=="own"&&dSame)||(b!=="own"&&cSame))return;   // a changed deductible that changes nothing: the line would be wrong
+    const m=read(k,line,dp,cp,F);if(m)T.push(m)});
+  if(mode==="t"&&F>0&&N>0)T.push(Object.assign(read("part",`You gave only what DC-PD pays. Collision pays the at-fault ${F}% too.`,N,F,F),
+    {val:r2(dP-dd*N/100),you:[{s:expr(mul(D,N),[["−",dT(N)]],dP-dd*N/100)}],br:{a:F,b:100,amt:dP},pcs:{d:{you:r2(dd*N/100),ok:r2(dd*N/100)},c:{you:null,ok:r2(cd*F/100)}}}));
+  if(mode==="y"&&N>0)T.push(Object.assign(read("swap",`You gave what DC-PD pays, not what is left to pay.`,N,F,F),
+    {val:r2(dP-dd*N/100),you:[{s:expr(mul(D,N),[["−",dT(N)]],dP-dd*N/100)}],br:{a:F,b:100,amt:dP},pcs:{d:{you:null,ok:r2(dd*N/100)},c:noC?null:{you:null,ok:r2(cd*F/100)}}}));
+  if(mode==="dc"&&!noC&&dd!==cd){   // each coverage cut with the other's deductible
+    if(cP>0){const m=read("dedx",`You cut DC-PD's ${money(dd)} deductible from Collision. Collision's is ${money(cd)}.`,N,F,F);for(const cp of [100,F]){const cc=r2(dd*cp/100);
+      T.push(Object.assign({},m,{val:{d:m.val.d,c:r2(cP-cc)},you:[m.you[0],{l:"Collision",s:expr(mul(D,F),[["−",dd>0&&cp>0?mul(dd,cp):""]],cP-cc)}],pcs:{d:m.pcs.d,c:{you:cc,ok:r2(cd*F/100)}}}))}}
+    if(dP>0){const m=read("dedx",`You cut Collision's ${money(cd)} deductible from DC-PD. DC-PD's is ${money(dd)}.`,N,F,F);for(const dp of [100,N]){const dc=r2(cd*dp/100);
+      T.push(Object.assign({},m,{val:{d:r2(dP-dc),c:m.val.c},you:[{l:"DC-PD",s:expr(mul(D,N),[["−",cd>0&&dp>0?mul(cd,dp):""]],dP-dc)},m.you[1]],pcs:{d:{you:dc,ok:r2(dd*N/100)},c:m.pcs.c}}))}}}
+  for(const g of [0,25,50,75,100]){if(g===F)continue;for(const own of [true,false]){const m=read("fault",`You used ${g}% at fault. Here it is ${F}%.`,own?100-g:0,own?g:0,g);if(m)T.push(m)}}
+  const eq=(a,b)=>typeof a==="number"?near(a,b):near(a.d,b.d)&&near(a.c,b.c);
+  const m=T.find(m=>eq(m.val,v)&&!eq(m.val,right));if(!m)return null;
+  m.right=right;m.okSum=ok.you;return m}
+
+// the right sum alone, for a step that is only a line
+function rightOf(c,mode){const F=c.f,N=100-F,D=c.bill,dd=c.dc,co=c.co,noC=co==="none",dn=typeof dd==="number",cd=typeof co==="number"?co:0;
+  const dT=dn&&dd>0&&N>0?mul(dd,N):"",cT=cd>0&&F>0?mul(cd,F):"",dv=r2(D*N/100-(dn?dd*N/100:0)),cv=r2(D*F/100-cd*F/100);
+  if(mode==="d")return dn?[{s:expr(mul(D,N),[["−",dT]],dv)}]:null;
+  if(mode==="c")return typeof co==="number"?[{s:expr(mul(D,F),[["−",cT]],cv)}]:null;
+  if(mode==="y")return dn&&(noC||typeof co==="number")?[{s:expr(dT,[["+",noC?mul(D,F):cT]],r2((dn?dd*N/100:0)+(noC?D*F/100:cd*F/100)))}]:null;
+  if(!(dn||N===0)||typeof co!=="number")return null;
+  if(mode==="t")return [{s:expr(money(D),[["−",dT],["−",cT]],dv+cv)}];
+  if(mode==="dc")return [{l:"DC-PD",s:expr(mul(D,N),[["−",dT]],dv)},{l:"Collision",s:expr(mul(D,F),[["−",cT]],cv)}];
+  return null}
+function slipOf(c,q,pick){if(!c||!q||!q.o||pick==null||pick===q.a||q.o[pick]==null)return null;
+  const opt=q.o[pick],key=q.o[q.a],h=q.ml&&q.ml[opt],hand=h==null?null:typeof h==="string"?{l:h}:h,K=amts(key),V=amts(opt);
+  const pk=pairOf(key),pv=pairOf(opt),mode=pk?"dc":c.ask;let m=null;
+  const same=bare(opt)===bare(key)&&V.length===1&&K.length===1;
+  if(mode==="d"||mode==="c"){if(hand&&hand.cut!=null&&V.length===1){m=oneOf(c,mode,V[0],hand.cut);if(m&&!near(m.val,V[0]))m=null}else if(same)m=oneOf(c,mode,V[0])}
+  else if(mode==="t"||mode==="y"){if(same)m=twoOf(c,mode,V[0])}
+  else if(mode==="dc"&&pv)m=twoOf(c,"dc",pv);
+  if(m){if(hand)m.line=hand.l,m.hand=true;return m.line?m:null}
+  if(!hand)return null;
+  // a line from the data with no sum that matches: the line, and the right sum on a tap
+  return {k:"line",line:hand.l,hand:true,ask:mode,F:c.f,D:c.bill,okSum:rightOf(c,mode)}}
+
+const MCSS=`.dxm{--xbg:#0f1a1f;--xcard:#16252b;--xline:#24383f;--xtext:#e8f1f0;--xmuted:#9db3b1;--xd:#5fc6b5;--xc:#f2b866;--xred:#ff7b6b;
+ box-sizing:border-box;max-width:460px;margin:0 auto 12px;padding:12px 14px 10px;background:var(--xbg);color:var(--xtext);border-radius:14px;border:2px solid rgba(255,123,107,.55);
+ font:16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums;cursor:pointer;user-select:none;-webkit-user-select:none}
+.dxm *{box-sizing:border-box} .dxm:focus{outline:none} .dxm:focus-visible{box-shadow:0 0 0 3px rgba(255,123,107,.6)}
+.dxmh{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--xred);margin:0 0 3px}
+.dxm .dxml{margin:0 0 8px;font-size:18px;line-height:1.3;font-weight:800;color:var(--xtext)}
+.dxmpic{position:relative;padding-top:38px} .dxm.nomark .dxmpic{padding-top:4px}
+.dxmbar{position:relative;display:flex;height:34px}
+.dxmsg{position:relative;height:100%;min-width:0} .dxmsg.c{--s:var(--xc)} .dxmsg.d{--s:var(--xd)} .dxmsg.dim{opacity:.28}
+.dxmsg .keep{position:absolute;left:0;top:0;bottom:0;background:var(--s)} .dxmsg.c .keep{border-radius:8px 0 0 8px} .dxmsg.d .keep{border-left:2px solid var(--xbg)}
+.dxmsg.d.all .keep{border-left:0;border-radius:8px 0 0 8px} .dxmsg.d.nohole .keep,.dxmsg.c.all.nohole .keep{border-top-right-radius:8px;border-bottom-right-radius:8px}
+.dxmsg.none .keep{background:repeating-linear-gradient(135deg,rgba(255,123,107,.35) 0 6px,transparent 6px 12px);border:2px dashed var(--xred)}
+.dxmsg .hole{position:absolute;right:0;top:0;bottom:0;border:2px dashed var(--xred);border-left:0} .dxmsg.d .hole,.dxmsg.c.all .hole{border-radius:0 8px 8px 0}
+.dxmbr{position:absolute;bottom:calc(100% + 4px);height:14px;border:2px solid var(--xred);border-bottom:0;border-radius:4px 4px 0 0}
+.dxmbr b,.dxmmk b{position:absolute;bottom:100%;white-space:nowrap;font-size:14px;font-weight:800;color:var(--xred);line-height:1.1;margin-bottom:2px}
+.dxmmk{position:absolute;top:-16px;bottom:0;width:0;border-left:3px dashed var(--xred);z-index:1}
+.dxmpcs{position:relative;height:64px;margin-top:6px}
+.dxmgr{position:absolute;top:0;display:flex;gap:10px;align-items:flex-start}
+.dxmpc{display:flex;flex-direction:column;align-items:flex-end;font-size:14px;line-height:1.15;font-weight:800;white-space:nowrap;text-align:right}
+.dxmpc i{display:block;height:20px;border-radius:3px;margin-bottom:5px}
+.dxmpc.ok i{background:var(--xred)} .dxmpc.ok{color:var(--xred)}
+.dxmpc.you i{background:repeating-linear-gradient(135deg,var(--xred) 0 4px,rgba(255,123,107,.25) 4px 8px);outline:2px solid #fff;outline-offset:-2px} .dxmpc.you{color:#fff}
+.dxmpc i.empty{background:none;outline:2px dashed #fff;outline-offset:-2px}
+.dxmpc span{font-weight:600;color:var(--xmuted)}
+.dxm.go .dxmpc.ok i{animation:dxmdrop .6s .25s ease-in both} .dxm.go .dxmpc.you i{animation:dxmdrop .6s .75s ease-in both}
+.dxm.go .dxmpc.ok b,.dxm.go .dxmpc.ok span{animation:dxmlate .5s .55s linear both} .dxm.go .dxmpc.you b,.dxm.go .dxmpc.you span{animation:dxmlate .5s 1.05s linear both}
+.dxm.go .hole{animation:dxmlate .3s .25s linear both} .dxm.go .dxmbr,.dxm.go .dxmmk{animation:dxmlate .4s 1.2s linear both}
+@keyframes dxmdrop{0%{transform:translateY(-46px);opacity:0}25%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes dxmlate{0%{opacity:0}100%{opacity:1}}
+.dxmsum{margin:4px 0 0;min-height:24px;font-size:14px;line-height:1.4;color:var(--xmuted);text-align:center}
+.dxm.open .dxmsum{text-align:left;color:var(--xtext);font-size:15px;font-weight:700;background:var(--xcard);border-radius:10px;padding:8px 10px}
+.dxmsum .r{display:grid;grid-template-columns:3.6em 1fr;gap:6px} .dxmsum .r+.r{margin-top:4px} .dxmsum .r>b{font-weight:800} .dxmsum .r.you>b{color:#fff} .dxmsum .r.ok>b{color:var(--xd)}
+.dxmsum .r em{font-style:normal;color:var(--xmuted);font-weight:600}
+.dxm.line .dxml{margin-bottom:4px} .dxm .nb{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.dxm *{animation:none !important}}`;
+let mstyled=false;
+function slipEl(m){if(!m)return null;if(!mstyled){mstyled=true;const s=document.createElement("style");s.textContent=MCSS;document.head.appendChild(s)}
+  const root=document.createElement("div");root.className="dxm";root.dataset.slip=m.k;root.dataset.noread="";root.dataset.noabbr="";root.dataset.nogloss="";
+  root.setAttribute("role","button");root.tabIndex=0;root.setAttribute("aria-expanded","false");
+  const F=m.F,N=100-F,pic=m.k!=="line";
+  root.innerHTML=`<div class="dxmh">Your answer</div><p class="dxml"></p>`+(pic?`<div class="dxmpic"><div class="dxmbar"><div class="dxmsg c"><i class="keep"></i><i class="hole"></i></div><div class="dxmsg d"><i class="keep"></i><i class="hole"></i></div></div><div class="dxmpcs"></div></div>`:"")+`<div class="dxmsum" role="status"></div>`;
+  const nb=t=>esc(t).replace(/DC-PD/g,"<span class=\"nb\">DC-PD</span>");root.querySelector(".dxml").innerHTML=nb(m.line);if(!pic)root.classList.add("line");
+  const sumEl=root.querySelector(".dxmsum"),row=(cls,name,list)=>(list||[]).map((x,i)=>`<div class="r ${cls}"><b>${i?"":name}</b><span>${x.l?`<em>${nb(x.l)}:</em> `:""}${esc(x.s)}</span></div>`).join("");
+  let open=false;const show=()=>{root.classList.toggle("open",open);root.setAttribute("aria-expanded",String(open));
+    if(!open){sumEl.textContent=m.okSum?(pic?"Tap for the sums.":"Tap for the right sum."):"";return}
+    sumEl.innerHTML=(pic?row("you","You",m.you):"")+row("ok","Right",m.okSum)};
+  if(m.okSum||pic){root.addEventListener("click",e=>{e.stopPropagation();open=!open;show()});
+    root.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();open=!open;show()}})}
+  else root.removeAttribute("role"),root.removeAttribute("tabindex"),root.removeAttribute("aria-expanded"),root.style.cursor="default";
+  show();
+  if(pic){const bar=root.querySelector(".dxmbar"),pcs=root.querySelector(".dxmpcs"),seg={c:root.querySelector(".dxmsg.c"),d:root.querySelector(".dxmsg.d")},span={c:[0,F],d:[F,100]};
+    const asked=m.ask==="d"||m.ask==="c"?[m.ask]:["c","d"];
+    seg.c.style.width=F+"%";seg.d.style.width=N+"%";seg.d.classList.toggle("all",F===0);seg.c.classList.toggle("all",F===100);
+    ["c","d"].forEach(s=>{if(!asked.includes(s))seg[s].classList.add("dim")});if(m.ask==="y"&&!m.pcs.c)seg.c.classList.add("none");
+    const top=bar;let mark=false;
+    if(m.br){const b=document.createElement("div");b.className="dxmbr";b.style.left=m.br.a+"%";b.style.width=(m.br.b-m.br.a)+"%";b.innerHTML=`<b>You: ${money(m.br.amt)}</b>`;top.appendChild(b);mark=true}
+    else if(m.g!=null){const k=document.createElement("div");k.className="dxmmk";k.style.left=`calc(${m.g}% - 1px)`;k.innerHTML=`<b>You: ${m.g}% at fault</b>`;top.appendChild(k);mark=true}
+    if(!mark)root.classList.add("nomark");
+    const groups=[];["c","d"].forEach(s=>{const pc=m.pcs&&m.pcs[s];if(!pc||!asked.includes(s)||span[s][1]===span[s][0])return;   /* no pieces under a part that is $0 */const items=[];
+      if(pc.you!=null&&!near(pc.you,pc.ok))items.push(["you","You",pc.you]);if(items.length||pc.ok>0)items.push(["ok",NAME[s],pc.ok]);if(!items.length)return;
+      const g=document.createElement("div");g.className="dxmgr";g.dataset.s=s;g.innerHTML=items.map(([cls,name,v])=>`<div class="dxmpc ${cls}" data-v="${v}"><i${v>0?"":` class="empty"`}></i><b>${v>0?"−"+money(v):"$0"}</b><span>${name}</span></div>`).join("");
+      pcs.appendChild(g);groups.push(g)});
+    if(!groups.length)pcs.style.height="0";
+    const lay=()=>{const bw=bar.clientWidth;if(!bw)return;let big=0;groups.forEach(g=>g.querySelectorAll(".dxmpc").forEach(p=>big=Math.max(big,+p.dataset.v)));
+      const unit=big>0?Math.min(bw*.3,110)/big:0,px=v=>v>0?Math.max(7,v*unit):12;
+      ["c","d"].forEach(s=>{const pc=m.pcs&&m.pcs[s],sw=bw*(span[s][1]-span[s][0])/100,hw=pc&&asked.includes(s)&&pc.ok>0?Math.min(px(pc.ok),sw*.85):0;
+        seg[s].querySelector(".hole").style.width=hw+"px";seg[s].querySelector(".hole").style.display=hw?"":"none";seg[s].querySelector(".keep").style.width=Math.max(0,sw-hw)+"px";seg[s].classList.toggle("nohole",!hw)});
+      groups.forEach(g=>{g.querySelectorAll(".dxmpc").forEach(p=>p.querySelector("i").style.width=px(+p.dataset.v)+"px");g.style.left="0px"});
+      const pos=groups.map(g=>{const w=g.offsetWidth,end=bw*span[g.dataset.s][1]/100;return {g,w,l:Math.min(bw-w,end-w)}});
+      for(let k=1;k<pos.length;k++)if(pos[k-1].l+pos[k-1].w+10>pos[k].l)pos[k-1].l=pos[k].l-10-pos[k-1].w;
+      for(let k=0;k<pos.length;k++){if(pos[k].l<0)pos[k].l=0;if(k&&pos[k].l<pos[k-1].l+pos[k-1].w+10)pos[k].l=pos[k-1].l+pos[k-1].w+10}
+      pos.forEach(o=>o.g.style.left=o.l+"px");
+      root.querySelectorAll(".dxmbr b,.dxmmk b").forEach(b=>{b.style.left="0px";const host=b.parentNode,hl=host.offsetLeft,hw=host.offsetWidth,w=b.offsetWidth;
+        let l=hw/2-w/2;if(hl+l<0)l=-hl;if(hl+l+w>bw)l=bw-hl-w;b.style.left=l+"px"})};
+    requestAnimationFrame(()=>{if(!root.isConnected)return;lay();
+      if(window.ResizeObserver){let w=-1;new ResizeObserver(()=>{const n=bar.clientWidth;if(n!==w){w=n;lay()}}).observe(bar)}
+      if(!window.IntersectionObserver){root.classList.add("go");return}
+      const io=new IntersectionObserver(es=>{if(es.some(en=>en.isIntersecting)){io.disconnect();root.classList.add("go")}},{threshold:.5});io.observe(root)})}
+  root.SLIP=m;return root}
+// the page's one call: the step for this question's picked option, or null
+function slip(q,pick,c){c=c||ofQ(q);return slipEl(slipOf(c,q,pick))}
+window.DCPD={el,forQ,ofQ,calc,money,slip,slipOf};
 })();
