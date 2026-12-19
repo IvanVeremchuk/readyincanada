@@ -347,10 +347,28 @@ function crAll(q){const ids=cq(q),st=crSteps(CR[ids[0]],CRS[ids[0]]);
   for(const id of ids.slice(1)){const r=CR[id];st.push({cap:`Also: ${r[2]} (${r[1]})`,short:CRS[id]?`Also: ${CRS[id]}`:"",html:r[3]==="steps"?vstack(r[4],r[4].length):r[3]==="dd"?ddCols(r[4],-1):bodyRow(r[4],-1)})}
   return st}
 {const c3=document.createElement("style");c3.textContent=`.sp .cfdn{text-align:center;font:700 14px/1 var(--body,system-ui,sans-serif);color:var(--muted);margin:1px 0} .sp .cfdd{display:flex;gap:8px;align-items:flex-start} .sp .cfcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px} .sp .cfbody{display:flex;gap:6px;flex-wrap:wrap} .sp .cfbody>.spx{flex:1 1 120px;min-width:0}
+.sp .cfseq{display:flex;gap:6px;align-items:stretch} .sp .cfseq.cfdown{flex-direction:column;gap:2px} .sp .cfseq.cfdown .cfdn{margin:0}
+.sp .sps.cur .cfseq>*,.sp.all .cfseq>*{animation:cfin .4s ease both;animation-delay:calc(var(--i) * .5s + .2s)} @keyframes cfin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.sp .spw.spwp{color:var(--ink);background:var(--xcard,var(--card));border-left:4px solid #e06c52;border-radius:10px;padding:8px 12px;line-height:1.4}
+@media (prefers-reduced-motion:reduce){.sp .cfseq>*{animation:none!important}}
 .sp .sps.cur .cfplay .cfcol:first-child .spx,.sp.all .cfplay .cfcol:first-child .spx{animation:cfon .5s ease .3s both} .sp .sps.cur .cfplay .cfcol:last-child .spx,.sp.all .cfplay .cfcol:last-child .spx{animation:cfon .5s ease 1.3s both}
 @keyframes cfon{from{filter:grayscale(1);opacity:.45}to{filter:none;opacity:1}} @media (prefers-reduced-motion:reduce){.sp .cfplay .spx{animation:none!important}}`;document.head.appendChild(c3)}
 
 const qd=q=>{try{return typeof qid==="function"?qid(q.q):""}catch(e){return ""}};
+/* task 374: one screen that plays. Boxes come in one after another (--i), the answer last in purple; a box for the learner's wrong pick
+   is coral. kind: "a" the answer, "none" ruled out, "pot" a plain step, "b" the wrong pick. down: a column with ↓ between the boxes. */
+const seqBox=(items,down)=>`<div class="cfseq${down?" cfdown":""}">`+items.map(([t,w],k)=>(k&&down?`<span class="cfdn" aria-hidden="true" style="--i:${k-.5}">↓</span>`:"")+
+  `<div class="spx ${K[w]}" style="--i:${k};padding:5px 8px;text-align:left"><span>${t}</span></div>`).join("")+`</div>`;   // one span: a box's bold words and the rest flow as one line
+const pickOi=(q,pick)=>pick==null?-1:typeof pick==="number"?pick:q.o.indexOf(pick);
+// the question's own why-not line for the picked option: "Your pick: “…”: why it doesn't fit"
+function pickWhy(q,pick){const oi=pickOi(q,pick);if(oi<0||oi===q.a)return null;const o=q.o[oi];
+  const seg=((q.e||"").split("Why not the others:")[1]||"").split(/(?=“)/).find(x=>{const m=x.match(/^“([^”]*)”/);return m&&o.startsWith(m[1].replace(/…$/,""))});
+  return seg?"Your pick: "+seg.trim().replace(/[;.]$/,""):null}
+// up71go: one box per option, in the order the policy rules them out; the answer last
+const HR=[[/^Uninsured Automobile/,"<b>Uninsured Automobile</b> (Section 5): only an identified driver"],[/^Direct Compensation/,"<b>DC-PD</b>: the other car and its insurer can't be shown"],
+  [/^Accident Benefits/,"<b>Accident Benefits</b>: injuries, not cars"],[/^Optional Loss or Damage/,"<b>Loss or Damage</b> (Collision or Upset, All Perils), if bought"]];
+const hrSteps=(q,pick)=>{const pk=pickOi(q,pick);return [{cap:"Never identified, so Section 5 pays nothing for the car (OAP 1 s. 5.2.3, note). Only optional Loss or Damage pays, if bought (OAP 1 s. 7.1.2)",
+  html:seqBox(HR.map(([re,t])=>{const oi=q.o.findIndex(o=>re.test(o));return [t,oi===q.a?"a":oi===pk?"b":"none"]}),true)}]};
 /* task 346: the SABS limits ladder from the Laws page (laws/sabs.js: s. 18 (1), (3)), minor injury lit, then the Guideline's payment as a piece cut off */
 const ladder=on=>[["Minor injury: $3,500 (s. 18 (1))"],["Not catastrophic: $65,000 (s. 18 (3) (a))"],["Catastrophic: $1,000,000 (s. 18 (3) (b))"]].map(([t],k)=>row([[t,on===k?"a":"pot"]])).join('<div style="height:4px"></div>');
 const C=[
@@ -359,6 +377,14 @@ const C=[
   {cap:"The limits for one accident, plus HST: $3,500 for a minor injury, $65,000 if not catastrophic, $1,000,000 if catastrophic (SABS s. 18 (1), (3))",html:ladder(-1)},
   {cap:"A sprain, strain or whiplash is a minor injury: medical and rehab together, at most $3,500 plus HST (SABS s. 18 (1))",html:ladder(0)},
   {cap:"What was already paid under the Minor Injury Guideline is cut off the $3,500 (SABS s. 18 (1))",html:`<div class="sprow"><div class="spx wa" style="flex:.65 1 0">Left of the $3,500</div><div class="spx wn" style="flex:.35 1 0">− already paid under the Guideline</div></div>`+S.note("the piece's size is a sketch, not an amount")}]},
+/* task 374: three of task 346's questions get a picture of their own (one step that plays; a wrong pick in coral) */
+{id:"hitrun",byId:1,pick:1,title:"HIT-AND-RUN, NEVER IDENTIFIED: WHAT PAYS FOR THE CAR",test:q=>qd(q)==="up71go",steps:hrSteps},
+{id:"lender",byId:1,pick:1,title:"MORTGAGEE OR LOSS PAYEE: THE LENDER IS PAID TOO",test:q=>qd(q)==="k6aypw",
+ steps:()=>[{cap:"A building claim cheque is made out to the owner and the lender, as their interests appear (each for its own part): the lender's interest is protected",
+  html:seqBox([["Building claim","pot"],["Cheque: the owner <b>and</b> the lender","pot"],["The lender's interest is protected","a"]],true)}]},
+{id:"homebiz",byId:1,pick:1,title:"DAYCARE FOR PAY AT HOME IS A BUSINESS",test:q=>qd(q)==="643kxl",
+ steps:()=>[{cap:"Care for pay at home is a business, and a material change: the broker tells the insurer and arranges a home-based business endorsement or a business policy",
+  html:seqBox([["Daycare for pay, at home","pot"],["A business: a material change","pot"],["The broker tells the insurer","pot"],["A home-based business endorsement, or a business policy","a"]],true)}]},
 /* task 346: market value vs rebuild cost (topics.js "Building" and "RC vs ACV": insure for the rebuild cost, not the market value) */
 {id:"mv",byId:1,title:"INSURE THE REBUILD COST, NOT THE MARKET VALUE",test:q=>qd(q)==="8tfbc2",
  steps:()=>[
@@ -531,8 +557,10 @@ function concept(q,pick){if(!q||!q.q||!q.o)return null;   /* pick: the wrong opt
   const off=typeof FIGOFF!=="undefined"&&typeof qid==="function"&&FIGOFF.has(qid(q.q));   /* the picture audit's off list counts here too, except for pictures */
   for(const c of C){if(off&&!c.byId)continue;let ok=false;   /* mapped per question from a checked list (byId): task 173 dropped those ids only because no picture fit */try{ok=c.test(q)}catch(e){}if(!ok)continue;
   if(c.el){const e=c.el(q,pick);if(e){e.classList.add("spcon");return [c.id,e]}}
-  const st=c.steps(q);if(!st||!st.length)continue;
-  const el=S.render({title:typeof c.title==="function"?c.title(q):c.title,steps:st,answer:`Answer: ${q.o[q.a]}`,why:null});el.classList.add("spcon");
+  const st=c.steps(q,pick);if(!st||!st.length)continue;   // task 374: a picture may colour the wrong pick
+  const why=c.pick?pickWhy(q,pick):null;
+  const el=S.render({title:typeof c.title==="function"?c.title(q):c.title,steps:st,answer:`Answer: ${q.o[q.a]}`,why});el.classList.add("spcon");
+  if(why){const w=el.querySelector(".spw");if(w)w.classList.add("spwp")}   // the wrong pick's own line, in the second colour
   if(c.fam)try{famTap(el,c.fam,q)}catch(e){}return [c.id,el]}return null}
 /* task 261: every box in a family grid can be tapped; the line under the grid swaps to that box's glossary line (the glossary's own words,
    read live from TOPICS); the answer's box keeps its ✓ and tapping it again brings the answer's line back. A tap while it plays jumps to the end. */

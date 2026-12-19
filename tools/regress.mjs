@@ -4339,6 +4339,38 @@ const FEATURES = {
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 
+  // task 374 (a): three of task 346's questions get a picture of their own: one step that plays (boxes in one after another, the answer
+  // last in purple). A wrong pick is in the second colour: its own box in coral (up71go), else its own why-not line in a coral box.
+  "Pictures for 346's questions: one step that plays, a wrong pick in coral (task 374)": async (p, s, bad) => {
+    const look = async (id, pick) => { await go(p, "#practice");
+      const k = await p.evaluate(([id, pick]) => { const q = Q.concat(MQ).find(x => qid(x.q) === id); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render();
+        return pick === "right" ? q.a : pick; }, [id, pick]);
+      if (k == null) { bad(id + ": question not found"); return null; }
+      await p.evaluate(k => document.querySelector(`#quiz .opt[data-oi="${k}"]`).click(), k); await W(2800);
+      return p.evaluate(k => { const q = deck[0], pic = document.querySelector("#quiz .fb .qpic"), sp = pic && pic.querySelector(".sp");
+        if (!sp) return { kind: pic ? pic.dataset.kind : "" };
+        const boxes = [...sp.querySelectorAll(".cfseq > .spx")], w = sp.querySelector(".spw");
+        return { kind: pic.dataset.kind, steps: sp.querySelectorAll(".sps").length, boxes: boxes.map(b => b.className.replace(/\bspx\b/, "").trim() + ":" + b.textContent), anim: boxes.length ? getComputedStyle(boxes[boxes.length - 1]).animationName : "",
+          title: (sp.querySelector(".spt,.sph,h3,h4") || {}).textContent || sp.textContent.slice(0, 60), cap: (sp.querySelector(".spc") || {}).textContent || "",
+          why: w ? w.textContent : "", whyCoral: !!(w && w.classList.contains("spwp") && /224, 108, 82|e06c52/i.test(getComputedStyle(w).borderLeftColor + getComputedStyle(w).borderLeftColor)),
+          key: q.o[q.a], picked: q.o[k], wide: document.scrollingElement.scrollWidth > innerWidth + 1 }; }, k); };
+    const CASE = { up71go: ["hitrun", /Loss or Damage/], k6aypw: ["lender", /lender's interest is protected/], "643kxl": ["homebiz", /home-based business endorsement, or a business policy/] };
+    for (const [id, [kind, keyBox]] of Object.entries(CASE)) {
+      const r = await look(id, "right"); if (!r) continue;
+      if (r.kind !== kind) { bad(`${id}: picture ${r.kind || "none"}, not ${kind}`); continue; }
+      if (r.steps !== 1) bad(`${id}: ${r.steps} steps, not one that plays`);
+      const lit = r.boxes.filter(b => /^wa:/.test(b)); if (lit.length !== 1 || !keyBox.test(lit[0]) || !/^wa:/.test(r.boxes[r.boxes.length - 1])) bad(`${id}: the answer is not the one purple box, last: ${r.boxes.join(" | ")}`);
+      if (r.anim !== "cfin") bad(`${id}: the boxes do not play in: ${r.anim}`);
+      if (r.why || r.boxes.some(b => /^wb:/.test(b))) bad(`${id}: a right answer shows a pick colour or line`);
+      if (r.wide) bad(id + ": sideways scroll");
+      if (/\bshar(e|es|ed|ing)\b|proportion/i.test(r.cap + r.boxes.join(" "))) bad(id + ": says share or proportion");
+      // every wrong option: its own coral box (up71go) or its own why-not line in the coral box
+      for (let oi = 0; oi < 4; oi++) { const w = await look(id, oi); if (!w || w.key === w.picked) continue;
+        if (id === "up71go") { const b = w.boxes.filter(x => /^wb:/.test(x)); const name = w.picked.split(" ").slice(0, 2).join(" ").replace("Direct Compensation", "DC-PD");
+          if (b.length !== 1 || !b[0].includes(name)) bad(`up71go: a pick of "${w.picked}" does not ring its own box in coral: ${w.boxes.join(" | ")}`); }
+        if (!w.why.startsWith("Your pick: “" + w.picked.slice(0, 18)) || !w.whyCoral) bad(`${id}: a pick of "${w.picked.slice(0, 40)}" has no coral line of its own: "${w.why.slice(0, 80)}"`); }
+    }
+  },
   // HQ: a DO / DON'T conduct picture (kind "dd" in concepts.js, 22 of them) showed the same two boxes three times, stacked as steps 1-3.
   // Now one pair of boxes that plays (the left lights purple, then the right coral); the step shows the rule, the two lists open under Details.
   "Conduct pictures: one pair of do / don't boxes that plays, the lists under Details": async (p, s, bad) => {
