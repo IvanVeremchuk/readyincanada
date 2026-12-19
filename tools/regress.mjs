@@ -1273,6 +1273,100 @@ const FEATURES = {
     await p.setViewportSize(vp);
   },
 
+  // task 353: a learner selected "aggregate" in an E&O picture and the Term tab still showed "insurers", the word tapped on an earlier question.
+  // The Term tab shows the word just tapped or selected (its glossary line, or that it has none), and an old question's word is gone after Next.
+  "Side panel: the Term tab shows the word tapped or selected, never an older one": async (p, s, bad) => {
+    await go(p, "#practice");
+    const k = await p.evaluate(() => { const q = Q.concat(MQ).find(q => /^Under By-Law No\. 3, what errors and omissions/.test(q.q)); if (!q) return null; deck = [q, Q[0]]; i = 0; answered = false; render(); return q.a; });
+    if (k == null) return bad("no By-Law No. 3 E&O question");
+    await tap(p, s, `#quiz .opts .opt[data-oi="${k}"]`); await W(900);
+    const [agg, per] = await p.evaluate(() => ["Aggregate limit", "Per claim / per occurrence limit"].map(n => (GLOSSARY.all().find(e => e.name === n) || {}).meaning || ""));
+    if (!/all claims together in one policy term/.test(agg)) bad("no glossary entry 'Aggregate limit'");
+    if (/\b(share|proportion)/i.test(agg + " " + per)) bad("a limits entry says 'share' or 'proportion'");
+    if (!(await p.evaluate(() => /one claim/.test((GLOSSARY.find("per claim") || {}).meaning || "") && GLOSSARY.find("per-occurrence") === GLOSSARY.find("per claim")))) bad("'per claim' and 'per-occurrence' do not find the per-claim entry");
+    // the panel opens on another word first (By-Law No. 3), like the earlier "insurers"
+    await p.evaluate(() => document.querySelector("#quiz .fb .explain abbr.ab").scrollIntoView({ block: "center" }));
+    await tap(p, s, "#quiz .fb .explain abbr.ab"); await W(400);
+    const panel = () => p.evaluate(() => { const sd = document.getElementById("side"); return { open: !sd.hidden, head: sd.querySelector("#sideT").textContent, body: sd.querySelector(".sidebody").textContent.replace(/\s+/g, " ") }; });
+    const select = (re, word) => p.evaluate(([re, word]) => { const box = [...document.querySelectorAll("#quiz .sp .sps.cur .spx, #quiz .sp .spx")].find(e => new RegExp(re).test(e.textContent));
+      const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && !n.nodeValue.includes(word));
+      if (!n) return false; const r = document.createRange(), at = n.nodeValue.indexOf(word); r.setStart(n, at); r.setEnd(n, at + word.length); getSelection().removeAllRanges(); getSelection().addRange(r); return true; }, [re, word]);
+    if (!(await select("aggregate", "aggregate"))) return bad("no 'aggregate' in the E&O picture");
+    await W(700); let t = await panel();
+    if (!t.open || t.head !== "aggregate" || !t.body.includes(agg.slice(0, 60))) bad(`after selecting "aggregate" the panel shows ${JSON.stringify(t).slice(0, 160)}`);
+    // a selection with no entry: that word and "not in the glossary", not the word before
+    await select("aggregate", "fraud included"); await W(700); t = await panel();
+    if (t.head !== "fraud included" || !/isn't in the course glossary/.test(t.body) || t.body.includes(agg.slice(0, 40))) bad(`a word with no entry shows ${JSON.stringify(t).slice(0, 160)}`);
+    // a tap on the underlined "aggregate" (Why not the others) shows it too; a trip to OPCFs and back keeps it
+    await p.evaluate(() => getSelection().removeAllRanges());
+    const ab = await p.evaluate(() => { const a = [...document.querySelectorAll("#quiz .fb abbr.gl")].find(a => a.dataset.g === "Aggregate limit"); if (!a) return false; a.scrollIntoView({ block: "center" }); a.id = "aggTap"; return true; });
+    if (!ab) bad("'aggregate' is not underlined in the answer");
+    else if (!isPhone(s)) { await p.click("#aggTap"); await W(400); t = await panel(); if (t.head !== "aggregate" || !t.body.includes(agg.slice(0, 60))) bad(`a tap on "aggregate" shows ${JSON.stringify(t).slice(0, 160)}`); }
+    else { await p.evaluate(() => SIDE.close()); await W(300); await p.tap("#aggTap"); await W(500); t = await panel(); if (!t.open || t.head !== "aggregate" || !t.body.includes(agg.slice(0, 60))) bad(`a tap on "aggregate" shows ${JSON.stringify(t).slice(0, 160)}`); }
+    await tap(p, s, '#side [data-stab="opcf"]'); await W(300); await tap(p, s, '#side [data-stab="term"]'); await W(300); t = await panel();
+    if (t.head !== "aggregate") bad(`OPCFs and back to Term shows "${t.head}"`);
+    // Next: the old question's word is not left on show as if it belonged to the new one
+    await p.evaluate(() => document.getElementById("next").click()); await W(700); t = await panel();
+    if (t.head === "aggregate" || !/select a word/.test(t.body)) bad(`after Next the Term tab still shows ${JSON.stringify(t).slice(0, 120)}`);
+  },
+
+  // task 354: with the side panel open, the floating Read to me button and the player bar were behind it. They stay in sight and take the tap:
+  // left of the panel on a wide screen (over it where the space is too narrow), over the full-screen sheet on a phone with room under the text
+  "Side panel: Read to me and its player stay visible and clickable": async (p, s, bad) => {
+    const vp = p.viewportSize(), widths = isPhone(s) ? [vp.width] : [1440, 800];
+    for (const width of widths) {
+      if (!isPhone(s)) await p.setViewportSize({ width, height: 900 });
+      await go(p, "#practice");
+      for (const t of ["term", "opcf", "big"]) {
+        await p.evaluate(t => { SIDE.close(); if (t === "term") SIDE.term("E&O", "Errors and Omissions"); else if (t === "opcf") SIDE.opcf(); else SIDE.big(); }, t); await W(500);
+        const hit = sel => p.evaluate(sel => { const e = document.querySelector(sel), sd = document.getElementById("side"); if (!e || e.hidden) return { gone: true };
+          const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = document.elementFromPoint(x, y), pr = sd.getBoundingClientRect();
+          return { on: !!at && e.contains(at), inView: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, left: r.left < pr.left - 1 && r.right <= pr.left, panel: !sd.hidden,
+            pad: parseFloat(getComputedStyle(sd.querySelector(".sidebody")).paddingBottom) }; }, sel);
+        const f = await hit(".gfab");
+        if (!f.panel) { bad(`${width}px ${t}: the panel did not open`); continue; }
+        if (f.gone || !f.on || !f.inView) bad(`${width}px ${t}: Read to me is not visible and on top with the panel open ${JSON.stringify(f)}`);
+        if (width >= 1100 && !f.left) bad(`${width}px ${t}: Read to me is not left of the panel`);
+        if (isPhone(s) && f.pad < 80) bad(`phone ${t}: the panel's text has ${f.pad}px under it, so Read to me covers its last line`);
+      }
+      await tap(p, s, ".gfab"); await W(800);
+      for (const b of ['[data-g="play"]', '[data-g="next"]', '[data-g="stop"]', '.gpos']) {
+        const r = await p.evaluate(b => { const e = document.querySelector(".gbar " + b); if (!e || document.querySelector(".gbar").hidden) return { gone: true }; const q = e.getBoundingClientRect(), at = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+          return { on: !!at && e.contains(at), inView: q.left >= 0 && q.right <= innerWidth && q.bottom <= innerHeight }; }, b);
+        if (r.gone || !r.on || !r.inView) bad(`${width}px: the player's ${b} is hidden behind the panel ${JSON.stringify(r)}`);
+      }
+      await p.evaluate(() => { const b = document.querySelector('.gbar [data-g="stop"]'); if (b) b.click(); SIDE.close(); });
+    }
+    if (!isPhone(s)) await p.setViewportSize(vp);
+  },
+
+  // task 353 (add-on): on desktop the tab rail slid away to a thin "Tabs" handle, the panel's text column grew by ~48px and every line rewrapped.
+  // The column keeps one width on every tab and with the rail out or away; the same paragraph keeps its line count; the page's text doesn't move.
+  "Side panel: tapping a rail tab or moving the rail never rewraps the text": async (p, s, bad) => {
+    await go(p, "#course");
+    await p.evaluate(() => { document.querySelectorAll("details.lesson").forEach(d => d.open = true); SIDE.term("Indemnity", "After a covered loss the client is put back where they were before, no better and no worse. Nobody should profit from a claim."); });
+    await W(600);
+    const m = () => p.evaluate(() => { const sd = document.getElementById("side"), b = sd.querySelector(".sidebody"), para = b.querySelector(".what,p"), pg = [...document.querySelectorAll("#v-course p")].find(x => x.textContent.length > 200 && x.getClientRects().length);
+      const lines = e => e ? Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight || 20)) : -1;
+      return { w: Math.round(b.clientWidth), lines: lines(para), pw: pg ? Math.round(pg.getBoundingClientRect().width) : -1, pl: lines(pg), out: sd.classList.contains("tabsout") }; });
+    const base = await m();
+    if (base.w < 200) return bad(`the panel's text column is ${base.w}px wide`);
+    const seen = [];
+    for (const t of ["opcf", "big", "src", "docs", "term"]) {
+      await tap(p, s, `#side [data-stab="${t}"]`); await W(500);
+      const r = await m(); seen.push(r);
+      if (r.w !== base.w || r.pw !== base.pw || r.pl !== base.pl) bad(`after the ${t} tab: column ${r.w}px (was ${base.w}), page paragraph ${r.pw}px / ${r.pl} lines (was ${base.pw} / ${base.pl})`);
+    }
+    const back = seen[seen.length - 1];
+    if (back.lines !== base.lines) bad(`the Term paragraph went from ${base.lines} to ${back.lines} lines after a trip through the tabs`);
+    if (!isPhone(s)) {   // the rail slides away and comes back (on a phone it is a row at the top and never moves)
+      await p.evaluate(() => document.getElementById("side").classList.add("tabsout")); await W(400); const away = await m();
+      await p.evaluate(() => document.querySelector("#side .sidepeek").click()); await W(400); const out = await m();
+      if (!away.out) bad("the rail did not slide away");
+      for (const [k, r] of [["away", away], ["back out", out]]) if (r.w !== base.w || r.lines !== base.lines || r.pw !== base.pw || r.pl !== base.pl) bad(`rail ${k}: column ${r.w}px / ${r.lines} lines (was ${base.w} / ${base.lines}), page paragraph ${r.pw}px / ${r.pl} lines`);
+    }
+  },
+
   // task 178: the "Real docs" tab of the side panel (links only) and "See a real one" under an answer that names a public wording
   "Real docs: See a real one opens the side panel at that wording, links only": async (p, s, bad) => {
     await go(p, "#practice");

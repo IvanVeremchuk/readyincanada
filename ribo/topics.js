@@ -126,7 +126,9 @@ const TOPICS=[
   ["C · Medical payments","CGL Coverage C: Medical payments","Medical costs of people hurt on the business's premises, paid without proving fault.",{d:"com",re:/coverage c\b|medical payments/i},5],
   ["D · Tenants' legal liability","CGL Coverage D (standard IBC form): Tenants' legal liability","Damage a business causes to the premises it rents, such as a fire it starts.",/tenants'? legal liability/i,5],
   ["Products-completed operations","Products-completed operations","Injury or damage caused by a product after it's sold, or by work after it's finished. Example: a contractor's faulty wiring starts a fire a month later.",/products|completed operations/i,5],
-  ["Umbrella","Umbrella liability","Extra liability limits on top of the CGL, auto and other liability policies.",/umbrella|excess liability/i,5]]},
+  ["Umbrella","Umbrella liability","Extra liability limits on top of the CGL, auto and other liability policies.",/umbrella|excess liability/i,5],
+  ["Per claim / per occurrence","Per claim / per occurrence limit","The most the policy pays for one claim, or for one event (an \"occurrence\"). The aggregate limit is the most it pays for all claims together.",/\bper[- ](claim|occurrence)\b/i,5],
+  ["Aggregate","Aggregate limit","The most the policy pays for all claims together in one policy term. A brokerage's errors and omissions (E&O) policy needs at least $3 million per claim and $6 million aggregate (By-Law No. 3 s. 4.3 (c)).",/aggregate/i,5]]},
  {h:"Professional and cyber",note:"Mistakes in advice, management decisions, and data.",items:[
   ["Occurrence vs claims-made","Occurrence vs claims-made","Occurrence: covers injury that happens during the policy, whenever the claim comes. Claims-made: covers claims made during the policy, for work after the retroactive date.",/occurrence|claims-made/i,5],
   ["Retro date","Retroactive date","On a claims-made policy, work done before this date isn't covered.",/retro/i,5],

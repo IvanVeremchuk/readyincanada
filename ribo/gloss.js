@@ -14,7 +14,9 @@ function build(){LIST=[];BY=new Map();
   const add=(name,meaning,src,re,alt,d)=>{if(!name||!meaning)return;const e={name:String(name).trim(),meaning:String(meaning).trim(),src,re:re||null,d:d||"",alt:(alt||[]).map(String)};LIST.push(e);
     const ks=[];[name].concat(alt||[]).forEach(k=>{k=String(k);ks.push(k,bare(k));const a=/:\s*(.+)$/.exec(k),b=/·\s*(.+)$/.exec(k);if(a)ks.push(a[1],bare(a[1]));if(b)ks.push(b[1])});
     new Set(ks.map(norm)).forEach(n=>{if(!n)return;if(!BY.has(n))BY.set(n,[]);BY.get(n).push(e)})};
-  try{TOPICS.forEach(d=>(d.groups||[]).forEach(g=>(g.items||[]).forEach(it=>{if(Array.isArray(it)&&it[1]&&it[2])add(it[1],it[2],"topics",it[3] instanceof RegExp?it[3]:null,[it[0]],d.d)})))}catch(e){}
+  // other short names the text uses for a topic whose own label is longer than 4 words (task 353: "$3M per claim", "per-occurrence limit")
+  const ALSO={"Per claim / per occurrence limit":["Per-claim","Per-occurrence"]};
+  try{TOPICS.forEach(d=>(d.groups||[]).forEach(g=>(g.items||[]).forEach(it=>{if(Array.isArray(it)&&it[1]&&it[2])add(it[1],it[2],"topics",it[3] instanceof RegExp?it[3]:null,[it[0]].concat(ALSO[it[1]]||[]),d.d)})))}catch(e){}
   try{Object.entries(window.THINK&&THINK.terms||{}).forEach(([k,t])=>{if(Array.isArray(t))add(t[0],t[1].charAt(0).toUpperCase()+t[1].slice(1)+(/[.!?]$/.test(t[1])?"":"."),"think",null,/^[a-z]{4,}$/.test(k)?[k]:[])})}catch(e){}
   try{const d=[...document.querySelectorAll("details.lesson")].find(x=>/^Abbreviations and names$/.test((x.querySelector("summary h3")||{}).textContent||""));
     if(d)d.querySelectorAll("tr").forEach(tr=>{if(tr.cells.length<2)return;const [a,c]=[tr.cells[0],tr.cells[1]].map(x=>{x=x.cloneNode(true);x.querySelectorAll(".abx").forEach(y=>y.remove());return x.textContent.replace(/\s+/g," ").trim()});

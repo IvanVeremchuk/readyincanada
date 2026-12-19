@@ -11,7 +11,7 @@ const css=`
 .sidehead{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--line);padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sidehead h2{flex:1;min-width:0;margin:0;font:700 19px var(--display);line-height:1.25}
 .sideclose{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 15px var(--body,inherit);cursor:pointer}
-.sidebody{flex:1;min-height:0;overflow:auto;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.sidebody{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
 .sidetabs{order:2;display:flex;flex-direction:column;gap:6px;padding:calc(10px + env(safe-area-inset-top,0px)) 6px 10px;border-left:1px solid var(--line);background:var(--card)}
 .sidetabs button{writing-mode:vertical-rl;min-width:44px;min-height:96px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--muted);font:600 14px var(--body,inherit);cursor:pointer}
 .sidetabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
@@ -40,14 +40,25 @@ const css=`
  .sidegrip:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
  body.sidedrag{cursor:col-resize;user-select:none;-webkit-user-select:none}
  body.sidedrag .side .sidebody{pointer-events:none}
- .sidebox{padding-right:20px;transition:padding-right .22s ease}
- .side:not(.tabsout) .sidebox{padding-right:calc(var(--tabw,64px) + 4px)}
+ /* the rail's room is kept whether it is out or slid away, so the text never rewraps when a tab is tapped or the rail moves (task 353) */
+ .sidebox{padding-right:calc(var(--tabw,64px) + 4px)}
  .sidetabs{position:absolute;right:0;top:var(--sidehd,64px);bottom:auto;z-index:3;padding:8px 6px;border:1px solid var(--line);border-right:0;border-radius:12px 0 0 12px;box-shadow:-6px 4px 18px rgba(0,0,0,.14);transition:transform .22s ease,visibility 0s}
  .side.tabsout .sidetabs{transform:translateX(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
  .sidepeek{display:flex;align-items:center;justify-content:center;position:absolute;right:0;top:var(--sidehd,64px);z-index:2;width:20px;height:96px;padding:0;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:var(--card);color:var(--muted);font:700 12px var(--body,inherit);writing-mode:vertical-rl;cursor:pointer}
  .sidepeek:hover,.sidepeek:focus-visible{color:var(--accent);border-color:var(--accent)}
 }
-@media (min-width:641px) and (prefers-reduced-motion:reduce){.sidetabs,.side.tabsout .sidetabs,.sidebox{transition:none}}
+/* task 354: Read to me and its player stay in sight while the panel is open: left of the panel on wider screens (above it where the space
+   left is too narrow for them); above the full-screen sheet on phones, with room under the panel's text so they cover none of it */
+body.sideopen .gfab{z-index:72}
+body.sideopen .gbar{z-index:73}
+body.sideopen .gvoice{z-index:74}
+@media (min-width:641px){
+ body.sideopen .gfab{right:max(14px,min(calc(var(--sidew,480px) + 14px),calc(100% - 170px)))}
+ body.sideopen .gbar{left:max(calc((100% - var(--sidew,480px)) / 2),170px)}
+ body.sideopen .gvoice{left:max(calc((100% - var(--sidew,480px)) / 2),calc(min(420px,100vw - 20px) / 2 + 10px))}
+}
+@media (max-width:640px){.side .sidebody{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
+@media (min-width:641px) and (prefers-reduced-motion:reduce){.sidetabs,.side.tabsout .sidetabs{transition:none}}
 @media (prefers-reduced-motion:no-preference){.side:not([hidden]){animation:sidein .2s ease-out}@keyframes sidein{from{transform:translateX(24px);opacity:.6}}}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -80,9 +91,14 @@ function glossLine(key){if(!GLOSS){GLOSS={};const d=[...document.querySelectorAl
     if(d)d.querySelectorAll("tr").forEach(tr=>{if(tr.cells.length<2)return;const [a,c]=[tr.cells[0],tr.cells[1]].map(x=>{x=x.cloneNode(true);x.querySelectorAll(".abx").forEach(y=>y.remove());return x.textContent.replace(/\s+/g," ").trim()});GLOSS[gkey(a)]=c});
     if(window.SOURCE&&SOURCE.means)SOURCE.means().forEach(m=>{const k=gkey(m[0]);if(!GLOSS[k])GLOSS[k]=m[1]})}
   return GLOSS[gkey(key)]||""}
-function termView(word,full){
-  const key=word.replace(/['’]s$/,"").trim();lastTerm=[key,full];
+/* task 353: the Term tab shows the term that was tapped or selected, never an older one. lastTerm = [word, meaning, the element it came from,
+   no entry]; once that element has left the page (the next question), the tab no longer shows it. */
+const PROMPT=`<p>Tap any underlined word on the page, or select a word, to see what it means here.</p>`;
+const live=t=>t&&(!t[2]||t[2].isConnected);
+function termView(word,full,src,miss){
+  const key=word.replace(/['’]s$/,"").trim();lastTerm=[key,full,src||null,!!miss];
   head.textContent=key;
+  if(miss){body.innerHTML=`<p>This isn't in the course glossary.</p>`+PROMPT;return}
   // a "full" longer than any spelled-out abbreviation is a meaning (Collision etc.): shown once, in its card below
   const gl=glossLine(key);
   let h=!gl&&full&&full.toLowerCase()!==key.toLowerCase()&&full.length<=70?`<p class="sidefull">${esc(full)}</p>`:"";
@@ -105,6 +121,18 @@ function termView(word,full){
   // task 358: an unlicensed insurer's meaning ends with "See the map" (quarters.js): may a client buy cover from one?
   if(window.QUARTERS&&/\bunlicensed insurers?\b|\binsurers? not licensed\b/i.test(key+" "+(full||"")))body.appendChild(QUARTERS.mapLink());
 }
+function termEmpty(){lastTerm=null;head.textContent="Terms";body.innerHTML=PROMPT}
+/* a selected word or short name (up to 4 words): its glossary entry, matched on the entry's own name or label, never a longer or nearby one */
+function selNow(){const s=getSelection&&getSelection();if(!s||s.isCollapsed||!s.rangeCount)return null;
+  const n=s.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement);if(!el||el.closest("#side,input,textarea,select,[contenteditable]"))return null;
+  const t=String(s).replace(/\s+/g," ").trim().replace(/^[^\w$]+|[^\w%)]+$/g,"");
+  if(t.length<2||t.length>40||!/[a-z]/i.test(t)||t.split(" ").length>4)return null;
+  return {t,el:el.closest("p,li,td,dd,figcaption,.spx,.spc,.explain,.qtext,.opt,div")||el}}
+function glossEntry(t){if(!window.GLOSSARY)return null;const e=GLOSSARY.find(t);if(!e)return null;const nm=GLOSSARY.norm,n=nm(t),bare=x=>String(x).replace(/\s*\([^)]*\)/g,"").trim();
+  const ks=new Set();[e.name].concat(e.alt||[]).forEach(k=>{[k,bare(k),(/:\s*(.+)$/.exec(k)||[])[1],(/·\s*(.+)$/.exec(k)||[])[1]].forEach(x=>{if(x){ks.add(nm(x));ks.add(nm(bare(x)))}})});
+  return ks.has(n)||ks.has(n.replace(/s$/,""))||ks.has(n.replace(/es$/,""))?e:null}
+function selView(sel){const e=glossEntry(sel.t);
+  if(e)termView(sel.t,e.meaning,sel.el);else if(glossLine(sel.t)||deckCards(sel.t).length)termView(sel.t,"",sel.el);else termView(sel.t,"",sel.el,true)}
 function opcfView(){head.textContent="Endorsements (OPCF)";
   if(window.OPCFREF&&OPCFREF.list){body.innerHTML=OPCFREF.list();return}
   const cs=(typeof DECKS!=="undefined"&&DECKS.opcf?DECKS.opcf.c:[]);
@@ -114,9 +142,9 @@ function bigView(node){head.textContent="The big picture";body.innerHTML="";
   if(typeof bigSelect==="function")bigSelect(node||bigNode||(typeof bigSel!=="undefined"&&bigSel)||"broker",true);
   body.scrollTop=0}
 
-function show(t,arg){if(t!=="big")giveBigBack();tab=t;
+function show(t,arg,from){if(t!=="big")giveBigBack();tab=t;
   side.querySelectorAll("[data-stab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.stab===t)));
-  if(t==="term"){if(arg)termView(arg[0],arg[1]);else if(lastTerm)termView(lastTerm[0],lastTerm[1]);else{head.textContent="Terms";body.innerHTML=`<p>Tap any underlined word on the page to see what it means here.</p>`}}
+  if(t==="term"){const sel=!arg&&selNow();if(sel)selView(sel);else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}
   else if(t==="opcf")opcfView();
   else if(t==="src"){if(window.SOURCE)SOURCE.view(head,body,arg);else{head.textContent="Source";body.innerHTML="<p>The document viewer isn't loaded.</p>"}}
   else if(t==="docs"){body.scrollTop=0;if(window.REALDOCS)REALDOCS.view(head,body,arg);else{head.textContent="Real documents";body.innerHTML="<p>The documents list isn't loaded.</p>"}return}   /* realdocs.js scrolls to its card itself */
@@ -190,7 +218,7 @@ side.addEventListener("pointerdown",e=>{if(!e.target.closest(".sidetabs,.sidepee
 
 function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;
     keep(()=>{setW(sideW);side.hidden=false;document.body.classList.add("sideopen")},readingEl(opener));tabsIn();headH();pinned=wide()}
-  show(t,arg);head.focus({preventScroll:true})}
+  show(t,arg,from);head.focus({preventScroll:true})}
 function close(){if(side.hidden)return;giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
   if(opener&&opener.isConnected&&opener.focus)opener.focus({preventScroll:true});opener=null}
 
@@ -199,6 +227,16 @@ side.addEventListener("click",e=>{const tb=e.target.closest("[data-stab]");if(tb
   if(e.target.closest(".sideclose"))close()});
 side.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();close()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!side.hidden)close()});
+/* task 353: while the Term tab is open, selecting a word on the page shows that word (or that it has no entry), and a term whose
+   question is gone (Next) is not left on show as if it belonged to the new one */
+let selT=0,down=false;
+function selCheck(){clearTimeout(selT);selT=setTimeout(()=>{if(side.hidden||down)return;const sel=selNow();
+  if(sel){if(lastTerm&&lastTerm[0]===sel.t&&lastTerm[2]===sel.el)return;if(tab==="term")selView(sel);else{const e=glossEntry(sel.t);lastTerm=[sel.t.replace(/['’]s$/,""),e?e.meaning:"",sel.el,!e&&!glossLine(sel.t)&&!deckCards(sel.t).length]}return}
+  if(tab==="term"&&lastTerm&&!live(lastTerm))termEmpty()},250)}
+document.addEventListener("selectionchange",selCheck);
+document.addEventListener("pointerdown",e=>{if(!e.target.closest||!e.target.closest("#side"))down=true},true);
+addEventListener("pointerup",()=>{down=false;selCheck()},true);addEventListener("pointercancel",()=>{down=false},true);
+addEventListener("keyup",selCheck,true);addEventListener("click",selCheck);
 // leaving for another tab puts the map back where it lives
 addEventListener("hashchange",()=>{if(location.hash==="#map"&&tab==="big")close()});
 
