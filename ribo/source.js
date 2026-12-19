@@ -385,6 +385,7 @@ async function lawView(head,b,law,sec){await load();headEl=head;body=b;if(shown&
     :sec?`The Laws tab has no rule for ${name} ${secLabel(sec)}. The whole ${name} is below, in plain words.`
     :`The ${name} in plain words, from the Laws tab: each rule with its section. Its PDF isn't hosted here.`;
   b.querySelector(".srcdoc").onchange=e=>pickDoc(b,e.target.value);
+  if(window.PENMAP&&PENMAP.lawLink)PENMAP.lawLink(b,law,P);   // task 359: "See the map" under Reg. 991 s. 22 and RIB Act s. 34
   b.querySelector(".lwrgo button").onclick=()=>{if(window.SIDE)SIDE.close();if(window.CITES&&CITES.toLaws)CITES.toLaws(law,String(sec||"").replace(/^ss?\.\s*|^section\s*/i,""))};
   const first=b.querySelector(".lwrcur"),pic=first&&window.CITES&&CITES.sketch?CITES.sketch(law,sec):null;   // a picture of the rule, right above it
   if(pic){const li=document.createElement("li");li.className="lwrpic";li.innerHTML=pic;first.before(li)}

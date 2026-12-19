@@ -4147,6 +4147,65 @@ const FEATURES = {
     await tap(p, s, '.nbr [data-n="stop"]');
     await p.goto(BASE + "#tts=off"); await W(300);
   },
+
+  // task 359: fines and jail under the RIB Act on one map: Road 1 the Discipline Committee (Reg. 991 s. 22), Road 2 a court (RIB Act s. 34).
+  // Four cells whose numbers are the law files' own lines, under the corporation court question and every question tagged pm, and from the Laws panel.
+  "Penalties map: two roads, four fines from ribo/laws (task 359)": async (p, s, bad) => {
+    await go(p, "#practice");
+    // the law: each cell's number is in the Laws tab's line with its section, and nothing else is on the grid
+    const law = await p.evaluate(() => { const L = (law, part) => LAWS.items[law].data.MAP.find(x => x.id === part).lines;
+      const want = { "1i": ["reg991", "disc", "22", "$25,000"], "1c": ["reg991", "disc", "22", "$100,000"], "2i": ["rib", "offence", "s. 34 (1)", "$100,000"], "2c": ["rib", "offence", "s. 34 (2)", "$200,000"] }, out = [];
+      Object.entries(want).forEach(([k, [lw, part, sec, n]]) => { const c = PENMAP.CELL[k], line = L(lw, part).find(a => a[1] === sec && a[0].includes(n));
+        if (!line) out.push(`${k}: no ${n} line at ${lw} ${sec}`); if (!c || c.n !== n) out.push(`${k}: the map says ${c && c.n}, the law ${n}`);
+        if (c && line && PENMAP.lawLine(c.src) !== line[0]) out.push(`${k}: its tap line is not the law's line`); });
+      if (!L("rib", "offence").some(a => a[1] === "s. 34 (1)" && /6 months/.test(a[0])) || PENMAP.CELL["2i"].sub !== "or jail up to 6 months, or both") out.push("the jail line is not s. 34 (1)'s 6 months");
+      const tagged = Q.concat(MQ).filter(q => typeof q.pm === "string"), ids = new Set(tagged.map(q => q.id));
+      return { out, n: ids.size, e: window.RIBO_MOCKS.exam1.q.find(q => /^A brokerage corporation is convicted in court/.test(q.q)).e }; });
+    law.out.forEach(bad);
+    if (law.n !== 14) bad(`${law.n} questions carry the map, not 14`);
+    if (!law.e.includes("a fine of $100,000, jail for up to 6 months, or both") || /up to \$100,000|and\/or/.test(law.e)) bad("mock 1 Q25's explanation does not word s. 34 (1) as the law file does");
+    // the corporation court question in Practice: one map, 4 cells, its cell lit, a tap shows s. 34 (2)'s line, a second tap closes it
+    const a = await p.evaluate(() => { const q = window.RIBO_MOCKS.exam1.q.find(q => /^A brokerage corporation is convicted in court/.test(q.q)); setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
+    await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
+    await p.evaluate(() => document.querySelector("#quiz .fb .pm").scrollIntoView({ block: "center" })); await W(3200);
+    const m = await p.evaluate(() => { const fb = document.querySelector("#quiz .fb"), pm = fb.querySelectorAll(".qpic.qpm .pm"), r = pm[0], cs = r ? [...r.querySelectorAll(".pmc")] : [];
+      const vis = cs.filter(c => { const b = c.getBoundingClientRect(); return b.width > 60 && b.height > 40 && +getComputedStyle(c).opacity > 0.99; }).length;
+      const fit = cs.every(c => { const b = c.querySelector("b"); return b.scrollWidth <= c.clientWidth + 1; }), rr = r && r.getBoundingClientRect();
+      return { n: pm.length, cells: cs.map(c => c.dataset.k + "=" + c.querySelector("b").textContent).join(" "), vis, fit, lit: r && [...r.querySelectorAll(".lit")].map(x => x.dataset.k).join(),
+        go: !!r && r.classList.contains("go"), w: rr && rr.width, right: rr && rr.right, txt: r ? r.textContent : "", tell: r && r.querySelector(".pmtell").textContent, help: !!document.querySelector("#quiz .qtext .qhelp") }; });
+    if (m.n !== 1) return bad(`${m.n} maps under the corporation court question`);
+    if (m.cells !== "1i=$25,000 2i=$100,000 1c=$100,000 2c=$200,000") bad("cells: " + m.cells);
+    if (m.vis !== 4 || !m.go) bad(`${m.vis} of 4 cells shown after the map played (played: ${m.go})`);
+    if (!m.fit) bad("a cell's number does not fit its box");
+    if (m.lit !== "2c") bad(`lit: '${m.lit}', not the corporation court cell`);
+    if (m.right > (isPhone(s) ? 390 : 1440)) bad(`the map runs off the screen (right edge ${Math.round(m.right)})`);
+    if (/\bshares?\b|proportion/i.test(m.txt)) bad("the map says share or proportion");
+    if (!/2“convicted in court”.*1“Discipline Committee found misconduct”/.test(m.tell)) bad("no line on how to tell the roads apart: " + m.tell);
+    if (!m.help) bad('no "?" picture button on the question');
+    await tap(p, s, '#quiz .fb .pm .pmc[data-k="2c"]'); await W(250);
+    const t1 = await p.evaluate(() => document.querySelector("#quiz .fb .pmtip").textContent);
+    if (!t1.includes("A corporation: a maximum of $200,000 instead.") || !t1.includes("RIB Act s. 34 (2)")) bad("tap on $200,000: " + t1);
+    await tap(p, s, '#quiz .fb .pm .pmroad[data-k="1"]'); await W(250);
+    const t2 = await p.evaluate(() => document.querySelector("#quiz .fb .pmtip").textContent);
+    if (!/^Road 1/.test(t2) || !t2.includes("RIB Act s. 18 (5)") || !t2.includes("Jail is not on its list.")) bad("tap on Road 1: " + t2);
+    await tap(p, s, '#quiz .fb .pm .pmroad[data-k="1"]'); await W(250);
+    if (!(await p.evaluate(() => document.querySelector("#quiz .fb .pmtip").classList.contains("hint")))) bad("a second tap on Road 1 did not close its line");
+    // every tagged question has it in a mock result, with its own cell lit
+    const mr = await p.evaluate(() => { const out = []; Q.concat(MQ).filter(q => typeof q.pm === "string").forEach(q => { const el = missEl(q, null, false), pm = el.querySelectorAll(".mbody .qpic.qpm .pm");
+      if (pm.length !== 1) out.push(q.q.slice(0, 40) + ": " + pm.length + " maps"); else if ([...pm[0].querySelectorAll(".lit")].map(x => x.dataset.k).join() !== q.pm) out.push(q.q.slice(0, 40) + ": wrong part lit"); }); return out; });
+    if (mr.length) bad("mock results: " + mr.slice(0, 4).join("; "));
+    // the Laws panel: "See the map" at Reg. 991 s. 22 and at RIB Act s. 34 opens it there
+    for (const [lw, sec, lit] of [["reg991", "22", "1"], ["rib", "34 (2)", "2"]]) {
+      await p.evaluate(async ([lw, sec]) => { await CITES.load(); SOURCE.law(lw, sec); }, [lw, sec]); await W(1000);
+      const n = await p.evaluate(() => document.querySelectorAll("#side .sidebody .pmlaw button").length);
+      if (n !== 1) { bad(`${lw} s. ${sec}: ${n} "See the map" buttons in the Laws panel`); continue; }
+      await p.evaluate(() => document.querySelector("#side .sidebody .pmlaw button").scrollIntoView({ block: "center" })); await W(300);
+      await tap(p, s, "#side .sidebody .pmlaw button"); await W(600);
+      const lp = await p.evaluate(() => { const r = document.querySelector("#side .sidebody .pmlaw .pm"); return r ? { n: r.querySelectorAll(".pmc").length, lit: [...r.querySelectorAll(".lit")].map(x => x.dataset.k).join(), sec: r.closest(".lwrpart").querySelector("h4").textContent } : null; });
+      if (!lp || lp.n !== 4) bad(`${lw} s. ${sec}: "See the map" did not open the map`); else if (lp.lit !== lit) bad(`${lw} s. ${sec}: Road ${lp.lit} lit, not Road ${lit}`);
+      await p.evaluate(() => SIDE.close()); await W(200);
+    }
+  },
 };
 
 /* ---------- helpers and the shared checks ---------- */
