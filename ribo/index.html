@@ -2113,7 +2113,7 @@ function missEl(q,a,f){const el=document.createElement("details");el.className="
 function saveRound(p){if(!deck.length)return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom,picks})}
 function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
   const byId={};Q.concat(MQ).forEach(q=>{byId[q.id]=q});const d=r.ids.map(id=>byId[id]);if(d.some(x=>!x))return false;
-  topic=r.topic||"smart";deck=d;if(topic==="mockredo"){redoDeck=d.slice();redoFrom=r.from||"mock"}i=r.i;right=r.right||0;roundMiss=Array.isArray(r.miss)?r.miss.filter(m=>byId[m[0]]):[];if(r.seed!=null)roundSeed=r.seed;picks=Array.isArray(r.picks)?r.picks:[];picksDeck=deck;buildFilters();render();
+  topic=r.topic||"smart";deck=d;if(topic==="mockredo"){redoDeck=d.slice();redoFrom=r.from||"mock"}i=r.i;right=r.right||0;roundMiss=Array.isArray(r.miss)?r.miss.filter(m=>byId[m[0]]):[];if(r.seed!=null)roundSeed=r.seed;picks=Array.isArray(r.picks)?r.picks:[];picksDeck=deck;ftLoad();buildFilters();render();
   if(r.p!=null&&!reveal&&picks[i]==null){picks[i]=+r.p;const opts=$("#quiz .opts"),q=deck[i],b=opts&&opts.querySelector(`.opt[data-oi="${r.p}"]`);
     if(b){answered=true;showAnswer(q,opts,b,+r.p===q.a);saveRound(+r.p)}}
   return true}
@@ -2127,11 +2127,20 @@ $("#reveal").onclick=()=>{reveal=!reveal;store.set("ribo-reveal",reveal);$("#rev
    of the explanation (at least 1), 1 more with a picture or a step-by-step, 5 at most. At 0:00 it blocks nothing: it and Next glow.
    Each clock is an end time minus Date.now(), so both keep going while the page is hidden or the window is in the back (the browser slows
    a hidden page's timers; the 250 ms tick only redraws and notices 0:00). A round's clock waits to start until Practice is on screen, and
-   it waits while the mock exam is open (that has its own clock); after that, another tab of this site doesn't stop it. Off with "Focus timer". */
+   it waits while the mock exam is open (that has its own clock); after that, another tab of this site doesn't stop it. Off with "Focus timer".
+   A reload, or the switch off and on, carries on with the same clock: its state is saved with the round, and as each clock is an end time,
+   the time away counts (a clock that ran out while away shows "Time ran out"). Only a new round or "Keep going" start a fresh 1:00. */
 const FT_START=60000,FT_CAP=300000;
 let ftOn=store.get("ribo-focus",true)!==false,ft={run:false,end:0,left:FT_START,out:false,streak:0,armed:true,hi:0,deck:null},fx={i:-1,deck:null,end:0,len:0},ftFlashId=0;
 $("#focusT").setAttribute("aria-pressed",ftOn);
 function ftActive(){return ftOn&&!reveal&&deck.length>0&&i<deck.length&&ft.deck===deck}
+/* the clock's state, saved whenever it changes, for this round only (its seed and first question) */
+let ftSig="";
+function ftSave(){if(!deck.length||ft.deck!==deck)return;const v={seed:roundSeed,id0:deck[0].id,run:ft.run,end:ft.end,left:ft.left,out:ft.out,streak:ft.streak,armed:ft.armed,hi:ft.hi,
+  fi:fx.deck===deck?fx.i:-1,fend:fx.end,flen:fx.len},sig=JSON.stringify(v);if(sig!==ftSig){ftSig=sig;store.set("ribo-focus-run",v)}}
+function ftLoad(){const v=store.get("ribo-focus-run",null);if(!v||v.seed!==roundSeed||!deck.length||v.id0!==deck[0].id)return;
+  ft={run:!!v.run,end:+v.end||0,left:Math.max(0,+v.left||0),out:!!v.out,streak:v.streak|0,armed:!!v.armed,hi:Math.min(v.hi|0,deck.length-1),deck};
+  fx=v.fi>=0?{i:v.fi,deck,end:+v.fend||0,len:v.flen|0}:{i:-1,deck:null,end:0,len:0}}
 function ftLeft(){return ft.run?Math.max(0,ft.end-Date.now()):ft.left}
 function ftFmt(ms){const t=Math.ceil(Math.max(0,ms)/1000);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
 /* a math question: the calculator's own test (calc.js), the step pictures' list (mathsteps.js), or four options that are all amounts */
@@ -2145,7 +2154,7 @@ function ftTick(){const want=ftWaiting()&&!$("#practiceUI").hidden&&(!ft.armed||
   else if(!ft.run&&want&&ft.left>0){ft.run=true;ft.armed=false;ft.end=Date.now()+ft.left}
   if(ft.run&&Date.now()>=ft.end){ft.run=false;ft.left=0;ft.out=true;ft.streak=0;ftOutCard()}
   ftDraw()}
-function ftDraw(){const el=$("#ftime");if(!el)return;const on=ftActive();if(el.hidden===on)el.hidden=!on;
+function ftDraw(){ftSave();const el=$("#ftime");if(!el)return;const on=ftActive();if(el.hidden===on)el.hidden=!on;
   const nr=$("#quiz .nextrow"),rd=nr&&nr.querySelector(".fread"),reading=on&&fx.deck===deck&&fx.i===i&&picks[i]!=null&&nr;
   if(!reading&&rd){rd.remove();const n=$("#next");if(n)n.classList.remove("nudge")}
   if(reading){let r=rd;if(!r){r=document.createElement("span");r.className="fread";r.setAttribute("role","timer");r.setAttribute("aria-label","Time to read the answer");r.title="Time to read the answer. Next always works.";r.innerHTML='<small>Read</small> <b></b>';nr.appendChild(r)}
@@ -2168,7 +2177,7 @@ function ftOutCard(){const n=ft.hi+(picks[ft.hi]!=null?1:0),box=$("#quiz");
   box.innerHTML=`<div class="qcard ftout"><div class="eyebrow">Focus timer</div><div class="qtext">Time ran out</div><p>Score so far: ${right} of ${n} correct. Your score and your place are kept.</p><ul class="cap ftrules"><li>A right answer adds 1:00.</li><li>3 right in a row: +1:30. 5 in a row: +2:00.</li><li>The clock never goes above 5:00.</li><li>It stops while you read the answer, and on math questions.</li></ul><div class="rowbtns"><button class="btn" type="button" id="ftGo" data-key-next>Keep going</button></div><p class="cap">Keep going: the clock starts again at 1:00, on the same question.</p></div>`;
   $("#ftGo").onclick=()=>{i=ft.hi;ftReset();render();ftTick()};
   const nv=$("#qnav");if(nv)nv.hidden=true;ftDraw()}
-$("#focusT").onclick=()=>{ftOn=!ftOn;store.set("ribo-focus",ftOn);$("#focusT").setAttribute("aria-pressed",ftOn);const was=ft.out;ftReset();if(was&&deck.length&&i<deck.length)render();ftTick()};
+$("#focusT").onclick=()=>{ftOn=!ftOn;store.set("ribo-focus",ftOn);$("#focusT").setAttribute("aria-pressed",ftOn);ftTick();if(ft.out&&deck.length&&i<deck.length)render();ftTick()};   // off pauses it; on again carries on
 setInterval(ftTick,250);document.addEventListener("visibilitychange",ftTick);addEventListener("focus",ftTick);addEventListener("pageshow",ftTick);
 function drawScores(){const s=$("#scores");s.innerHTML="";
   [["mock","Mock exam"],["all","All topics"],...Object.entries(DOMAINS),["weak","Hard-topics drill"],["weak10","Hard-topics drill (10)"]].forEach(([k,v])=>{const d=document.createElement("div");const p=best[k];

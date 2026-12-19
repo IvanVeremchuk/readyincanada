@@ -4055,6 +4055,7 @@ const FEATURES = {
     }
     // the switch: off, remembered after a reload, and on again
     const sw = async () => { if (isPhone(s)) await p.evaluate(() => { const d = document.querySelector("details.rset"); if (d) d.open = true; }); await tap(p, s, "#focusT"); await W(400); };
+    const pre = (await st()).left;   // the drill may open on a math question, held at 1:00
     const swl = await p.$eval("#focusT", b => b.textContent.trim());
     if (swl !== "Focus timer") bad(`the switch says "${swl}"`);
     await sw(); r = await st();
@@ -4064,7 +4065,24 @@ const FEATURES = {
     await p.reload(); await W(1500); r = await st();
     if ((await p.$eval("#focusT", b => b.getAttribute("aria-pressed"))) !== "false" || r.shown) bad("Focus timer off is not remembered after a reload");
     await sw(); r = await st();
-    if ((await p.$eval("#focusT", b => b.getAttribute("aria-pressed"))) !== "true" || !r.shown || r.left !== 60000) bad("Focus timer back on: " + JSON.stringify(r));
+    if ((await p.$eval("#focusT", b => b.getAttribute("aria-pressed"))) !== "true" || !r.shown || r.left !== pre) bad(`Focus timer back on: expected it to carry on at ${pre} ms, not a fresh 1:00: ` + JSON.stringify(r));
+    // a reload carries on with the same clock and counts the time away; a clock that ran out while away shows Time ran out;
+    // only Keep going (or a new round) gives a fresh 1:00
+    await p.evaluate(() => { deck = Q.filter(q => !ftMath(q)).slice(20, 26); i = 0; right = 0; render(); }); await W(400);
+    await clk(20); await p.reload(); await W(1500); r = await st();
+    if (!r.run || r.left !== 40000) bad(`a reload at 0:40: expected the clock to carry on at 0:40, got ${r.clock} (${r.left} ms)`);
+    await answer(true); await p.reload(); await W(1500); r = await st();
+    if (r.run || r.left !== 100000 || !/^Read \d:\d\d$/.test(r.read)) bad(`a reload with the answer showing: expected the clock held at 1:40 and the reading clock back: ${JSON.stringify(r)}`);
+    await next(); await clk(30);
+    await p.goto("about:blank"); now += 25000; await p.clock.setFixedTime(new Date(now)); await go(p, "#practice"); await W(1500); r = await st();
+    if (!r.run || r.left !== 45000) bad(`25 s away from the page at 1:10: expected 0:45 left, got ${r.clock} (${r.left} ms)`);
+    await p.goto("about:blank"); now += 60000; await p.clock.setFixedTime(new Date(now)); await go(p, "#practice"); await W(1500); r = await st();
+    const away = await p.evaluate(() => ({ t: $("#quiz").innerText, opts: document.querySelectorAll("#quiz .opt").length }));
+    if (!r.out || !/Time ran out/.test(away.t) || away.opts) bad("a clock that ran out while away: expected Time ran out on return: " + JSON.stringify({ ...r, t: away.t.slice(0, 80) }));
+    await p.reload(); await W(1500); r = await st();
+    if (!r.out) bad("a reload on the Time ran out card gives the clock back");
+    await tap(p, s, "#ftGo"); await W(400); r = await st();
+    if (r.left !== 60000 || !r.run || r.out) bad("Keep going after a reload: " + JSON.stringify(r));
     // the mock exam keeps its own clock and has none of this
     await p.evaluate(() => { const g = Object.keys(SETS).find(k => SETS[k].q.length < 115); setMode("mock"); mockStart(g); }); await W(600);
     await p.evaluate(() => { const b = document.querySelector("#mockUI .opt"); if (b) b.click(); }); await W(300);
