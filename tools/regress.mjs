@@ -1406,6 +1406,10 @@ const FEATURES = {
     if (r.sc[13] !== "Action." || !/within one year after the loss/.test(r.body)) bad(`condition 14 isn't the one-year limit to sue (${r.sc[13]})`);
     if (!/Sample Mutual/.test(r.body) || /\b(Intact|TD Insurance|Desjardins|Aviva|Square One)\b/.test(r.body)) bad("the insurer is not only the made-up Sample Mutual");
     if (/OPCF\s?\d/.test(r.body)) bad("an OPCF table or number is on the sample page");
+    // task 302: the "Auto is different" box says what the law files say (OAP 1 s. 1.4.4, 7.5; Stat. Cond. 6 (1) (c)), and the page does not say "share"
+    for (const x of ["any accident with injury or property damage to your agent, broker or insurer within seven days, whoever is at fault", "statutory declaration within 90 days of the loss", "a formal written statement that you declare to be true", "the OAP 1 (Ontario Automobile Policy, Owner's Policy)", "we pay only our part of it", "the insurer pays its part of the reasonable cost"])
+      if (!r.body.replace(/\s+/g, " ").includes(x)) bad(`the sample page lost "${x}"`);
+    if (/\bshares?\b|\bsworn\b|every insurer uses|not a proof of loss form/i.test(r.body)) bad(`the sample page says "${r.body.match(/\bshares?\b|\bsworn\b|every insurer uses|not a proof of loss form/i)[0]}" again`);
     if (r.back !== "./#practice") bad(`'Back to the course' goes to '${r.back}'`);
     if (r.tap.some(h => h < 44)) bad(`top buttons ${r.tap.join("/")}px tall (want 44+ to tap)`);
     if (r.over > 1) bad(`the page scrolls sideways by ${r.over}px`);
