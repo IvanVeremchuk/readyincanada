@@ -4156,6 +4156,26 @@ const FEATURES = {
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 
+  // why-not sweep (HQ, after a learner's OPCF 20 vote): a wrong option's line says what that option really is AND why it doesn't fit this
+  // question, never a bare category ("OPCF 20 is an auto endorsement"). The 16 fixed lines stay fixed; no line in the bank is a bare category again.
+  "Why-not lines: each wrong option says why it doesn't fit, not only what it is (why-not sweep)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const out = [], all = Q.concat(MQ);
+      const find = t => all.filter(q => q.q.startsWith(t));
+      const luggage = find("A client's luggage is lost by the airline.");
+      if (luggage.length !== 1 || !luggage[0].e.includes("“OPCF 20, transportation replacement”: OPCF 20 is an auto form: it pays for a rental car after a covered car loss. It has nothing to do with luggage on a trip."))
+        out.push("the luggage question lost its OPCF 20 line");
+      // a bare category: the whole line is "(this is / X is) an auto endorsement", "a water coverage", "for detached structures", "for people employed in the home"
+      const BARE = /^(?:(?:this|it|OPCF \w+) is )?an auto endorsement$|^a water coverage$|^for detached structures$|^for people employed in the home$|^this is for a business run from the home$/i;
+      for (const q of all) { const w = (q.e.split("Why not the others:")[1] || "").split(/(?=“)/);
+        for (const seg of w) { const m = seg.match(/^“([^”]*)”:\s*(.*?)\s*(?:\((?:general insurance principle)\))?\s*[.;]?\s*$/s); if (m && BARE.test(m[2].trim())) out.push(`"${q.q.slice(0, 50)}": "${m[1]}" still has a bare line: ${m[2].slice(0, 60)}`); } }
+      // every fixed question keeps one line per wrong answer
+      for (const t of ["A client's luggage is lost by the airline.", "A client's $8,000 mountain bike is stolen.", "A client's art collection is worth $60,000.", "Which coverage pays expenses to restore a client's credit",
+        "A condo owner's unit is unlivable for 3 months after a fire", "A homeowner's credit card is stolen and used fraudulently."]) {
+        const f = find(t); if (f.length < 1) { out.push(`no question starts "${t}"`); continue; } f.forEach(q => { const w = whyNot(q); if (!w || w.items.length !== q.o.length - 1) out.push(`"${t}": not one line per wrong answer`); }); }
+      return out; });
+    r.forEach(bad);
+  },
   // task 346: fixes for 9 thumbs-down votes, a cite for a tenth, and two Practice questions on OAP 1 s. 7.2.2. Each explanation shows its new
   // key phrase under the answer; the named picture attaches; "loss payee" and "mortgagee" tap to their glossary lines; the new questions render.
   "Votes fixed (task 346): new explanations, their pictures, two glossary words, two s. 7.2.2 questions": async (p, s, bad) => {
