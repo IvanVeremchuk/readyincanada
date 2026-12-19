@@ -499,6 +499,7 @@ const EXPLAINERS=[
 {id:"uninsured-car-damage",d:"auto",manual:true,
  title:"Uninsured driver hits your car: $25,000 at most, $300 deductible",
  ex:{say:"$6,000 of damage",nums:[/\$6,000/],short:"uninsured driver hits your car, $25,000 at most, $300 deductible"},
+ at:{re:/never identified|hit-and-run/i,k:3,title:"Hit-and-run: Section 5 pays nothing for the car"},   // task 346: a hit-and-run question opens on its own step
  sub:"OAP 1, section 5.2.3",
  about:"An identified driver with no insurance damages your car: Section 5 pays, less $300, up to $25,000. A hit-and-run driver who is never found: Section 5 pays nothing for the car.",
  asks:{d:["auto"],re:[/\b(uninsured|unidentified|hit-and-run)\b/i,/\b(car|automobile|vehicle)\b[^?]*\bdamage|\bdamages?\b[^?]*\b(car|automobile|vehicle)\b/i],not:/\binjur|\b9[05]%/i},
@@ -777,7 +778,7 @@ ${V?`<div class="xopt"><button type="button" class="xspk" data-x="voice" aria-la
   box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);if(x.pace)box.style.setProperty("--xdur",(0.9*x.pace).toFixed(2)+"s");
   const el=k=>box.querySelector(`[data-x="${k}"]`),say=box.querySelector(".xsay"),num=box.querySelector(".xn"),more=box.querySelector(".xsmore");
   const fit=s=>window.STEPS&&STEPS.capFit?STEPS.capFit(s):[s,""];   // task 317: a step line over 35 words shows its leading sentences; the full line opens under Details
-  let k=0,playing=false,timer=0,run=0;
+  let k=Math.max(0,Math.min(n-1,+(host.dataset.xk||0))),playing=false,timer=0,run=0;   // task 346: a question can open the explainer on its own step
   let vo=false;const voiceOn=()=>!!V&&vo;   // task 361: off until this player's own Listen tap, and not saved: a step change, a reload or an opened panel never starts speech
   // task 267: the speaker button is the voice setting (pressed = the steps are read aloud; task 361: for this player, until the page is left); its waves move while a step is being read
   const talk=v=>{const b=el("voice");if(b)b.classList.toggle("talking",!!v)};
@@ -894,7 +895,8 @@ function qlink(host,q){if(!q||!host)return;const t=q.q+" "+q.o[q.a];
   const x=EXPLAINERS.find(z=>z.asks&&z.asks.d.includes(q.d)&&[].concat(z.asks.re).every(r=>r.test(t))&&!(z.asks.not&&z.asks.not.test(t)));   // re: one pattern, or a list that must all match
   if(!x||host.querySelector(":scope > .qxpl"))return;
   if(x.id==="dcpd-collision-50"&&window.DCPD&&DCPD.ofQ&&DCPD.ofQ(q))return;   // task 263: this question has the one-screen DC-PD picture (dcpd.js) with its own numbers: one picture, not two
-  const d=document.createElement("details");d.className="qxpl";d.innerHTML='<summary>Show me step by step: <b></b></summary><div></div>';d.querySelector("b").textContent=qtitle(x,t);
+  const at=x.at&&x.at.re.test(t)?x.at:null;
+  const d=document.createElement("details");d.className="qxpl";d.innerHTML='<summary>Show me step by step: <b></b></summary><div></div>';d.querySelector("b").textContent=at?at.title:qtitle(x,t);if(at)d.lastElementChild.dataset.xk=at.k;
   d.addEventListener("toggle",()=>{if(d.open)mount(d.lastElementChild,x)});
   const nr=host.querySelector(":scope > .nextrow");if(nr)host.insertBefore(d,nr);else host.appendChild(d)}   // before "Next question", so it reads as part of the answer
 

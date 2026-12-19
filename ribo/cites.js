@@ -51,7 +51,7 @@ function scan(root,defLaw){if(!root)return;defLaw=defLaw===undefined?lawFor(root
       if(m[1]){law=lawOf(m[1]);continue}
       let L=law,sec,label=m[0];
       if(m[2]){if(L&&L!=="oap")continue;L="oap";sec="Section "+m[3]}                       // "Section 6", "sections 3 to 7" (links the first)
-      else if(m[5]){if(!L||L==="bylaw")continue;sec=(m[5]+(m[6]||"")).trim()}                // "s. 19 (3)": needs a law named before it
+      else if(m[5]){if(!L||L==="bylaw")continue;if(/Insurance Act,?\s*$/i.test(t.slice(Math.max(0,m.index-16),m.index)))continue;sec=(m[5]+(m[6]||"")).trim()}   // "s. 19 (3)": needs a law named before it; never after "Insurance Act" (no text here; task 346)
       else if(m[7]){if(L&&L!=="oap")continue;if(/para\.?\s*$/i.test(t.slice(Math.max(0,m.index-6),m.index)))continue;
         if(!L&&!/[(,]\s*$/.test(t.slice(Math.max(0,m.index-3),m.index)))continue;           // a bare "1.7.3" counts only after "OAP" or inside brackets
         if(NOTOAP.test((before+t.slice(0,m.index)).slice(-60)))continue;

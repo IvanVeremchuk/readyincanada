@@ -34,7 +34,7 @@ while (SLOTS.length && !held) { if (memOK()) for (const d of SLOTS) { try { fs.m
 if (held) console.log(`browser slot: ${held}`);
 
 const SCREENS = {
-  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },   // a phone at DPR 3, as the project tests games and pages
   desktop: { viewport: { width: 1440, height: 900 } },
 };
 const isPhone = s => s === "phone";
@@ -2525,7 +2525,7 @@ const FEATURES = {
       // the car-wash question: the facts decide now (the car hits the equipment), so its stem is new and the old one is gone
       const wash = find("A client's car rolls forward in an automatic car wash and hits the wash equipment."), old = find("A client's car is damaged in a car wash.");
       if (wash.length !== 1 || old.length || wash[0].o[wash[0].a] !== "Collision or Upset (or All Perils), because the car collided with another object" || /Collision or comprehensive|claim against the car wash/i.test(wash[0].o.join() + wash[0].e) || !wash[0].e.includes("collides with another object, and the wash equipment is an object (OAP 1, 7.1.2)")) out.push("the car-wash question: " + (wash[0] ? wash[0].o[wash[0].a] : "missing") + (old.length ? ", and the old one is still there" : ""));
-      else { const w = whyNot(wash[0]); if (!w || w.items.length !== 3 || w.items.some(it => it.ois.length !== 1)) out.push("the car-wash question: not one line per wrong answer"); if (Q.indexOf(wash[0]) !== 315) out.push("the car-wash question moved in the bank"); }
+      else { const w = whyNot(wash[0]); if (!w || w.items.length !== 3 || w.items.some(it => it.ois.length !== 1)) out.push("the car-wash question: not one line per wrong answer"); const nb = Q.findIndex(q => qid(q.q) === "2ezj29"); if (nb < 0 || Q.indexOf(wash[0]) !== nb + 1) out.push("the car-wash question moved in the bank"); }   // its place: right after the admits-fault question (new questions elsewhere may shift both; task 346)
       const NEW = [["A client has only the Specified Perils option under Section 7. Which loss is NOT covered?", "A rock thrown at the car (a missile) smashes the windshield", ["no flying objects or missiles (OAP 1, 7.1.2)"]],
         ["Kenji's car drops off a broken road edge and its underside strikes the surface of the ground.", "Collision or Upset (or All Perils), because the surface of the ground counts as an object", ["includes the surface of the ground and any object in or on the ground (OAP 1, 7.1.2)"]],
         ["Which statement about the All Perils option under Section 7 is correct?", "It combines Collision or Upset and Comprehensive, and it also covers theft by a household member or an employee", ["(OAP 1, 7.1.2, 7.2.3)", "subject to the exclusions in 7.2"]]];
@@ -3133,7 +3133,7 @@ const FEATURES = {
       return { v: v && v.o[v.a], ve: v && v.e, b: b && b.o[b.a], be: b && b.e }; });
     if (!t286.v || /30 days/.test(t286.v) || !/not the law \(30 days in a row is common\)/.test(t286.ve)) bad(`vacancy question: right answer "${t286.v}" should give no day count; the explanation says the wording sets it`);
     const f286 = await p.evaluate(() => { const g = re => (Q.find(x => re.test(x.q)) || {}).e || ""; return { car: g(/^A client drives a friend's car occasionally/), ab: g(/^Which statement about Ontario's no-fault accident benefits/), tr: g(/^The brokerage is short of cash for this month's rent/) }; });
-    if (/Uninsured Automobile and DCPD/.test(f286.car) || !/DCPD only if the car is not described on another motor vehicle liability policy/.test(f286.car)) bad("friend's car: DCPD is listed without its condition (OAP 1, 2.2.3 (7))");
+    if (/Uninsured Automobile and DCPD/.test(f286.car) || !/Not DCPD: the friend's car is described in the friend's own policy \(2\.2\.3 \(7\)\)/.test(f286.car)) bad("friend's car: DCPD is listed without its condition (OAP 1, 2.2.3 (7))");
     if (!/for a minor injury, medical and rehab together up to \$3,500 plus HST \(s\. 18 \(1\)\)/.test(f286.ab) || /attendant care are mandatory, up to \$3,500/.test(f286.ab) || !/a car you own or regularly use gets only Accident Benefits \(2\.2\.3 \(5\)\)/.test(f286.car) || !/Parts II, IV, V and VI/.test(f286.ab)) bad("no-fault benefits: the minor-injury cap or the optional Parts are missing");
     if (!/Premiums are trust money \(RIB Act, s\. 32 \(1\)\)/.test(f286.tr)) bad("trust account: premiums as trust money should cite RIB Act s. 32 (1)");
     if (!t286.b || /RIBO/.test(t286.b) || !/s\. 16 \(4\), para\. 4/.test(t286.be) || !/s\. 15 \(1\), para\. 16/.test(t286.be)) bad(`coworker question: right answer "${t286.b}"; the explanation needs Reg. 991 s. 16 (4) para. 4 and s. 15 (1) para. 16`);
@@ -3856,7 +3856,7 @@ const FEATURES = {
       const g = TOPICS.flatMap(d => d.groups).find(g => g.h === "Coverages A to H"), txt = JSON.stringify(g);   // every fixed word on the picture is in the glossary group
       for (const w of ["at your home", "to others", "deductible", "usually not"]) if (!txt.includes(w)) out.bad.push(`the glossary no longer says "${w}"`);
       return out; });
-    if (all.q !== 16 || all.n !== 28) bad(`home coverage pictures: ${all.q} in Practice and ${all.n} with the mocks, expected 16 and 28`);
+    if (all.q !== 15 || all.n !== 27) bad(`home coverage pictures: ${all.q} in Practice and ${all.n} with the mocks, expected 15 and 27 (task 346: the tenant subrogation question has the subrogation picture)`);
     all.bad.slice(0, 8).forEach(m => bad(m));
     // the real flow: a wrong pick (Coverage A) on the "unlivable for three months" question (key: Coverage D)
     const open = async () => { await p.evaluate(() => { const q = Q.concat(MQ).find(q => /^A fire makes a family's home unlivable/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });
@@ -4014,7 +4014,7 @@ const FEATURES = {
       const r29 = STEPS.concept(byId("3lyapt")); if (!r29 || !/⏱ 10 business days/.test(r29[1].textContent)) out.bad.push("exam3#29 deadline chip");
       return out; });
     console.log(`      accident benefit pictures: ${ab.n}`);
-    if (ab.n !== 51) bad(`accident benefit pictures: ${ab.n}, expected 51`);
+    if (ab.n !== 50) bad(`accident benefit pictures: ${ab.n}, expected 50 (task 346: 307hi4 has the SABS limits ladder instead)`);
     // HQ's E/F second check: three facts, and the weak AB maps get no AB picture
     const ef = await p.evaluate(() => { const all = Q.concat(MQ), byId = id => all.find(q => qid(q.q) === id), t = id => { const r = byId(id) && STEPS.concept(byId(id)); return r ? r[0] + ":" + r[1].textContent : ""; }, out = [];
       const ti = t("gsj30p"); for (const w of ["money-market", "bankers' acceptance", "non-financial", "T-bill of 30 days or less", "repayable on demand"]) if (!ti.includes(w)) out.push(`trust-invest lacks "${w}"`);
@@ -4042,6 +4042,80 @@ const FEATURES = {
     if (cf.n !== 111) bad(`conduct pictures: ${cf.n}, expected 111`);
     cf.bad.forEach(m => bad(m));
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
+  },
+
+  // task 346: fixes for 9 thumbs-down votes, a cite for a tenth, and two Practice questions on OAP 1 s. 7.2.2. Each explanation shows its new
+  // key phrase under the answer; the named picture attaches; "loss payee" and "mortgagee" tap to their glossary lines; the new questions render.
+  "Votes fixed (task 346): new explanations, their pictures, two glossary words, two s. 7.2.2 questions": async (p, s, bad) => {
+    const ask = async (id, pick) => { await go(p, "#practice");
+      const k = await p.evaluate(([id, pick]) => { const q = Q.concat(MQ).find(x => qid(x.q) === id); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; figSeen.clear(); render();
+        return pick === "right" ? q.a : (q.a + 1) % q.o.length; }, [id, pick]);
+      if (k == null) { bad(id + ": question not found"); return null; }
+      await p.evaluate(() => { const sd = document.getElementById("side"), c = sd && sd.querySelector(".sideclose"); if (c && !sd.hidden) c.click();   // an open side panel covers the options on a phone
+        document.querySelector("#quiz .opts").scrollIntoView({ block: "center" }); }); await W(300);
+      await tap(p, s, `#quiz .opt[data-oi="${k}"] .k`); await W(900);   // tap the option's letter: a tap on an underlined word in it (such as CGL) opens that word instead
+      return p.evaluate(() => { const fb = document.querySelector("#quiz .fb"), pic = fb.querySelector(".qpic"), sp = pic && pic.querySelector(".sp");
+        if (sp && sp.STEP) sp.STEP.go(sp.STEP.n - 1);
+        const sp0 = fb.querySelector(".explain > span"), c0 =   // the main text: the direct child (a word in the answer header, such as "insurers", has its own icon span first)
+          sp0 ? sp0.cloneNode(true) : null; if (c0) c0.querySelectorAll(".abx").forEach(x => x.remove());   // without the abbreviation helper's added words
+        return { main: c0 ? c0.textContent : "", lines: fb.querySelectorAll(".wnl li").length, kind: pic ? pic.dataset.kind : "", pic: pic ? pic.textContent : "",
+          cites: [...fb.querySelectorAll(".explain a.cite")].map(a => a.dataset.law + ":" + a.dataset.sec + ":" + a.textContent), minis: fb.querySelectorAll(".ocminis").length,
+          xpl: (fb.querySelector(".qxpl summary") || {}).textContent || "", side: (() => { const sd = document.getElementById("side"); return sd && !sd.hidden ? sd.textContent.replace(/\s+/g, " ").slice(0, 80) : ""; })(), wide: document.scrollingElement.scrollWidth > innerWidth + 1 }; }); };
+    const CASES = [
+      ["643kxl", /a home business is a material change: the broker tells the insurer and arranges a home-based business endorsement or a separate business policy/, null],
+      ["1aq9cyu", /steps into the landlord's shoes and sues the careless tenant \(subrogation\)/, ["subro", /tenant's legal liability\) pays that claim/]],
+      ["307hi4", /less what was already paid under the Minor Injury Guideline \(SABS s\. 18 \(1\)\)/, ["sabs-lim", /Not catastrophic: \$65,000[\s\S]*already paid under the Guideline/]],
+      ["v51nwt", /Not DCPD: the friend's car is described in the friend's own policy \(2\.2\.3 \(7\)\)/, null],
+      ["t0xjvl", /Claim in 2026: yes\. Work in 2021, before January 1, 2023: no\. Not covered\./, ["occ", /Jan 1, 2023: retroactive date[\s\S]*2026: claim made/]],
+      ["k6aypw", /a loss payee is anyone named on the policy to receive claim money\. A building claim cheque is then made out to the owner and the lender/, null],
+      ["8tfbc2", /it includes the land and the location, which a fire doesn't destroy/, ["mv", /− Land[\s\S]*Rebuild the building/]],
+      ["19dxvuo", /^The OAP 4 garage policy covers auto service businesses/, null],   // its cites are in the OAP 1 line below (checked after the loop)
+      ["k8wda9", /The exception: two cars, one rule says 100% and the other 0%\. Then your insured is deemed 50% at fault \(Reg\. 668 s\. 4 \(2\)\)/, ["steps", /exception \(s\. 4 \(2\)\)/]],
+      ["up71go", /Never identified, so Section 5 pays nothing for the car \(OAP 1 s\. 5\.2\.3, note\)/, null],
+      ["1dl67rx", /driving it under the influence of intoxicating substances \(OAP 1 s\. 7\.2\.2\)/, null],
+      ["1azyems", /any similar offence under any law in Canada or the United States \(OAP 1 s\. 7\.2\.2\)/, null],
+      ["3wy1pt", /A paid ticket still counts: paying it is a guilty plea and a conviction \(Provincial Offences Act s\. 8 \(2\)\), and convictions show on the driver's abstract \(the official driving record\) insurers check\./, null]];
+    const got = {};
+    for (const [id, re, pic] of CASES) { const r = await ask(id, "wrong"); if (!r) continue; got[id] = r;
+      if (!re.test(r.main)) bad(`${id}: the explanation lacks its new line: "${r.main.slice(0, 110)}"` + (r.main ? "" : ` (side panel: "${r.side}")`));
+      if (r.lines !== 3) bad(`${id}: ${r.lines} why-not lines, not 3`);
+      if (/\bshar(e|es|ed|ing)\b|proportion/i.test(r.main)) bad(id + ": says share or proportion");
+      if (pic && (r.kind !== pic[0] || !pic[1].test(r.pic))) bad(`${id}: picture ${r.kind || "none"}, not ${pic[0]} with its step: ${r.pic.slice(0, 120)}`);
+      if (r.wide) bad(id + ": sideways scroll under the answer");
+      if (id === "up71go") { await p.evaluate(() => { const d = document.querySelector("#quiz .fb .qxpl"); if (d) d.open = true; }); await W(500);
+        r.step = await p.evaluate(() => (document.querySelector("#quiz .fb .qxpl .xn") || {}).textContent || ""); } }
+    const A = got["307hi4"]; if (A && /MANDATORY|OPTIONAL since/.test(A.pic)) bad("307hi4: the mandatory/optional grid is still in its picture");
+    const D = got["643kxl"]; if (D && D.minis) bad("643kxl: an OPCF card still shows under the home daycare answer");
+    const V = got.v51nwt; if (V) { if (V.cites.some(c => /277/.test(c))) bad("v51nwt: Insurance Act s. 277 (1) is linked as a law section: " + V.cites.join(" | "));
+      if (!V.cites.some(c => /^oap:2\.2\.3/.test(c))) bad("v51nwt: the OAP 1 cites lost their links: " + V.cites.join(" | ")); }
+    const T = got["3wy1pt"]; if (T && T.cites.some(c => /8 \(2\)/.test(c))) bad("3wy1pt: Provincial Offences Act s. 8 (2) is linked as another law's section: " + T.cites.join(" | "));   // the site has no POA text
+    const G = got["19dxvuo"]; if (G) for (const sec of ["1.8.4", "7.4.2"]) if (!G.cites.some(c => c.startsWith("oap:" + sec))) bad(`19dxvuo: no OAP 1 ${sec} link: ${G.cites.join(" | ")}`);
+    const H = got.up71go; if (H && !/^Show me step by step: Hit-and-run: Section 5 pays nothing for the car/.test(H.xpl)) bad("up71go: the step-by-step link is not the hit-and-run one: " + H.xpl);
+    if (H && H.step !== "Step 4 of 5") bad(`up71go: the explainer opens on "${H.step}", not its hit-and-run step 4 of 5`);
+    // the Section 5 explainer elsewhere still starts at step 1
+    const x0 = await p.evaluate(() => { const h = document.querySelector('[data-explainer="uninsured-car-damage"]'); if (!h) return "none"; XPL.mount(h, XPL.EXPLAINERS.find(x => x.id === "uninsured-car-damage")); return (h.querySelector(".xn") || {}).textContent || ""; });
+    if (x0 !== "none" && x0 !== "Step 1 of 5") bad("the Section 5 explainer in the Course no longer starts at step 1: " + x0);
+    // the two new questions: in Practice (not a law set), four options, their right answers, a Source-pane entry each
+    const nq = await p.evaluate(() => ["1dl67rx", "1azyems"].map(id => { const q = Q.find(x => x.id === id); return q ? { d: q.d, law: !!q.law, n: q.o.length, key: q.o[q.a] } : null; }));
+    if (!nq[0] || nq[0].d !== "auto" || nq[0].law || nq[0].n !== 4 || nq[0].key !== "Nothing, because this loss is excluded") bad("new s. 7.2.2 question 1: " + JSON.stringify(nq[0]));
+    if (!nq[1] || nq[1].d !== "auto" || nq[1].law || nq[1].n !== 4 || nq[1].key !== "Nothing, because this conviction excludes the loss") bad("new s. 7.2.2 question 2: " + JSON.stringify(nq[1]));
+    const sm = await p.evaluate(async () => { const m = await (await fetch("src/map-practice-auto.json", { cache: "no-store" })).json(); return ["q:1dl67rx", "q:1azyems"].map(id => m.filter(x => x.id === id && x.sec === "7.2.2").length); });
+    if (sm.some(n => n !== 1)) bad("new s. 7.2.2 questions: Source-pane entries " + sm.join(", "));
+    // "loss payee" and "mortgagee" in the question tap to their glossary lines
+    for (const [g, re] of [["Loss payee", /Anyone named on a policy to receive claim money/], ["Mortgagee", /The lender that holds the mortgage on a property/]]) {
+      await go(p, "#practice");
+      await p.evaluate(() => { const sd = document.getElementById("side"), c = sd && sd.querySelector(".sideclose"); if (c && !sd.hidden) c.click();   // the side panel comes back open after a reload; on a phone it covers the question
+        const q = Q.find(x => x.id === "k6aypw"); setMode("practice"); deck = [q]; i = 0; answered = false; render(); document.querySelector("#quiz .qtext").scrollIntoView({ block: "center" }); });
+      await W(500);
+      const has = await p.evaluate(g => { const a = document.querySelector(`#quiz .qtext abbr.gl[data-g="${g}"]`); return a ? a.title : null; }, g);
+      if (!has || !re.test(has)) { bad(`"${g}" in the question is not underlined with its glossary line: ${has}`); continue; }
+      // tap the word's first line box: a two-word term can wrap on a phone, and the middle of its box is then empty space
+      const at = await p.evaluate(g => { const a = document.querySelector(`#quiz .qtext abbr.gl[data-g="${g}"]`); a.scrollIntoView({ block: "center" }); const c = a.getClientRects()[0]; return { x: c.left + Math.min(c.width / 2, 12), y: c.top + c.height / 2 }; }, g);
+      if (isPhone(s)) await p.touchscreen.tap(at.x, at.y); else await p.mouse.click(at.x, at.y);
+      await W(500);
+      const t = await p.evaluate(([re, at]) => { const sd = document.getElementById("side"), el = document.elementFromPoint(at.x, at.y); return { open: !!sd && !sd.hidden && sd.getClientRects().length > 0, has: !!sd && new RegExp(re).test(sd.textContent.replace(/\s+/g, " ")),
+        side: sd ? sd.textContent.replace(/\s+/g, " ").slice(0, 160) : "", hit: el ? el.tagName + "." + el.className + ":" + (el.textContent || "").slice(0, 30) : "" }; }, [re.source, at]);
+      if (!t.open || !t.has) bad(`a tap on "${g}" does not open its glossary line: ${JSON.stringify(t)}`); }
   },
 
   // task 259: Read to me reads a question, then each answer's own words, one line each; never "Option A", "Option 1" or the letter alone,

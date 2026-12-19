@@ -135,9 +135,10 @@ const whyCss=`.whyfig{margin:10px 0 0;background:var(--card);border:1px solid va
 const st2=document.createElement("style");st2.textContent=whyCss;document.head.appendChild(st2);
 function whyFor(q){const r=WHY.find(w=>w[0].test(q.q));return r?r[1]:""}
 
-/* every practice answer that mentions an OPCF shows a mini card for each one */
+/* every practice answer that mentions an OPCF shows a mini card for each one, except where an auto form is only a wrong option under a home question (task 346) */
+const NOMINI=new Set(["643kxl"]);
 if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){_sa.apply(this,arguments);try{
-  const fb=document.querySelector("#quiz .fb");if(!fb||fb.querySelector(".ocminis"))return;const ns=nums(q.q+" "+q.o.join(" ")+" "+q.e).slice(0,4),w=whyFor(q);if(!ns.length&&!w)return;
+  const fb=document.querySelector("#quiz .fb");if(!fb||fb.querySelector(".ocminis"))return;if(typeof qid==="function"&&NOMINI.has(qid(q.q)))return;const ns=nums(q.q+" "+q.o.join(" ")+" "+q.e).slice(0,4),w=whyFor(q);if(!ns.length&&!w)return;
   const box=document.createElement("div");box.className="ocminis";box.innerHTML=w+ns.map(mini).join("");const ex=fb.querySelector(".explain");(ex||fb).after(box)}catch(e){}}}
 window.OPCFREF={card,mini,list,nums,pic:(n)=>{const o=BY[n];return o?pic(o.pic,o.n):""},get:n=>BY[n],all:D.map(r=>r[0])};
 })();

@@ -127,7 +127,7 @@ const ABX={
  "mig":["Exception: a pre-existing condition, documented before the accident, with compelling evidence from a health practitioner.","SABS s. 18 (2)",[0,1]],
  "catastrophic":["The July 1, 2026 changes did not alter the definition of catastrophic impairment.","FSRA Q&A",MAND]};
 // per-question: qid → line ids (from the checked map; exam2#70 and law#129 are one question), plus a question-only step
-const ABQ={iv680i:["mandatory-core","optional-rule"],"307hi4":["mig"],ni21r9:["income-replacement"],"1uocj1":["optional-rule"],xqvwe4:["no-fault"],"1al1xa9":["no-fault"],
+const ABQ={iv680i:["mandatory-core","optional-rule"],ni21r9:["income-replacement"],"1uocj1":["optional-rule"],xqvwe4:["no-fault"],"1al1xa9":["no-fault"],
  hzd9p0:["optional-rule"],q9cb3y:["income-replacement","optional-rule"],"16z0h8n":["mig"],"33puo":["mandatory-core"],"14wdg2l":["optional-rule"],
  f1d97h:["attendant-care","payment-times"],"1a198ha":["non-earner"],bay5r1:["death"],h22cdw:["time-limit-medical"],"3lyapt":["incomplete-10"],lrfowg:["medical-rehab-standard","opt-130k"],
  "1yargb7":["income-replacement","limits-4.3"],"1h3svr0":["income-replacement"],v8rg3m:["caregiver"],l94syh:["optional-rule"],"1utfbkj":["optional-rule"],r8ye9m:["caregiver","optional-rule"]
@@ -347,7 +347,21 @@ function crAll(q){const ids=cq(q),st=crSteps(CR[ids[0]],CRS[ids[0]]);
   return st}
 {const c3=document.createElement("style");c3.textContent=`.sp .cfdn{text-align:center;font:700 14px/1 var(--body,system-ui,sans-serif);color:var(--muted);margin:1px 0} .sp .cfdd{display:flex;gap:8px;align-items:flex-start} .sp .cfcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px} .sp .cfbody{display:flex;gap:6px;flex-wrap:wrap} .sp .cfbody>.spx{flex:1 1 120px;min-width:0}`;document.head.appendChild(c3)}
 
+const qd=q=>{try{return typeof qid==="function"?qid(q.q):""}catch(e){return ""}};
+/* task 346: the SABS limits ladder from the Laws page (laws/sabs.js: s. 18 (1), (3)), minor injury lit, then the Guideline's payment as a piece cut off */
+const ladder=on=>[["Minor injury: $3,500 (s. 18 (1))"],["Not catastrophic: $65,000 (s. 18 (3) (a))"],["Catastrophic: $1,000,000 (s. 18 (3) (b))"]].map(([t],k)=>row([[t,on===k?"a":"pot"]])).join('<div style="height:4px"></div>');
 const C=[
+{id:"sabs-lim",byId:1,title:"MEDICAL AND REHAB LIMITS: a minor injury has the lowest",test:q=>qd(q)==="307hi4",
+ steps:()=>[
+  {cap:"The limits for one accident, plus HST: $3,500 for a minor injury, $65,000 if not catastrophic, $1,000,000 if catastrophic (SABS s. 18 (1), (3))",html:ladder(-1)},
+  {cap:"A sprain, strain or whiplash is a minor injury: medical and rehab together, at most $3,500 plus HST (SABS s. 18 (1))",html:ladder(0)},
+  {cap:"What was already paid under the Minor Injury Guideline is cut off the $3,500 (SABS s. 18 (1))",html:`<div class="sprow"><div class="spx wa" style="flex:.65 1 0">Left of the $3,500</div><div class="spx wn" style="flex:.35 1 0">− already paid under the Guideline</div></div>`+S.note("the piece's size is a sketch, not an amount")}]},
+/* task 346: market value vs rebuild cost (topics.js "Building" and "RC vs ACV": insure for the rebuild cost, not the market value) */
+{id:"mv",byId:1,title:"INSURE THE REBUILD COST, NOT THE MARKET VALUE",test:q=>qd(q)==="8tfbc2",
+ steps:()=>[
+  {cap:"Market value is a sale price: the land, the location and the building together",html:'<div class="abbd">MARKET VALUE</div>'+row([["Land","pot"],["Location","pot"],["Building","a"]])},
+  {cap:"A fire doesn't destroy the land or the location, so they are cut off",html:'<div class="abbd">MARKET VALUE</div>'+row([["− Land","none"],["− Location","none"],["Building","a"]])},
+  {cap:"Insure the building for what it costs to rebuild it. Market value can be far above or below that",html:'<div class="abbd">INSURE</div>'+row([["Rebuild the building","a"]])}]},
 /* Batch E first: an accident benefits question gets this picture, not a family or concept one */
 {id:"ab",byId:1,title:"ACCIDENT BENEFITS: MANDATORY · OPTIONAL",test:q=>!!abq(q),steps:abSteps},
 /* Batch F: conduct and licensing; the rule's name is the title */
@@ -355,9 +369,10 @@ const C=[
 /* 3. Occurrence vs claims-made: topics.js "Occurrence vs claims-made". */
 {id:"occ",title:"OCCURRENCE: when it happens · CLAIMS-MADE: when it's claimed",
  test:q=>/claims[- ]made|occurrence[- ](form|basis|based|policy|wording|trigger)/i.test(txt(q)),
- steps:()=>[
+ steps:q=>[
   {cap:"Occurrence: covers injury or damage that HAPPENS during the policy, whenever the claim comes",html:row([["Before","none"],["Policy period: the injury or damage happens ✓","a"],["Claim comes later: still covered","pot"]])},
-  {cap:"Claims-made: covers claims MADE during the policy, for work after the retroactive date",html:row([["Retroactive date → work","pot"],["Policy period: the claim is made ✓","b"],["Claim made after: not covered, unless an extended reporting period was bought","none"]])}]},
+  {cap:"Claims-made: covers claims MADE during the policy, for work after the retroactive date",html:row([["Retroactive date → work","pot"],["Policy period: the claim is made ✓","b"],["Claim made after: not covered, unless an extended reporting period was bought","none"]])}].concat(qd(q)==="t0xjvl"?[
+  {cap:"This question: the claim is made in 2026 ✓, but the work was done in 2021, before the January 1, 2023 retroactive date ✗. Not covered",html:row([["2021: work done ✗","none"],["Jan 1, 2023: retroactive date","pot"],["2026: claim made ✓","b"]],true)}]:[])},
 
 /* 1. E&O: topics.js "E&O" entries: professional liability for a broker's own mistakes, such as forgetting an endorsement the
    client asked for; and for mistakes in advice or services (brokers, accountants, consultants). Q#236: clients can hold brokers
@@ -459,12 +474,13 @@ const C=[
 /* 11. Subrogation: topics.js: after paying a claim, the insurer steps into the client's shoes and can sue whoever caused the loss to
    get its money back; the client must not give that right away. */
 {id:"subro",title:"SUBROGATION = the insurer steps into the client's shoes",
- test:q=>/subrogat/i.test(txt(q))||/\binsurer recovers?\b.*\bat-fault\b/i.test(txt(q)),
+ test:q=>/subrogat/i.test(txt(q))||/\binsurer recovers?\b.*\bat-fault\b/i.test(txt(q))||qd(q)==="1aq9cyu",
  steps:q=>[
   {cap:"Someone else causes the client's loss",html:row([["Person who caused it","none"],["Client's loss","b"]],true)},
   {cap:"The insurer pays the client's claim",html:row([["Insurer","a"],["Client paid","b"]],true)},
   {cap:"Then the insurer steps into the client's shoes and can sue whoever caused the loss, to get its money back",html:row([["Insurer (in the client's shoes)","a"],["Person who caused it","none"]],true)},
-  {cap:"The client must not give that right away, unless the policy allows it",html:row([["Don't give the right away without the insurer's OK","b"]])}].concat(/waiver of subrogation/i.test(txt(q))?[
+  {cap:"The client must not give that right away, unless the policy allows it",html:row([["Don't give the right away without the insurer's OK","b"]])}].concat(qd(q)==="1aq9cyu"?[
+  {cap:"Here the landlord's insurer sues the careless tenant. The tenant's liability coverage (tenant's legal liability) pays that claim",html:row([["Landlord's insurer","a"],["Tenant","none"],["Tenant's liability coverage pays","b"]],true)}]:[]).concat(/waiver of subrogation/i.test(txt(q))?[
   {cap:"A waiver of subrogation gives up the insurer's right to sue the other party. The insured should check the policy allows it before signing",html:row([["Waiver signed","b"],["Insurer can't sue the other party","none"]],true)}]:[])},
 
 /* Batch C. Short rate vs pro rata: Q#289 and exam1#56 explanations: when the insured cancels, the refund is short rate, which includes the
