@@ -41,7 +41,7 @@ function build(){dlg=document.createElement("dialog");dlg.className="xday";dlg.s
   <table><thead><tr><th>Time</th><th class="xclk">Clock</th><th>Where you should be</th></tr></thead><tbody id="xdayRows">${rows(start)}</tbody></table>
   <ul>
     <li><b>Stuck for about a minute?</b> Pick your best guess, then move on.</li>
-    <li><b>Answer every question.</b> A blank can't earn a mark.</li>
+    <li><b>Answer every question</b> (our plan). A blank can't earn a mark.</li>
     <li><b>Last 15 minutes:</b> if the exam lets you go back, return to the questions you weren't sure about. Change an answer only for a clear reason.</li>
     <li><b>Keeping track:</b> if the exam screen has a note-taking section, keep the numbers of those questions there.${C("Rule 2.4 names one as a possible tool")}</li>
     <li><b>15 pilot questions don't count</b> toward your grade.${C("Level 1 page")} RIBO doesn't say which ones they are, or whether they're inside the 100 or extra, so give every question the same care.</li>
@@ -53,11 +53,11 @@ function build(){dlg=document.createElement("dialog");dlg.className="xday";dlg.s
   <ul>
     <li><b>Arrive at least 30 minutes before the start.</b>${C("Rule 3.1")} Less than 30 minutes late: you can write, with no extra time. 30 minutes or more late: you may not write.${C("Rule 3.2")}</li>
     <li><b>Bring original, valid government photo ID</b> (passport, Canadian driver's licence, Canadian health card or PR card). No photocopies or digital copies.${C("Rule 1.2")} Your name and date of birth must match your exam registration exactly.${C("Rule 1.3")}</li>
-    <li><b>Water only</b>, in a clear container with no labels or markings. No food unless approved in advance.${C("Rules 2.11, 2.12")}</li>
+    <li><b>Water only</b>, in a clear container with no labels or markings. No food.${C("Rules 2.11, 2.12")}</li>
   </ul>
   <h3>In the room</h3>
   <ul>
-    <li><b>Phone, smartwatch, bag and hat</b> go in your vehicle or the exam storage before you sit down, with devices fully powered off.${C("Rule 3.4")} No books, notes, tablets, earplugs or headphones.${C("Rule 2.3")}</li>
+    <li><b>Phone, smartwatch, bag and hat</b> go in your vehicle or the exam storage before you sit down, with devices fully powered off.${C("Rule 3.4")} No books, notes, earplugs or headphones.${C("Rule 2.3")}</li>
     <li><b>Tools:</b> only what's in the exam interface, such as the online calculator.${C("Rule 2.4")} RIBO's Consolidated Examinee Resource is available for reference throughout.${C("Level 1 page")}</li>
     <li><b>Breaks:</b> you can't leave the room in the first 30 minutes.${C("Rule 3.3")} A washroom break needs a proctor's permission, and your timer keeps running.${C("Rule 3.7")}</li>
   </ul>

@@ -2777,6 +2777,14 @@ const FEATURES = {
       if (t.includes(old)) bad(`concepts.js: an old line is back: "${old}"`);
   },
 
+  "Exam day card says only what the exam-day notes say (task 303)": async (p, s, bad) => {
+    await go(p, "#examday"); await W(500);
+    const t = await p.evaluate(() => (document.querySelector("dialog.xday") || document.body).innerText.replace(/\s+/g, " "));
+    if (/unless approved/i.test(t) || !/No food\./.test(t)) bad("Exam day: the food line should be just \"No food.\"");
+    if (/tablet/i.test(t)) bad("Exam day: tablets are not in the Rule 2.3 list");
+    if (!/Answer every question \(our plan\)\. A blank can't earn a mark/.test(t)) bad("Exam day: the blank line is not marked as our plan");
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
