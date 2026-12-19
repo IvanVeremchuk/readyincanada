@@ -332,7 +332,7 @@ vp.addEventListener("click",e=>{const r=e.target.closest("[data-rate]");
   if(r){guide.rate=+r.dataset.rate;store.set("ribo-guide-rate",guide.rate);updVoicePanel();updBar();restartChunk();return}
   const g=e.target.closest("[data-gv]");if(!g)return;
   if(g.dataset.gv==="close")openVoice(false);
-  else if(g.dataset.gv==="test"){if(guide.on&&!guide.paused||solo.who){restartChunk();return}synthCancel();const u=new SpeechSynthesisUtterance("This is how I will read your lessons.");u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}synth.speak(u)}});
+  else if(g.dataset.gv==="test"){if(guide.on&&!guide.paused||solo.who){restartChunk();return}synthCancel();talk("This is how I will read your lessons.",guide.rate,()=>vp.isConnected,()=>{},()=>{})}});   // through talk(): Chrome would drop it right after the cancel (task 320)
 const fab=document.createElement("button");fab.type="button";fab.className="gfab";fab.setAttribute("aria-label","Read this page aloud");
 fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Read to me</span>';
 document.body.appendChild(fab);

@@ -5,7 +5,8 @@
    Its result is display only: it never picks, fills or marks an answer. It is fixed in place, so nothing on the page moves.
    Brackets ( ) work too (task 242): the inner sum first. It is our own calculator, not a copy of the exam's.
    "Recipes" in its head opens the math recipes beside it (task 245, recipes.js), which can press a row of keys here one by one.
-   Keys: + - * / = % ( ) . and the number pad work while it is open; after a click on it, digits, Enter, Backspace, C and Esc do too. */
+   Keys: + - * / = % ( ) . and the number pad work while it is open; after a click on it, digits, Enter, Backspace, Delete, C and Esc do too.
+   The expression line has a caret (task 321): a click or tap between two signs puts it there, ← → Home End move it, and keys, ⌫ and Delete work at it. */
 (()=>{
 const AMT=/\$\s?\d[\d,]*(?:\.\d+)?|\b\d+(?:\.\d+)?\s?%/g;
 const numOpt=o=>/^\s*(?:\$\s?\d[\d,]*(?:\.\d+)?|\d+(?:\.\d+)?\s?%)/.test(o);
@@ -28,8 +29,11 @@ const css=document.createElement("style");css.textContent=`
 .calc .cdrag:hover,.calc .cdrag:focus-visible{color:var(--accent);background:var(--paper)} .calc .cdrag:focus-visible{outline:2px solid var(--accent)}
 .calc.drag,.calc.drag .chead,.calc.drag .cdrag{cursor:grabbing;-webkit-user-select:none;user-select:none} .calc.drag{box-shadow:0 12px 36px rgba(0,0,0,.24)}
 .calc .cx{flex:none;min-width:32px;min-height:36px;border:0;background:none;color:var(--muted);font:600 18px/1 var(--body);padding:0;margin-right:-4px;cursor:pointer;border-radius:6px}
-.calc .cexpr{font:13px var(--mono);color:var(--muted);min-height:18px;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:rtl;margin-top:4px}
-.calc .cexpr span{direction:ltr;unicode-bidi:isolate}
+.calc .cexpr{font:13px var(--mono);color:var(--muted);min-height:18px;text-align:right;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:pre;margin-top:4px;cursor:text;-webkit-user-select:none;user-select:none;padding:1px 2px}
+.calc .cexpr::-webkit-scrollbar{display:none}
+.calc .ccar{display:inline-block;width:2px;height:1.2em;margin:0 -1px;vertical-align:-.25em;background:var(--accent);border-radius:1px;animation:ccar 1.05s steps(1) infinite}
+@keyframes ccar{50%{opacity:0}} @media (prefers-reduced-motion:reduce){.calc .ccar{animation:none}}
+@media (pointer:coarse){.calc .cexpr{font-size:15px;min-height:22px}}   /* a finger can hit the gap between two signs */
 .calc .cres{display:block;font:600 21px var(--mono);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:28px;margin-bottom:8px;-webkit-user-select:none;user-select:none}
 .calc .cres.live{color:var(--muted);font-weight:500}
 .calc .ckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
@@ -63,7 +67,7 @@ document.body.appendChild(box);
 const exprEl=box.querySelector(".cexpr span"),resEl=box.querySelector(".cres");
 
 /* ---- the arithmetic: numbers, + − × ÷ with the usual order, % = divide by 100 ---- */
-let ex="",done=false;   // ex: what was typed, with the signs + − × ÷; done: "=" was pressed
+let ex="",done=false,cp=0,prev="";   // ex: what was typed, with the signs + − × ÷; done: "=" was pressed; cp: the caret, how many of ex's signs are before it; prev: the sum before "="
 const OPS="+−×÷";
 /* brackets first, the innermost pair: its value takes its place; a bracket left open is closed at the end */
 function calc(s){const open=(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;if(open>0)s+=")".repeat(open);
@@ -81,19 +85,36 @@ function flat(s){const t=s.match(/\d*\.?\d+%?|\d+\.|[+−×÷]/g)||[];if(!t.leng
     if(cur===null)cur=n;else if(op==="×")cur*=n;else if(op==="÷"){if(n===0)return NaN;cur/=n}else cur=n;op=null}
   if(cur!==null)terms.push(cur);const r=terms.reduce((a,b)=>a+(b||0),0);return Number.isFinite(r)?+r.toPrecision(12):NaN}
 const show=n=>n===null?"0":Number.isNaN(n)?"Can't divide by 0":n.toLocaleString("en-CA",{maximumFractionDigits:6});
-function paint(){exprEl.textContent=ex.replace(/[+−×÷]/g," $& ").replace(/\d+(\.\d*)?/g,m=>{const [a,b]=m.split(".");return (+a).toLocaleString("en-CA")+(b!==undefined?"."+b:"")});
+// the line as shown: one piece per sign typed (so a click knows where it is), commas in whole numbers, a space either side of + − × ÷, and the caret
+function paint(){if(cp>ex.length)cp=ex.length;let h="";const car='<i class="ccar"></i>';
+  for(const m of ex.matchAll(/\d+|[^\d]/g)){const t=m[0],at=m.index,frac=ex[at-1]===".";
+    for(let j=0;j<t.length;j++){const i=at+j,c=t[j],d=/\d/.test(c);if(!done&&i===cp)h+=car;
+      h+=`<span data-i="${i}">${d&&!frac&&j>0&&(t.length-j)%3===0?",":""}${OPS.includes(c)?` ${c} `:c}</span>`}}
+  if(!done&&cp>=ex.length)h+=car;exprEl.innerHTML=h;
+  const w=exprEl.parentElement,k=exprEl.querySelector(".ccar");
+  if(k&&w.clientWidth){const a=w.getBoundingClientRect(),b=k.getBoundingClientRect();if(b.left<a.left+6)w.scrollLeft-=a.left+6-b.left;else if(b.right>a.right-6)w.scrollLeft+=b.right-(a.right-6)}else w.scrollLeft=w.scrollWidth;
   const r=calc(ex);resEl.textContent=show(r);resEl.classList.toggle("live",!done&&/[+−×÷%]/.test(ex))}
-function press(k){
-  if(k==="C"){ex="";done=false}
-  else if(k==="⌫"){if(done)done=false;ex=ex.slice(0,-1)}
-  else if(k==="="){const r=calc(ex);if(r===null||Number.isNaN(r)){paint();return}done=true;paint();ex=(Math.abs(r)<1e-9?"0":String(+r.toFixed(9))).replace("-","−");return}
-  else if(k==="("){if(done){ex="";done=false}if(/[\d.%)]$/.test(ex))ex+="×";if(ex.length<40)ex+="("}
-  else if(k===")"){const o=(ex.match(/\(/g)||[]).length-(ex.match(/\)/g)||[]).length;if(o>0&&/[\d.%)]$/.test(ex)){done=false;ex+=")"}}
-  else if(OPS.includes(k)){done=false;if(ex.endsWith("(")&&k!=="−"){paint();return}if(!ex&&k!=="−")ex="0";if(OPS.includes(ex.slice(-1)))ex=ex.slice(0,-1);ex+=k}
-  else if(k==="%"){done=false;if(/\d$/.test(ex))ex+="%"}
-  else{if(done){ex="";done=false}const last=(ex.match(/[\d.]*$/)||[""])[0];if(/[%)]$/.test(ex))ex+="×";
-    if(k==="."&&last.includes("."))return;if(k==="."&&!last)ex+="0";if(ex.length<40)ex+=k}
-  paint()}
+// after "=" the line still shows the sum: editing it brings that sum back
+function reopen(){if(done&&prev){ex=prev;done=false;cp=ex.length;return true}return !done}
+// every key works at the caret: L is what is before it, R what is after
+function press(k){if(done)cp=ex.length;if(cp>ex.length)cp=ex.length;let L=ex.slice(0,cp),R=ex.slice(cp);
+  if(k==="C"){ex="";done=false;cp=0;paint();return}
+  if(k==="="){const r=calc(ex);if(r===null||Number.isNaN(r)){paint();return}prev=ex;done=true;paint();ex=(Math.abs(r)<1e-9?"0":String(+r.toFixed(9))).replace("-","−");cp=ex.length;return}
+  if(k==="⌫"){if(done)done=false;L=L.slice(0,-1)}
+  else if(k==="Del"){if(done)return;R=R.slice(1)}
+  else if(k==="("){if(done){L=R="";done=false}if(/[\d.%)]$/.test(L))L+="×";if(ex.length<40)L+="("}
+  else if(k===")"){const o=(L.match(/\(/g)||[]).length-(L.match(/\)/g)||[]).length;if(o>0&&/[\d.%)]$/.test(L)){done=false;L+=")"}}
+  else if(OPS.includes(k)){done=false;if(L.endsWith("(")&&k!=="−"){paint();return}if(!L&&k!=="−")L="0";if(OPS.includes(L.slice(-1)))L=L.slice(0,-1);else if(OPS.includes(R[0]))R=R.slice(1);L+=k}
+  else if(k==="%"){done=false;if(/\d$/.test(L))L+="%"}
+  else{if(done){L=R="";done=false}const lt=(L.match(/[\d.]*$/)||[""])[0],num=lt+(R.match(/^[\d.]*/)||[""])[0];if(/[%)]$/.test(L))L+="×";
+    if(k==="."&&num.includes("."))return;if(k==="."&&!lt)L+="0";if(ex.length<40)L+=k}
+  ex=L+R;cp=L.length;paint()}
+// a click or tap on the line puts the caret on the near side of the sign it hits
+function caretAt(x){if(!reopen())return;const ps=[...exprEl.querySelectorAll("[data-i]")];let at=ex.length;
+  for(const sp of ps){const r=sp.getBoundingClientRect();if(x<r.right){at=+sp.dataset.i+(x>=r.left+r.width/2?1:0);break}}
+  cp=at;paint()}
+box.querySelector(".cexpr").addEventListener("click",e=>caretAt(e.clientX));
+function moveCaret(k){reopen();cp=k==="Home"?0:k==="End"?ex.length:Math.max(0,Math.min(ex.length,cp+(k==="ArrowLeft"?-1:1)));paint()}
 box.querySelector(".ckeys").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(b)press(b.dataset.k)});
 
 /* ---- open, close, place ---- */
@@ -133,7 +154,7 @@ function moveTo(x,y){const dock=box.classList.contains("dock");
 /* touch body's class only on a real change: the observer below watches it, and a no-op write still counts as a change */
 function dockPad(on){if(document.body.classList.contains("calcdock")!==on)document.body.classList.toggle("calcdock",on)}
 const rec=box.querySelector(".crec");rec.onclick=()=>{if(window.RECIPES&&RECIPES.open)RECIPES.isOpen()?RECIPES.close():RECIPES.open()};
-function open(byItself){rec.hidden=!(window.RECIPES&&RECIPES.open);const was=isOpen;if(!isOpen){ex="";done=false;paint()}isOpen=true;auto=byItself;box.hidden=false;place();sync();if(!was)fit()}
+function open(byItself){rec.hidden=!(window.RECIPES&&RECIPES.open);const was=isOpen;if(!isOpen){ex="";done=false;cp=0;paint()}isOpen=true;auto=byItself;box.hidden=false;place();sync();if(!was)fit()}
 /* task 275: opened docked, the page moves up so the answers end above the calculator; the question's first line stays below the tab bar */
 function fit(){if(!box.classList.contains("dock")||pos.dock!=null)return;const c=owner||card();if(!c)return;
   const nav=document.querySelector("nav.tabs"),nb=nav&&/sticky|fixed/.test(getComputedStyle(nav).position)?Math.max(0,nav.getBoundingClientRect().bottom):0,top=box.getBoundingClientRect().top;
@@ -188,11 +209,12 @@ document.addEventListener("keydown",e=>{if(!isOpen||e.ctrlKey||e.metaKey||e.altK
   let v=null;
   if(k.length===1&&"+-*/=%()".includes(k))v={"*":"×","/":"÷","-":"−"}[k]||k;   // signs only the calculator uses: always
   else if(inside||pad){if(/^[0-9.]$/.test(k))v=k;else if(k==="Enter")v="=";else if(k==="Backspace")v="⌫"}   // digits, Enter: the number pad, or after a click on it
-  if(inside&&!v){if(k==="x"||k==="X")v="×";else if(k==="c"||k==="C"||k==="Delete")v="C"}
+  if(inside&&!v){if(k==="x"||k==="X")v="×";else if(k==="c"||k==="C")v="C";else if(k==="Delete")v="Del"}
+  if(inside&&/^(ArrowLeft|ArrowRight|Home|End)$/.test(k)&&!(t.closest&&t.closest(".cdrag"))){e.preventDefault();e.stopPropagation();moveCaret(k);return}   // the caret; on the ⠿ handle the arrows move the calculator
   if(k==="Escape"&&inside){e.preventDefault();e.stopPropagation();close();return}
   if(!v)return;e.preventDefault();if(!e.repeat||v!=="=")press(v)},true);
 
-window.CALC={needsMath,wantsCalc,calc,isOpen:()=>isOpen,check,turns,openFor:z=>{owner=z;open(false);ex="";done=false;paint()},
+window.CALC={needsMath,wantsCalc,calc,isOpen:()=>isOpen,check,turns,openFor:z=>{owner=z;open(false);ex="";done=false;cp=0;paint()},state:()=>({ex,cp,done}),
   press,ensure:z=>{if(!isOpen){owner=z;open(false)}}};   /* press, ensure: the math recipes press a row of keys (recipes.js) */   // read by tools/regress.mjs
 check();turns();
 })();

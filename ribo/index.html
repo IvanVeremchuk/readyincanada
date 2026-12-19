@@ -2122,7 +2122,7 @@ function mockIntro(){
     ${hasWeak?`<h4 class="mpick">Your weak topics</h4><p>Built from your own wrong answers saved on this device: the questions you missed, then more on your weakest topics. Timed like the exam, 1.5 minutes a question. <a href="#finalplan" data-finalplan>Plan for your last 3 days</a></p><div class="rowbtns" id="mWeak"></div>`:""}
     ${short.length?`<h4 class="mpick">Short on time</h4><p>${GAPS_WHAT}</p><div class="rowbtns" id="mShort"></div>`:""}
     <h4 class="mpick">Full mock exams: 115 questions, 3 hours</h4>
-    <p>${full.length?"The numbered mock exams have the same questions every time, and each answer shows its source. ":""}The random one draws 115 questions in the blueprint's mix (General 25%, Auto 25%, Habitational 25%, Commercial 20%, Travel 5%): about 29 / 29 / 29 / 23 / 5 questions in our mock. RIBO's Level 1 page says the real exam has 100 questions plus 15 pilot questions that don't count, without saying whether the pilots are extra; our mocks plan for 115 and score all of them. Aim for 85% here before you book. Questions you get wrong go into "My mistakes".</p>
+    <p>${full.length?"The numbered mock exams have the same questions every time, and each answer shows its source. ":""}The random one draws 115 questions. RIBO's split is of 100 questions: 25 general, 25 habitational, 25 auto, 20 commercial, 5 travel health. Our mock scales it to 115: about 29 / 29 / 29 / 23 / 5. RIBO's Level 1 page says the real exam has 100 questions plus 15 pilot questions that don't count, without saying whether the pilots are extra; our mocks plan for 115 and score all of them. Aim for 85% here before you book. Questions you get wrong go into "My mistakes".</p>
     <div class="rowbtns" id="mSets"></div><div id="mLast"></div></div>`;
   const pickBtn=(host,label,k,main)=>{const b=document.createElement("button");b.className=main?"btn":"btn ghost";b.type="button";const last=k&&(log.mocks||[]).filter(m=>m.set===k).pop();
     b.textContent=label+(last?` (last: ${last.pct}%)`:"");b.onclick=()=>mockReady(k);host.appendChild(b);return b};
@@ -2142,7 +2142,7 @@ function mockDur(min){return min<60?min+" minutes":min%60?Math.floor(min/60)+" h
 function mockReady(set){const wk=set==="weak"&&window.WEAKMOCK?(SETS.weak.pending=WEAKMOCK.plan()):null;   // built now, so the page can say what is in it; Start uses this same list
   const x=set&&SETS[set],n=wk?wk.q.length:x?(x.q||[]).length:115,min=x&&x.minutes?x.minutes:180;
   const s=savedMock(),sv=s&&mockSavedLine(s);   // a run is still going: resume it, or erase it only after a second tap
-  const what=!x?"115 questions drawn at random in the blueprint's mix (General 25%, Auto 25%, Habitational 25%, Commercial 20%, Travel 5%): about 29 / 29 / 29 / 23 / 5 questions in our mock.":wk?WEAKMOCK.describe(wk):set==="gaps"?GAPS_WHAT:n<115?"A short mock: the same questions every time.":"The same 115 questions every time, in the exam's mix. At the end each answer shows its source.";
+  const what=!x?"115 questions drawn at random. RIBO's split is of 100 questions: 25 general, 25 habitational, 25 auto, 20 commercial, 5 travel health. Our mock scales it to 115: about 29 / 29 / 29 / 23 / 5.":wk?WEAKMOCK.describe(wk):set==="gaps"?GAPS_WHAT:n<115?"A short mock: the same questions every time.":"The same 115 questions every time, in the exam's mix. At the end each answer shows its source.";
   $("#mockUI").innerHTML=`<div class="qcard mready"><div class="eyebrow">Before you start</div>
     ${s?`<p class="mwarn" id="mUnf"><b>You have an unfinished ${sv.t}: ${sv.n} of ${sv.m} answered, ${sv.left} left.</b> Resume it, or start over: that erases it.</p>
     <div class="rowbtns"><button class="btn" type="button" id="mResumeR">Resume it</button></div>`:""}
@@ -2817,7 +2817,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 </script>
 <script src="topics.js?v=28"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=20"></script>
+<script src="extras.js?v=21"></script>
 <script src="side.js?v=12"></script>
 <script src="opcf.js?v=9"></script>
 <script src="source.js?v=18"></script>
@@ -2825,7 +2825,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="realdocs.js?v=3"></script>
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
-<script src="calc.js?v=8"></script>
+<script src="calc.js?v=9"></script>
 <script src="examday.js?v=4"></script>
 <script src="night.js?v=2"></script>
 <script src="mock/weak.js?v=2"></script>

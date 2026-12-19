@@ -2922,6 +2922,44 @@ const FEATURES = {
     if (!isPhone(s) && r.head === "none") bad("on a computer the table lost its header row");
   },
 
+  "Calculator: the caret goes mid-sum, and keys and ⌫ work there (task 321)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const opened = await p.evaluate(() => { const ms = Q.filter(q => CALC.needsMath(q.q, q.o)); setMode("practice"); deck = ms.slice(0, 1); i = 0; answered = false; render();
+      const c = document.querySelector("#quiz .qcard"); if (!c) return false; c.scrollIntoView({ block: "start" }); if (!CALC.isOpen()) CALC.openFor(c); return CALC.isOpen(); });
+    if (!opened) return bad("the calculator does not open on a math question");
+    await W(300);
+    for (const k of [..."4800", "−", "(", ..."300", "×", ..."0.2", ")"]) await tap(p, s, `.calc .ckeys [data-k="${k}"]`);
+    const st = () => p.evaluate(() => ({ ...CALC.state(), line: document.querySelector(".calc .cexpr").textContent, res: document.querySelector(".calc .cres").textContent, car: document.querySelectorAll(".calc .cexpr .ccar").length }));
+    let r = await st();
+    if (r.ex !== "4800−(300×0.2)" || r.res !== "4,740" || r.line !== "4,800 − (300 × 0.2)") return bad(`typing the sum: ${JSON.stringify(r)}`);
+    if (r.car !== 1 || r.cp !== r.ex.length) bad(`after typing, the caret is not at the end: ${JSON.stringify(r)}`);
+    // a click or tap on the right half of the 8 puts the caret after it; ⌫ takes the 8 away, 9 goes in its place
+    const pt = await p.evaluate(() => { const sp = document.querySelector('.calc .cexpr [data-i="1"]'); sp.scrollIntoView({ block: "nearest", inline: "nearest" }); const b = sp.getBoundingClientRect(); return { x: b.right - 1.5, y: b.top + b.height / 2, w: b.width }; });
+    if (isPhone(s)) await p.touchscreen.tap(pt.x, pt.y); else await p.mouse.click(pt.x, pt.y);
+    await W(150); r = await st();
+    if (r.cp !== 2) bad(`a ${isPhone(s) ? "tap" : "click"} on the right of the 8 put the caret at ${r.cp}, not 2 (the sign is ${pt.w.toFixed(1)} px wide)`);
+    await tap(p, s, '.calc .ckeys [data-k="⌫"]'); await tap(p, s, '.calc .ckeys [data-k="9"]'); r = await st();
+    if (r.ex !== "4900−(300×0.2)" || r.res !== "4,840" || r.cp !== 2) bad(`⌫ then 9 at the caret: ${JSON.stringify(r)}`);
+    // the keyboard: End, five steps left (before ×), Backspace, then 5: 300 becomes 305
+    for (const k of ["End", "ArrowLeft", "ArrowLeft", "ArrowLeft", "ArrowLeft", "ArrowLeft", "Backspace", "5"]) await p.keyboard.press(k);
+    r = await st();
+    if (r.ex !== "4900−(305×0.2)" || r.res !== "4,839" || r.cp !== 9) bad(`arrow keys, Backspace and a digit at the caret: ${JSON.stringify(r)}`);
+    // = still gives the answer; a tap on the sum after it brings the sum back to edit; Esc still closes
+    await tap(p, s, '.calc .ckeys [data-k="="]'); r = await st();
+    if (r.res !== "4,839" || !r.done || r.car) bad(`= : ${JSON.stringify(r)}`);
+    await tap(p, s, ".calc .cexpr"); r = await st();
+    if (r.done || r.ex !== "4900−(305×0.2)") bad(`a tap on the sum after = does not bring it back to edit: ${JSON.stringify(r)}`);
+    const small = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".calc .cexpr")).fontSize));
+    if (isPhone(s) && small < 15) bad(`on a phone the sum line is ${small}px, too small to tap between signs`);
+    await p.keyboard.press("Escape"); await W(150);
+    if (await p.evaluate(() => CALC.isOpen())) bad("Esc does not close the calculator");
+    // task 325: the random mock's blurb gives RIBO's split of 100 and says the 115 is our scaling
+    await go(p, "#practice"); await W(300);
+    const mb = await p.evaluate(() => { setMode("mock"); return document.querySelector("#mockUI").textContent.replace(/\s+/g, " "); });
+    if (/blueprint's mix/.test(mb)) bad("the mock page still calls our 115-question split the blueprint's mix");
+    if (!/RIBO's split is of 100 questions: 25 general, 25 habitational, 25 auto, 20 commercial, 5 travel health\. Our mock scales it to 115/.test(mb)) bad("the mock page does not give RIBO's split of 100 and our scaling to 115");
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
