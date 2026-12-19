@@ -3164,7 +3164,7 @@ const FEATURES = {
         [/^A client owns a rare classic car/, /set the car's value in advance/],
         [/^OPCF 28 \(reduction of coverage for named persons\)/, /except the accident benefits the law requires \(OAP 1, 1\.3\)/],
         [/^A client asks if their OAP 1 covers personal belongings stolen/, /damage caused by another person's use of a car in Ontario, with another insured car involved, not theft/],
-        [/^A client's car is damaged in a car wash/, /damage caused by another person's use of a car in Ontario/]];
+        [/^A client's car rolls forward in an automatic car wash/, /DCPD needs another insured car involved, in Ontario \(OAP 1, 6\.1\)/]];   // task 332 gave this question a new stem: the facts decide
       need.forEach(([q, re]) => { const x = e(q); if (!x.e) out.push("not found: " + q.source.slice(1, 50)); else if (!re.test(x.e)) out.push("no condition: " + q.source.slice(1, 50)); });
       if (Q.some(x => /Statutory Condition 5 \(2\) \(a\)|SABS s\. 2 \(1\.0\.4\) \(d\)/.test(x.e))) out.push("a cite with a paragraph the law file doesn't have is back");
       const c = e(/^A client cancels their auto policy mid-term/); if (!c.o || c.o[c.a] !== "Short-rate: the refund is less the insurer's handling costs" || c.o.some(o => /share|depending/i.test(o))) out.push("mid-term cancel: options " + JSON.stringify(c.o));
