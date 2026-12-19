@@ -21,6 +21,8 @@ const css=`.sp{margin:12px 0 0;background:var(--card);border:1px solid var(--lin
 .sp .wa{background:#7a5bd0;color:#fff} .sp .wb{background:#e06c52;color:#fff} .sp .wp{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--ink)}
 .sp .wn{background:transparent;color:var(--ink);border:2px dashed color-mix(in srgb,var(--muted) 70%,transparent)}
 .sp .spk{font-size:14px;color:var(--muted);margin:4px 0 0}
+.sp .spm{margin:-2px 0 6px} .sp .spm>summary{display:inline-block;list-style:none;cursor:pointer;font:700 14px/1.2 var(--body,system-ui,sans-serif);color:var(--accent);padding:9px 14px 9px 0;-webkit-tap-highlight-color:transparent}
+.sp .spm>summary::-webkit-details-marker{display:none} .sp .spm>summary::before{content:"▸ "} .sp .spm[open]>summary::before{content:"▾ "} .sp .spm>.spk{margin:0 0 4px}
 .sp .spa{font:800 22px/1.3 var(--body,system-ui,sans-serif);margin:4px 0 0;transition:opacity .35s ease}
 .sp .spa.fut{opacity:.18}
 .sp .spw{color:var(--muted);font-size:14px;margin:6px 0 0}
@@ -57,6 +59,22 @@ function bar(parts,o={}){const tot=o.total||parts.reduce((s,p)=>s+(+p.v||0),0)||
 const kfmt=t=>{const m=/^\$([\d,]+)$/.exec(t);if(!m)return t;const v=+m[1].replace(/,/g,"");return v>=1e6?"$"+(+(v/1e6).toFixed(2))+"M":v>=1e4?"$"+(+(v/1e3).toFixed(1))+"k":t};
 function pieces(n,who,label){let s="";for(let k=0;k<n;k++){let t=label?String(label(k)):"";if(n>=5)t=kfmt(t);s+=`<div class="spx ${W[who(k)]||"wp"}" style="flex:1 1 0;min-width:0">${esc(t)}</div>`}return `<div class="sprow">${s}</div>`}
 const note=s=>`<p class="spk">${esc(s)}</p>`;
+/* task 317: few words on a picture. A step caption is at most CAPMAX words. A longer line shows a short form: the step's own `short`, else the line
+   without its closing cite, else its leading whole sentences, else its leading clauses. The full checked line is kept, word for word, under a
+   "Details" tap right below the caption. capFit returns [caption, full line or ""]. */
+const CAPMAX=35,capWords=s=>String(s||"").trim().split(/\s+/).filter(Boolean).length;
+function capFit(full,short){full=String(full||"").trim();
+  short=String(short||"").trim();if(short&&short!==full&&capWords(short)<=CAPMAX)return [short,full];
+  if(capWords(full)<=CAPMAX)return [full,""];
+  const m=/^(.*\S)\s+\(((?:[^()]|\([^()]*\))*)\)$/.exec(full);   // a closing "(cite)"
+  if(m&&/\d/.test(m[2])&&/\b(?:s|ss|para|paras|Reg|No)\.|\b(?:OAP|SABS|Act|By-Law|Condition)\b/.test(m[2])&&capWords(m[1])<=CAPMAX)return [m[1],full];
+  const lead=(re,tail)=>{const ps=full.split(re);let out="";for(let k=0;k<ps.length;k+=2){const nx=out+ps[k]+(ps[k+1]||"");if(capWords(nx)>CAPMAX)break;out=nx}
+    out=out.trim();return out&&out.length<full.length?(tail?out.replace(/[;:,]$/,"")+tail:out):""};
+  return [lead(/([.!?][”")]*\s+)(?=[A-Z“"$])/,"")||lead(/([;:,]\s+)/,"…")||full.split(/\s+/).slice(0,CAPMAX).join(" ")+"…",full]}
+const capMore=m=>m?`<details class="spm"><summary>Details</summary><p class="spk">${esc(m)}</p></details>`:"";
+// sets a step's caption in place (a tap that swaps the line): pre is its number, such as "2. "
+function setCap(sps,pre,full,short){const [c,m]=capFit(full,short),p=sps.querySelector(".spc"),d=sps.querySelector(".spm");if(!p)return;
+  p.textContent=pre+c;if(d)d.remove();if(m)p.insertAdjacentHTML("afterend",capMore(m))}
 
 /* ---------- the player ---------- */
 // one screen that plays itself (task 261): show(k, anim) draws state k (steps 0..k lit, the rest faded). Starts when a fifth of it is in view;
@@ -73,12 +91,12 @@ function player(el,n,show,ms){const again=el.querySelector('[data-sp="again"]');
     if(window.IntersectionObserver){const io=new IntersectionObserver(es=>{if(!seen&&es.some(e=>e.isIntersecting)){io.disconnect();play()}},{threshold:.2});io.observe(el)}else play()}
   el.STEP={go:k=>{stop();seen=true;set(Math.max(0,Math.min(n-1,k)),false);el.classList.toggle("done",cur===n-1)},play,n,cur:()=>cur};
   return el}
-// spec: {title, steps:[{cap, html}], answer, why}; returns an element
+// spec: {title, steps:[{cap, short, html}], answer, why}; returns an element. A cap over CAPMAX words shows `short` (or a fitted form) and opens in full under "Details"
 function render(spec){const el=document.createElement("div");el.className="sp";el.setAttribute("data-noabbr","");
   const n=spec.steps.length;
   el.innerHTML=`<div class="sphd"><span class="spt">${esc(spec.title||"Step by step")}</span>`+
     `${n>1?'<button type="button" class="spb" data-sp="again">Play again</button>':""}</div>`+
-    spec.steps.map((s,k)=>`<div class="sps"><p class="spc">${k+1}. ${esc(s.cap)}</p>${s.html||""}</div>`).join("")+
+    spec.steps.map((s,k)=>{const [c,m]=capFit(s.cap,s.short);return `<div class="sps"><p class="spc">${k+1}. ${esc(c)}</p>${capMore(m)}${s.html||""}</div>`}).join("")+
     (spec.answer?`<p class="spa">${esc(spec.answer)}</p>`:"")+(spec.why?`<p class="spw">${esc(spec.why)}</p>`:"");
   const ss=[...el.querySelectorAll(".sps")],ans=el.querySelector(".spa"),why=el.querySelector(".spw");
   return player(el,n,cur=>{ss.forEach((s,k)=>{s.classList.toggle("cur",k===cur);s.classList.toggle("fut",k>cur)});
@@ -296,5 +314,5 @@ T.chain=function(d){const L=d.links,n=L.length,col=(upto,first)=>`<div class="sp
 function typed(d,q,why){const f=T[d.kind];if(!f)return null;const r=f(d);if(!r||!r.steps.length)return null;
   return render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why,ms:r.ms})}
 
-window.STEPS={answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,esc};
+window.STEPS={answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,esc,capFit,setCap,CAPMAX};
 })();

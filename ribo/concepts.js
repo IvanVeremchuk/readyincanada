@@ -27,6 +27,9 @@ const FAMS=[
  {id:"rules",h:"Broker rules",title:"BROKER RULES",area:q=>q.d==="gen"&&!q.law,skip:/principal broker/i,idx:[1,2,3,4,5,6,8,0],
   keys:[/\btrust\b/i,/conflict of interest/i,/tied selling/i,/negative option/i,/\bPIPEDA\b/i,/\bCASL\b|anti-spam/i,/continuing education/i,/\bsupervis/i],cols:2}];
 const famGroup=F=>{try{for(const d of TOPICS)for(const g of d.groups)if(g.h===F.h)return g}catch(e){}return null};
+/* task 317: few words on a picture. A glossary line over 35 words shows a short caption (TOPICSHORT in topics.js; any other is fitted by
+   STEPS.capFit) and the full line, read live from TOPICS, opens under "Details". */
+const famShort=it=>{const t=it&&typeof TOPICSHORT!=="undefined"&&TOPICSHORT[it[0]];return t?`${it[1]}: ${t}`:""};
 function famHit(F,q){const g=famGroup(F);if(!g)return null;const a=q.o[q.a];
   // only a key that plainly names one box: not "No…", "not", a list ("A, B and C", "…; …", "then") or the family's own exceptions
   if(/^No\b|\bnot\b|;|\bthen\b/i.test(a)||/\b[A-H],? (and|or) [A-H]\b|\b[A-H], [A-H]\b/.test(a)||F.skip&&F.skip.test(q.q+" "+a))return null;const hits=F.keys.map((re,k)=>re.test(a)?k:-1).filter(k=>k>=0);
@@ -51,7 +54,7 @@ const COV={hooks:["Attached too","Buildings apart","Contents","Displaced","Every
 function covEl(F,q,pick){const g=famGroup(F),k=famHit(F,q);if(!g||k==null)return null;
   const m=/^(.+?\.)\s+(.*\bdeductible\b.*)$/i.exec(g.note||""),its=F.idx.map(ix=>g.items[ix]);
   if(!m||!/A to C/.test(m[2])||!/usually not D/.test(m[2])||its.length!==8||its.some(x=>!x))return null;
-  const it=its[k],caps=[m[1],m[2],`${it[1]}: ${it[2]}`],n=caps.length,rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const it=its[k],caps=[m[1],m[2],`${it[1]}: ${it[2]}`].map(c=>S.capFit(c)[0]),n=caps.length,rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
   let pk=null;if(pick&&!/\b[A-H],? (and|or) [A-H]\b|\b[A-H], [A-H]\b/.test(pick)){const h=F.keys.map((re,j)=>re.test(pick)?j:-1).filter(j=>j>=0);if(h.length===1&&h[0]!==k)pk=h[0]}
   const box=(x,j)=>`<button type="button" class="spx cvx ${j<4?"cvy":"cvo"}${COV.home[j]?" cvhm":""}" data-k="${j}" aria-pressed="false">`+
     `<span class="cvt"><span class="cvn"><svg class="cvi" viewBox="0 0 24 24" aria-hidden="true">${COV.icons[j]}</svg>${esc(x[0])}</span><span class="cvsr">, memory hook: </span><i class="cvh">${esc(COV.hooks[j])}</i></span>`+
@@ -138,12 +141,18 @@ const ABQ={iv680i:["mandatory-core","optional-rule"],"307hi4":["mig"],ni21r9:["i
 const ABQX={ni21r9:["The cap is the amount of the optional benefit the client bought, not a dollar figure set in the SABS.","SABS s. 7 (1)",[3]],
  "1epv3kv":["For the para. 3, 4 and 5 options, no attendant care benefit is payable for a minor injury.","SABS s. 28 (6)",[2]]};
 const abq=q=>{try{return typeof qid==="function"?ABQ[qid(q.q)]:null}catch(e){return null}};
+/* task 317: short captions (35 words or fewer) for the card lines that are longer. The full line in ABL stays as checked and opens under "Details". */
+const ABS={"income-replacement":"Income replacement is paid weekly: the lesser of 70% of gross weekly income (less other income replacement assistance) and the optional benefit's amount. The first week is not paid. (SABS ss. 6, 7 (1)–(2))",
+ "irb-test":"Income replacement for the first 104 weeks needs a substantial inability to do your own job; after that, a complete inability to do any job you are suited for. (SABS s. 6 (1), (2) (b))",
+ "non-earner":"Non-earner benefit: for a complete inability to carry on a normal life. Not for the first 4 weeks, not before age 18, and not more than 104 weeks after the accident. (SABS s. 12)",
+ "caregiver":"Caregiver benefit: reasonable care costs up to a weekly amount fixed by the option; past 104 weeks only for a complete inability to carry on a normal life. (SABS s. 13)",
+ "payment-times":"Payment times: 10 business days for attendant care, income replacement, non-earner, caregiver and housekeeping; 30 days for death, funeral, education, visitors and personal items. (OAP 1 s. 4.2.1)"};
 function abGrid(on){const w=k=>on===-1?"pot":on.includes(k)?"a":"none",b=t=>`<div class="abbd">${t}</div>`;
   return b("MANDATORY")+row(MAND.map(k=>[ABBOX[k],w(k)]))+gap+b("OPTIONAL since July 1, 2026")+row([3,4,5].map(k=>[ABBOX[k],w(k)]))+'<div style="height:4px"></div>'+row([6,7,8].map(k=>[ABBOX[k],w(k)]))}
 const abChip=t=>t?`<div class="abchip">⏱ ${esc(t)}</div>`:"";
-const abList=a=>a?`<ol class="ablist" style="margin:2px 0 8px 20px;padding:0;font-size:13.5px;line-height:1.4">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:"";   // a card's list of cases, one per line (limits-4.3)
+const abList=a=>a?`<details class="spm"><summary>The ${a.length} cases</summary><ol class="ablist" style="margin:2px 0 8px 20px;padding:0;font-size:13.5px;line-height:1.4">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`:"";   // a card's list of cases, one per line (limits-4.3)
 function abSteps(q){const ids=abq(q),st=[{cap:"Since July 1, 2026, only medical, rehabilitation and attendant care stay mandatory; the other accident benefits are optional (SABS s. 2 (1.0.1))",html:abGrid(-1)}],seen=new Set();
-  const xs=[];for(const id of ids){const L=ABL[id];st.push({cap:`${L[1]} (${L[2]})`,html:abChip(L[4])+abList(L[5])+abGrid(L[3])});
+  const xs=[];for(const id of ids){const L=ABL[id];st.push({cap:`${L[1]} (${L[2]})`,short:ABS[id],html:abChip(L[4])+abList(L[5])+abGrid(L[3])});
     const X=ABX[id];if(X&&!seen.has(X[3]||id)){seen.add(X[3]||id);xs.push({cap:`${X[0]} (${X[1]})`,html:abGrid(X[2])})}}
   st.push(...xs);
   const Y=ABQX[qid(q.q)];if(Y)st.push({cap:`${Y[0]} (${Y[1]})`,html:abGrid(Y[2])});
@@ -325,12 +334,16 @@ const vstack=(items,cur)=>items.map((t,k)=>`<div class="spx ${K[k<cur?"pot":k===
 function ddCols(dd,on){const col=([h,items],w)=>`<div class="cfcol"><div class="abbd">${esc(h)}</div>${items.map(t=>`<div class="spx ${K[on===-1?"pot":w===on?(w?"b":"a"):"none"]}" style="padding:3px 6px;text-align:left">${esc(t)}</div>`).join("")}</div>`;
   return `<div class="cfdd">${col(dd[0],0)}${col(dd[1],1)}</div>`}
 const bodyRow=(b,on)=>`<div class="cfbody">${b.map(([n,w],k)=>`<div class="spx ${K[on===-1?"pot":k===on?"a":"none"]}" style="padding:4px 6px"><b>${esc(n)}</b><br>${esc(w)}</div>`).join("")}</div>`;
-function crSteps(r){const [,cite,line,kind,d]=r,rule=`${line} (${cite})`;
-  if(kind==="steps")return d.map((t,k)=>({cap:t,html:vstack(d.concat(["The rule"]),k)})).concat([{cap:rule,html:vstack(d.concat(["The rule"]),d.length)}]);
-  if(kind==="dd")return [{cap:rule,html:ddCols(d,-1)},{cap:`${d[0][0]}: ${d[0][1].join("; ")}`,html:ddCols(d,0)},{cap:`${d[1][0]}: ${d[1][1].join("; ")}`,html:ddCols(d,1)}];
-  return [{cap:rule,html:bodyRow(d,-1)}].concat(d.map(([n,w],k)=>({cap:`${n}: ${w}`,html:bodyRow(d,k)})))}
-function crAll(q){const ids=cq(q),st=crSteps(CR[ids[0]]);
-  for(const id of ids.slice(1)){const r=CR[id];st.push({cap:`Also: ${r[2]} (${r[1]})`,html:r[3]==="steps"?vstack(r[4],r[4].length):r[3]==="dd"?ddCols(r[4],-1):bodyRow(r[4],-1)})}
+/* task 317: short captions for the two rule lines that are over 35 words with no shorter fit; a DO / DON'T list that long points to its boxes.
+   The full line in CR stays as checked and opens under "Details". */
+const CRS={"other-jurisdiction":"A broker or agent regulator outside Ontario finds you incompetent or guilty of misconduct: tell RIBO. (Reg. 991 s. 14 para. 15)",
+ "trust-invest":"Only the five kinds listed in the boxes. (Reg. 991 s. 16 (5))"};
+function crSteps(r,sh){const [,cite,line,kind,d]=r,rule=`${line} (${cite})`,side=w=>S.capFit(`${d[w][0]}: ${d[w][1].join("; ")}`)[1]?`${d[w][0]}: the ${d[w][1].length} boxes on the ${w?"right":"left"}`:"";
+  if(kind==="steps")return d.map((t,k)=>({cap:t,html:vstack(d.concat(["The rule"]),k)})).concat([{cap:rule,short:sh,html:vstack(d.concat(["The rule"]),d.length)}]);
+  if(kind==="dd")return [{cap:rule,short:sh,html:ddCols(d,-1)},{cap:`${d[0][0]}: ${d[0][1].join("; ")}`,short:side(0),html:ddCols(d,0)},{cap:`${d[1][0]}: ${d[1][1].join("; ")}`,short:side(1),html:ddCols(d,1)}];
+  return [{cap:rule,short:sh,html:bodyRow(d,-1)}].concat(d.map(([n,w],k)=>({cap:`${n}: ${w}`,html:bodyRow(d,k)})))}
+function crAll(q){const ids=cq(q),st=crSteps(CR[ids[0]],CRS[ids[0]]);
+  for(const id of ids.slice(1)){const r=CR[id];st.push({cap:`Also: ${r[2]} (${r[1]})`,short:CRS[id]?`Also: ${CRS[id]}`:"",html:r[3]==="steps"?vstack(r[4],r[4].length):r[3]==="dd"?ddCols(r[4],-1):bodyRow(r[4],-1)})}
   return st}
 {const c3=document.createElement("style");c3.textContent=`.sp .cfdn{text-align:center;font:700 14px/1 var(--body,system-ui,sans-serif);color:var(--muted);margin:1px 0} .sp .cfdd{display:flex;gap:8px;align-items:flex-start} .sp .cfcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px} .sp .cfbody{display:flex;gap:6px;flex-wrap:wrap} .sp .cfbody>.spx{flex:1 1 120px;min-width:0}`;document.head.appendChild(c3)}
 
@@ -461,8 +474,8 @@ const C=[
  test:q=>/short[- ]rate|pro[- ]?rata/i.test(txt(q))&&/\bcancel/i.test(q.q),
  steps:()=>{const P=k=>S.pieces(12,k,()=>"");return [
   {cap:"A year of premium as 12 equal pieces; the policy is cancelled halfway",html:P(k=>k<6?"b":"pot")+S.note("coral: the months already used")},
-  {cap:"The insurer cancels: PRO RATA, “proportionate” (OAP 1's word): you pay only for the days you were covered. Every unused piece comes back, except a minimum premium shown on the Certificate (OAP 1, 1.7.2)",html:P(k=>k<6?"b":"a")+S.note("purple: back to the client")},
-  {cap:"The insured cancels: SHORT RATE, the earned premium plus the insurer's handling costs (OAP 1, 1.7.1). Less comes back, and never a minimum premium shown on the Certificate",html:P(k=>k<6?"b":k===6?"pot":"a")+S.note("grey: handling costs (a sketch, not a rate) · purple: back to the client")}]}},
+  {cap:"The insurer cancels: PRO RATA, “proportionate” (OAP 1's word): you pay only for the days you were covered. Every unused piece comes back, except a minimum premium shown on the Certificate (OAP 1, 1.7.2)",short:"The insurer cancels: PRO RATA. You pay only for the days you were covered (OAP 1, 1.7.2)",html:P(k=>k<6?"b":"a")+S.note("purple: back to the client")},
+  {cap:"The insured cancels: SHORT RATE, the earned premium plus the insurer's handling costs (OAP 1, 1.7.1). Less comes back, and never a minimum premium shown on the Certificate",short:"The insured cancels: SHORT RATE, the earned premium plus the insurer's handling costs (OAP 1, 1.7.1). Less comes back",html:P(k=>k<6?"b":k===6?"pot":"a")+S.note("grey: handling costs (a sketch, not a rate) · purple: back to the client")}]}},
 
 /* Vicarious liability: Q#93 explanation: it makes an employer responsible for employees' acts in the course of employment. */
 {id:"vicarious",title:"VICARIOUS LIABILITY = the employer answers for the employee",
@@ -493,7 +506,7 @@ const C=[
  test:q=>F.area(q)&&famHit(F,q)!=null,
  steps:q=>{const g=famGroup(F),k=famHit(F,q),it=g.items[F.idx[k]];
   // task 261: one grid that changes in place (all grey at step 1, the key's box lit at step 2), not the grid drawn twice
-  return [{cap:g.note,html:`<div class="fg1">${famGrid(F,g,k)}</div>`},{cap:`${it[1]}: ${it[2]}`,html:""}]}}))
+  return [{cap:g.note,html:`<div class="fg1">${famGrid(F,g,k)}</div>`},{cap:`${it[1]}: ${it[2]}`,short:famShort(it),html:""}]}}))
 ];
 function concept(q,pick){if(!q||!q.q||!q.o)return null;   /* pick: the wrong option's text, when the student chose one */
   const off=typeof FIGOFF!=="undefined"&&typeof qid==="function"&&FIGOFF.has(qid(q.q));   /* the picture audit's off list counts here too, except for pictures */
@@ -506,10 +519,10 @@ function concept(q,pick){if(!q||!q.q||!q.o)return null;   /* pick: the wrong opt
    read live from TOPICS); the answer's box keeps its ✓ and tapping it again brings the answer's line back. A tap while it plays jumps to the end. */
 function famTap(el,F,q){const g=famGroup(F),k=famHit(F,q),boxes=[...el.querySelectorAll(".fg1 .spx")],sp=[...el.querySelectorAll(".sps")][1];
   if(!g||k==null||!sp||boxes.length!==F.idx.length)return;
-  const cap=sp.querySelector(".spc"),keyLine=cap.textContent,line=j=>{const it=g.items[F.idx[j]];return `2. ${it[1]}: ${it[2]}`};let sel=k;
+  const item=j=>g.items[F.idx[j]];let sel=k;   // task 317: the line is set through STEPS.setCap, so a long one keeps its short caption and its Details
   const btns=boxes.map((b,j)=>{const n=document.createElement("button");n.type="button";n.className=b.className+" fgb";n.setAttribute("style",b.getAttribute("style")||"");n.innerHTML=b.innerHTML;n.dataset.k=j;
     if(j===k)n.insertAdjacentHTML("beforeend",'<span class="fgok" aria-hidden="true">✓</span><span class="fgsr"> (the answer)</span>');b.replaceWith(n);return n});
-  const mark=()=>{btns.forEach((b,j)=>{b.classList.toggle("sel",j===sel&&j!==k);b.setAttribute("aria-pressed",String(j===sel))});cap.textContent=sel===k?keyLine:line(sel);sp.classList.toggle("other",sel!==k)};
+  const mark=()=>{btns.forEach((b,j)=>{b.classList.toggle("sel",j===sel&&j!==k);b.setAttribute("aria-pressed",String(j===sel))});S.setCap(sp,"2. ",`${item(sel)[1]}: ${item(sel)[2]}`,famShort(item(sel)));sp.classList.toggle("other",sel!==k)};
   btns.forEach((b,j)=>b.onclick=()=>{if(el.STEP&&+el.dataset.step!==el.STEP.n)el.STEP.go(el.STEP.n-1);sel=sel===j?k:j;mark()});
   const again=el.querySelector('[data-sp="again"]');if(again)again.addEventListener("click",()=>{sel=k;mark()});
   mark()}

@@ -2364,6 +2364,117 @@ const FEATURES = {
     if (r.length) bad(r.slice(0, 8).join("; "));
   },
 
+  // task 317: few words on the main screen. A word cap per kind of line: step caption 35, topic-grid line 35, explainer step line 35, explainer note 35,
+  // Formula line on the formula sheet 50. A longer checked line shows a short form, and the full line, word for word, opens under a "Details" tap
+  // below it (steps.js capFit; short forms in concepts.js, topics.js TOPICSHORT, explainers.js noteShort). A card's list of cases opens under a tap too.
+  // The named lines are held on both screens; every picture under every answer and every explainer is read on the phone.
+  "Word caps: step captions, topic lines and notes are 35 words or fewer, the full line opens under Details": async (p, s, bad) => {
+    await go(p, "#practice"); await W(300);
+    const unit = await p.evaluate(() => { const f = STEPS.capFit, w = t => t.trim().split(/\s+/).length, out = [], rep = (x, k) => Array(k).fill(x).join(" ");
+      if (STEPS.CAPMAX !== 35) out.push("the limit is " + STEPS.CAPMAX);
+      const a = "A line of ten words stays just as it is here."; if (f(a)[0] !== a || f(a)[1] !== "") out.push("a short line changed");
+      const b = rep("word", 34) + ". (SABS s. 12 (1))", fb = f(b); if (fb[0] !== rep("word", 34) + "." || fb[1] !== b) out.push("a closing cite is not dropped first: " + fb[0].slice(-30));
+      const c = rep("one", 20) + ". " + "Two " + rep("two", 29) + ".", fc = f(c); if (fc[0] !== rep("one", 20) + "." || fc[1] !== c) out.push("whole sentences are not kept: " + fc[0].slice(-30));
+      const d = rep("alpha", 20) + "; " + rep("beta", 10) + "; " + rep("gamma", 20) + ".", fd = f(d); if (fd[0] !== rep("alpha", 20) + "; " + rep("beta", 10) + "…" || fd[1] !== d) out.push("clauses: " + fd[0].slice(-30));
+      const e = rep("x", 50), fe = f(e); if (w(fe[0]) > 35 || !fe[0].endsWith("…") || fe[1] !== e) out.push("a line with no stops: " + w(fe[0]) + " words");
+      const g = f(c, "The short form."); if (g[0] !== "The short form." || g[1] !== c) out.push("the step's own short form is not used");
+      const h = f(a, "Shorter."); if (h[0] !== "Shorter." || h[1] !== a || f(a, a)[1] !== "") out.push("the step's own short form is not used on a line that fits");
+      return out; });
+    if (unit.length) bad("capFit: " + unit.join("; "));
+    const held = await p.evaluate(async HELD => { const Wt = ms => new Promise(r => setTimeout(r, ms)), out = [], all = Q.concat(MQ), w = t => t.trim().split(/\s+/).length; setMode("practice");
+      for (const [id, start, must] of HELD) { const q = all.find(x => qid(x.q) === id); if (!q) { out.push("no question " + id); continue; }
+        deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); document.querySelector(`#quiz .opts .opt[data-oi="${(q.a + 1) % q.o.length}"]`).click(); await Wt(120);
+        let hit = null; for (const e of document.querySelectorAll("#quiz .fb .sp")) { if (e.STEP) e.STEP.go(e.STEP.n - 1); for (const st of e.querySelectorAll(".sps")) { const c = st.querySelector(".spc"); if (c && c.textContent.includes(start)) hit = st; } }
+        if (!hit) { out.push(`${id}: no caption starts "${start}"`); continue; }
+        const cap = hit.querySelector(".spc").textContent, m = hit.querySelector(".spc + details.spm"), full = m ? m.querySelector(".spk").textContent : "";
+        if (w(cap) > 36) out.push(`${id}: "${start}" is ${w(cap) - 1} words`);
+        if (!m || m.open || m.querySelector("summary").textContent !== "Details") { out.push(`${id}: "${start}" has no closed Details under it`); continue; }
+        if (hit.querySelectorAll(".spm").length !== 1) out.push(`${id}: ${hit.querySelectorAll(".spm").length} Details in one step`);
+        must.forEach(x => { if (!full.includes(x)) out.push(`${id}: Details lost "${x.slice(0, 50)}"`); });
+        if (cap.includes(must[0])) out.push(`${id}: "${must[0].slice(0, 40)}" is on the main screen again`); }
+      return out; }, [["d82zl4", "Section 4: Accident benefits:", ["unless they are a named insured (or the spouse or dependant of one) on another policy", "(OAP 1, 4.1.1)"]], ["r8wo4x", "Section 7: Loss or damage to your car:", ["theft by someone in your household or by an employee", "Section 7 pays only damage DCPD doesn't cover (OAP 1, 7.1.1, 7.2.3)"]], ["1nz7bbg", "Premiums are trust money:", ["only on the terms it was received under", "Only money that belongs to the brokerage"]], ["4fyxkk", "Disclose conflicts of interest:", ["Examples: an insurer owning part of the brokerage"]], ["ni21r9", "Income replacement is paid weekly:", ["after 104 weeks the 70% figure is at least $185"]], ["xm7izk", "Income replacement for the first 104 weeks", ["for people who become entitled before age 65"]], ["1cb4r21", "Non-earner benefit:", ["up to the weekly amount the option fixes, less other income replacement assistance"]], ["y2g35o", "Caregiver benefit:", ["for the unpaid primary caregiver who lived with the person in need of care", "for the first person, and more for each extra person"]], ["10j7p71", "Payment times:", ["after the Assessment of Attendant Care Needs form", "after the complete application"]], ["1g8731k", "Time limit: 260 weeks", ["(SABS s. 20 (1)–(2))"]], ["legp23", "A broker or agent regulator outside Ontario", ["only if the Discipline Committee finds the facts would amount to it in Ontario", "s. 15.1"]], ["1yil072", "Acting as a broker needs registration.", ["(RIB Act s. 2 (1), (2))"]], ["13x3tf6", "Charging a fee as well as keeping part of the premium?", ["(Reg. 991 s. 12 (1))"]], ["gsj30p", "Only the five kinds listed in the boxes.", ["top-rated short-term debt of non-financial companies (1 year or less)"]], ["gsj30p", "OK: the 5 boxes on the left", ["Top-rated non-financial company debt of 1 year or less"]], ["bfqd48", "Also: Qualification and Registration Committee:", ["means RIBO's Manager"]]]);
+    if (held.length) bad(held.slice(0, 8).join("; "));
+    // a real tap opens it, and the full line is on the screen, inside the picture
+    await p.evaluate(() => { const q = Q.concat(MQ).find(x => qid(x.q) === "d82zl4"); deck = [q]; i = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); });
+    await tap(p, s, `#quiz .opts .opt[data-oi="${await p.evaluate(() => (deck[0].a + 1) % 4)}"]`); await W(500);
+    await p.evaluate(() => { const e = document.querySelector("#quiz .fb > .qpic .sp"); e.STEP.go(e.STEP.n - 1); e.querySelector(".spm").scrollIntoView({ block: "center" }); }); await W(200);
+    await tap(p, s, "#quiz .fb > .qpic .sp .spm > summary"); await W(300);
+    const fam = () => p.evaluate(() => { const e = document.querySelector("#quiz .fb > .qpic .sp"), st = [...e.querySelectorAll(".sps")][1], m = st.querySelector(".spm"), k = m && m.querySelector(".spk"), r = k ? k.getBoundingClientRect() : null, pr = e.getBoundingClientRect();
+      return { cap: st.querySelector(".spc").textContent, n: st.querySelectorAll(".spm").length, open: !!(m && m.open), full: k ? k.textContent : "", inside: !!r && r.height > 10 && r.left >= pr.left - 1 && r.right <= pr.right + 1 && r.right <= document.documentElement.clientWidth,
+        sum: m ? Math.round(m.querySelector("summary").getBoundingClientRect().height) : 0, sx: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    let a = await fam(); const W35 = t => t.trim().split(/\s+/).length - 1;
+    if (!a.open || !a.inside || a.sx > 0) bad(`after a tap on Details: ${JSON.stringify({ open: a.open, inside: a.inside, sideways: a.sx })}`);
+    if (a.sum < 30) bad(`the Details tap is ${a.sum} px tall`);
+    if (!/^2\. Section 4: Accident benefits: Your own injuries, whoever caused the accident\./.test(a.cap) || W35(a.cap) > 35 || !a.full.includes("(OAP 1, 4.1.1)")) bad(`Section 4 caption: "${a.cap.slice(0, 80)}" (${W35(a.cap)} words)`);
+    // a tap on another box swaps the caption and its Details together; a second tap brings the answer's line back
+    const box = await p.evaluate(() => [...document.querySelectorAll("#quiz .fb .fg1 .fgb")].findIndex(x => /^7 · Your car/.test(x.firstChild.textContent.trim())));
+    if (box < 0) bad("no Section 7 box in the Section 4 picture");
+    else { await tap(p, s, `#quiz .fb .fg1 .fgb >> nth=${box}`); await W(300); a = await fam();
+      if (!/^2\. Section 7: Loss or damage to your car: Collision: hitting something/.test(a.cap) || W35(a.cap) > 35 || a.n !== 1 || a.open || !a.full.includes("only damage DCPD doesn't cover")) bad(`after a tap on the Section 7 box: ${JSON.stringify({ cap: a.cap.slice(0, 60), words: W35(a.cap), details: a.n, open: a.open })}`);
+      await tap(p, s, `#quiz .fb .fg1 .fgb >> nth=${box}`); await W(300); a = await fam();
+      if (!/^2\. Section 4: /.test(a.cap) || a.n !== 1 || !a.full.includes("(OAP 1, 4.1.1)")) bad(`a second tap shows "${a.cap.slice(0, 50)}" with ${a.n} Details`); }
+    // topic grids: every line shown is 35 words or fewer; a long one opens in full under Details
+    await go(p, "#course"); await W(300);
+    const tl = await p.evaluate(() => { const w = t => t.trim().split(/\s+/).length, out = [], labels = []; let long = 0;
+      TOPICS.forEach(t => t.groups.forEach(g => g.items.forEach(it => { labels.push(it[0]); const f = STEPS.capFit(it[2], TOPICSHORT[it[0]]); if (w(f[0]) > 35) out.push(`${it[0]}: ${w(f[0])} words`);
+        if (f[1]) { long++; if (f[1] !== it[2]) out.push(it[0] + ": Details is not the full line"); } })));
+      Object.keys(TOPICSHORT).forEach(k => { if (labels.filter(x => x === k).length !== 1) out.push("a short form for no item: " + k); });
+      return { out, long, n: labels.length }; });
+    if (tl.out.length || tl.long < 15 || tl.n < 120) bad(`topic lines: ${tl.out.slice(0, 5).join("; ")} (${tl.long} long of ${tl.n})`);
+    const chip = async label => { const k = await p.evaluate(label => { document.querySelector("#topicsLesson").open = true; const k = [...document.querySelectorAll("#topicsCourse .tchip")].findIndex(x => x.textContent.trim() === label); if (k >= 0) document.querySelectorAll("#topicsCourse .tchip")[k].scrollIntoView({ block: "center" }); return k; }, label);
+      if (k < 0) { bad("no topic chip " + label); return null; } await W(200); await tap(p, s, `#topicsCourse .tchip >> nth=${k}`); await W(300);
+      return p.evaluate(label => { const d = document.querySelector("#topicsCourse .tdet"); if (!d) return null; const m = d.querySelector("details.mtap"), ps = d.querySelector("p");
+        const fit = STEPS.capFit(TOPICS.flatMap(t => t.groups.flatMap(g => g.items)).find(it => it[0] === label)[2], TOPICSHORT[label])[0], own = ps.textContent.replace(/ \([^)]*\)/g, x => fit.includes(x) ? x : "");
+        return { words: own.trim().split(/\s+/).length, same: own === fit, line: ps.textContent, more: !!m, open: !!(m && m.open), full: m ? m.querySelector("p").textContent : "" }; }, label); };
+    let c = await chip("Fault Determination Rules");
+    if (!c || c.words > 35 || !c.same || !c.more || c.open || !c.full.includes("the ordinary rules of law decide (s. 5 (1), 20 (2))") || !c.full.includes("the diagrams only illustrate them") || /ordinary rules of law/.test(c.line)) bad(`the Fault Determination Rules line: ${JSON.stringify(c).slice(0, 200)}`);
+    else { await tap(p, s, "#topicsCourse .tdet details.mtap > summary"); await W(300);
+      const o = await p.evaluate(() => { const m = document.querySelector("#topicsCourse .tdet details.mtap"), r = m.querySelector("p").getBoundingClientRect(); return { open: m.open, ok: r.height > 10 && r.left >= 0 && r.right <= document.documentElement.clientWidth, sx: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+      if (!o.open || !o.ok || o.sx > 0) bad(`a tap on Details in the topic grid: ${JSON.stringify(o)}`); }
+    c = await chip("Advisories"); if (!c || c.more || !/travel advisory/.test(c.line)) bad(`a short topic line: ${JSON.stringify(c).slice(0, 160)}`);
+    // explainer notes: four long ones show a short form; what was cut is under Details
+    await go(p, "#practice"); await W(300);
+    const notes = await p.evaluate(async HOLD => { const Wt = ms => new Promise(r => setTimeout(r, ms)), out = [], w = t => t.trim().split(/\s+/).length;
+      for (const [id, must] of HOLD) { const d = document.querySelector(`#xplList [data-xid="${id}"]`); if (!d) { out.push("no explainer " + id); continue; } d.open = true; await Wt(350);
+        const n = d.querySelector("p.xsrc"), m = d.querySelector("details.mtap.xmore"), t = n ? n.textContent.replace(/\s*Source:[^]*$/, "") : "";
+        if (!n || w(t) > 35) out.push(`${id}: the note is ${w(t)} words`);
+        if (!m || m.open) out.push(`${id}: no closed Details under the note`); else must.forEach(x => { if (!m.textContent.includes(x)) out.push(`${id}: Details lost "${x}"`); if (t.includes(x)) out.push(`${id}: "${x}" is on the main screen`); });
+        d.open = false; }
+      return out; }, [["dcpd-collision-50", ["(6.2, 7.7)"]], ["fault-moves", ["(s. 4 (2))", "Weather and road conditions"]], ["uninsured-car-damage", ["(5.4.4)", "(5.7.1)"]], ["non-earner-18", ["(s. 12 (3) (d))"]]]);
+    if (notes.length) bad(notes.slice(0, 6).join("; "));
+    // the formula sheet: a Formula line is 50 words or fewer; when a rule applies is in the heading's small line
+    const fsh = await p.evaluate(async () => { const t = await (await fetch("formulas.html", { cache: "no-store" })).text(), doc = new DOMParser().parseFromString(t, "text/html"), w = x => x.trim().split(/\s+/).length, out = [];
+      const sec = n => [...doc.querySelectorAll("section.f")].find(x => new RegExp("^" + n + "\. ").test(x.querySelector("h2").textContent)), fl = x => [...x.querySelectorAll("p")].find(y => y.querySelector(".lab") && y.querySelector(".lab").textContent === "Formula");
+      const all = [...doc.querySelectorAll("section.f")].map(fl); if (all.length !== 8 || all.some(x => !x)) out.push("not 8 Formula lines");
+      all.forEach(x => { if (x && w(x.textContent) > 50) out.push(`a Formula line is ${w(x.textContent)} words: "${x.textContent.slice(8, 50)}"`); });
+      const s2 = sec(2), s8 = sec(8), sm = x => x.querySelector("h2 small").textContent;
+      if (!sm(s2).includes("only in Ontario with at least one other insured car involved") || /only in Ontario/.test(fl(s2).textContent) || w(fl(s2).textContent) > 35) out.push("formula 2: when DC-PD applies is not in the small line");
+      if (!s2.textContent.includes("Collision pays the lower of the repair cost and the actual cash value, less the full deductible")) out.push("formula 2 lost the 100% rule");
+      if (!sm(s8).includes("Only when you charge a fee and also keep part of the premium") || !sm(s8).includes("Interest on overdue or instalment accounts is not a fee") || /Only when/.test(fl(s8).textContent) || w(fl(s8).textContent) > 35) out.push("formula 8: when it applies is not in the small line");
+      return out; });
+    if (fsh.length) bad(fsh.join("; "));
+    if (!isPhone(s)) return;
+    // every picture under every answer, every step; then every explainer step
+    const all = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)), w = t => t.trim().split(/\s+/).length, over = [], odd = []; let pics = 0, caps = 0, more = 0, lists = 0, nts = 0; setMode("practice");
+      const read = (e, who) => { e.querySelectorAll(".spc").forEach(c => { const t = c.textContent.replace(/^\d+\.\s*/, ""); if (!t.trim()) return; caps++; if (w(t) > 35) over.push(`${who}: ${w(t)} words "${t.slice(0, 50)}"`); });
+        e.querySelectorAll(".spm").forEach(m => { const k = m.querySelector(":scope > .spk"); if (!k) return; more++; const c = m.previousElementSibling; if (m.open || !c || !c.classList.contains("spc") || w(k.textContent) <= w(c.textContent) - 1) odd.push(who); });
+        e.querySelectorAll(".ablist").forEach(l => { lists++; const d = l.parentElement; if (!d.matches("details.spm") || d.open || !/^The \d+ cases$/.test(d.querySelector("summary").textContent)) odd.push(who + ": an open list"); }); };
+      for (const q of Q.concat(MQ)) { deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); const o = document.querySelector(`#quiz .opts .opt[data-oi="${(q.a + 1) % q.o.length}"]`); if (!o) continue; o.click(); await Wt(15);
+        for (const e of document.querySelectorAll("#quiz .fb .sp")) { if (!e.STEP) continue; pics++; e.STEP.go(e.STEP.n - 1); read(e, qid(q.q)); } }
+      let xs = 0, xm = 0;
+      for (const d of document.querySelectorAll("#xplList [data-xid]")) { d.open = true; await Wt(200); const id = d.dataset.xid; d.querySelectorAll(".sp").forEach(e => read(e, "explainer " + id));
+        const h = [d, ...d.querySelectorAll("*")].find(e => typeof e.xplSteps === "function"); if (h) for (const st of h.xplSteps()) { if (st.before) st.before(); await Wt(0); const c = d.querySelector(".xcap .xsay"); if (!c) continue; xs++; const own = (t, src) => t.replace(/ \(([^)]*)\)/g, g => src.includes(g) ? g : "");   // the page adds an abbreviation's long form at its first mention: not the line's own words
+          if (w(own(c.textContent, st.text)) > 35) over.push(`explainer ${id}: ${w(c.textContent)} words "${c.textContent.slice(0, 50)}"`);
+          const m = d.querySelector(".xcap + details.xsmore"), long = w(st.text) > 35; if (!m || m.open || m.hidden === long || (long && own(m.lastElementChild.textContent, st.text) !== st.text)) odd.push(`explainer ${id}: Details of a step line`); if (long) xm++; }
+        const nt = d.querySelector("p.xsrc"); if (nt) { nts++; const t = nt.textContent.replace(/\s*Source:[^]*$/, ""); if (t.trim() && w(t) > 35) over.push(`explainer ${id}: its note is ${w(t)} words`); }
+        d.open = false; }
+      return { pics, caps, more, xs, xm, lists, nts, over: [...new Set(over)], odd: [...new Set(odd)] }; });
+    console.log("      word caps read: " + JSON.stringify({ pictures: all.pics, captions: all.caps, details: all.more, lists: all.lists, explainerSteps: all.xs, longExplainerSteps: all.xm, notes: all.nts }));
+    if (all.pics < 500 || all.caps < 1000 || all.more < 30 || all.lists < 1 || all.xs < 40 || all.xm < 5 || all.nts < 12) bad(`read too little: ${JSON.stringify({ pictures: all.pics, captions: all.caps, details: all.more, lists: all.lists, explainerSteps: all.xs, longExplainerSteps: all.xm, notes: all.nts })}`);
+    if (all.over.length) bad(`${all.over.length} captions over 35 words: ${all.over.slice(0, 6).join("; ")}`);
+    if (all.odd.length) bad(`Details that are not right under a caption, or no longer than it: ${all.odd.slice(0, 6).join(", ")}`);
+  },
+
   "Formula sheet: from Today and the exam-day card, one printed page, examples match their mocks": async (p, s, bad) => {
     // task 163: every cited mock question exists and its right answer is the one the sheet shows; the sheet prints on one page
     await go(p, "#plan");

@@ -161,3 +161,10 @@ const TOPICS=[
   ["Advisories","Travel advisories","If a government travel advisory was in place before you left, related claims are excluded.",/advisor/i,6],
   ["OHIP 212 days","OHIP: the 212-day rule","OHIP (Ontario Health Insurance Plan) lets you be away up to 212 days in 12 months. Longer can cost you OHIP coverage, and most travel plans need valid OHIP.",/OHIP|212/i,6]]}]}
 ];
+/* task 317: few words on the main screen. A line over 35 words shows a short form in the topic grids and in the step pictures, and opens in full
+   under a "Details" tap. These four are written here, by item label, each from words of its own line; any other long line shows its leading whole
+   sentences (STEPS.capFit). The lines above stay as checked. */
+const TOPICSHORT={"Fault Determination Rules":"Reg. 668 rules an insurer uses to set its insured's % of fault. Example: B hits A from behind in the same lane: B 100%. Used for DCPD, not for police charges.",
+ "4 · Accident benefits":"Your own injuries, whoever caused the accident. Also, with conditions, a passenger or pedestrian hurt in an accident with your car. The details are in SABS.",
+ "7 · Your car":"Collision: hitting something or rolling over. Comprehensive: almost everything else. All perils: both and more. Specified perils: only those listed. It pays only damage DCPD doesn't cover.",
+ "Mandatory benefits (2026)":"Only medical, rehabilitation and attendant care are mandatory: $3,500 for a minor injury, $65,000 for other injuries, $1,000,000 for catastrophic ones, each plus HST. Other benefits are optional."};

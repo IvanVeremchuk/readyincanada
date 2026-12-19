@@ -308,7 +308,7 @@ const EXPLAINERS=[
   dcL:{kind:"text",size:"s",tone:"a"},coL:{kind:"text",size:"s"},
   dcD:{kind:"text",size:"s"},coD:{kind:"text",size:"s"},sum:{kind:"text",size:"m"}},
  steps:[
-  {say:"Mia is in a collision in Ontario with another insured car. She is 50% at fault. Her car has $8,000 of damage. Her DCPD deductible is $300, and her Collision deductible is $500.",
+  {say:"Mia is in a collision in Ontario with another insured car. She is 50% at fault. Her car has $8,000 of damage. Her deductibles: DCPD $300, Collision $500.",
    on:{head:[180,30,"50% at fault"],car:[150,112],hit:[198,96],carL:[180,165,"Damage: $8,000"],dedL:[180,196,"Deductibles: DCPD $300 · Collision $500"]}},
   {say:"50% means one half. The other driver caused half of the $8,000, and Mia caused half: $4,000 each. DCPD pays the other driver's half. Collision pays Mia's half.",
    on:{head:[180,30,"Split by fault"],dc:[105,100,"$4,000"],co:[255,100,"$4,000"],dcL:[105,144,"DCPD: not her fault"],coL:[255,144,"Collision: her fault"]}},
@@ -340,6 +340,7 @@ const EXPLAINERS=[
    "Why not $4,800? That takes only 1 coin from DCPD: $3,750 − $75. DCPD pays 3 blocks, so 3 coins come off: $3,750 − $225.",
    "Check: $4,650 + the coins that came off ($125 + $225) = $5,000."],
   recipe:{f:25,bill:5000,dc:300,co:500}},
+ noteShort:"Mia has not elected out of DCPD, and she bought Collision. The $8,000 example is our practice question (Gaps mock); the $5,000 one is the policy's own Example #4 in 7.3.",
  note:"Mia has not elected out of DCPD, and she bought Collision. The most each pays is the car's actual cash value, less its part of the deductible (6.2, 7.7); here the $8,000 repair is less than that. The $8,000 example is our practice question (Gaps mock); the $5,000 one is the policy's own Example #4 in 7.3.",
  source:{t:"OAP 1, Ontario Automobile Policy (FSRA, PDF), OAP 1-EN.5 (07-2026), sections 6.4.1, 6.4.2 and 7.3",
   u:"https://www.fsrao.ca/media/14931/download"}},
@@ -377,6 +378,7 @@ const EXPLAINERS=[
   o:["A 100%, B 0%","A 0%, B 100%","A 50%, B 50%","A 75%, B 25%"],a:1,
   yes:"Right: the car behind is 100% at fault.",no:"Not yet. Try again, or look at the steps.",
   steps:["Same lane, same direction, and B hits A from behind: a rear-end.","A was turning into a driveway. The rule covers that too: A is not at fault (s. 6 (3)).","So <b>B 100%, A 0%</b>."]},
+ noteShort:"These rules are for two cars. The Laws page shows every rule as a small crash.",
  note:"These rules are for two cars. If two rules apply and one makes the insured 100% at fault and the other 0%, the insured is 50% at fault (s. 4 (2)). Weather and road conditions don't change these rules. The Laws page shows every rule as a small crash.",
  source:{t:"Fault Determination Rules, R.R.O. 1990, Reg. 668 (e-Laws, current to Nov 27, 2026), sections 6, 10 and 19",
   u:"https://www.ontario.ca/laws/regulation/900668"}},
@@ -411,6 +413,7 @@ const EXPLAINERS=[
   o:["After the first week of disability","After the first four weeks after the onset of the complete inability","Only after 104 weeks","Only once the student turns 25"],a:1,
   yes:"Right: after the first 4 weeks.",no:"Not yet. Try again, or look at the steps.",
   steps:["The 4-week wait applies to everyone: nothing for the first 4 weeks (s. 12 (3) (a)).","The age wait is only for people under 18 (s. 12 (3) (b)). At 22 it doesn't apply.","So it can start <b>after the first four weeks</b>. One week is the income replacement wait, not this one."]},
+ noteShort:"The line is drawn roughly to scale: 104 weeks is about two years. The 17-year-old is our practice question (exam 2).",
  note:"Not paid if the person chose the income replacement or caregiver benefit instead (s. 12 (3) (d)). The line is drawn roughly to scale: 104 weeks is about two years. The 17-year-old is our practice question (exam 2).",
  source:{t:"Statutory Accident Benefits Schedule, O. Reg. 34/10 (e-Laws, version from July 1, 2026), section 12 (3)",
   u:"https://www.ontario.ca/laws/regulation/100034"}},
@@ -438,7 +441,7 @@ const EXPLAINERS=[
    on:{head:[180,28,"Paid: 3/4 of the loss"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"insurer pays $75,000"],sum:[180,190,"loss: $100,000"]}},
   {say:"She pays the other $25,000 herself. That is the penalty for insuring too low.",
    on:{head:[180,28,"She pays $25,000"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"insurer"],ownL:[292.5,140,"she pays"],sum:[180,190,"the penalty"]}},
-  {say:"Two traps. 80% of the loss, $80,000, is wrong: the 80% sets the insurance required, not the % paid. $240,000 divided by the full $400,000 value, which gives $60,000, is wrong too: divide by the $320,000 required.",
+  {say:"Two traps. $80,000, 80% of the loss, is wrong: the 80% sets the insurance required, not the % paid. $60,000 is wrong too: it divides $240,000 by the full $400,000 value, not the $320,000 required.",
    on:{head:[180,28,"Not $80,000, not $60,000"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"carried ÷ required × loss"],sum:[180,190,"$240,000 ÷ $320,000 × $100,000"]}},
   {say:"Now the other case: insured enough. A warehouse is worth $500,000. Its policy has a 90% co-insurance clause, and the owner insured it for $450,000. A covered loss of $40,000 occurs.",
    on:{head:[180,28,"Case 2: worth $500,000"],val:[180,78,"$500,000"],valL:[180,110,"value of the warehouse"],car9:[165,150,"$450,000"],carL:[165,182,"insured for"]}},
@@ -448,7 +451,7 @@ const EXPLAINERS=[
    on:{head:[180,28,"Carried = required"],req9:[165,78,"$450,000"],reqL:[165,110,"required"],car9:[165,150,"$450,000"],carL:[180,182,"carried ÷ required = 1"]}},
   {say:"So there is no penalty. The insurer pays the whole $40,000 loss, before any deductible.",
    on:{head:[180,28,"Paid: the whole loss"],full:[180,100,"$40,000"],payL:[180,140,"insurer pays all $40,000"],sum:[180,190,"the clause is met: no penalty"]}},
-  {say:"Three traps. $36,000 is 90% of the loss: the 90% sets the insurance required, not the % paid, and here the clause is met. $32,400 takes 90% twice: 90% of 90% of $40,000. $45,000 is more than the $40,000 loss, and insurance never pays more than the loss.",
+  {say:"Three traps. $36,000: the 90% sets the insurance required, not the % paid. $32,400 takes 90% twice. $45,000 is more than the $40,000 loss; insurance never pays more than the loss.",
    on:{head:[180,28,"Three traps"],full:[180,72,"$40,000"],t1:[180,118,"$36,000: 90% of the loss ✕"],t2:[180,150,"$32,400: 90% taken twice ✕"],t3:[180,182,"$45,000: more than the loss ✕"]}}],
  quiz:{
   q:"A building worth $1,000,000 is insured for $600,000 under a policy with an 80% coinsurance clause. A $80,000 fire loss occurs. Ignoring the deductible, how much does the insurer pay?",
@@ -521,6 +524,7 @@ const EXPLAINERS=[
   o:["Optional Loss or Damage Coverage, if bought","Direct Compensation - Property Damage","Uninsured Automobile Coverage, less $300","Accident Benefits"],a:0,
   yes:"Right: only optional Loss or Damage.",no:"Not yet. Try again, or look at the steps.",
   steps:["The driver is never identified, so Section 5 doesn't pay for the car (5.2.3, note).","DCPD needs another car that is insured, which can't be shown here (6.1). Accident Benefits are for injuries.","So: <b>optional Loss or Damage Coverage, if bought</b>."]},
+ noteShort:"The $6,000 example is mock exam 1, #79; the question is #82.",
  note:"The insurer pays the lower of the repair cost and the car's actual cash value, minus the deductible (5.4.4), and never more than the minimum liability limits (5.7.1). The $6,000 example is mock exam 1, #79; the question is #82.",
  source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 5.2.1, 5.2.3 and 5.5",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}}
@@ -767,15 +771,17 @@ function mount(host,x){
   if(x.one){const run=()=>mountOne(host,box,x,pic,n);if(window.STEPS)run();else document.addEventListener("DOMContentLoaded",run,{once:true});return}
   box.innerHTML=`<div class="xstage"></div>
 <p class="xcap" aria-live="polite"><span class="xn"></span><span class="xsay"></span></p>
+<details class="mtap xsmore" hidden><summary>Details</summary><p></p></details>
 ${x.manual?`<div class="xctl xman"><button type="button" class="btn ghost" data-x="back">Back</button><button type="button" class="btn" data-x="next">Next step</button></div>`:`<div class="xctl"><button type="button" class="btn" data-x="play"></button><button type="button" class="btn ghost" data-x="back">Back</button><button type="button" class="btn ghost" data-x="next">Next</button></div>`}
 ${V?`<div class="xopt"><button type="button" class="xspk" data-x="voice" aria-label="Listen" aria-pressed="false" title="Listen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="xsb" d="M4 9h4l5-4v14l-5-4H4z"/><path class="xsw xsw1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="xsw xsw2" d="M18.5 7a7 7 0 0 1 0 10"/><path class="xsx" d="M16.5 9.5l5 5m0-5l-5 5"/></svg><span class="xspl">Listen</span></button><button type="button" class="xlink" data-x="panel">Voice and speed</button></div>`:""}`;
   box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);if(x.pace)box.style.setProperty("--xdur",(0.9*x.pace).toFixed(2)+"s");
-  const el=k=>box.querySelector(`[data-x="${k}"]`),say=box.querySelector(".xsay"),num=box.querySelector(".xn");
+  const el=k=>box.querySelector(`[data-x="${k}"]`),say=box.querySelector(".xsay"),num=box.querySelector(".xn"),more=box.querySelector(".xsmore");
+  const fit=s=>window.STEPS&&STEPS.capFit?STEPS.capFit(s):[s,""];   // task 317: a step line over 35 words shows its leading sentences; the full line opens under Details
   let k=0,playing=false,timer=0,run=0;
   const VK=x.manual?"ribo-xpl-voice-manual":"ribo-xpl-voice",voiceOn=()=>!!V&&store.get(VK,!x.manual);   // step-only explainers start muted
   // task 267: the speaker button is the saved voice setting (pressed = the steps are read aloud); its waves move while a step is being read
   const talk=v=>{const b=el("voice");if(b)b.classList.toggle("talking",!!v)};
-  function draw(){pic.show(x.steps[k].on);const s=x.steps[k].say;if(say.textContent!==s){num.textContent=`Step ${k+1} of ${n}`;say.textContent=s}
+  function draw(){pic.show(x.steps[k].on);const s=fit(x.steps[k].say);if(say.textContent!==s[0]){num.textContent=`Step ${k+1} of ${n}`;say.textContent=s[0];more.open=false;more.hidden=!s[1];more.lastElementChild.textContent=s[1]}
     if(el("play"))el("play").textContent=playing?"Pause":k===n-1?"Play all steps again":"Play all steps";
     el("back").setAttribute("aria-disabled",String(k===0));el("next").setAttribute("aria-disabled",String(k===n-1));
     if(V)el("voice").setAttribute("aria-pressed",String(voiceOn()))}
@@ -817,7 +823,7 @@ function mountOne(host,box,x,pic,n){
     (V?`<div class="xopt"><button type="button" class="xspk" data-x="voice" aria-label="Listen" aria-pressed="false" title="Listen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="xsb" d="M4 9h4l5-4v14l-5-4H4z"/><path class="xsw xsw1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="xsw xsw2" d="M18.5 7a7 7 0 0 1 0 10"/><path class="xsx" d="M16.5 9.5l5 5m0-5l-5 5"/></svg><span class="xspl">Listen</span></button><button type="button" class="xlink" data-x="panel">Voice and speed</button></div>`:"");
   box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);
   const sp=box.querySelector(".xone"),ss=[...sp.querySelectorAll(".sps")];
-  ss.forEach((e,k)=>{e.querySelector(".spc").textContent=`${k+1}. ${x.steps[k].say}`});
+  ss.forEach((e,k)=>STEPS.setCap(e,`${k+1}. `,x.steps[k].say));   // task 317: fitted like a step caption
   const VK="ribo-xpl-voice-manual",voiceOn=()=>!!V&&store.get(VK,false),spk=box.querySelector('[data-x="voice"]');
   const talk=v=>{if(spk)spk.classList.toggle("talking",!!v)},mark=()=>{if(spk)spk.setAttribute("aria-pressed",String(voiceOn()))};
   const me={stop:()=>{if(V&&V.owner()===me)V.hush(me);talk(false)},again:()=>{}};players.push(me);
@@ -835,9 +841,12 @@ function mountOne(host,box,x,pic,n){
 }
 
 function foot(box,x){
-  const f=document.createElement("p");f.className="xsrc";f.textContent=(x.note?x.note+" ":"")+"Source: ";
-  if(!x.source.u){f.append(x.source.t+".");box.appendChild(f);return}   // a principle with no document to link to
-  const a=document.createElement("a");a.href=x.source.u;a.target="_blank";a.rel="noopener";a.textContent=x.source.t;f.append(a,".");box.appendChild(f)}
+  // task 317: a note over 35 words shows a short form (x.noteShort, else its leading whole sentences); the full note opens under "Details"
+  const fit=x.note&&window.STEPS&&STEPS.capFit?STEPS.capFit(x.note,x.noteShort):[x.note||"",""];
+  const more=()=>{if(!fit[1])return;const m=document.createElement("details");m.className="mtap xmore";m.innerHTML="<summary>Details</summary><p></p>";m.querySelector("p").textContent=fit[1];box.appendChild(m)};
+  const f=document.createElement("p");f.className="xsrc";f.textContent=(fit[0]?fit[0]+" ":"")+"Source: ";
+  if(!x.source.u){f.append(x.source.t+".");box.appendChild(f);more();return}   // a principle with no document to link to
+  const a=document.createElement("a");a.href=x.source.u;a.target="_blank";a.rel="noopener";a.textContent=x.source.t;f.append(a,".");box.appendChild(f);more()}
 
 /* ---------- the question under it ---------- */
 function quiz(box,z){

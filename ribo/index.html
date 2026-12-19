@@ -202,6 +202,9 @@ table.mini .y{color:var(--ok);font-weight:700} table.mini .n{color:var(--bad);fo
 .tdet{flex-basis:100%;margin:2px 0 4px;background:color-mix(in srgb,var(--c) 12%,var(--card));border-left:4px solid var(--c);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .tdet .tt{font:700 16px var(--display)} .tdet p{margin:0;font-size:15px;line-height:1.45} .tdet .rowbtns{margin:2px 0 0}
 .tdet .btn{padding:8px 14px;font-size:15px}
+/* task 317: a long line shows a short form; the full line opens under this tap (topic grids, explainer notes; step pictures have their own in steps.js) */
+details.mtap{margin:0} details.mtap>summary{display:inline-block;list-style:none;cursor:pointer;font:700 14px/1.2 var(--body,system-ui,sans-serif);color:var(--accent);padding:9px 14px 9px 0} details.mtap>summary::-webkit-details-marker{display:none}
+details.mtap>summary::before{content:"▸ "} details.mtap[open]>summary::before{content:"▾ "} details.mtap>p{margin:0 0 4px;font-size:14px;line-height:1.45;color:var(--muted)}
 #v-course .branches{margin-top:4px}
 /* abbreviations */
 abbr.ab{text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px;cursor:help}
@@ -2842,9 +2845,9 @@ buildFilters();if(!restoreRound())start();drawScores();mockBanner();route();
 if(savedMock()&&document.body.dataset.tab==="practice"){mockResumeSaved();setTimeout(mockToCard,300)}   // a reload during a mock opens on the mock, not on a Practice question
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
-<script src="topics.js?v=28"></script>
+<script src="topics.js?v=29"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=21"></script>
+<script src="extras.js?v=22"></script>
 <script src="side.js?v=12"></script>
 <script src="opcf.js?v=9"></script>
 <script src="source.js?v=18"></script>
@@ -2858,12 +2861,12 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="mock/weak.js?v=2"></script>
 <script src="finalplan.js?v=2"></script>
 <script src="feedback.js?v=2"></script>
-<script src="explainers.js?v=34"></script>
+<script src="explainers.js?v=35"></script>
 <script src="think.js?v=12"></script>
 <script src="gloss.js?v=6"></script>
 <script src="figmap.js?v=2"></script>
-<script src="steps.js?v=8"></script>
-<script src="concepts.js?v=14"></script>
+<script src="steps.js?v=9"></script>
+<script src="concepts.js?v=15"></script>
 <script src="mathsteps.js?v=4"></script>
 <script src="procsteps.js?v=3"></script>
 <script src="icons.js?v=3"></script>

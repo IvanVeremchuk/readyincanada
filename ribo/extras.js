@@ -63,7 +63,9 @@ function renderTopics(box){if(!box)return;
     b.classList.add("on");b.setAttribute("aria-expanded","true");
     const d=document.createElement("div");d.className="tdet";
     d.innerHTML=`<b class="tt"></b><p></p><div class="rowbtns">${qs.length?`<button type="button" class="btn" data-act="test">Test me · ${qs.length} question${qs.length>1?"s":""} on this and similar items</button>`:""}${it[5]?`<button type="button" class="btn ghost" data-open-explainer="${it[5]}">Show me step by step</button>`:""}<button type="button" class="btn ghost" data-lesson="${it[4]}">Lesson ${it[4]}</button></div>${direct<qs.length&&direct<6?`<p class="cap">${direct?direct+" question"+(direct>1?"s":"")+" on exactly this, plus":"No question on exactly this yet, so here are"} related ones from ${esc(g.h.toLowerCase())}.</p>`:""}`;
-    d.querySelector(".tt").textContent=it[1];d.querySelector("p").textContent=it[2];
+    d.querySelector(".tt").textContent=it[1];
+    {const fit=window.STEPS&&STEPS.capFit?STEPS.capFit(it[2],typeof TOPICSHORT!=="undefined"?TOPICSHORT[it[0]]:""):[it[2],""],tp=d.querySelector("p");tp.textContent=fit[0];   // task 317: over 35 words, a short form; the full line under "Details"
+      if(fit[1]){const m=document.createElement("details");m.className="mtap";m.innerHTML="<summary>Details</summary><p></p>";m.querySelector("p").textContent=fit[1];tp.after(m)}}
     b.after(d);
     const tb=d.querySelector('[data-act="test"]');if(tb)tb.onclick=()=>practiseSet(qs,label);
     if(guide.on)return;d.scrollIntoView({block:"nearest",behavior:reduced?"auto":"smooth"})});
