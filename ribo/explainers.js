@@ -884,6 +884,7 @@ function qlink(host,q){if(!q||!host)return;const t=q.q+" "+q.o[q.a];
   if(q.rc&&!host.querySelector(":scope > .rcp")){const nr0=host.querySelector(":scope > .nextrow"),rb=recipe(q.rc,/DC-PD/.test(q.q+q.e)?"DC-PD":"DCPD");if(nr0)host.insertBefore(rb,nr0);else host.appendChild(rb)}
   const x=EXPLAINERS.find(z=>z.asks&&z.asks.d.includes(q.d)&&[].concat(z.asks.re).every(r=>r.test(t))&&!(z.asks.not&&z.asks.not.test(t)));   // re: one pattern, or a list that must all match
   if(!x||host.querySelector(":scope > .qxpl"))return;
+  if(x.id==="dcpd-collision-50"&&window.DCPD&&DCPD.ofQ&&DCPD.ofQ(q))return;   // task 263: this question has the one-screen DC-PD picture (dcpd.js) with its own numbers: one picture, not two
   const d=document.createElement("details");d.className="qxpl";d.innerHTML='<summary>Show me step by step: <b></b></summary><div></div>';d.querySelector("b").textContent=qtitle(x,t);
   d.addEventListener("toggle",()=>{if(d.open)mount(d.lastElementChild,x)});
   const nr=host.querySelector(":scope > .nextrow");if(nr)host.insertBefore(d,nr);else host.appendChild(d)}   // before "Next question", so it reads as part of the answer

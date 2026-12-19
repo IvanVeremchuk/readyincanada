@@ -231,7 +231,14 @@ function stepsEl(q,pick){const S=window.STEPS;if(!S||!q||!q.q)return null;
   const k=S.concept&&S.concept(q,po);if(k)return k;   // concepts.js: a principle with no numbers (E&O, ACV, claims-made…)
   return null}
 CAP.steps="Each step uses this question's own numbers.";CAP.chain="The chain is this question's own words.";["eo","eo-pro","acv","occ","agent","neg","hazard","perils","faith","material","interest","indemnity","subro","rate","vicarious","reins","binder"].forEach(k=>CAP[k]="From the site's glossary and this question's explanation.");["home","oap","cgl","bizprop","rules"].forEach(k=>CAP[k]="The boxes and their words are the site's glossary.");CAP.conduct="From the checked conduct lines: RIBO's exam book (Reg. 991, the RIB Act, By-Law No. 3, OAP 1). By-Laws are paraphrased.";CAP.ab="From the checked accident benefits lines: the SABS (O. Reg. 34/10), FSRA's July 2026 Q&A, and OAP 1.";[].forEach(k=>CAP[k]="From the site's glossary and this question's explanation.");CAP.process="Each step comes from this question's explanation and its source.";CAP.cal="The days are counted from this question's own facts.";
-function figure(q,pick){const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)return null;const kind=sp?sp[0]:d.kind,pd=d||parse(q);
+/* task 263: a DC-PD / Collision fault-split sum gets the one-bar picture (dcpd.js) in place of the numbered steps: the same figure under the
+   answer and in the "?" panel. dcpd.js takes it only when the sum it works out from the question's own numbers is the key. A fault rule the source
+   cites keeps its crash above the picture, with its caption. */
+function dcpdFig(q){const X=window.DCPD,c=X&&X.ofQ?X.ofQ(q):null;if(!c)return null;const p0=parse(q),one=p0&&p0.kind==="fdr"?null:fdrOne(q),fx=p0&&p0.kind==="fdr"?p0:one?{sk:one,pair:null}:null;
+  const f=document.createElement("figure");f.className="qpic qdx";f.dataset.kind="dcpd";f.setAttribute("data-noabbr","");
+  if(fx){f.dataset.fdr=fx.sk.s;f.insertAdjacentHTML("beforeend",drawFdr({sk:fx.sk,pair:fx.pair,bar:null}))}
+  f.appendChild(X.el(c));if(fx){const cp=document.createElement("figcaption");cp.textContent=CAP.fdr;f.appendChild(cp)}return f}
+function figure(q,pick){const dx=dcpdFig(q);if(dx)return dx;const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)return null;const kind=sp?sp[0]:d.kind,pd=d||parse(q);
   const f=document.createElement("figure");f.className="qpic";f.dataset.kind=kind;f.setAttribute("data-noabbr","");
   const cap=kind in CAP?CAP[kind]+(pd&&pd.bar?" The bar uses this question's numbers.":""):"The picture uses this question's numbers.";
   const fx=sp&&sp[0]==="steps"?fdrOne(q):null;   // task 199: a math picture whose source cites one fault rule shows that rule's crash first

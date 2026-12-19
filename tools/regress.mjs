@@ -510,12 +510,12 @@ const FEATURES = {
       if (last !== `Step ${n} of ${n}`) bad(`${id}: after Next × ${n - 1}: "${last}"`);
     }
     await go(p, "#practice");
-    const a = await p.evaluate(() => { const q = MQ.find(q => /^Mia is 50% at fault/.test(q.q)); if (!q) return null; deck = [q]; i = 0; answered = false; render(); return q.a; });
-    if (a == null) return bad("gaps#16 (Mia, 50% at fault) not found");
+    const a = await p.evaluate(() => { const q = Q.concat(MQ).find(q => q.d === "auto" && /non-earner/i.test(q.q)); if (!q) return null; deck = [q]; i = 0; answered = false; render(); return q.a; });   // task 263: a DC-PD fault-split answer has its one-bar picture and no stepped link; the non-earner answer still links its step-only explainer
+    if (a == null) return bad("no non-earner question in Auto");
     await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
     const q = await p.evaluate(() => { const d = document.querySelector("#quiz .fb > .qxpl"), nr = document.querySelector("#quiz .fb > .nextrow");
       return d && { open: d.open, before: !!nr && !!(d.compareDocumentPosition(nr) & Node.DOCUMENT_POSITION_FOLLOWING) }; });
-    if (!q) bad("no step-by-step link under the gaps#16 answer"); else if (q.open || !q.before) bad(`step-by-step link: open ${q.open}, before Next ${q.before}`);
+    if (!q) bad("no step-by-step link under the non-earner answer"); else if (q.open || !q.before) bad(`step-by-step link: open ${q.open}, before Next ${q.before}`);
   },
 
   // task 147 #2: a topic-map filter is a "spot" only if it is narrow: at most 15% of Practice, and (20+ matches) mostly in its own area.
@@ -1783,38 +1783,187 @@ const FEATURES = {
     if (r.bad.length) bad(r.bad.slice(0, 8).join("; "));
   },
 
+  // task 263: the calm one-bar picture (dcpd.js) is THE picture of every DC-PD / Collision fault-split sum: under the answer, in the "?" panel,
+  // in mock results and in recipes 1 to 4, with the card's own numbers. One slider, one damage bar in two parts, each deductible a red piece cut off
+  // its own part, two pay numbers and "You pay". The explanation is in layers: one fixed line under the slider; a tap on a part or a red piece
+  // shows the site glossary's own line with its cite, and the piece's sum; "How it works" holds three lines, closed until tapped.
+  "DC-PD and Collision: one bar with the card's own numbers, and a glossary line on each tap": async (p, s, bad) => {
+    await go(p, "#practice"); await W(500);
+    // (1) every fault-split question gets it, only when the sum it works out is the key; nothing older beside it; a cited fault rule keeps its crash above it
+    const d = await p.evaluate(() => { const out = { bad: [], n: 0, rule: 0 }, all = Q.concat(MQ), r = v => Math.round(v * 100) / 100, num = t => (String(t).match(/\$\d[\d,]*/g) || []).map(x => +x.replace(/[$,]/g, "")).sort((a, b) => a - b).join();
+      all.forEach(q => { const c = DCPD.ofQ(q), pr = PICS.parse(q), id = q.q.slice(0, 44), should = !!(q.rc || q.dp || (pr && (pr.kind === "fault" || (pr.kind === "fdr" && pr.bar))));
+        if (!c) { if (should) out.bad.push("no one-bar picture: " + id); return; } if (!should) out.bad.push("a picture for a question that is not this sum: " + id);
+        out.n++; const g = (100 - c.f) / 100, f = c.f / 100, D = typeof c.dc === "number" ? r(c.bill * g - c.dc * g) : null, C = typeof c.co === "number" ? r(c.bill * f - c.co * f) : null;
+        const you = typeof c.dc === "number" && c.co != null ? r(c.dc * g + (c.co === "none" ? c.bill * f : c.co * f)) : null;
+        const want = { d: [D], c: [C], t: [r((D || 0) + (C || 0))], y: [you], dc: [D, C] }[c.ask].sort((a, b) => a - b).join();
+        if (want !== num(q.o[q.a])) out.bad.push(`${id}: the picture works out ${want}, the key is "${q.o[q.a]}"`);
+        const o = DCPD.calc(c, c.f); if ((D != null && D !== o.dPay) || (C != null && C !== o.cPay) || (you != null && you !== o.you)) out.bad.push(id + ": the picture's amounts are not the card's arithmetic");
+        const h = document.createElement("div"); XPL.qlink(h, q); RECIPES.qlink(h, q); const figs = h.querySelectorAll(".qpic"), x = h.querySelector(".dx");
+        if (figs.length !== 1 || figs[0].dataset.kind !== "dcpd" || h.querySelectorAll(".dx").length !== 1 || h.querySelector(".sp")) out.bad.push(id + ": not exactly one one-bar picture");
+        if (h.querySelector(".mrq")) out.bad.push(id + ": a link to a second picture of the same sum");
+        if ([...h.querySelectorAll(".qxpl summary")].some(e => /split the bill/.test(e.textContent))) out.bad.push(id + ": the stepped DC-PD explainer is offered too");
+        if (figs[0] && figs[0].dataset.fdr) { out.rule++; if (!figs[0].querySelector(".pfdr svg") || !/only illustrate/.test((figs[0].querySelector("figcaption") || {}).textContent || "")) out.bad.push(id + ": the rule's crash or its caption is missing"); }
+        if (!x) return; const T = sel => x.querySelector(sel).textContent;
+        if (x.dataset.f !== String(c.f) || T(".dxfv") !== c.f + "%" || T(".dxticks .cur") !== String(c.f)) out.bad.push(id + ": the slider does not start at the card's fault %");
+        if (T(".dxtotal") !== "$" + c.bill.toLocaleString("en-US") + " damage") out.bad.push(id + ": the damage on the picture is " + T(".dxtotal"));
+        if (D != null && T(".dxpay.d b") !== DCPD.money(D)) out.bad.push(id + ": DC-PD pays " + T(".dxpay.d b"));
+        if (C != null && T(".dxpay.c b") !== DCPD.money(C)) out.bad.push(id + ": Collision pays " + T(".dxpay.c b"));
+        if (you != null && T(".dxyv") !== DCPD.money(you)) out.bad.push(id + ": you pay " + T(".dxyv"));
+        if (/\bshares?\b|proportion|Next step/i.test(x.textContent + ["d", "c", "dd", "cd"].map(k => { const t = x.DX.tipOf(k); return t.text + " " + t.sum; }).join(" "))) out.bad.push(id + ": says share, proportion or Next step"); });
+      return out; });
+    if (d.bad.length) bad(d.bad.slice(0, 6).join("; "));
+    if (d.n !== 27 || d.rule !== 12) bad(`${d.n} questions have the one-bar picture (27 expected), ${d.rule} of them under their rule's crash (12 expected)`);
+    // (2) the policy's own example ($5,000, deductibles $300 and $500) on the page: at every stop both parts, both pieces and all three results are the arithmetic
+    const st = await p.evaluate(async () => { const out = { bad: [], at: {} }, host = document.createElement("div"); host.id = "t263"; document.querySelector("#v-practice").prepend(host);
+      const x = DCPD.el({ bill: 5000, f: 25, dc: 300, co: 500, name: "DCPD", auto: false }); host.appendChild(x); await new Promise(r => setTimeout(r, 400));
+      const T = sel => x.querySelector(sel).textContent, m = DCPD.money, shown = e => e.getClientRects().length > 0, box = sel => x.querySelector(sel).getBoundingClientRect();
+      out.stops = x.DX.stops.join(); out.start = x.dataset.f + " " + T(".dxfv") + " " + T(".dxticks .cur") + " " + x.querySelector(".dxrng").value;
+      for (const b of x.querySelectorAll(".dxticks button")) { b.click(); const v = +b.dataset.v, tag = v + "%: ", cD = 5000 * v / 100, dD = 5000 - cD, cut = 500 * v / 100, dut = 300 * (100 - v) / 100;
+        if (x.dataset.f !== String(v) || T(".dxfv") !== v + "%" || +x.querySelector(".dxrng").value !== v || T(".dxticks .cur") !== String(v)) out.bad.push(tag + "the slider reads " + T(".dxfv"));
+        if (x.querySelector(".dxseg.c").style.width !== v + "%" || x.querySelector(".dxseg.d").style.width !== (100 - v) + "%") out.bad.push(tag + "the bar is not split " + v + " / " + (100 - v));
+        if (T(".dxpay.c") !== "Collision pays" + m(cD - cut) || T(".dxpay.d") !== "DCPD pays" + m(dD - dut) || T(".dxyou") !== "You pay" + m(cut + dut)) out.bad.push(`${tag}${T(".dxpay.c")}, ${T(".dxpay.d")}, ${T(".dxyou")}`);
+        for (const [L, c0, part] of [["c", cut, cD], ["d", dut, dD]]) { const sg = x.querySelector(".dxseg." + L), tg = sg.querySelector(".dxtag"), bit = sg.querySelector(".dxbit");
+          if (c0 > 0) { if (!shown(tg) || tg.textContent !== "−" + m(c0)) out.bad.push(`${tag}the ${L} piece reads "${tg.textContent}", not −${m(c0)}`);
+            if (Math.abs(parseFloat(bit.style.width) - c0 / part * 100) > 0.01 || Math.abs(parseFloat(sg.querySelector(".dxkeep").style.width) - (100 - c0 / part * 100)) > 0.01) out.bad.push(tag + "the " + L + " piece is not cut to scale off its own part");
+            const tb = tg.getBoundingClientRect(), bb = box(".dxbar"); if (tb.left < bb.left - 1 || tb.right > bb.right + 1) out.bad.push(tag + "a −$ label leaves the bar"); }
+          else if (shown(tg) || shown(bit)) out.bad.push(tag + "a piece shows where nothing comes off (" + L + ")"); }
+        const tc = box(".dxseg.c .dxtag"), td = box(".dxseg.d .dxtag"); if (tc.width && td.width && tc.right > td.left) out.bad.push(tag + "the two −$ labels sit on each other");
+        for (const b2 of x.querySelectorAll(".dxpay b")) if (b2.offsetWidth > b2.parentNode.clientWidth) out.bad.push(tag + "a pay number is cut off");
+        out.at[v] = [T(".dxpay.c b"), T(".dxpay.d b"), T(".dxyv"), T(".dxseg.c .dxtag"), T(".dxseg.d .dxtag")].join(" "); }
+      const rng = x.querySelector(".dxrng"), drag = v => { rng.value = v; rng.dispatchEvent(new Event("input", { bubbles: true })); return x.dataset.f + "/" + rng.value; };
+      out.drag = [drag(60), drag(90), drag(3), drag(75)].join(" "); await new Promise(r => setTimeout(r, 1500));   // the red pieces have dropped
+      out.cut = [...x.querySelectorAll(".dxseg")].map(sg => { const bit = sg.querySelector(".dxbit"), cs = getComputedStyle(bit), k = sg.querySelector(".dxkeep").getBoundingClientRect(), b = bit.getBoundingClientRect(), h = sg.querySelector(".dxhole");
+        return cs.transform !== "none" && b.bottom > k.bottom + 8 && /255, 123, 107/.test(cs.backgroundColor) && k.width < sg.getBoundingClientRect().width - 2 && +getComputedStyle(h).opacity > 0.9 && h.getBoundingClientRect().width > 2; }).join();
+      x.scrollIntoView({ block: "start" }); const b = x.getBoundingClientRect();
+      out.fit = { right: Math.round(b.right), tall: Math.round(b.height), vh: innerHeight, vw: innerWidth, wide: document.scrollingElement.scrollWidth > innerWidth + 1,
+        low: [...x.querySelectorAll(".dxticks button, .dxtag, .dxhow, .dxrng")].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).length,
+        old: x.querySelectorAll(".dxcalc, .dxwk, .dxsw, .dxagain, .dxlane").length, read: !x.closest("[data-noread]"), rule: T(".dxrule"), hint: T(".dxtip"), how: x.querySelector(".dxhowl").hidden + " " + x.querySelector(".dxhow").getAttribute("aria-expanded"),
+        words: [".dxfl span", ".dxrule", ".dxtotal", ".dxpay.c .dxpl", ".dxpay.d .dxpl", ".dxyou", ".dxhow"].map(T).join(" ").replace(/[$\d,%→.]/g, " ").trim().split(/\s+/).length };
+      return out; });
+    if (st.bad.length) bad(st.bad.slice(0, 5).join("; "));
+    if (st.stops !== "0,25,50,75,100" || st.start !== "25 25% 25 25") bad(`the stops are ${st.stops}; it starts at "${st.start}"`);
+    if (st.at[75] !== "$3,375 $1,175 $450 −$375 −$75") bad(`at 75% of $5,000: "${st.at[75]}" (Collision $3,375, DCPD $1,175, you pay $450)`);
+    if (st.at[25] !== "$1,125 $3,525 $350 −$125 −$225" || st.at[0] !== "$0 $4,700 $300 −$0 −$300" || st.at[100] !== "$4,500 $0 $500 −$500 −$0") bad(`at 25%: "${st.at[25]}"; at 0%: "${st.at[0]}"; at 100%: "${st.at[100]}"`);
+    if (st.drag !== "50/50 100/100 0/0 75/75") bad(`a drag does not stop at the nearest stop: ${st.drag}`);
+    if (st.cut !== "true,true") bad(`each deductible is not a red piece cut off its own part and dropped: ${st.cut}`);
+    if (st.fit.rule !== "Not your fault → DCPD. Your fault → Collision.") bad(`the fixed line reads "${st.fit.rule}"`);
+    if (st.fit.right > st.fit.vw + 1 || st.fit.wide || st.fit.low || st.fit.old || st.fit.read || st.fit.how !== "true false" || !/^Tap a part/.test(st.fit.hint) || st.fit.words > 22) bad(`the picture on the page: ${JSON.stringify(st.fit)}`);
+    if (st.fit.tall > st.fit.vh) bad(`the picture is ${st.fit.tall}px tall: more than one screen (${st.fit.vh}px)`);
+    // (3) the layers, at 75%: a tap on a part or a red piece shows the glossary's own line with its cite, and the sum; a second tap closes it
+    const tipNow = () => p.evaluate(() => { const x = document.querySelector("#t263 .dx"), e = x.querySelector(".dxtip"), g = n => GLOSSARY.find(n).meaning, upTo = (m, c) => m.slice(0, m.indexOf(c) + c.length) + ".", first = m => m.split(";")[0] + ".";
+      return { k: x.dataset.tip, hint: e.classList.contains("hint"), name: (e.querySelector(".dxtn") || {}).textContent || "", text: (e.querySelector(".dxtm") || {}).textContent || "", sum: (e.querySelector(".dxts") || {}).textContent || "", on: [...x.querySelectorAll(".on")].map(o => o.className.replace(" on", "")).join(),
+        under: e.getBoundingClientRect().top >= x.querySelector(".dxbar").getBoundingClientRect().bottom && e.getBoundingClientRect().bottom <= x.querySelector(".dxpays").getBoundingClientRect().top + 1,
+        G: { d: upTo(g("DC-PD"), "(OAP 1, 6.4.1)"), c: upTo(g("Collision or Upset"), "(OAP 1, 7.3)"), dd: first(g("Deductible")) + " " + g("DC-PD deductible"), cd: first(g("Deductible")) + " " + g("Collision deductible") } }; });
+    const LAY = [["d", ".dxseg.d .dxkeep", "DCPD.", "$5,000 × 25% = $1,250", /pays for your car.*\(OAP 1, 6\.4\.1\)\.$/], ["c", ".dxseg.c .dxkeep", "Collision.", "$5,000 × 75% = $3,750", /Collision pays only.*\(OAP 1, 7\.3\)\.$/],
+      ["cd", ".dxseg.c .dxtag", "Collision deductible.", "$500 × 75% = $375 comes off", /^The part of a claim you pay yourself\. .*at-fault % \(OAP 1, 7\.3\)\.$/], ["dd", ".dxseg.d .dxtag", "DCPD deductible.", "$300 × 25% = $75 comes off", /^The part of a claim you pay yourself\. .*not-at-fault % \(OAP 1, 6\.4\.2\)\.$/]];
+    for (const [k, sel, name, sum, re] of LAY) { await tap(p, s, "#t263 " + sel); await W(200); const t = await tipNow();
+      if (t.k !== k || t.hint || t.name !== name || t.sum !== sum) bad(`a tap on ${sel}: "${t.name}" "${t.sum}" (${t.k}), not "${name}" "${sum}"`);
+      if (t.text !== t.G[k] || !re.test(t.text) || t.text.split(/\s+/).length > 40) bad(`a tap on ${sel}: its line is not the glossary's own, with its cite: "${t.text}"`);
+      if (!t.under) bad(`a tap on ${sel}: the line is not under the bar`); if (!t.on) bad(`a tap on ${sel}: nothing is marked`); }
+    await p.evaluate(() => document.querySelector("#t263 .dxseg.d .dxbit").click()); await W(150);   // the same thing again (its red piece): closed
+    const shut = await tipNow(); if (shut.k || !shut.hint || shut.on) bad(`a second tap did not close the line: ${JSON.stringify([shut.k, shut.hint, shut.on])}`);
+    await p.evaluate(() => document.querySelector("#t263 .dxseg.c .dxbit").click()); await W(150); await tap(p, s, '#t263 .dxticks button[data-v="50"]'); await W(200);
+    const moved = await tipNow(); if (moved.k !== "cd" || moved.sum !== "$500 × 50% = $250 comes off") bad(`with a red piece's line open, a new fault % does not update its sum: "${moved.sum}"`);
+    await tap(p, s, '#t263 .dxticks button[data-v="0"]'); await W(200); const gone = await tipNow(); if (gone.k) bad("the line of a piece stays open at 0%, where nothing comes off Collision");
+    await tap(p, s, '#t263 .dxticks button[data-v="75"]'); await W(200);
+    if (!isPhone(s)) { await p.hover("#t263 .dxseg.d .dxkeep"); await W(250); const h1 = await tipNow(); await p.hover("#t263 .dxfl"); await W(250); const h2 = await tipNow();
+      if (h1.k !== "d" || h1.sum !== "$5,000 × 25% = $1,250" || h2.k) bad(`a mouse over the DCPD part: "${h1.k}" "${h1.sum}", and after it leaves "${h2.k}"`); }
+    await tap(p, s, "#t263 .dxhow"); await W(200);
+    const how = await p.evaluate(() => { const x = document.querySelector("#t263 .dx"); return { open: !x.querySelector(".dxhowl").hidden && x.querySelector(".dxhow").getAttribute("aria-expanded") === "true", li: [...x.querySelectorAll(".dxhowl li")].map(l => l.textContent), tall: Math.round(x.getBoundingClientRect().height), vh: innerHeight }; });
+    if (!how.open || how.li.length !== 3 || how.li[0] !== "DCPD pays only for what the other driver caused. The at-fault part is paid only under Collision." || how.li[1] !== "Each deductible counts only at its own %: DCPD's × your not-at-fault %, Collision's × your at-fault %." || how.li[2] !== "You pay the two deductible pieces yourself.") bad(`"How it works": ${JSON.stringify(how)}`);
+    if (how.li.some(l => /\bshares?\b|proportion/i.test(l) || l.split(/\s+/).length > 18)) bad('"How it works" says share or proportion, or a line is long');
+    await tap(p, s, "#t263 .dxhow"); await W(150); if (await p.evaluate(() => !document.querySelector("#t263 .dxhowl").hidden)) bad('a second tap did not close "How it works"');
+    // other cards: the card's own % is a stop and the start; five-figure amounts fit; no Collision = you pay that part; a coverage the question leaves out shows no pay and no "You pay"
+    const big = await p.evaluate(async () => { const host = document.getElementById("t263"); host.innerHTML = ""; const out = [];
+      for (const c of [{ bill: 16000, f: 30, dc: 500, co: 1000 }, { bill: 12000, f: 75, dc: 400, co: "none" }, { bill: 8000, f: 25, dc: 0, co: null }]) { const x = DCPD.el(Object.assign({ auto: false }, c)); host.appendChild(x); await new Promise(r => setTimeout(r, 350));
+        const T = sel => x.querySelector(sel).textContent, shown = sel => x.querySelector(sel).getClientRects().length > 0;
+        out.push([[...x.querySelectorAll(".dxticks button")].map(b => b.textContent + (b.classList.contains("cur") ? "*" : "")).join(" "), T(".dxrule"), T(".dxpay.c"), T(".dxpay.d"), x.querySelector(".dxyou").hidden ? "-" : T(".dxyou"),
+          shown(".dxseg.c .dxtag") ? T(".dxseg.c .dxtag") : "-", shown(".dxseg.d .dxtag") ? T(".dxseg.d .dxtag") : "-", x.querySelector(".dxseg.c").className.replace("dxseg c", "").trim(), x.DX.tipOf("c").sum,
+          [...x.querySelectorAll(".dxpay b")].every(b => b.offsetWidth <= b.parentNode.clientWidth) && Math.round(x.getBoundingClientRect().right) <= innerWidth + 1].join(" | ")); x.remove(); }
+      host.remove(); return out; });
+    const wantBig = ["0 25 30* 50 75 100 | Not your fault → DC-PD. Your fault → Collision. | Collision pays$4,500 | DC-PD pays$10,850 | You pay$650 | −$300 | −$350 |  | $16,000 × 30% = $4,800 | true",
+      "0 25 50 75* 100 | Not your fault → DC-PD. Your fault → Collision. | No Collision: you pay$9,000 | DC-PD pays$2,900 | You pay$9,100 | - | −$100 | nocut none | No Collision here: you pay this $9,000 | true",
+      "0 25* 50 75 100 | Not your fault → DC-PD. Your fault → Collision. | Collision part$2,000 | DC-PD pays$6,000 | - | - | - | nocut na | $8,000 × 25% = $2,000 | true"];
+    big.forEach((b, k) => { if (b !== wantBig[k]) bad(`card ${k + 1}: ${b}`); });
+    // (4) under an answer in Practice (Mia: $8,000, 50%, $300 and $500): after the explanation, before Next; then the "?" panel holds the same one
+    const a = await p.evaluate(() => { const q = MQ.find(q => /^Mia is 50% at fault/.test(q.q)); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
+    if (a == null) return bad("Mia's question (50% at fault) not found");
+    await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(500);
+    const u = await p.evaluate(() => { const fb = document.querySelector("#quiz .fb"), f = fb.querySelector(":scope > .qpic"), x = f && f.querySelector(".dx"); if (!x) return null;
+      const kids = [...fb.children].map(e => e.className.split(" ")[0]), at = k => kids.indexOf(k), T = sel => x.querySelector(sel).textContent;
+      return { kind: f.dataset.kind, order: at("explain") < at("qpic") && at("qpic") < at("nextrow"), text: [T(".dxfv"), T(".dxticks .cur"), T(".dxtotal"), T(".dxpay.c"), T(".dxpay.d"), T(".dxyou"), T(".dxrule")].join(" | "),
+        extra: !!fb.querySelector(".mrq") || !!fb.querySelector(".qxpl") || fb.querySelectorAll(".dx").length !== 1, wide: document.scrollingElement.scrollWidth > innerWidth + 1, right: Math.round(x.getBoundingClientRect().right) <= innerWidth + 1,
+        tall: Math.round(x.getBoundingClientRect().height) <= innerHeight, help: !!document.querySelector("#quiz .qtext .qhelp") }; });
+    if (!u) return bad("no one-bar picture under Mia's answer");
+    if (u.kind !== "dcpd" || !u.order || u.extra || u.wide || !u.right || !u.tall || !u.help) bad(`under Mia's answer: ${JSON.stringify(u)}`);
+    if (u.text !== "50% | 50 | $8,000 damage | Collision pays$3,750 | DC-PD pays$3,850 | You pay$400 | Not your fault → DC-PD. Your fault → Collision.") bad(`Mia's picture reads: ${u.text}`);
+    await p.evaluate(() => document.querySelector("#quiz .fb > .qpic .dxseg.c .dxtag").scrollIntoView({ block: "center" })); await W(250); await tap(p, s, "#quiz .fb > .qpic .dxseg.c .dxtag"); await W(200);
+    const ut = await p.evaluate(() => { const x = document.querySelector("#quiz .fb > .qpic .dx"); return x.querySelector(".dxtip .dxts").textContent + " | " + !!document.querySelector("#quiz .fb") + " | " + !!document.querySelector(".side.open, .glpanel.open"); });
+    if (ut !== "$500 × 50% = $250 comes off | true | false") bad(`a tap on the red piece under Mia's answer: ${ut}`);
+    await p.evaluate(() => document.querySelector("#quiz .qtext .qhelp").scrollIntoView({ block: "center" })); await W(200); await tap(p, s, "#quiz .qhelp"); await W(700);
+    const h = await p.evaluate(() => { const c = document.querySelector("#quiz .qcard"), e = c.querySelector(".qinl"), x = e && e.querySelector(".dx"), b = x && x.getBoundingClientRect(), k = e && e.getBoundingClientRect();
+      return { inPanel: !!x, copies: c.querySelectorAll(".dx").length, inside: !!x && b.left >= k.left - 1 && b.right <= k.right + 1, wide: document.scrollingElement.scrollWidth > innerWidth + 1, you: x ? x.querySelector(".dxyou").textContent : "",
+        fits: !!x && [...x.querySelectorAll(".dxpay b")].every(n => n.offsetWidth <= n.parentNode.clientWidth) }; });
+    if (!h.inPanel || h.copies !== 1 || !h.inside || h.wide || h.you !== "You pay$400" || !h.fits) bad(`the "?" panel: ${JSON.stringify(h)}`);
+    await p.evaluate(() => document.querySelector("#quiz .qinl .qpopx").click()); await W(300);
+    if (await p.evaluate(() => !!document.querySelector("#quiz .qinl") || !document.querySelector("#quiz .fb > .qpic .dx"))) bad("Close did not put the picture back under the answer");
+    // a mock result: the same picture, with that question's numbers (Nora pays $875 herself, at 75%, under the crash of s. 10 (5))
+    const mr = await p.evaluate(() => { const q = MQ.find(q => /^Nora drives car B/.test(q.q)), el = q && missEl(q, (q.a + 1) % 4, false), x = el && el.querySelector('.mbody .qpic[data-kind="dcpd"] .dx');
+      return x ? x.querySelector(".dxyou").textContent + " " + x.querySelector(".dxfv").textContent + " " + !!el.querySelector(".mbody .pfdr svg") : ""; });
+    if (mr !== "You pay$875 75% true") bad(`Nora's mock result: "${mr}" (she pays $875 at 75%, under the crash of s. 10 (5))`);
+    // (5) recipes 1 to 4: the same picture with the card's example numbers; it works out the card's own last line; the other recipes keep theirs
+    const rc = await p.evaluate(async () => { const out = { bad: [] };
+      for (const n of [1, 2, 3, 4]) { RECIPES.open(n); await new Promise(r => setTimeout(r, 1200)); const r = RECIPES.list.find(x => x.n === n), c = document.querySelector(".mrpanel .mr"), x = c && c.querySelector(".mrpicbox .dx"), tag = "recipe " + n + ": ";
+        if (!x || c.querySelector(".mrpic")) { out.bad.push(tag + "no one-bar picture, or the stepped one is still there"); continue; }
+        const o = DCPD.calc(r.dx, r.dx.f), asked = { d: o.dPay, c: o.cPay, t: o.tot }[r.dx.ask], last = (r.lines.join(" ").match(/\*\*\$([\d,]+)\*\*/) || [])[1];
+        if (!last || asked !== +last.replace(/,/g, "")) out.bad.push(`${tag}the picture works out ${asked}, the card's line says $${last}`);
+        if (!r.ex.includes("$" + r.dx.bill.toLocaleString("en-US")) || !r.ex.includes(r.dx.f + "%") || !r.ex.includes("$" + r.dx.dc) || (typeof r.dx.co === "number" ? !r.ex.includes("$" + r.dx.co.toLocaleString("en-US")) : !/no Collision/.test(r.ex))) out.bad.push(tag + "its numbers are not the card's example: " + r.ex);
+        const shownPay = { d: x.querySelector(".dxpay.d b").textContent, c: x.querySelector(".dxpay.c b").textContent }[r.dx.ask];
+        if (x.dataset.f !== String(r.dx.f) || x.querySelector(".dxtotal").textContent !== "$" + r.dx.bill.toLocaleString("en-US") + " damage" || (shownPay && shownPay !== "$" + last)) out.bad.push(`${tag}it shows ${x.dataset.f}%, ${x.querySelector(".dxtotal").textContent}, ${shownPay}`);
+        if (x.classList.contains("go")) out.bad.push(tag + "it moved before a tap");
+        if ([".mrplay", ".mrnext", ".mrprev", ".mrcap"].some(q => c.querySelector(q).offsetParent !== null)) out.bad.push(tag + "the stepped picture's Play, Next or caption still shows");
+        if (c.querySelectorAll(".mrkrow").length < 3 || c.querySelectorAll(".mrlines li").length < 3) out.bad.push(tag + "the keys or the worked example are gone");
+        const st = c.querySelector(".mrstage").getBoundingClientRect(), room = document.querySelector(".mrpbody").clientHeight; if (st.height > room) out.bad.push(`${tag}the picture is ${Math.round(st.height)}px tall, the panel shows ${room}px`);
+        if (x.getBoundingClientRect().right > innerWidth + 1 || c.scrollWidth > c.clientWidth + 1) out.bad.push(tag + "it runs off the side"); }
+      RECIPES.open(5); await new Promise(r => setTimeout(r, 200)); const c5 = document.querySelector(".mrpanel .mr"); out.five = !!c5.querySelector(".mrpic") && !c5.querySelector(".dx") && c5.querySelector(".mrnext").offsetParent !== null;
+      RECIPES.close(); return out; });
+    if (rc.bad.length) bad(rc.bad.slice(0, 5).join("; "));
+    if (!rc.five) bad("recipe 5 lost its stepped picture or its Next step");
+  },
+
   // task 272: the 40 longest mock explanations were cut to the rule, the sum and one short line per wrong answer;
   // a sum that has a math recipe links to that recipe's picture, under the answer and in a mock's results
   "Mock explanations cut short: rule, sum, one line per wrong answer, and a link to the recipe's picture": async (p, s, bad) => {
     await go(p, "#practice"); await W(500);
     const CUT = [["exam1", 9, 3], ["exam4", 17, 0], ["exam4", 7, 0], ["exam5", 30, 4], ["exam5", 20, 5], ["gaps", 15, 3], ["exam4", 73, 0], ["exam3", 71, 3], ["exam5", 36, 3], ["exam5", 11, 4], ["exam5", 52, 8], ["exam5", 0, 6], ["exam5", 106, 0], ["exam4", 3, 0], ["exam4", 110, 0], ["exam1", 35, 0], ["exam5", 19, 4], ["exam4", 114, 5], ["exam5", 61, 0], ["exam5", 78, 0], ["exam4", 12, 0], ["exam5", 57, 0], ["exam3", 29, 0], ["exam1", 11, 0], ["exam1", 25, 4], ["exam5", 60, 0], ["exam3", 13, 0], ["exam3", 4, 0], ["exam4", 49, 4], ["exam3", 15, 4], ["exam5", 45, 0], ["exam1", 28, 0], ["exam2", 27, 0], ["exam3", 89, 2], ["exam4", 4, 0], ["exam5", 29, 0], ["exam1", 47, 0], ["exam2", 25, 0], ["exam4", 74, 0], ["exam5", 10, 18]];   // file, place in the file (from 0), math recipe (0 = none)
-    const r = await p.evaluate(CUT => { const out = { bad: [], links: 0 }, words = t => t.trim().split(/\s+/).length;
+    const r = await p.evaluate(CUT => { const out = { bad: [], links: 0, dx: 0 }, words = t => t.trim().split(/\s+/).length;
       CUT.forEach(([f, i, mr]) => { const q = window.RIBO_MOCKS[f].q[i], id = f + " Q" + (i + 1), w = whyNot(q);
         if (!w || w.items.length !== 3 || w.items.some(it => it.ois.length !== 1)) out.bad.push(id + ": not one line per wrong answer");
         if (/\bshares?\b|proportion/i.test(q.e)) out.bad.push(id + ": says share or proportion");
         if (words(q.e) > 115) out.bad.push(id + ": " + words(q.e) + " words");
         if ((q.mr || 0) !== mr) out.bad.push(id + ": recipe " + q.mr + ", not " + mr);
         const el = missEl(q, null, false), a = el.querySelector(".mbody .mrq a");
-        if (mr) { out.links++; const rec = RECIPES.list.find(x => x.n === mr); if (!a || +a.dataset.recipe !== mr || !rec || !a.textContent.includes(rec.t)) out.bad.push(id + ": no link to recipe " + mr + " in the mock result"); }
+        if (DCPD.ofQ(q)) { out.dx++; if (a) out.bad.push(id + ": a recipe link beside the one-bar DC-PD picture"); if (el.querySelectorAll('.mbody .qpic[data-kind="dcpd"] .dx').length !== 1) out.bad.push(id + ": no one-bar DC-PD picture in the mock result"); }   // task 263
+        else if (mr) { out.links++; const rec = RECIPES.list.find(x => x.n === mr); if (!a || +a.dataset.recipe !== mr || !rec || !a.textContent.includes(rec.t)) out.bad.push(id + ": no link to recipe " + mr + " in the mock result"); }
         else if (a) out.bad.push(id + ": a recipe link with no recipe");
         if (el.querySelectorAll(".mbody .wnl li").length !== 3) out.bad.push(id + ": the mock result does not list three wrong answers"); });
       out.all = new Set(MQ.filter(q => q.mr)).size; out.words = CUT.reduce((n, [f, i]) => n + words(window.RIBO_MOCKS[f].q[i].e), 0);
       return out; }, CUT);
     if (r.bad.length) bad(r.bad.slice(0, 8).join("; "));
-    if (r.links !== 16 || r.all !== 16) bad(`${r.links} cut explanations link a recipe and ${r.all} mock questions carry one, not 16 and 16`);
+    if (r.links !== 5 || r.dx !== 11 || r.all !== 16) bad(`${r.links} cut explanations link a recipe, ${r.dx} show the one-bar DC-PD picture and ${r.all} mock questions carry a recipe, not 5, 11 and 16`);
     if (r.words > 3395) bad(`the 40 explanations are ${r.words} words together (5,369 before the cut)`);
     // under an answer in Practice: the rule and the sum, three lines, and the link before "Next question"; a tap opens that recipe's picture
-    const a = await p.evaluate(() => { const q = window.RIBO_MOCKS.exam1.q[9]; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
+    const a = await p.evaluate(() => { const q = window.RIBO_MOCKS.exam5.q[52]; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
     await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
     const v = await p.evaluate(() => { const fb = document.querySelector("#quiz .fb"), l = fb.querySelector(".mrq a"), nr = fb.querySelector(".nextrow");
       return { link: l ? l.textContent : "", h: l ? Math.round(l.getBoundingClientRect().height) : 0, lines: fb.querySelectorAll(".wnl li").length, main: (fb.querySelector(".explain span") || {}).textContent || "",
         before: !!l && !!nr && !!(l.compareDocumentPosition(nr) & Node.DOCUMENT_POSITION_FOLLOWING), wide: document.scrollingElement.scrollWidth > innerWidth + 1 }; });
-    if (!/DC-PD and Collision together/.test(v.link) || v.h < 44 || !v.before || v.wide) bad(`the recipe link under the answer: ${JSON.stringify(v)}`);
-    if (v.lines !== 3 || !/\$5,250 \+ \$2,100 = \$7,350/.test(v.main) || /Why not/.test(v.main)) bad(`under the answer: ${v.lines} lines for the wrong answers, main part "${v.main.slice(0, 90)}"`);
+    if (!/An identified uninsured driver damages your car/.test(v.link) || v.h < 44 || !v.before || v.wide) bad(`the recipe link under the answer: ${JSON.stringify(v)}`);
+    if (v.lines !== 3 || !/\$5,300 − \$300 = \$5,000/.test(v.main) || /Why not/.test(v.main)) bad(`under the answer: ${v.lines} lines for the wrong answers, main part "${v.main.slice(0, 90)}"`);
     await p.evaluate(() => document.querySelector("#quiz .fb .mrq a").scrollIntoView({ block: "center" })); await W(150);
     await tap(p, s, "#quiz .fb .mrq a"); await W(700);
     const o = await p.evaluate(() => { const c = document.querySelector(".mrpanel:not([hidden]) .mr"); return { open: RECIPES.isOpen(), n: c ? c.dataset.n : "" }; });
-    if (!o.open || o.n !== "3") bad(`the link opened ${JSON.stringify(o)}, not recipe 3`);
+    if (!o.open || o.n !== "8") bad(`the link opened ${JSON.stringify(o)}, not recipe 8`);
     await p.evaluate(() => RECIPES.close());
   },
 
@@ -1871,41 +2020,41 @@ const FEATURES = {
     const find = async w => { await p.evaluate(w => { const i = document.querySelector(".mrpanel input"); i.value = w; i.dispatchEvent(new Event("input", { bubbles: true })); }, w); await W(200); return p.$$eval(".mrpanel .mrl", b => b.map(x => x.dataset.n).join(",")); };
     const f1 = await find("trailer"); if (f1 !== "7") bad(`"trailer" finds recipes "${f1}", not 7`);
     await find("");
-    await p.evaluate(() => document.querySelector('.mrpanel .mrl[data-n="1"]').scrollIntoView({ block: "center" })); await W(150); await tap(p, s, '.mrpanel .mrl[data-n="1"]'); await W(400);
+    await p.evaluate(() => document.querySelector('.mrpanel .mrl[data-n="7"]').scrollIntoView({ block: "center" })); await W(150); await tap(p, s, '.mrpanel .mrl[data-n="7"]'); await W(400);
     const cs = () => p.evaluate(() => { const c = document.querySelector(".mrpanel .mr"); if (!c) return null; const g = sel => [...c.querySelectorAll(sel)];
       return { cap: c.querySelector(".mrcap").textContent, pos: c.dataset.step, on: g("ol li.on").map(li => li.dataset.k).join(","), green: g('.mrpic .pc[data-s="g"]').length, orange: g('.mrpic .pc[data-s="O"]').length, drop: g('.mrpic .pc[data-s="O"]').map(e => getComputedStyle(e).transform)[0] || "",
         coins: g('.mrpic .cn[data-s="O"]').length, cut: (() => { const x = c.querySelector('.sl[data-s="o"]'); return x ? getComputedStyle(x.querySelector(".cut")).transform + " " + x.querySelector("text").textContent : ""; })(), dim: g(".mrrow.dim").length, val: g(".mrval").map(b => b.textContent).join("|"), play: c.querySelector(".mrplay").textContent, forms: g(".mrh").map(h => h.textContent).join(" / "),
         keys: g(".mrkrow").length, lines: g(".mrlines li").length, text: c.textContent, low: g("button").filter(b => b.getBoundingClientRect().height < 43.5).length,
         wide: c.scrollWidth > c.clientWidth + 1 || document.scrollingElement.scrollWidth > innerWidth + 1, res: document.querySelector(".calc .cres").textContent }; });
     let c = await cs();
-    if (!c) return bad("a tap on recipe 1 did not open it");
+    if (!c) return bad("a tap on recipe 7 did not open it");
     if (c.forms !== "1. The picture / 2. The calculator, key by key / 3. A worked example") bad(`the three forms: ${c.forms}`);
-    if (c.keys !== 4 || c.lines !== 4 || !/Mock exam 1, Q5/.test(c.text) || !/Trap:/.test(c.text) || !/OAP 1 s\. 6\.4\.2/.test(c.text)) bad(`recipe 1: ${c.keys} rows of keys, ${c.lines} example lines`);
-    if (/\bshare|proportion/i.test(c.text)) bad("recipe 1 says share or proportion");
+    if (c.keys !== 3 || c.lines !== 3 || !/Mock exam 4, Q26/.test(c.text) || !/Trap:/.test(c.text) || !/OAP 1 s\. 2\.4\.1/.test(c.text)) bad(`recipe 7: ${c.keys} rows of keys, ${c.lines} example lines`);
+    if (/\bshare|proportion/i.test(c.text)) bad("recipe 7 says share or proportion");
     if (c.low) bad(`${c.low} buttons in the recipe are under 44px`);
     if (c.wide) bad("the recipe scrolls sideways");
     await W(3200); c = await cs();
     if (c.pos !== "0" || c.on || c.green || c.dim) bad(`the picture moved before a tap: ${JSON.stringify({ pos: c.pos, on: c.on, green: c.green })}`);
     const next = async () => { await p.evaluate(() => document.querySelector(".mrpanel .mrnext").scrollIntoView({ block: "center" })); await W(120); await tap(p, s, ".mrpanel .mrnext"); await W(900); };
     await next(); await next(); c = await cs();
-    if (c.pos !== "2" || c.on !== "1,1" || c.green !== 7 || c.orange !== 3 || !/^Step 2 of 4\s*8,000 × 0\.70 = 5,600/.test(c.cap) || !/\$5,600/.test(c.val)) bad(`step 2 of recipe 1: ${JSON.stringify({ pos: c.pos, on: c.on, green: c.green, orange: c.orange, val: c.val })}`);
+    if (c.pos !== "2" || c.on !== "1,1" || c.green !== 2 || c.orange !== 0 || !/^Step 2 of 3\s*900 − 500 = 400/.test(c.cap) || !/\$3,700\|\$400/.test(c.val)) bad(`step 2 of recipe 7: ${JSON.stringify({ pos: c.pos, on: c.on, green: c.green, orange: c.orange, val: c.val })}`);
     if (!c.dim) bad("the rows step 2 doesn't use are not dimmed");
-    if (!/^matrix\(1, 0, 0, 1, 0, 14\)$/.test(c.drop)) bad(`"100 − 30": your 3 blocks are not cut off the damage (they have not dropped): "${c.drop}"`);
+    if (!/^matrix\(1, 0, 0, 1, 0, 14\) −\$500$/.test(c.cut)) bad(`"4,200 − 500": the deductible is not cut out of the SUV's bar (it has not dropped): "${c.cut}"`);
     // one tap on Play runs the whole picture, from the start, on one screen; what is subtracted is cut off; the words stay few
     await p.evaluate(() => { const c = document.querySelector(".mrpanel .mr"); c._go(0); c.querySelector(".mrplay").scrollIntoView({ block: "center" }); }); await W(200); await tap(p, s, ".mrpanel .mrplay"); await W(1200);
     const one = await p.evaluate(() => { const c = document.querySelector(".mrpanel .mr"), b = c.querySelector(".mrstage").getBoundingClientRect(), v = document.querySelector(".mrpbody").getBoundingClientRect(); return { top: Math.round(b.top - v.top), under: Math.round(v.bottom - b.bottom) }; });
     if (one.top < -1 || one.under < -1) bad(`while it plays, the picture with its sum and buttons is not all on screen: ${JSON.stringify(one)}`);
     await W(7000); c = await cs();
-    if (c.pos !== "4" || c.coins !== 7 || !/DC-PD pays \$5,250/.test(c.val) || !/Again/.test(c.play)) bad(`after one tap on Play: ${JSON.stringify({ pos: c.pos, coins: c.coins, val: c.val, play: c.play })}`);
-    if (!/^matrix\(1, 0, 0, 1, 0, 14\) −\$350$/.test(c.cut)) bad(`the $350 is not cut out of the green bar and dropped: "${c.cut}"`);
+    if (c.pos !== "3" || c.coins !== 2 || !/\$3,700\|\$400\|\|\$4,100/.test(c.val) || !/Again/.test(c.play)) bad(`after one tap on Play: ${JSON.stringify({ pos: c.pos, coins: c.coins, val: c.val, play: c.play })}`);
+    if (!/^matrix\(1, 0, 0, 1, 0, 14\) −\$500$/.test(c.cut)) bad(`the $500 is not cut out of the green bar and dropped: "${c.cut}"`);
     const fit = await p.evaluate(() => { let tall = 0, worst = 0, words = 0, long = ""; const room = document.querySelector(".mrpbody").clientHeight; RECIPES.list.forEach(r => { RECIPES.open(r.n); const c = document.querySelector(".mrpanel .mr");
         for (let k = 1; k <= r.pic.st.length; k++) { c._go(k); const h = Math.round(c.querySelector(".mrstage").getBoundingClientRect().height); if (h > tall) { tall = h; worst = r.n; }
-          const t = c.querySelector(".mrlb").textContent; if (t.split(/\s+/).length > words) { words = t.split(/\s+/).length; long = t; } } }); RECIPES.open(1); return { tall, worst, words, long, room }; });
+          const t = c.querySelector(".mrlb").textContent; if (t.split(/\s+/).length > words) { words = t.split(/\s+/).length; long = t; } } }); RECIPES.open(7); return { tall, worst, words, long, room }; });
     if (fit.tall > fit.room) bad(`the picture of recipe ${fit.worst} with its sum and buttons is ${fit.tall}px tall: more than the ${fit.room}px on screen`);
     if (fit.words > 9) bad(`${fit.words} words under a picture: "${fit.long}"`);
     // a row of keys: the calculator presses them one by one
     await p.evaluate(() => document.querySelectorAll(".mrpanel .mrkrow")[1].scrollIntoView({ block: "center" })); await W(150); await tap(p, s, '.mrpanel .mrkrow[data-k="1"]'); await W(3600); c = await cs();
-    if (c.res !== "5,600" || c.pos !== "2") bad(`a tap on the keys 8000 × 0.70 = left the calculator at "${c.res}" and the picture at "${c.pos}"`);
+    if (c.res !== "400" || c.pos !== "2") bad(`a tap on the keys 900 − 500 = left the calculator at "${c.res}" and the picture at "${c.pos}"`);
     if (await p.evaluate(() => { const a = document.querySelector(".mrpanel").getBoundingClientRect(), b = document.querySelector(".calc").getBoundingClientRect(); return document.body.classList.contains("calcdock") && a.bottom > b.top + 1; })) bad("after a tap on a row of keys the panel still covers the docked calculator");
     await tap(p, s, ".mrpanel .mrback"); await W(300);
     if ((await p.$$eval(".mrpanel .mrl", b => b.length)) !== 32) bad("All recipes did not bring the list back");
@@ -2215,9 +2364,9 @@ const FEATURES = {
       const el = missEl(q, (q.a + 1) % 4, false), pic = el.querySelector(".qpic"), x = el.querySelector(".qxpl summary");
       return { pic: pic && pic.textContent, xpl: x && x.textContent }; });
     if (!f || !f.pic) bad("no fault picture for the DC-PD + Collision question");
-    else for (const w of ["your fault 30%", "70% × $8,000 − 70% × $500 deductible = $5,250", "30% × $8,000 − 30% × $1,000 deductible = $2,100", "you pay $650", "Paid $7,350 ($5,250 + $2,100)"]) if (!f.pic.includes(w)) bad(`fault picture lacks "${w}"`);
+    else for (const w of ["$8,000 damage", "Not your fault → DC-PD. Your fault → Collision.", "Collision pays$2,100", "DC-PD pays$5,250", "−$300", "−$350", "You pay$650"]) if (!f.pic.includes(w)) bad(`fault picture lacks "${w}"`);
     // (b): an explainer worked on other numbers says "Example (…)" in its title under this question
-    if (f && !/Example \(50% at fault\)/.test(f.xpl || "")) bad(`explainer title under the 30% question: "${f && f.xpl}"`);
+    if (f && f.xpl) bad(`the stepped DC-PD explainer is offered beside the one-bar picture: "${f.xpl}"`);   // task 263: one DC-PD picture under the answer; titles that say "Example (…)" are held by the check below
     const xt = await p.evaluate(() => { const out = [];
       Q.concat(MQ).forEach(q => { const t = q.q + " " + q.o[q.a], x = XPL.EXPLAINERS.find(z => z.asks && z.asks.d.includes(q.d) && [].concat(z.asks.re).every(r => r.test(t)) && !(z.asks.not && z.asks.not.test(t)));
         if (!x) return; const shown = XPL.qtitle(x, t);
@@ -2246,7 +2395,7 @@ const FEATURES = {
     // never when the stem's car letters are the reverse of the rule's; a math picture citing one rule shows that crash above its steps
     const f9 = await p.evaluate(() => { const all = Q.concat(MQ), by = id => all.find(q => qid(q.q) === id), kindOf = id => { const q = by(id), d = q && PICS.parse(q); return q ? (d ? d.kind + " " + (d.sk ? d.sk.s : "") : "none") : "missing"; };
       const fdr = all.filter(q => { const d = PICS.parse(q); return d && d.kind === "fdr"; }).length;
-      const math = all.map(q => PICS.figure(q)).filter(f => f && f.dataset.kind === "steps" && f.dataset.fdr && f.querySelector(".pfdr svg")).length;
+      const math = all.map(q => PICS.figure(q)).filter(f => f && (f.dataset.kind === "steps" || f.dataset.kind === "dcpd") && f.dataset.fdr && f.querySelector(".pfdr svg")).length;
       const want = { "15p257n": "fdr 8", "5622r7": "fdr 19 (a)", "1mprt8m": "fdr 18 (b)", "i4glk7": "fdr 9 (3)", "4z9ueb": "fdr 9 (4)", "infqmf": "fdr 6 (2)" }, got = {};
       for (const id of Object.keys(want)) got[id] = kindOf(id);
       const rev = ["ycqqfn", "dzpmtw", "1nkjhze", "1alrmjr", "52o141"].filter(id => /^fdr/.test(kindOf(id)));
@@ -2257,7 +2406,7 @@ const FEATURES = {
     if (f9.math < 9) bad(`only ${f9.math} math pictures show their rule's crash (9 expected)`);
     for (const [id, w] of Object.entries(f9.want)) if (f9.got[id] !== w) bad(`${id}: ${f9.got[id]}, not ${w}`);
     if (f9.rev.length) bad(`a crash whose letters contradict the question (or a rule it doesn't cite): ${f9.rev.join(" ")}`);
-    if (f9.m176 !== "steps 10 (5) true") bad(`176em1h math picture: ${f9.m176}`);
+    if (f9.m176 !== "dcpd 10 (5) true") bad(`176em1h math picture: ${f9.m176}`);
     if (fd && (fd.cite !== "<svg" || !fd.cite2 || fd.none !== null || fd.other !== null)) bad(`picForCite: ${JSON.stringify(fd)}`);
     // task 261: the "?" after the question text: not before the answer, there after it; it opens the picture in the page, full width, right under the
     // question (the answers move down, nothing covers them); the picture placed lower moves up (one copy) and comes back on Close; the text is unchanged
@@ -2276,7 +2425,7 @@ const FEATURES = {
         return { kind: e.querySelector(".qpic") ? e.querySelector(".qpic").dataset.kind : "", after: e.previousElementSibling && e.previousElementSibling.classList.contains("qtext"), pos: getComputedStyle(e).position,
           w: Math.round(r.width), inner: Math.round(inner), above: fresh.bottom <= firstOpt.top + 1, covered, pics: c.querySelectorAll(".qpic").length,
           exp: document.querySelector("#quiz .qhelp").getAttribute("aria-expanded"), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
-      if (!pp || pp.kind !== "fdr") bad(`the "?" picture: ${JSON.stringify(pp)}`);
+      if (!pp || pp.kind !== "dcpd") bad(`the "?" picture: ${JSON.stringify(pp)}`);
       else { if (!pp.after || pp.pos !== "static") bad(`the "?" picture is not in the page right under the question (after the question: ${pp.after}, position ${pp.pos})`);
         if (pp.w < pp.inner - 2) bad(`the "?" picture is not full width: ${pp.w} of ${pp.inner} px`);
         if (!pp.above) bad("the \"?\" picture is not above the answers");
