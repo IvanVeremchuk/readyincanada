@@ -2960,6 +2960,38 @@ const FEATURES = {
     if (!/RIBO's split is of 100 questions: 25 general, 25 habitational, 25 auto, 20 commercial, 5 travel health\. Our mock scales it to 115/.test(mb)) bad("the mock page does not give RIBO's split of 100 and our scaling to 115");
   },
 
+  "Today: the end of a plan task has a button on to the next one (task 333)": async (p, s, bad) => {
+    // task 333: a learner finished task 1 (the Gaps mini mock) from Today and, at the end of its results, found no way on to task 2
+    await go(p, "#plan");
+    await p.evaluate(() => { const d = new Date(Date.now() + 2 * 864e5), z = n => String(n).padStart(2, "0");
+      const v = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; store.set("ribo-examdate", v); $("#examDate").value = v; renderToday(); });
+    await W(300);
+    const first = await p.evaluate(() => (document.querySelector("ol.final li b") || {}).textContent || "");
+    if (!/Gaps/.test(first)) return bad(`task 1 on Today is not the Gaps mini mock: "${first}"`);
+    await tap(p, s, 'ol.final [data-fd="0"]'); await W(600);
+    await p.evaluate(() => { mockStart("gaps"); mock.ans = mock.qs.map((x, k) => k < 4 ? (mq(k).a + 1) % 4 : mq(k).a); mockFinish(); }); await W(800);
+    const r = await p.evaluate(() => { const box = document.querySelector("#mockUI"), b = box.querySelector(".plannext .btn"), last = box.lastElementChild;
+      const x = document.getElementById("xplHead"), bb = b ? b.getBoundingClientRect() : null, ml = box.querySelector("#mMissS");
+      return { t: b ? b.textContent.trim() : "", last: !!last && last.classList.contains("plannext"), below: !!(b && ml && bb.top >= ml.getBoundingClientRect().bottom - 1),
+        aboveX: !!(b && x && x.getBoundingClientRect().top >= bb.bottom - 1), h: bb ? Math.round(bb.height) : 0, sw: document.documentElement.scrollWidth - innerWidth }; });
+    if (r.t !== "Next: 2. Your mistakes ›") return bad(`the end of the Gaps result does not say "Next: 2. Your mistakes ›": "${r.t}"`);
+    if (!r.last || !r.below || !r.aboveX) bad(`the Next button is not at the end of the results, above "Hard rules, step by step": ${JSON.stringify(r)}`);
+    if (r.h < 44 || r.sw > 1) bad(`the Next button is ${r.h}px tall, or the page scrolls sideways (${r.sw}px)`);
+    await tap(p, s, "#mockUI .plannext .btn"); await W(800);
+    const g = await p.evaluate(() => ({ hash: location.hash, topic, q: !!document.querySelector("#quiz .qcard .opts"), mode: document.querySelector("#mockUI").hidden }));
+    if (g.hash !== "#practice" || g.topic !== "review" || !g.q || !g.mode) bad(`the Next button does not start the Review mistakes round: ${JSON.stringify(g)}`);
+    // the end of that round names task 3, from the live plan; after the last task, "Back to Today ›"
+    const e = await p.evaluate(() => { const st = $("#today")._steps; const k3 = st.findIndex((x, j) => j > 1 && !x[4] && x[2] && x[3]);
+      const want = k3 < 0 ? "Back to Today ›" : `Next: ${k3 + 1}. ${plainT(st[k3][0])} ›`;
+      deck = deck.slice(0, 1); i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); i = deck.length; render();
+      const b = document.querySelector("#quiz .plannext .btn"), got = b ? b.textContent.trim() : "";
+      planAt = plainT(st[st.length - 1][0]); const lastHtml = planNext(); planAt = null;
+      return { want, got, last: /Back to Today ›/.test(lastHtml) && /href="#plan"/.test(lastHtml), none: planNext() === "" }; });
+    if (e.got !== e.want) bad(`the end of the Your mistakes round says "${e.got}", not "${e.want}"`);
+    if (!e.last) bad('after the last task the button is not "Back to Today ›"');
+    if (!e.none) bad("a task not started from Today still shows a Next button");
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

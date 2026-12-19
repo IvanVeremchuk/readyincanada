@@ -399,6 +399,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .final li.fnow{position:relative;list-style:none;margin:0 -10px 0 -30px;padding:36px 10px 12px 30px;background:var(--accent-soft);border-radius:12px}
 .final li.fnow::after{content:counter(fstep) ".";position:absolute;left:0;top:36px;width:26px;text-align:right;line-height:24px;font-variant-numeric:tabular-nums}   /* its number, where steps 2-4 have theirs, on the title's line */
 .final li.fnow::before{content:"\25B6\FE0E  Do this next";position:absolute;top:10px;left:30px;margin:0;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--paper,#fff);font-weight:800;font-size:.85em;line-height:1.45;letter-spacing:.02em}
+.plannext{margin:16px 0 8px}.plannext .btn{display:block;width:100%;min-height:48px;padding:14px 16px;font-size:1.05em;text-align:center;box-sizing:border-box}
 .tdnext{display:block;width:100%;min-height:48px;margin-top:14px;padding:14px 16px;font-size:1.05em;text-align:center;box-sizing:border-box} .final .fdtick{display:table;margin:2px 0 4px;padding:1px 10px;border-radius:999px;background:#e3f1ec;color:#0f5e56;font-weight:700;font-size:13.5px}.final .btn{margin-top:6px}
 .today .vtime{margin:0}
 .wnh{margin:12px 0 4px;font-weight:700}.wnl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.wnl li{padding:6px 0 6px 10px;border-left:3px solid var(--line);line-height:1.45}.wnl li.mine{border-left-color:var(--accent)}.wnl .wk{font-weight:800;margin-right:6px}.wnl .wo{font-weight:700}.wnl .wy{font-style:normal;font-size:.85em;font-weight:700;color:var(--accent);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
@@ -1973,7 +1974,7 @@ function render(){
       $("#redoRound").onclick=()=>{redoDeck=ms.map(m=>m[0]);redoFrom="round";topic="mockredo";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}}
     if($("#again"))$("#again").onclick=start;
     if($("#toMixed"))$("#toMixed").onclick=()=>{topic="smart";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)};
-    $("#counter").textContent="";drawScores();buildFilters();return}
+    box.insertAdjacentHTML("beforeend",planNext());$("#counter").textContent="";drawScores();buildFilters();return}
   if(picksDeck!==deck){picks=[];picksDeck=deck}   // a new deck (a round, a redo, a test) starts with no answers
   const q=deck[i];answered=false;saveRound(null);
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
@@ -2291,6 +2292,7 @@ function mockResult(r){
   if(wrong.length)$("#mRedoW").onclick=()=>redo(wrong);
   if(skipped.length)$("#mRedoS").onclick=()=>redo(skipped);
   $("#mAgain").onclick=()=>{mock=null;mockIntro()};
+  box.insertAdjacentHTML("beforeend",planNext());
   under(box);
 }
 
@@ -2633,6 +2635,17 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
     else{groups.forEach((g,k)=>{let at=marks[k];g.forEach(e=>{at.after(e);at=e})});d.hidden=true}}})();
 
 /* ---------- the last 7 days: a fixed order of things that already exist, one button each ---------- */
+/* task 333: at the end of a task started from Today's plan, "Next: 2. Your mistakes ›" starts the task after it, read from the live plan;
+   after the last task, "Back to Today ›". planAt: the title of the plan step that was started. */
+let planAt=null;
+const plainT=t=>String(t).replace(/<[^>]+>/g,"").trim();
+function planNext(){if(planAt==null)return"";renderToday();const st=($("#today")||{})._steps;if(!st||!st.length)return"";
+  const e=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+  let at=st.findIndex(x=>plainT(x[0])===planAt);if(at<0)at=st.findIndex(x=>plainT(x[0]).startsWith(planAt.replace(/ \(\d+\)$/,"")));
+  const k=st.findIndex((x,j)=>j>at&&!x[4]&&x[2]&&x[3]);
+  return`<div class="plannext">${k<0?`<a class="btn" href="#plan" data-noabbr>Back to Today ›</a>`:`<button class="btn" type="button" data-plannext="${k}" data-noabbr>Next: ${k+1}. ${e(plainT(st[k][0]))} ›</button>`}</div>`}
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-plannext]");if(!b)return;const st=($("#today")||{})._steps||[],x=st[+b.dataset.plannext];
+  if(!x||!x[3])return;planAt=plainT(x[0]);x[3]()});
 function todayNext(){const ed=$("#examDate"),cal=ed?examDays(ed.value):null;if(cal==null||cal<1||cal>7)return"";
   renderToday();const n=($("#today")||{})._next,e=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
   return`<a class="btn tdnext" href="#plan" data-noabbr>Back to today's plan${n?`: next is ${e(n)}`:": every step is done"}</a>`}
@@ -2695,10 +2708,10 @@ function finalDays(box,left,mist){
         :`<li${k===firstTodo?' class="fnow" aria-current="step"':""}><b>${x[0]}</b>${x[1]}${bt}</li>`}).join("")}</ol>`:"");
   if(left<=0){const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");
     let n=h&&h.nextElementSibling;while(n&&(n.matches("ol.vtime")||n.matches(".pace"))){box.appendChild(n.cloneNode(true));n=n.nextElementSibling}}
-  box.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>steps[+b.dataset.fd][3]())}
+  box._steps=steps;box.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>{planAt=plainT(steps[+b.dataset.fd][0]);steps[+b.dataset.fd][3]()})}
 
 /* ---------- Today: one next step + daily goals ---------- */
-function renderToday(){const box=$("#today");if(!box)return;
+function renderToday(){const box=$("#today");if(!box)return;box._steps=null;
   let seen=0;Q.forEach(q=>{if(stats[q.id])seen++});const mist=mistakes().length;
   const lm=log.mocks.length?log.mocks[log.mocks.length-1]:null,daysSinceMock=lm?(Date.now()-lm.t)/864e5:999;
   const d=log.days[today()]||{a:0,c:0,m:0},cardsToday=(d.k||0);
