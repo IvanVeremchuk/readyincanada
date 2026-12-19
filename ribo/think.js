@@ -136,7 +136,23 @@ const TERMS={
  opt28:["Optional benefits, s. 28 (1)","extra accident benefits a client can buy; each paragraph (para.) is one option. Para. 3: up to $130,000 plus HST instead of $65,000 for a non-catastrophic impairment; paras. 4 and 5 are bigger options"],
  hst:["HST","Harmonized Sales Tax, added on top of the limit"],
  priority:["Priority","in an Uninsured Automobile claim for both injury and car damage, injuries have first claim on 95% of the money and the car on 5% (OAP 1 5.5)"],
- threeD:["3-D policy","Dishonesty, Disappearance, Destruction: employee dishonesty plus money and securities"]};
+ threeD:["3-D policy","Dishonesty, Disappearance, Destruction: employee dishonesty plus money and securities"],
+ // task 276: common words that had no glossary line. Each line is the site's own law page or lesson text, with its cite; the name is the word as the text has it
+ // (gloss.js looks for it; "Certificate", "Cancellation" and "Pro-rata" link only where the auto policy's meaning is the one meant: GATE in gloss.js)
+ cert:["Certificate (auto policy)","the Certificate of Automobile Insurance, the written summary of your insurance: your name, your described cars, the coverages you bought, the premiums and the period of cover (OAP 1, 1.3)"],
+ cancel:["Cancellation (auto policy)","you can cancel any time by telling the insurer (short rate); the insurer may cancel in the first 60 days only for a reason it has filed with FSRA, after 60 days only for one of four reasons (OAP 1, 1.7.1, 1.7.2)"],
+ shortrate:["Short-rate","when you cancel, the premium you owe includes the insurer's handling costs (OAP 1, 1.7.1)"],
+ prorata:["Pro-rata","when the insurer cancels, you pay only for the days you were covered: half the period over means half the premium (OAP 1, 1.7.2)"],
+ negl:["Negligence","carelessness that causes harm to someone (the Laws page's plain words at OAP 1, 2.2.4)"],
+ misrep:["Misrepresentation","a false statement to the insurer; if material (important enough to change its decision), the insurer can void the policy or refuse the claim (the Laws page at OAP 1, 4.3; Lesson 1)"],
+ nondisc:["Non-disclosure","hiding an important fact from the insurer, which can then treat the policy as if it never existed (void it) or refuse the claim (Lesson 1)"],
+ attcare:["Attendant care","one of the three standard accident benefits: it helps pay for an aide or attendant to look after you (OAP 1, 4.1.1)"],
+ adjuster:["Adjuster","the person who checks the claim for the insurer and decides coverage; the broker never promises coverage (Lesson 7)"],
+ nonearn:["Non-earner","an optional accident benefit for a complete inability to carry on a normal life: not for the first 4 weeks, not before age 18, not more than 104 weeks after the accident (SABS s. 12 (1), (3))"],
+ caregiv:["Caregiver","an optional accident benefit for the unpaid primary caregiver who lived with a person in need of care and now has a substantial inability to give that care (SABS s. 13 (1))"],
+ rebate:["Rebate","giving a client back all or part of the premium the policy sets: misconduct. A dividend, bonus, profit or savings the policy provides for is allowed (Reg. 991 s. 15 (1), para. 4)"],
+ induce:["Inducement","a payment, allowance, gift or thing of value offered to get someone to insure: misconduct (Reg. 991 s. 15 (1), para. 3)"],
+ commiss:["Commission","the brokerage's own earned money on a premium; only it may be moved from the trust account to its general account (Reg. 991 s. 16 (4), para. 5)"]};
 const THINK=[
 ["Q",5,"earned $20 million in premiums",["lossratio"],
  ["Loss ratio = claims ÷ premiums.","$14 million ÷ $20 million = 0.70, so 70%."],

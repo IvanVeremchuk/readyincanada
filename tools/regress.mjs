@@ -1750,6 +1750,33 @@ const FEATURES = {
   // task 242: "Your turn" under a step-by-step explainer gets the same Calculator button as a math question in Practice or a mock
   // task 245: the math recipes in three forms (recipes.js): a picture that plays only when tapped, the calculator keys one by one, a worked example.
   // A panel beside the calculator, a Cards deck, and a button on every recipe card of #last. The words and sums are the checked cards' own (last-look.html).
+  // task 276: common words that had no glossary line now have one, each from the site's own law page or lesson text with its cite;
+  // "income replacement" and "catastrophic" find their full entries; words with two meanings link only where the auto policy's one is meant
+  "Glossary: lines for common words, each with its cite, and no link where the word means something else": async (p, s, bad) => {
+    await go(p, "#practice"); await W(500);
+    const NEW = [["Certificate (auto policy)", "certificate"], ["Cancellation (auto policy)", "cancellation"], ["Short-rate", "short-rate"], ["Pro-rata", "pro-rata"], ["Negligence", "negligence"], ["Misrepresentation", "misrepresentation"], ["Non-disclosure", "non-disclosure"], ["Attendant care", "attendant care"], ["Adjuster", "adjuster"], ["Non-earner", "non-earner"], ["Caregiver", "caregiver"], ["Rebate", "rebate"], ["Inducement", "inducement"], ["Commission", "commission"]];   // the entry's name, the word the text has
+    const r = await p.evaluate(NEW => { const out = { bad: [] }, forms = GLOSSLINK.forms();
+      NEW.forEach(([name, word]) => { const e = GLOSSARY.find(name), f = forms.get(word);
+        if (!e || e.name !== name) return out.bad.push(name + ": no glossary entry");
+        if (!f || f.name !== name) out.bad.push(`"${word}" in the text does not find ${name}`);
+        if (!/\((?:[^()]|\([^()]*\))*(OAP 1|SABS s\.|Reg\. 991 s\.|Lesson \d)(?:[^()]|\([^()]*\))*\)\.$/.test(e.meaning)) out.bad.push(name + ": its line ends with no cite");
+        if (/\bshares?\b|proportion/i.test(e.meaning)) out.bad.push(name + ": says share or proportion");
+        if (e.meaning.split(/\s+/).length > 45) out.bad.push(name + ": " + e.meaning.split(/\s+/).length + " words"); });
+      [["income replacement", "Income Replacement Benefit"], ["catastrophic", "Catastrophic impairment"]].forEach(([w, n]) => { const f = forms.get(w); if (!f || f.name !== n) out.bad.push(`"${w}" does not find ${n}`); });
+      // the same word, two meanings: [text, the entry it must link, or "" for none]
+      const box = document.createElement("div"); box.id = "t276"; document.querySelector("#v-practice").appendChild(box);
+      const T = [["Trip cancellation pays the non-refundable costs when she cannot travel.", "Trip cancellation"], ["Her travel policy has cancellation cover.", ""], ["Under OAP 1 the insurer must send its notice of cancellation by registered mail.", "Cancellation (auto policy)"],
+        ["The landlord asks the tenant for a certificate of insurance naming the landlord.", ""], ["RIBO may revoke the broker's certificate of registration.", ""], ["His trailer is not shown on his Certificate, but his car is.", "Certificate (auto policy)"],
+        ["Both policies cover the loss, so the two insurers pay pro rata by their limits.", ""], ["When the insurer cancels, the refund is pro-rata.", "Pro-rata"], ["When she cancels, the refund is short rate.", "Short-rate"],
+        ["The adjuster, not the broker, decides coverage.", "Adjuster"], ["She has the optional non-earner benefit.", "Non-earner"], ["The injury is catastrophic.", "Catastrophic impairment"]];
+      T.forEach(([t]) => { const q = document.createElement("p"); q.textContent = t; box.appendChild(q); }); GLOSSLINK.run(box);
+      [...box.children].forEach((q, i) => { const a = q.querySelector("abbr.gl"), got = a ? a.dataset.g : "", want = T[i][1];
+        if (got !== want) out.bad.push(`"${T[i][0].slice(0, 44)}…" links "${got}", not "${want}"`);
+        else if (a && a.title !== GLOSSARY.find(want).meaning) out.bad.push(want + ": the link's line is not the glossary's"); });
+      box.remove(); return out; }, NEW);
+    if (r.bad.length) bad(r.bad.slice(0, 8).join("; "));
+  },
+
   // task 272: the 40 longest mock explanations were cut to the rule, the sum and one short line per wrong answer;
   // a sum that has a math recipe links to that recipe's picture, under the answer and in a mock's results
   "Mock explanations cut short: rule, sum, one line per wrong answer, and a link to the recipe's picture": async (p, s, bad) => {

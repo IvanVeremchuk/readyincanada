@@ -50,7 +50,8 @@ const STOP=new Set(["building","equipment","stock","registered","limit","premium
 const PART=new Set(["peril","hazard","burglary","robbery","obligee","surety","claims-made","first-party","third-party"]);
 const GATE={required:/co-?insurance|coinsurance/i,carried:/co-?insurance|coinsurance/i,   // everyday words: only where co-insurance is the subject
   // words with a second meaning in the question bank: the auto policy's line only where the block is about it (task 276)
-  "pro rata":/cancel|refund/i,cancellation:/OAP 1|auto|short rate|pro rata|registered mail|Statutory Condition/i,certificate:/automobile|OAP 1|described|auto policy|your car/i};
+  // pro rata: refunds, not two policies paying by their limits; cancellation: an auto policy's, never a trip's; certificate: the policy's own "Certificate", not a certificate of insurance or of registration
+  "pro rata":/cancel|refund/i,"pro-rata":/cancel|refund/i,cancellation:/^(?![\s\S]*\b(trip|travel))[\s\S]*(OAP|\bauto(mobile)?\b|short[- ]rate|pro[- ]rata|registered mail|Statutory Condition|\bcars?\b)/i,certificate:/Certificate of Automobile Insurance|[a-z,] Certificate\b(?! of )/};
 const gateOf=w=>{const k=w.toLowerCase();return GATE[k]||GATE[k.replace(/s$/,"")]||GATE[k.replace(/es$/,"")]};   // plurals use their singular's gate
 const SKIP="h1,h2,h3,h4,h5,svg,script,style,textarea,input,select,option,abbr,a,button,label,summary,nav,code,title,.sr,.abx,.abtip,.qfig,.figdef,.fgb,.spx,.opts[data-noabbr],#fcard,#v-laws,#v-sources,[data-nogloss],.wy,.k";
 const WHOLE=".sp,.explain,.qtext,.opt,.mbody,.legend,.wn";   // a picture, an explanation, a question or one answer is one block
