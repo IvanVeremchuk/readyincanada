@@ -1978,8 +1978,9 @@ const FEATURES = {
     await go(p, "#practice"); await W(500);
     const CUT = [["exam1", 9, 3], ["exam4", 17, 0], ["exam4", 7, 0], ["exam5", 30, 4], ["exam5", 20, 5], ["gaps", 15, 3], ["exam4", 73, 0], ["exam3", 71, 3], ["exam5", 36, 3], ["exam5", 11, 4], ["exam5", 52, 8], ["exam5", 0, 6], ["exam5", 106, 0], ["exam4", 3, 0], ["exam4", 110, 0], ["exam1", 35, 0], ["exam5", 19, 4], ["exam4", 114, 5], ["exam5", 61, 0], ["exam5", 78, 0], ["exam4", 12, 0], ["exam5", 57, 0], ["exam3", 29, 0], ["exam1", 11, 0], ["exam1", 25, 4], ["exam5", 60, 0], ["exam3", 13, 0], ["exam3", 4, 0], ["exam4", 49, 4], ["exam3", 15, 4], ["exam5", 45, 0], ["exam1", 28, 0], ["exam2", 27, 0], ["exam3", 89, 2], ["exam4", 4, 0], ["exam5", 29, 0], ["exam1", 47, 0], ["exam2", 25, 0], ["exam4", 74, 0], ["exam5", 10, 18]];   // file, place in the file (from 0), math recipe (0 = none)
     const CUT2 = [["exam2", 33, 0], ["exam3", 90, 0], ["exam5", 108, 0], ["exam5", 14, 0], ["exam5", 51, 0], ["exam2", 15, 0], ["exam2", 23, 0], ["exam3", 18, 0], ["exam3", 81, 0], ["exam4", 100, 14], ["exam5", 49, 0], ["exam4", 65, 0], ["exam5", 25, 0], ["exam5", 33, 0], ["exam5", 4, 0], ["exam1", 38, 0], ["exam3", 10, 0], ["exam3", 5, 0], ["exam5", 112, 0], ["exam5", 93, 0], ["exam3", 31, 0], ["exam3", 78, 0], ["exam5", 101, 0], ["exam5", 2, 0], ["exam5", 89, 24], ["exam1", 10, 0], ["exam3", 43, 0], ["exam3", 83, 0], ["exam4", 15, 0], ["exam4", 21, 0], ["exam5", 7, 0], ["exam2", 16, 0], ["exam3", 36, 0], ["exam3", 38, 0], ["exam3", 65, 0], ["exam3", 68, 0], ["exam4", 37, 0], ["exam4", 57, 0], ["exam4", 8, 0], ["exam5", 68, 0]];   // task 285: the next 40, cut the same way
-    const r = await p.evaluate(([CUT, CUT2]) => { const out = { bad: [], links: 0, dx: 0 }, words = t => t.trim().split(/\s+/).length;
-      CUT.concat(CUT2).forEach(([f, i, mr]) => { const q = window.RIBO_MOCKS[f].q[i], id = f + " Q" + (i + 1), w = whyNot(q);
+    const CUT3 = [["gaps", 13, 0], ["exam3", 20, 0], ["exam3", 55, 0], ["exam3", 66, 0], ["exam4", 18, 0], ["exam4", 78, 0], ["exam5", 64, 0], ["exam5", 79, 0], ["exam1", 17, 0], ["exam2", 30, 0], ["exam3", 25, 0], ["exam3", 40, 0], ["exam3", 49, 0], ["exam3", 52, 0], ["exam3", 98, 0], ["exam4", 66, 0], ["exam4", 84, 0], ["exam5", 24, 0], ["exam5", 97, 0], ["exam1", 92, 0], ["exam2", 90, 0], ["exam3", 104, 0], ["exam3", 34, 0], ["exam3", 99, 0], ["exam4", 42, 0], ["exam5", 73, 0], ["exam2", 105, 13], ["exam2", 50, 0], ["exam3", 23, 0], ["exam3", 30, 0], ["exam3", 32, 0], ["exam5", 17, 0], ["exam5", 50, 0], ["exam5", 54, 0], ["exam5", 59, 0], ["exam5", 80, 0], ["exam1", 16, 0], ["exam1", 41, 0], ["exam1", 93, 0], ["exam2", 106, 0]];   // task 287: the third 40
+    const r = await p.evaluate(([CUT, CUT2, CUT3]) => { const out = { bad: [], links: 0, dx: 0 }, words = t => t.trim().split(/\s+/).length;
+      CUT.concat(CUT2, CUT3).forEach(([f, i, mr]) => { const q = window.RIBO_MOCKS[f].q[i], id = f + " Q" + (i + 1), w = whyNot(q);
         if (!w || w.items.length !== 3 || w.items.some(it => it.ois.length !== 1)) out.bad.push(id + ": not one line per wrong answer");
         if (/\bshares?\b|proportion/i.test(q.e)) out.bad.push(id + ": says share or proportion");
         if (words(q.e) > 115) out.bad.push(id + ": " + words(q.e) + " words");
@@ -1990,11 +1991,15 @@ const FEATURES = {
         else if (a) out.bad.push(id + ": a recipe link with no recipe");
         if (el.querySelectorAll(".mbody .wnl li").length !== 3) out.bad.push(id + ": the mock result does not list three wrong answers"); });
       out.all = new Set(MQ.filter(q => q.mr)).size; out.words = CUT.reduce((n, [f, i]) => n + words(window.RIBO_MOCKS[f].q[i].e), 0); out.words2 = CUT2.reduce((n, [f, i]) => n + words(window.RIBO_MOCKS[f].q[i].e), 0);
-      out.n = new Set(CUT.concat(CUT2).map(x => x[0] + x[1])).size; return out; }, [CUT, CUT2]);
+      out.words3 = CUT3.reduce((n, [f, i]) => n + words(window.RIBO_MOCKS[f].q[i].e), 0);
+      out.law = [window.RIBO_MOCKS.exam3.q[68].e.includes("unless the insurance is replaced or the Manager is satisfied first (Reg. 991 s. 20 (3); s. 20 (4))"), window.RIBO_MOCKS.exam3.q[36].e.includes("(OAP 1 s. 6.7.3; s. 7.8)")];
+      out.n = new Set(CUT.concat(CUT2, CUT3).map(x => x[0] + x[1])).size; return out; }, [CUT, CUT2, CUT3]);
     if (r.bad.length) bad(r.bad.slice(0, 8).join("; "));
-    if (r.links !== 7 || r.dx !== 13 || r.all !== 18 || r.n !== 80) bad(`${r.links} cut explanations link a recipe, ${r.dx} show the one-bar DC-PD picture and ${r.all} mock questions carry a recipe, not 7, 13 and 18; ${r.n} of 80 listed once`);
+    if (!r.law[0] || !r.law[1]) bad(`two law lines are not whole: mock 3 Q69 ${r.law[0] ? "ok" : "lost 'or the Manager is satisfied first' (Reg. 991 s. 20 (4))"}, mock 3 Q37 ${r.law[1] ? "ok" : "does not cite s. 7.8 for the Section 7 appraisal"}`);
+    if (r.links !== 8 || r.dx !== 14 || r.all !== 19 || r.n !== 120) bad(`${r.links} cut explanations link a recipe, ${r.dx} show the one-bar DC-PD picture and ${r.all} mock questions carry a recipe, not 8, 14 and 19; ${r.n} of 120 listed once`);
     if (r.words > 3395) bad(`the 40 explanations are ${r.words} words together (5,369 before the cut)`);
     if (r.words2 > 3604) bad(`the next 40 explanations are ${r.words2} words together (4,707 before the cut)`);
+    if (r.words3 > 3484) bad(`the third 40 explanations are ${r.words3} words together (4,490 before the cut)`);
     // under an answer in Practice: the rule and the sum, three lines, and the link before "Next question"; a tap opens that recipe's picture
     const a = await p.evaluate(() => { const q = window.RIBO_MOCKS.exam5.q[52]; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
     await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
