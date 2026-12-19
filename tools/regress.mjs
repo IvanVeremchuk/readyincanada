@@ -2296,6 +2296,20 @@ const FEATURES = {
     const o = await p.evaluate(() => $("#mPace").textContent);
     if (!/^On pace: question 4[78] by now$/.test(o)) bad(`on question 46 the pace line reads "${o}"`);
   },
+  // task 299: twelve lines of the "Everything on the exam" grids keep the condition a fact-check found missing (each read in ribo/laws first:
+  // OAP 1 s. 1.7.2 to 1.7.4, 4.1.1, 4.1.2, 5.5, 6.1, 6.4.2, 6.4.3, 7.1.1, 7.2.3, 7.3; Stat. Cond. 6, 7; SABS s. 18; Reg. 668 s. 2, 5, 6, 20; Reg. 991 s. 14 rule 7.1, 16 (4))
+  "Topic grids: twelve lines keep their condition": async (p, s, bad) => {
+    await go(p, "#plan"); await W(300);
+    const r = await p.evaluate(HOLD => { const all = []; TOPICS.forEach(t => t.groups.forEach(g => g.items.forEach(it => all.push(it)))); const out = [];
+      HOLD.forEach(([label, must, never]) => { const it = all.filter(x => x[0] === label); if (it.length !== 1) { out.push(`${it.length} items called "${label}"`); return; }
+        must.forEach(m => { if (!it[0][2].includes(m)) out.push(`"${label}" lost "${m}"`); }); never.forEach(m => { if (it[0][2].includes(m)) out.push(`"${label}" says "${m}" again`); });
+        if (it[0][2].trim().split(/\s+/).length > 75) out.push(`"${label}" is ${it[0][2].trim().split(/\s+/).length} words`); });
+      const banned = all.filter(x => /\bshare\b|\bshares\b|\bshared\b/i.test(x[2])).map(x => x[0]); if (banned.length) out.push("says share: " + banned.join(", "));
+      return { out, n: all.length }; }, [["Trust account", ["within 3 banking days at the latest", "only on the terms it was received under", "Only money that belongs to the brokerage"], ["never to cover rent"]], ["Disclose conflicts", ["in writing", "rule 7.1"], []], ["4 · Accident benefits", ["unless they are a named insured (or the spouse or dependant of one) on another policy", "or the policy of a car they were in or that hit them covers them"], []], ["7 · Your car", ["theft by someone in your household or by an employee", "only damage DCPD doesn't cover"], []], ["47R · Optional benefits", ["agrees in writing to drop or change them", "can't be bought back"], ["Buys back"]], ["49 · DCPD opt-out", ["elects in writing", "can't offer or issue Collision or Upset"], ["for a lower premium"]], ["Fault Determination Rules", ["the diagrams only illustrate them", "A stopped or moving forward", "the ordinary rules of law decide (s. 5 (1), 20 (2))"], ["premiums"]], ["DCPD = damage × % not at fault", ["minus the same % of the DCPD deductible", "$6,000 − $375 = $5,625", "only if you bought Collision"], ["DCPD pays $6,000"]], ["95% injuries, 5% car", ["A priority, not a fixed split", "the most paid is $200,000: $190,000 and $10,000"], []], ["Statutory conditions", ["written notice within 7 days, a statutory declaration within 90", "after two earlier notices"], ["Proof of loss for the car within 90 days"]], ["Mandatory benefits (2026)", ["$3,500 plus HST for a minor injury", "$65,000 plus HST for other injuries", "$1,000,000 plus HST"], ["for most injuries"]], ["Take All Comers", ["refuse or not renew only on grounds it has filed", "in the first 60 days only for a filed reason", "the four reasons in OAP 1, 1.7.2"], ["refuse, cancel or not renew"]]]);
+    if (r.n < 120) bad(`only ${r.n} items in the grids`);
+    if (r.out.length) bad(r.out.slice(0, 8).join("; "));
+  },
+
   "Formula sheet: from Today and the exam-day card, one printed page, examples match their mocks": async (p, s, bad) => {
     // task 163: every cited mock question exists and its right answer is the one the sheet shows; the sheet prints on one page
     await go(p, "#plan");
