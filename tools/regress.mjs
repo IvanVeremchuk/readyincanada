@@ -2998,7 +2998,7 @@ const FEATURES = {
       const note = f => { const b = document.querySelectorAll("#tracks .trk")[TRACKS.findIndex(t => t.f.startsWith(f))];
         const e = b && b.querySelector(".told"); return e ? e.textContent : ""; };
       return { sum: L ? L.querySelector("summary").textContent : "", n: li.length, noCite: li.filter(x => !/\((Reg\. 991|OAP 1|SABS|Exam Rules|Lesson 4)[^)]*\)/.test(lt(x)) && !/^OPCF/.test(lt(x))).map(x => lt(x).slice(0, 50)), abbr: L ? L.querySelectorAll("abbr,.abx").length : -1,
-        t16: note("16-"), t00: note("00-"), t01: note("01-"), t27: note("27-"), t08: note("08-"), short: li.every(x => lt(x).split(/\s+/).length <= 30),
+        t16: note("16-"), t00: note("00-"), t01: note("01-"), t27: note("27-"), t08: note("08-"), short: li.every(x => lt(x).split(/\s+/).length <= 30), rules: li.map(lt),
         banned: li.filter(x => /\b(share|proportion)/i.test(x.textContent)).length, sw: document.documentElement.scrollWidth - innerWidth }; });
     if (!/Older recordings\..*Nov 30 to Dec 17.*The site's text wins/.test(r.sum)) bad(`the Listen tab does not say the recordings are older: "${r.sum.slice(0, 120)}"`);
     if (r.n !== 13) bad(`${r.n} changed rules listed, not 13`);
@@ -3006,6 +3006,13 @@ const FEATURES = {
     if (!r.short) bad("a changed rule runs over 30 words");
     if (r.abbr) bad(`${r.abbr} abbreviations expanded inside the list (it is data-noabbr, to stay short)`);
     if (r.banned) bad('"share" or "proportion" in the list');
+    // task 337: five rules keep the law's condition (HQ's check against ribo/laws)
+    for (const [no, want, not] of [[1, /money that is the brokerage's own may move to its general account \(Reg\. 991 s\. 16 \(4\) paras\. 4, 5\)/, /earned commission/],
+        [3, /^Unpaid premium, first notice: 10 days in person, by courier, or electronic if agreed; 30 by registered mail/, null],
+        [6, /^OPCF 19 is not a current form; use OPCF 19A/, /is now OPCF 19A/],
+        [8, /made or renewed from July 1, 2026; a renewal keeps it unless declined in writing \(SABS s\. 2 \(1\.0\.1\), \(1\.0\.2\)\)/, null],
+        [10, /a statutory declaration within 90 days after the loss \(OAP 1, Statutory Condition 6 \(1\) \(c\)\)/, /if (the insurer )?ask/]]) {
+      const t = r.rules[no - 1] || ""; if (!want.test(t) || (not && not.test(t))) bad(`rule ${no} does not keep the law's condition: "${t.slice(0, 120)}"`); }
     if (r.t16 !== "Older recording: rules 4, 6, 7, 8, 9 changed (list above)") bad(`track 16's note: "${r.t16}"`);
     if (r.t08 !== "Older recording: rules 11, 13 changed (list above)") bad(`track 08's note: "${r.t08}"`);
     if (r.t27 !== "Older recording: some rules changed; the site's text wins") bad(`track 27's note: "${r.t27}"`);
