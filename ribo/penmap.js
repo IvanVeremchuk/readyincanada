@@ -12,13 +12,13 @@
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 /* each number with the law line it comes from: [law, map part, the line's section, a pattern the line must match] */
 const CELL={
- "1i":{n:"$25,000",who:"Road 1 · individual member",src:["reg991","disc","22",/\$25,000/],cite:"Reg. 991 s. 22",fb:"If the member is an individual, the maximum is $25,000."},
- "1c":{n:"$100,000",who:"Road 1 · a member that is not an individual (e.g. a brokerage)",src:["reg991","disc","22",/\$100,000/],cite:"Reg. 991 s. 22",fb:"Maximum fine for misconduct: $100,000."},
- "2i":{n:"$100,000",sub:"or jail up to 6 months, or both",who:"Road 2 · a person",src:["rib","offence","s. 34 (1)",/\$100,000/],cite:"RIB Act s. 34 (1)",fb:"On conviction: a fine of $100,000, or jail for up to 6 months, or both."},
- "2c":{n:"$200,000",who:"Road 2 · a corporation",src:["rib","offence","s. 34 (2)",/\$200,000/],cite:"RIB Act s. 34 (2)",fb:"A corporation: a maximum of $200,000 instead."}};
+ "1i":{n:"$25,000",sub:"most the Discipline Committee can fine",who:"Road 1 · an individual member (a registered broker)",src:["reg991","disc","22",/\$25,000/],cite:"Reg. 991 s. 22",fb:"If the member is an individual, the maximum is $25,000."},
+ "1c":{n:"$100,000",sub:"most the Discipline Committee can fine",who:"Road 1 · a member that is not an individual (e.g. a brokerage)",src:["reg991","disc","22",/\$100,000/],cite:"Reg. 991 s. 22",fb:"Maximum fine for misconduct: $100,000."},
+ "2i":{n:"$100,000",sub:"court: a fine, or jail up to 6 months, or both",who:"Road 2 · a person",src:["rib","offence","s. 34 (1)",/\$100,000/],cite:"RIB Act s. 34 (1)",fb:"On conviction: a fine of $100,000, or jail for up to 6 months, or both."},
+ "2c":{n:"$200,000",sub:"most a court can fine a corporation",who:"Road 2 · a corporation",src:["rib","offence","s. 34 (2)",/\$200,000/],cite:"RIB Act s. 34 (2)",fb:"A corporation: a maximum of $200,000, in place of the $100,000."}};
 const ROAD={
  "1":{who:"Road 1 · RIBO Discipline Committee",rows:[["rib","discipline","s. 18 (5)",/^Penalties/,"RIB Act s. 18 (5)"]],more:"Jail is not on its list."},
- "2":{who:"Road 2 · Court, an offence under the RIB Act",rows:[["rib","offence","s. 34 (1)",/offence/,"RIB Act s. 34 (1)"],["rib","offence","s. 34 (3)",/5 years/,"RIB Act s. 34 (3)"]]}};
+ "2":{who:"Road 2 · Court, an offence under the RIB Act (the Registered Insurance Brokers Act)",rows:[["rib","offence","s. 34 (1)",/offence/,"RIB Act s. 34 (1)"],["rib","offence","s. 34 (3)",/5 years/,"RIB Act s. 34 (3)"]]}};
 function lawLine(src){const [law,part,sec,re]=src;try{const P=window.LAWS&&LAWS.items[law]&&LAWS.items[law].data.MAP.find(p=>p.id===part);
   const l=P&&P.lines.find(a=>a[1]===sec&&re.test(a[0]));return l?l[0]:null}catch(e){return null}}
 
@@ -42,7 +42,8 @@ const CSS=`.pm{--xbg:#0f1a1f;--xcard:#16252b;--xline:#24383f;--xtext:#e8f1f0;--x
 .pm .pmc[data-k^="1"]{--c:var(--r1)} .pm .pmc[data-k^="2"]{--c:var(--r2)}
 .pmc b{font-size:min(28px,6.2cqi);line-height:1.1;color:var(--c);white-space:nowrap}
 .pmc small{display:block;margin-top:3px;font-size:12px;line-height:1.25;color:var(--xtext);font-weight:600}
-.pm .pmroad,.pm .pmc{position:relative} .pm .on,.pm .lit{box-shadow:0 0 0 3px #fff}
+.pm .pmroad,.pm .pmc{position:relative} .pm .on,.pm .lit{box-shadow:0 0 0 3px #fff} .pm .pick{box-shadow:0 0 0 3px #e06c52}
+.pmpick{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:var(--xcard);border-left:4px solid #e06c52;font-size:14px;line-height:1.4}
 .pm .lit::after{content:"";position:absolute;inset:-3px;border-radius:14px;box-shadow:0 0 18px 6px rgba(255,255,255,.45);opacity:0;pointer-events:none}
 .pmtip{min-height:44px;margin:12px 0 0;padding:9px 12px;border-radius:10px;background:var(--xcard);border-left:4px solid var(--xline);font-size:15px;line-height:1.4}
 .pmtip.hint{background:none;border-left-color:transparent;color:var(--xmuted);font-size:14px;padding:9px 0;text-align:center}
@@ -76,27 +77,28 @@ const CORP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V4
 /* the map: opts.lit = the question's cell or road (see q.pm above) */
 function el(opts){style();opts=opts||{};const lit=String(opts.lit||"");
   const root=document.createElement("div");root.className="pm";root.dataset.noread="";root.dataset.noabbr="";root.dataset.nogloss="";root.setAttribute("data-nocite","");
-  root.setAttribute("role","group");root.setAttribute("aria-label","Fines and jail under the RIB Act: two roads. Road 1, RIBO's Discipline Committee: individual member $25,000, other member $100,000. Road 2, a court: a person $100,000 or jail up to 6 months or both, a corporation $200,000.");
+  root.setAttribute("role","group");root.setAttribute("aria-label","Fines and jail under the RIB Act: two roads. Road 1, RIBO, the brokers' regulator, its Discipline Committee: at most $25,000 for an individual member, $100,000 for another member. Road 2, a court, an offence under the RIB Act: a fine of $100,000 or jail up to 6 months or both, a corporation at most $200,000.");
   const cell=k=>{const c=CELL[k];return `<button type="button" class="pmc" data-k="${k}" aria-pressed="false"><b>${c.n}</b>${c.sub?`<small>${esc(c.sub)}</small>`:""}</button>`};
   root.innerHTML=`<div class="pmg">
 <div class="pmstart">Broke a rule</div>
 <svg class="pmroads" viewBox="0 0 200 30" aria-hidden="true"><path class="p1" pathLength="1" d="M100 0 C100 16 50 12 50 30"/><path class="p2" pathLength="1" d="M100 0 C100 16 150 12 150 30"/></svg>
-<button type="button" class="pmroad" data-k="1" aria-pressed="false"><span class="pmn">1</span>RIBO<small>Discipline Committee</small><i>no jail</i></button>
-<button type="button" class="pmroad" data-k="2" aria-pressed="false"><span class="pmn">2</span>Court<small>an offence under the Act</small><i>fine, jail, or both</i></button>
+<button type="button" class="pmroad" data-k="1" aria-pressed="false"><span class="pmn">1</span>RIBO<small>the brokers' regulator: its Discipline Committee</small><i>no jail</i></button>
+<button type="button" class="pmroad" data-k="2" aria-pressed="false"><span class="pmn">2</span>Court<small>an offence under the RIB Act</small><i>fine, jail, or both</i></button>
 <div class="pmrow">${PERSON}Individual</div>${cell("1i")}${cell("2i")}
 <div class="pmrow">${CORP}Corporation</div>${cell("1c")}${cell("2c")}
 </div>
-<div class="pmtip hint" role="status">Tap a road or a number for its law.</div>
+<div class="pmtip hint" role="status">Tap a box or a number to see the law.</div>${opts.why?`<p class="pmpick">${esc(opts.why)}</p>`:""}
 <p class="pmtell"><span>In a question:</span><b><i class="t2">2</i>“convicted in court”</b><b><i class="t1">1</i>“Discipline Committee found misconduct”</b></p>`;
   const tip=root.querySelector(".pmtip");let cur=null;
   const line=(t,c)=>`<span class="pmtl">${esc(t)} <span class="pmcite">${esc(c)}</span></span>`;
   function show(k){root.querySelectorAll("[data-k]").forEach(b=>{const on=b.dataset.k===k;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});
-    if(!k){tip.className="pmtip hint";tip.removeAttribute("data-r");tip.textContent="Tap a road or a number for its law.";return}
+    if(!k){tip.className="pmtip hint";tip.removeAttribute("data-r");tip.textContent="Tap a box or a number to see the law.";return}
     tip.className="pmtip";tip.dataset.r=k[0];
     if(CELL[k]){const c=CELL[k];tip.innerHTML=`<span class="pmtw">${esc(c.who)}</span>`+line(lawLine(c.src)||c.fb,c.cite)}
     else{const r=ROAD[k];tip.innerHTML=`<span class="pmtw">${esc(r.who)}</span>`+r.rows.map(x=>line(lawLine(x)||"",x[4])).join("")+(r.more?`<span class="pmtl"><b>${esc(r.more)}</b></span>`:"")}}
   root.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b||!root.contains(b))return;e.stopPropagation();cur=cur===b.dataset.k?null:b.dataset.k;show(cur)});
   if(lit&&root.querySelector(`[data-k="${lit}"]`))root.querySelector(`[data-k="${lit}"]`).classList.add("lit");
+  (opts.pick||[]).forEach(k=>{const b=root.querySelector(`.pmc[data-k="${k}"]`);if(b)b.classList.add("pick")});   // a wrong pick: its cell in the second colour
   // plays once, when it comes into view; with reduced motion (or no observer) the end state shows at once
   const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(!rm&&window.IntersectionObserver){root.classList.add("wait");const io=new IntersectionObserver(es=>{if(es.some(en=>en.isIntersecting)){io.disconnect();root.classList.remove("wait");root.classList.add("go")}},{threshold:.3});
@@ -109,8 +111,15 @@ function el(opts){style();opts=opts||{};const lit=String(opts.lit||"");
   return root}
 
 /* the questions that carry it: q.pm is set (mock/*.js, laws/*-play.js) */
-const ofQ=q=>q&&typeof q.pm==="string"?{lit:q.pm}:null;
-function fig(q){const c=ofQ(q);if(!c)return null;const f=document.createElement("figure");f.className="qpic qpm";f.dataset.kind="penalties";f.setAttribute("data-noabbr","");f.appendChild(el(c));return f}
+/* a wrong pick (task 359b): the cell with its amount (where two cells have it, the one on the question's road, else in its row) and the
+   question's own why-not line for it */
+function pickOf(q,pick){if(pick==null||pick===q.a||!q.o||!q.o[pick])return null;const o=q.o[pick],m=o.match(/\$[\d,]+/),lit=String(q.pm||"");
+  let ks=m?Object.keys(CELL).filter(k=>CELL[k].n===m[0]&&k!==lit):[];
+  if(ks.length>1&&lit){const r=ks.filter(k=>k[0]===lit[0]),w=ks.filter(k=>lit[1]&&k[1]===lit[1]);ks=r.length?r:w.length?w:ks}
+  const seg=((q.e||"").split("Why not the others:")[1]||"").split(/(?=“)/).find(x=>{const n=x.match(/^“([^”]*)”/);return n&&o.startsWith(n[1].replace(/…$/,""))});
+  return {pick:ks,why:seg?"Your pick: "+seg.trim().replace(/[;.]$/,""):null}}
+const ofQ=(q,pick)=>q&&typeof q.pm==="string"?Object.assign({lit:q.pm},pickOf(q,pick)||{}):null;
+function fig(q,pick){const c=ofQ(q,pick);if(!c)return null;const f=document.createElement("figure");f.className="qpic qpm";f.dataset.kind="penalties";f.setAttribute("data-noabbr","");f.appendChild(el(c));return f}
 
 /* the Laws side panel: "See the map" under Reg. 991 s. 22 (Fines and publishing) and RIB Act s. 34 (Offences); a tap opens it right there */
 const AT={reg991:"disc",rib:"offence"};

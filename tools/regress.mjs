@@ -4166,7 +4166,7 @@ const FEATURES = {
       Object.entries(want).forEach(([k, [lw, part, sec, n]]) => { const c = PENMAP.CELL[k], line = L(lw, part).find(a => a[1] === sec && a[0].includes(n));
         if (!line) out.push(`${k}: no ${n} line at ${lw} ${sec}`); if (!c || c.n !== n) out.push(`${k}: the map says ${c && c.n}, the law ${n}`);
         if (c && line && PENMAP.lawLine(c.src) !== line[0]) out.push(`${k}: its tap line is not the law's line`); });
-      if (!L("rib", "offence").some(a => a[1] === "s. 34 (1)" && /6 months/.test(a[0])) || PENMAP.CELL["2i"].sub !== "or jail up to 6 months, or both") out.push("the jail line is not s. 34 (1)'s 6 months");
+      if (!L("rib", "offence").some(a => a[1] === "s. 34 (1)" && /6 months/.test(a[0])) || PENMAP.CELL["2i"].sub !== "court: a fine, or jail up to 6 months, or both") out.push("the jail line is not s. 34 (1)'s 6 months");
       const tagged = Q.concat(MQ).filter(q => typeof q.pm === "string"), ids = new Set(tagged.map(q => q.id));
       return { out, n: ids.size, e: window.RIBO_MOCKS.exam1.q.find(q => /^A brokerage corporation is convicted in court/.test(q.q)).e }; });
     law.out.forEach(bad);
@@ -4186,13 +4186,22 @@ const FEATURES = {
     if (m.vis !== 4 || !m.go) bad(`${m.vis} of 4 cells shown after the map played (played: ${m.go})`);
     if (!m.fit) bad("a cell's number does not fit its box");
     if (m.lit !== "2c") bad(`lit: '${m.lit}', not the corporation court cell`);
+    // task 359b: the words a fresh reader did not know are spelled out, and the two $100,000 cells read differently
+    if (!/the brokers' regulator/.test(m.txt) || !/under the RIB Act/.test(m.txt) || /instead|Tap a road/.test(m.txt) || !/most the Discipline Committee can fine/.test(m.txt) || !/court: a fine/.test(m.txt)) bad("map words: " + m.txt.slice(0, 160));
+    // task 359b: a wrong pick of $100,000 on the corporation court question lights the court's $100,000 cell in the second colour, with its why-not line; the right pick, neither
+    const wp = await p.evaluate(() => { const q = window.RIBO_MOCKS.exam1.q.find(q => /^A brokerage corporation is convicted in court/.test(q.q)), f = k => PICS.figure(q, k), w = f(q.o.indexOf("$100,000")), r = f(q.a), d = f(q.o.indexOf("$25,000"));
+      const pk = e => e ? [...e.querySelectorAll(".pmc.pick")].map(x => x.dataset.k).join() : "?", ln = e => e && e.querySelector(".pmpick") ? e.querySelector(".pmpick").textContent : "";
+      return { w: pk(w), wl: ln(w), r: pk(r), rl: ln(r), d: pk(d), dl: ln(d) }; });
+    if (wp.w !== "2i" || !wp.wl.startsWith("Your pick: “$100,000”")) bad(`pick $100,000: cell ${wp.w}, line "${wp.wl.slice(0, 50)}"`);
+    if (wp.d !== "1i" || !wp.dl.startsWith("Your pick: “$25,000”")) bad(`pick $25,000: cell ${wp.d}, line "${wp.dl.slice(0, 50)}"`);
+    if (wp.r || wp.rl) bad("the right pick lights a cell or gets a Your pick line");
     if (m.right > (isPhone(s) ? 390 : 1440)) bad(`the map runs off the screen (right edge ${Math.round(m.right)})`);
     if (/\bshares?\b|proportion/i.test(m.txt)) bad("the map says share or proportion");
     if (!/2“convicted in court”.*1“Discipline Committee found misconduct”/.test(m.tell)) bad("no line on how to tell the roads apart: " + m.tell);
     if (!m.help) bad('no "?" picture button on the question');
     await tap(p, s, '#quiz .fb .pm .pmc[data-k="2c"]'); await W(250);
     const t1 = await p.evaluate(() => document.querySelector("#quiz .fb .pmtip").textContent);
-    if (!t1.includes("A corporation: a maximum of $200,000 instead.") || !t1.includes("RIB Act s. 34 (2)")) bad("tap on $200,000: " + t1);
+    if (!t1.includes("A corporation: a maximum of $200,000, in place of the $100,000.") || !t1.includes("RIB Act s. 34 (2)")) bad("tap on $200,000: " + t1);
     await tap(p, s, '#quiz .fb .pm .pmroad[data-k="1"]'); await W(250);
     const t2 = await p.evaluate(() => document.querySelector("#quiz .fb .pmtip").textContent);
     if (!/^Road 1/.test(t2) || !t2.includes("RIB Act s. 18 (5)") || !t2.includes("Jail is not on its list.")) bad("tap on Road 1: " + t2);
