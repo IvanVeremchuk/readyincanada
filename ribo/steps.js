@@ -139,7 +139,7 @@ coins(d){const V=d.V,R=d.R,C=d.C,L=d.L,D=d.D,what=d.rebuild?"rebuild cost":"valu
   else if(D)st.push({cap:`Here the ${fmt(D)} deductible comes off the loss first: paid ${fmt(d.paid)}`,html:bar([{label:`paid ${fmt(d.paid)}`,v:d.paid,who:"a"}])});
   return {steps:st,ms}},
 share(d){const [A,B]=d.lim,g=gcd(A.v,B.v),nA=A.v/g,nB=B.v/g,n=nA+nB,st=[],sA=A.v/d.tot*d.base,sB=B.v/d.tot*d.base,small=n<=12;
-  st.push({cap:`Add up both limits: ${fmt(A.v)} + ${fmt(B.v)} = ${fmt(d.tot)}`,html:bar([{label:`${A.n} ${fmt(A.v)}`,v:A.v,who:"a"},{label:`${B.n} ${fmt(B.v)}`,v:B.v,who:"b"}])});
+  st.push({cap:`${d.mode==="loss"?"Add up both limits":"In a car you don't own: add up both limits"}: ${fmt(A.v)} + ${fmt(B.v)} = ${fmt(d.tot)}`,html:bar([{label:`${A.n} ${fmt(A.v)}`,v:A.v,who:"a"},{label:`${B.n} ${fmt(B.v)}`,v:B.v,who:"b"}])});
   if(small)st.push({cap:`Cut the total into ${n} equal pieces → ${A.n} owns ${nA} = ${nA}/${n}, ${B.n} owns ${nB} = ${nB}/${n}`,html:pieces(n,k=>k<nA?"a":"b",k=>k<nA?A.n:B.n)});
   else st.push({cap:`${A.n} has ${pc(A.v/d.tot)} of the total, ${B.n} has ${pc(B.v/d.tot)}`,html:bar([{label:`${A.n} ${pc(A.v/d.tot)}`,v:A.v,who:"a"},{label:`${B.n} ${pc(B.v/d.tot)}`,v:B.v,who:"b"}])});
   st.push({cap:d.mode==="loss"?`The ${fmt(d.base)} loss is split the same way${small?`: ${n} pieces of ${fmt(d.base/n)}`:""}`:`Only the HIGHEST limit is split: ${fmt(d.base)}${small?` cut into ${n} pieces of ${fmt(d.base/n)}`:""}`,
@@ -148,9 +148,9 @@ share(d){const [A,B]=d.lim,g=gcd(A.v,B.v),nA=A.v/g,nB=B.v/g,n=nA+nB,st=[],sA=A.v
     html:small?pieces(n,k=>k<nA?"a":"b",k=>fmt(d.base/n)):bar([{label:`${A.n} ${fmt(sA)}`,v:sA,who:"a"},{label:`${B.n} ${fmt(sB)}`,v:sB,who:"b"}])});
   return {steps:st}},
 fault(d){const F=Math.round(d.f*100),N=100-F,L=d.L,st=[],dc=d.dcpd||0,co=d.col||0,you=L-dc-co;
-  st.push({cap:`Split the ${fmt(L)} damage by fault: not your fault ${N}%, your fault ${F}%`,html:bar([{label:`not your fault ${N}% · ${fmt(L*N/100)}`,v:N,who:"a"},{label:`your fault ${F}% · ${fmt(L*F/100)}`,v:F,who:"b"}].filter(p=>p.v>0))});
+  st.push({cap:`Split the ${fmt(L)} damage by fault: not your fault ${N}%, your fault ${F}%`,html:bar([{label:`not your fault ${N}% · ${fmt(L*N/100)}`,v:N,who:"a"},{label:`your fault ${F}% · ${fmt(L*F/100)}`,v:F,who:"b"}].filter(p=>p.v>0))+note("never more than the car's actual cash value")});
   if(d.Dd!=null&&N>0)st.push({cap:`DC-PD pays the ${N}% you didn't cause: ${N}% × ${fmt(L)}${d.Dd?` − ${N}% × ${fmt(d.Dd)} deductible`:""} = ${fmt(d.dcpd)}`,
-    html:bar([{label:`DC-PD ${fmt(d.dcpd)}`,v:d.dcpd,who:"a"}].concat(d.Dd?[{label:`ded. ${fmt(N/100*d.Dd)}`,v:N/100*d.Dd,who:"none"}]:[]),{total:L*N/100})});
+    html:bar([{label:`DC-PD ${fmt(d.dcpd)}`,v:d.dcpd,who:"a"}].concat(d.Dd?[{label:`ded. ${fmt(N/100*d.Dd)}`,v:N/100*d.Dd,who:"none"}]:[]),{total:L*N/100})+note("in Ontario · another insured car · not elected out")});
   if(F>0)st.push(d.Dc!=null?{cap:`Collision pays your ${F}%: ${F}% × ${fmt(L)}${d.Dc?` − ${F}% × ${fmt(d.Dc)} deductible`:""} = ${fmt(d.col)}`,
       html:bar([{label:`Collision ${fmt(d.col)}`,v:d.col,who:"a"}].concat(d.Dc?[{label:`ded. ${fmt(F/100*d.Dc)}`,v:F/100*d.Dc,who:"none"}]:[]),{total:L*F/100})}
     :{cap:`No Collision cover: your ${F}% (${fmt(L*F/100)}) is not paid`,html:bar([{label:`you pay ${fmt(L*F/100)}`,v:1,who:"b"}])});
@@ -165,7 +165,7 @@ equity(d){const rows=d.ded.concat([[`Floor for a ${d.corp?"corporation or partne
 refund(d){const m=d.P/d.T;return {steps:[
   {cap:`${fmt(d.P)} for ${d.T} months = ${fmt(m)} a month`,html:pieces(d.T,()=>"pot",()=>"")},
   {cap:`${d.U} months were used: the insurer keeps ${d.U} × ${fmt(m)} = ${fmt(m*d.U)}`,html:pieces(d.T,k=>k<d.U?"b":"pot",()=>"")},
-  {cap:`The other ${d.T-d.U} months come back, pro rata: ${d.T-d.U} × ${fmt(m)} = ${fmt(d.r)}`,html:pieces(d.T,k=>k<d.U?"b":"a",()=>"")+note("coral: used · purple: refunded")}]}},
+  {cap:`The insurer cancelled: the other ${d.T-d.U} months come back, pro rata: ${d.T-d.U} × ${fmt(m)} = ${fmt(d.r)}`,html:pieces(d.T,k=>k<d.U?"b":"a",()=>"")+note("coral: used · purple: refunded")}]}},
 burden(){const box=(h,lines,who)=>`<div class="sprow"><div class="spx ${W[who]}" style="flex:1 1 0;flex-direction:column;align-items:flex-start;text-align:left;padding:10px">${lines.map((l,i)=>`<span${i?"":` style="font-size:15px"`}>${esc(l)}</span>`).join("")}</div></div>`;
   return {steps:[
     {cap:"Named perils: only the causes on a short list are covered",html:box(0,["Named perils","fire · wind · theft · …","The INSURED must prove a listed peril caused the loss."],"a")},
@@ -233,7 +233,7 @@ T.cal=function(d){
     {cap:`Day ${d.n} is the last day`,html:g(k=>k===0?"b":k===d.n?"a":"pot")}]}}
   return {steps:[
     {cap:skip?`Day 0: ${d.wd}, the day it happens`:"Day 0 is the day it happens",html:g(k=>k===0?"b":"none")},
-    {cap:skip?`Count ${d.n} ${u}, skipping Saturday and Sunday`:`Count ${d.n} ${u}, starting the next day`,html:g(k=>k===0?"b":"pot")},
+    {cap:skip?`Count ${d.n} ${u}, skipping Saturday and Sunday (check for a holiday too)`:`Count ${d.n} ${u}, starting the next day`,html:g(k=>k===0?"b":"pot")},
     {cap:`Day ${d.n} is the last day`,html:g(k=>k===0?"b":k===d.n?"a":"pot")}]}};
 
 /* ---------- process scenes (who does what, and by when): figures, an arrow with an envelope, day boxes, the answer ----------

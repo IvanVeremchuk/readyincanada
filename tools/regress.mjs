@@ -2314,6 +2314,26 @@ const FEATURES = {
     if (r.out.length) bad(r.out.slice(0, 8).join("; "));
   },
 
+  // task 304: the explainers and step pictures keep the conditions a fact-check found missing (each read in ribo/laws first: OAP 1 s. 1.7.4, 2.3.2, 3.3.5, 5.3.4, 5.3.5, 5.4.4,
+  // 5.5, 5.7.1, 6.1, 6.2, 6.4.2, 7.1.2, 7.3, 7.7; Reg. 668 s. 4 (2); SABS s. 12 (3) (d)). Added conditions sit in the note under the picture or a small grey line, not in a new paragraph.
+  "Explainers and step pictures keep their conditions": async (p, s, bad) => {
+    await go(p, "#practice"); await W(300);
+    const r = await p.evaluate(async ([MUST, NEVER, SLINES]) => { const out = [], by = id => EXPLAINERS.find(x => x.id === id), txt = x => JSON.stringify(x);
+      Object.keys(MUST).forEach(id => { const x = by(id); if (!x) { out.push("no explainer " + id); return; } const t = txt(x); MUST[id].forEach(m => { if (!t.includes(m)) out.push(`${id} lost "${m}"`); }); });
+      const all = txt(EXPLAINERS); NEVER.forEach(m => { if (all.includes(m)) out.push(`an explainer says "${m}" again`); });
+      const st = await (await fetch("steps.js", { cache: "no-store" })).text(); SLINES.forEach(m => { if (!st.includes(m)) out.push(`steps.js lost "${m}"`); });
+      // drawn: the fault picture carries its two small lines, the refund says who cancelled, and "a car you don't own" is only on the highest-limit picture
+      const pic = d => { const e = window.STEPS.typed(d, null); return e ? e.textContent : ""; };
+      const f = pic({ kind: "fault", f: 0.25, L: 8000, Dd: 500, Dc: 500, dcpd: 5625, col: 1875 });
+      if (!f.includes("never more than the car's actual cash value") || !f.includes("in Ontario · another insured car · not elected out") || !f.includes("$5,625")) out.push("the fault picture lost a small line: " + f.slice(0, 160));
+      if (!pic({ kind: "refund", P: 1200, T: 12, U: 4, r: 800 }).includes("The insurer cancelled: the other 8 months come back, pro rata")) out.push("the refund picture doesn't say the insurer cancelled");
+      const two = { lim: [{ n: "A", v: 200000 }, { n: "B", v: 300000 }], tot: 500000 };
+      if (!pic({ kind: "share", mode: "highest", base: 300000, ...two }).includes("In a car you don't own: add up both limits")) out.push("the two-policies picture lost 'a car you don't own'");
+      if (pic({ kind: "share", mode: "loss", base: 100000, ...two }).includes("don't own")) out.push("the pro rata picture says 'a car you don't own'");
+      return { out }; }, [{"oap-map": ["Driving a car you don't own, with two policies of your own", "The most is $25,000 for the car and what was in it together", "The rule matters only when the claims are more than the limit", "within 30 days of the accident", "Hurt in a hit and run", "$12,000 car, total loss, deductible $500", "$12,000 car, total loss, Collision deductible $500", "The $12,000 car is a total loss: Collision pays", "a formal written statement you declare to be true", "other than hitting something or tipping over"], "rented-car": ["All three pay equal amounts", "only illustrate Insurance Act s. 277"], "uninsured-95-5": ["and the claims are more than the limit", "Who is paid first?"], "dcpd-collision-50": ["in Ontario with another insured car", "Mia has not elected out of DCPD, and she bought Collision", "The most each pays is the car's actual cash value"], "fault-moves": ["What is each driver's % of fault?", "the insured is 50% at fault (s. 4 (2))"], "cancel-notice": ["after two earlier non-payment notices in the term"], "uninsured-car-damage": ["up to $25,000 for the car and its contents together", "the lower of the repair cost and the car's actual cash value"], "non-earner-18": ["chose the income replacement or caregiver benefit instead (s. 12 (3) (d))"]}, ["All three share equally", "How is fault shared", "sworn statement", "from the last 5%", "almost anything", "How is the $200,000 split", "third missed payment"], ["In a car you don't own: add up both limits", "never more than the car's actual cash value", "in Ontario · another insured car · not elected out", "The insurer cancelled: the other", "(check for a holiday too)"]]);
+    if (r.out.length) bad(r.out.slice(0, 8).join("; "));
+  },
+
   "Formula sheet: from Today and the exam-day card, one printed page, examples match their mocks": async (p, s, bad) => {
     // task 163: every cited mock question exists and its right answer is the one the sheet shows; the sheet prints on one page
     await go(p, "#plan");
