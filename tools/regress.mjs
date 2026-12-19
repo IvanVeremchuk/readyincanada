@@ -3611,6 +3611,46 @@ const FEATURES = {
     await p.evaluate(() => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); const c = document.querySelector("#side .sideclose"); if (c) c.click(); });
   },
 
+  "Voice: a right answer while reading says \"Correct: D. <option>. <the rule>\"; a wrong one lets the options go on (task 364)": async (p, s, bad) => {
+    await p.addInitScript(() => { window.__said = []; let at = 0;
+      try { speechSynthesis.cancel = () => { at = performance.now(); };
+        speechSynthesis.speak = u => { const t = (u.text || "").trim(); if (!t) return; if (performance.now() - at < 200) return;
+          __said.push(u.text); setTimeout(() => u.onstart && u.onstart({}), 10); setTimeout(() => u.onend && u.onend({}), 250); }; } catch (e) {} });
+    const unside = () => p.evaluate(() => { const sd = document.getElementById("side"), c = sd && sd.querySelector(".sideclose"); if (c && !sd.hidden) c.click(); });
+    const lz = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(f)) return true; await W(100); } return false; };
+    const deal = () => p.evaluate(() => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); __said.length = 0;
+      setMode("practice"); deck = [Q[5]]; i = 0; answered = false; render(); document.querySelector("#quiz .qcard").scrollIntoView({ block: "center" });
+      const q = deck[0], opts = [...document.querySelectorAll("#quiz .opt")], r = opts.find(b => +b.dataset.oi === q.a);
+      return { opts: opts.map(b => riboTTS.speakable(q.o[+b.dataset.oi])), right: riboTTS.speakable(q.o[q.a]), rightSaid: riboTTS.speakable(q.o[q.a].replace(/[.\s]+$/, "")), key: r.querySelector(".k").textContent.trim() }; });
+    const read = async () => { await unside(); await W(150); await tap(p, s, "#quiz .qtext"); await W(150); await unside(); await tap(p, s, ".gfab"); };
+    const said = () => p.evaluate(() => __said.slice());
+    const rule = () => p.evaluate(() => { const sp = document.querySelector("#quiz .explain > span"), c = sp && sp.cloneNode(true); if (c) c.querySelectorAll(".abx").forEach(x => x.remove()); return riboTTS.speakable((c && c.textContent) || ""); });   // as the reader says it
+    await go(p, "#practice"); await W(300);
+    for (const when of ["mid", "end"]) {
+      const d = await deal(); await read();
+      if (when === "mid") await until(() => __said.length >= 2); else await until(() => guide.hold === true, 12000);
+      const n = (await said()).length; await p.evaluate(() => document.querySelector(`#quiz .opt[data-oi="${deck[0].a}"]`).click()); await W(1800);
+      const after = (await said()).slice(n), all = lz(after.join(" ")), r = await rule();
+      if (!all.startsWith(lz(`Correct: ${d.key}. ` + d.rightSaid))) bad(`${when}: after a right answer: "${after.join(" ").slice(0, 80)}"`);
+      else if (!all.includes(lz(r).slice(0, 15))) bad(`${when}: the line has no rule from the explanation's first sentence: "${after.join(" ").slice(0, 120)}" (explanation: "${r.slice(0, 80)}")`);
+      if (d.opts.filter(o => o !== d.right).some(o => all.includes(lz(o).slice(0, 25)))) bad(`${when}: an option was read after the right answer`);
+      if (/why not/i.test(after.join(" "))) bad(`${when}: "Why not the others" was read`);
+      if (!(await p.evaluate(() => guide.on))) bad(`${when}: the player closed after the Correct line`);
+    }
+    // wrong: the options go on, then the explanation
+    let d = await deal(); await read(); await until(() => __said.length >= 2);
+    let n = (await said()).length; await p.evaluate(() => [...document.querySelectorAll("#quiz .opt")].find(b => +b.dataset.oi !== deck[0].a).click());
+    await until(() => __said.some(t => /^Not quite/.test(t)), 10000);
+    let after = (await said()).slice(n), all = lz(after.join(" "));
+    if (!/^Not quite/.test(after.find(t => /^(Not quite|Correct)/.test(t)) || "")) bad(`wrong: no "Not quite" explanation after the options: "${after.join(" ").slice(0, 80)}"`);
+    if (after.some(t => /^Correct:/.test(t.trim()))) bad("wrong: a Correct line was said");
+    if (!all.includes(lz(d.opts[3]).slice(0, 25))) bad(`wrong: the options stopped instead of going on: before ${JSON.stringify((await said()).slice(0, n).map(t => t.slice(0, 30)))}, after ${JSON.stringify(after.map(t => t.slice(0, 30)))}`);
+    // not reading: nothing is said
+    d = await deal(); await p.evaluate(() => document.querySelector(`#quiz .opt[data-oi="${deck[0].a}"]`).click()); await W(1000);
+    if ((await said()).length) bad("an answer with Read to me off made a sound");
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

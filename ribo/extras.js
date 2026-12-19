@@ -376,6 +376,20 @@ function onQuestion(){if(!guide.on||!guide.steps.some(s=>s.q))return;const qc=$(
   const v=activeView(),st=nq&&v?collect(v):[],k=st.findIndex(s=>s.q===nq);if(k<0){stopGuide();return}
   guide.stack=[];guide.steps=st;guide.i=k;guide.hold=false;if(prep()&&!guide.paused)speak()}
 {const qz=$("#quiz");if(qz)new MutationObserver(()=>onQuestion()).observe(qz,{childList:true})}
+// task 364: the learner answers while their question is being read. Right: the reading of the options stops at once and one short line
+// follows: "Correct: D. <the option>. <the explanation's first sentence>", then the player waits for the next question. Wrong: the options
+// go on, then the explanation. Paused, the same list is set up and stays paused. Not reading, or ⏹: nothing is said.
+const firstSentence=t=>{t=String(t||"").replace(/\s+/g," ").trim();const m=t.match(/^.*?(?<!\b(?:s|ss|No|Reg|O|Stat|Cond|St|para|paras|e\.g|i\.e|vs|Inc|Ltd))[.!?](?=\s+[A-Z“"(]|$)/);return m?m[0]:t};
+function onAnswer(q,opts,btn,ok){if(!guide.on||!btn)return;const cur=guide.steps[guide.i];if(!cur||cur.q!==q)return;
+  const qc=opts.closest(".qcard"),ex=qc&&qc.querySelector(".explain");if(!ex)return;
+  let last=-1;guide.steps.forEach((s,j)=>{if(s.q===q)last=j});
+  if(ok){const k=((opts.querySelector(`.opt[data-oi="${q.a}"] .k`)||{}).textContent||"").trim(),o=q.o[q.a].replace(/[.\s]+$/,"");
+    const sp=ex.querySelector(":scope > span"),c=sp&&sp.cloneNode(true);if(c)c.querySelectorAll(".abx").forEach(x=>x.remove());const rule=firstSentence((c&&c.textContent)||q.e);   // without the glossary's added expansions
+    guide.steps=guide.steps.slice(0,guide.i+1).concat([{el:ex,text:`Correct${k?": "+k:""}. ${o}. ${rule}`,q}]);guide.i=guide.steps.length-1}
+  else{if(guide.steps.some(s=>s.q===q&&s.el===ex))return;const exs=qSteps(qc).find(s=>s.el===ex);if(!exs)return;guide.steps.splice(last+1,0,exs);
+    if(!guide.hold){updBar();return}guide.i=last+1}   // still reading the options: the explanation comes after them
+  guide.hold=false;guide.token++;quiet();if(prep()&&!guide.paused)speak()}
+if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q,opts,btn,ok){const r=_sa.apply(this,arguments);try{onAnswer(q,opts,btn,ok)}catch(e){}return r}}
 function stopGuide(){openVoice(false);guide.stack=[];guide.hold=false;guide.on=false;guide.token++;quiet();bar.classList.remove("rec");clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding");
   if(bar.parentElement!==document.body)document.body.append(bar,vp)}   // the controls come back out of a pop-up card
 function jump(d){if(!guide.on)return;guide.hold=false;if(d>0&&guide.i>=guide.steps.length-1&&guide.stack.length){resumeMain();return}guide.token++;quiet();guide.i=Math.max(0,Math.min(guide.steps.length-1,guide.i+d));guide.paused=false;if(prep())speak()}
