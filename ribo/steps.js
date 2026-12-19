@@ -246,6 +246,7 @@ const npParse=(q,o)=>{const on=npOf(q);return on?{kind:"np",on,pk:o?npPick(o):[]
 T.np=d=>({title:"1st, 2nd, 3rd missed payment",steps:npSteps(d.on,d.pk||[])});
 T.cal=function(d){const r=calSteps(d);if(r&&d.np){r.steps=npSteps(d.np,d.npPk||[]).concat(r.steps);r.title="1st, 2nd, 3rd missed payment, then the days"}return r};
 function calSteps(d){
+  if(d.type==="quarter"&&window.QUARTERS)return {steps:[{cap:QUARTERS.capOf(d.mo),html:QUARTERS.yearHTML(d.mo)}],answer:`Due ${d.due}`,wire:true};   // task 358
   if(d.type==="quarter"){const inQ=k=>k>=d.qs&&k<=d.qe;return {steps:[
     {cap:`The risk is placed in ${MON[d.mo]}`,html:strip(k=>k===d.mo?"b":"pot")},
     {cap:`${MON[d.mo]} is in the ${MSH[d.qs]}–${MSH[d.qe]} quarter, which ends ${d.qend}`,html:strip(k=>k===d.mo?"b":inQ(k)?"a":"pot")},
@@ -298,9 +299,16 @@ function scene(actors,st){const by=n=>n==null?null:actors.find(a=>a.name===n),f=
 const ACR=/\b(RIBO|FSRA|CEO|OAP|OPCF|DC-PD|SABS|E&O|CGL|RIB|ACV|QRC)\b/gi;
 function answerText(a,q){a=String(a||"");if(a.length<=20)return a.toUpperCase();const k=q&&q.o[q.a];if(k&&k.toUpperCase()===a.toUpperCase())return k;
   if(a!==a.toUpperCase())return a;const s=a.toLowerCase().replace(ACR,m=>m.toUpperCase());return s.charAt(0).toUpperCase()+s.slice(1)}
+/* task 358: an unlicensed-insurer return (Reg. 991 s. 10 (3)): the quarter-end step shows the year (quarters.js), worked out from the rule,
+   in place of the bare 30-day grid; its step stays lit while the year plays */
 function fromProcess(d,pick,q){if(!d||!Array.isArray(d.actors)||!Array.isArray(d.steps)||!d.steps.length)return null;
-  const steps=d.steps.map(st=>({cap:String(st.cap).replace(/^\s*\d+[.)]\s*/,""),html:scene(d.actors,st)}));
-  const el=render({title:"Step by step",steps,answer:"",why:null});
+  const Y=window.QUARTERS,c=Y&&q?calParse(q):null,yq=c&&c.type==="quarter"?c:null;let yi=-1;
+  const steps=d.steps.map((st,k)=>{const cap=String(st.cap).replace(/^\s*\d+[.)]\s*/,"");
+    if(yq&&yi<0&&/quarter ends/i.test(cap)){yi=k;return {cap:Y.capOf(yq.mo),html:Y.yearHTML(yq.mo)}}
+    return {cap,html:scene(d.actors,yq&&st.days===30?Object.assign({},st,{days:null}):st)}});
+  if(yq&&yi<0){yi=Math.min(1,steps.length);steps.splice(yi,0,{cap:Y.capOf(yq.mo),html:Y.yearHTML(yq.mo)})}
+  const ms=[];if(yi>=0)ms[yi]=Y.MS;
+  const el=render({title:"Step by step",steps,answer:"",why:null,ms});if(yi>=0)Y.wire(el);
   const box=document.createElement("div");box.className="spok";box.innerHTML=`<b>${esc(answerText(d.answer,q))}</b>${d.cite?`<span>${esc(d.cite)}</span>`:""}`;
   const last=el.querySelectorAll(".sps");last[last.length-1].appendChild(box);
   if(d.pictureIt){const pi=document.createElement("p");pi.className="spk";pi.textContent="Picture it: "+d.pictureIt;last[last.length-1].appendChild(pi)}
@@ -328,7 +336,7 @@ T.chain=function(d){const L=d.links,n=L.length,col=(upto,first)=>`<div class="sp
 
 // a typed picture as steps: kind and parsed data from pics.js; the answer line is the key itself; why: a line for the student's pick
 function typed(d,q,why){const f=T[d.kind];if(!f)return null;const r=f(d);if(!r||!r.steps.length)return null;
-  return render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why,ms:r.ms})}
+  const el=render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why,ms:r.ms});return r.wire&&window.QUARTERS?QUARTERS.wire(el):el}
 
 window.STEPS={answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,npParse,npPick,npWhy,esc,capFit,setCap,CAPMAX};
 })();

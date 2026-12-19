@@ -102,6 +102,8 @@ function termView(word,full){
   const r=figFor(key+" "+(full||""));
   if(r){const box=document.createElement("div");box.className="qfig";const t=document.createElement("h4");t.className="figt";t.textContent=r[1];box.appendChild(t);
     const f=cloneFig(r[1]);if(f){box.appendChild(f);body.appendChild(box)}}
+  // task 358: an unlicensed insurer's meaning ends with "See the map" (quarters.js): may a client buy cover from one?
+  if(window.QUARTERS&&/\bunlicensed insurers?\b|\binsurers? not licensed\b/i.test(key+" "+(full||"")))body.appendChild(QUARTERS.mapLink());
 }
 function opcfView(){head.textContent="Endorsements (OPCF)";
   if(window.OPCFREF&&OPCFREF.list){body.innerHTML=OPCFREF.list();return}

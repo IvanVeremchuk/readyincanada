@@ -4408,6 +4408,75 @@ const FEATURES = {
       await p.evaluate(() => SIDE.close()); await W(200);
     }
   },
+  // task 358: the unlicensed-insurer return question ("...in May. By when...", key July 30) shows the year in four quarters, May lit in Q2,
+  // Q2's end, then a 30-day bar to the due day, in place of the bare 1-30 grid; a tap on another month shows its own due day. The due days are
+  // worked out here from the law line itself (ribo/laws/reg991.js, s. 10 (3) (a)), never typed in. Every unlicensed-insurer question, and the
+  // glossary's tap layer for "unlicensed insurer", get "See the map": may a client buy cover from one (consent and auto branches).
+  "Unlicensed insurers: the year in quarters and the map (task 358)": async (p, s, bad) => {
+    await go(p, "#practice"); await W(400);
+    const rule = await p.evaluate(async () => { const t = await (await fetch("laws/reg991.js")).text(), MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      const m = /Within (\d+) days after the end of ((?:[A-Z][a-z]+, )*[A-Z][a-z]+ and [A-Z][a-z]+)[^"]*","10 \(3\) \(a\)"/.exec(t); if (!m) return null;
+      return { n: +m[1], ends: m[2].replace(" and ", ", ").split(", ").map(x => MON.indexOf(x)) }; });
+    if (!rule || rule.ends.some(e => e < 0)) return bad("could not read the s. 10 (3) (a) line in laws/reg991.js");
+    const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const want = mo => { const qe = rule.ends.find(e => e >= mo), last = new Date(Date.UTC(2027, qe + 1, 0)).getUTCDate(), d = new Date(Date.UTC(2027, qe, last + rule.n));
+      return { q: rule.ends.indexOf(qe) + 1, due: `${MON[d.getUTCMonth()]} ${d.getUTCDate()}` }; };
+    const may = want(4), sep = want(8);
+    // (1) the question on the page, by a real tap on the key
+    const kq = await p.evaluate(() => { const q = Q.concat(MQ).find(q => qid(q.q) === "1duscy"); if (!q) return null; setMode("practice"); deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); return { a: q.a, key: q.o[q.a] }; });
+    if (!kq) return bad("the May question (1duscy) is not in the bank");
+    await W(200); await tap(p, s, `#quiz .opts .opt[data-oi="${kq.a}"]`); await W(500);
+    const y = () => p.evaluate(() => { const f = document.querySelector("#quiz .fb > .qpic"), yr = f && f.querySelector(".qyr");
+      return f ? { kind: f.dataset.kind, yr: !!yr, m: yr && +yr.dataset.m, due: yr && yr.dataset.due, dueTxt: yr && yr.querySelector(".qydue").textContent, on: yr && [...yr.querySelectorAll(".qyq.on")].map(x => +x.dataset.q),
+        pickIn: yr && [...yr.querySelectorAll(".qyq.on .qym.pick")].map(x => +x.dataset.m), months: yr ? yr.querySelectorAll(".qym").length : 0, quarters: yr ? yr.querySelectorAll(".qyq").length : 0,
+        grid: f.querySelectorAll(".sps .sprow").length, caps: [...f.querySelectorAll(".spc")].map(x => x.textContent), ok: (f.querySelector(".spok b") || {}).textContent, map: !!f.querySelector(".umapd"), words: f.textContent } : null; });
+    let r = await y();
+    if (!r || r.kind !== "process" || !r.yr) return bad("no year picture in the May question's steps: " + JSON.stringify(r).slice(0, 160));
+    if (r.months !== 12 || r.quarters !== 4) bad(`the year has ${r.months} months in ${r.quarters} quarters`);
+    if (r.m !== 4 || r.on.join() !== String(may.q) || r.pickIn.join() !== "4") bad(`May is not lit inside Q${may.q}: on ${r.on}, picked ${r.pickIn}`);
+    if (may.due !== kq.key || r.due !== may.due || !r.dueTxt.includes(may.due)) bad(`the due day: picture "${r.due}", rule "${may.due}", key "${kq.key}"`);
+    if (r.grid) bad("the bare day grid is still in the steps");
+    if (!r.caps.some(c => /Q2/.test(c) && /June 30/.test(c))) bad("no step names Q2 and its end, June 30: " + r.caps.join(" | "));
+    if (!/JULY 30/.test(r.ok || "")) bad("the answer box lost JULY 30");
+    if (!r.map) bad("the May question has no See the map");
+    if (/\b(share|proportion)/i.test(r.words)) bad("the picture says share or proportion");
+    // after it plays, the bar and the due day are in place
+    await p.evaluate(() => document.querySelector("#quiz .fb .qyr").scrollIntoView({ block: "center" })); await W(2200 + 4800 + 2500);
+    const pl = await p.evaluate(() => { const yr = document.querySelector("#quiz .fb .qyr"), b = yr.querySelector(".qybar i").getBoundingClientRect(), w = yr.querySelector(".qybar").getBoundingClientRect();
+      return { fill: Math.round(b.width / w.width * 100), due: getComputedStyle(yr.querySelector(".qydue")).opacity, end: yr.querySelector(".qym.end") ? yr.querySelector(".qym.end").dataset.m : null }; });
+    if (pl.fill < 99 || +pl.due < 0.99 || pl.end !== "5") bad(`after it plays: bar ${pl.fill}% full, due day opacity ${pl.due}, quarter end at month ${pl.end}`);
+    // (2) a tap on September: its own quarter and due day, from the rule
+    await tap(p, s, '#quiz .fb .qyr .qym[data-m="8"]'); await W(300); r = await y();
+    if (r.m !== 8 || r.on.join() !== String(sep.q) || r.due !== sep.due || !r.dueTxt.includes(sep.due)) bad(`a tap on September shows Q${r.on} due "${r.due}"; the rule gives Q${sep.q} due "${sep.due}"`);
+    // (3) the laws drill's May question gets the same year; the old strip calendar's question type too
+    const lw = await p.evaluate(() => { const q = Q.concat(MQ).find(q => qid(q.q) === "omw8m6"), f = q && PICS.figure(q), yr = f && f.querySelector(".qyr"); return yr ? { due: yr.dataset.due, grid: f.querySelectorAll(".sps .sprow").length } : null; });
+    if (!lw || lw.due !== may.due || lw.grid) bad("the laws drill's May question: " + JSON.stringify(lw));
+    // (4) the map: on every unlicensed-insurer question and on none about an unlicensed clerk or friend
+    const mp = await p.evaluate(() => { const all = Q.concat(MQ), seen = new Set(), on = [], off = [];
+      all.forEach(q => { const id = qid(q.q); if (seen.has(id)) return; seen.add(id); const f = PICS.figure(q), has = !!(f && f.querySelector(".umapd")); if (has) on.push(id); else if (/unlicensed/i.test(q.q)) off.push(id); });
+      return { on, off }; });
+    const MUST = ["1duscy", "omw8m6", "iuhi09", "1fkk4k3", "apb3ws", "zkupza", "nf3sez"], miss = MUST.filter(i => !mp.on.includes(i)), extra = mp.on.filter(i => !MUST.includes(i));
+    if (miss.length) bad("no See the map on: " + miss.join(" "));
+    if (extra.length) bad("See the map on a question not about an unlicensed insurer: " + extra.join(" "));
+    await tap(p, s, "#quiz .fb .umapd > summary"); await W(400);
+    const mm = await p.evaluate(() => { const m = document.querySelector("#quiz .fb .umap"); if (!m) return null; const t = n => (m.querySelector(`[data-node="${n}"]`) || {}).textContent || "";
+      return { nodes: [...m.querySelectorAll("[data-node]")].map(x => x.dataset.node), consent: t("consent"), auto: t("auto"), lic: t("licensed"), yes: t("yes"), cheap: t("cheap"), all: m.textContent, h: Math.round(m.getBoundingClientRect().height) }; });
+    if (!mm) return bad("See the map opens nothing");
+    for (const n of ["licensed", "yes", "no", "risks", "consent", "allowed", "auto", "cheap"]) if (!mm.nodes.includes(n)) bad(`the map has no "${n}" step`);
+    if (!/IN WRITING/.test(mm.consent) || !/10 \(1\) \(b\)/.test(mm.consent)) bad("the consent step: " + mm.consent);
+    if (!/No, except liability above the minimum/.test(mm.auto) || !/10 \(2\)/.test(mm.auto)) bad("the auto branch: " + mm.auto);
+    if (!/reasonable rates/.test(mm.lic) || !/on the form needed/.test(mm.lic) || !/Not allowed/.test(mm.yes)) bad("the first question or its Yes branch");
+    if (!/Not a way to get cheap insurance/.test(mm.cheap)) bad("no cheap-insurance note");
+    if (/\b(share|proportion)/i.test(mm.all)) bad("the map says share or proportion");
+    if (mm.h > 1400) bad(`the map is ${mm.h}px tall, not one screen`);
+    // (5) the glossary's tap layer for "unlicensed insurer"
+    await p.evaluate(() => { const k = ICONS.keyFor("unlicensed insurer"), b = ICONS.BODY_ICONS[Object.keys(ICONS.BODY_ICONS).find(n => ICONS.BODY_ICONS[n].key === k)]; SIDE.term("unlicensed insurer", ICONS.hook(k, "unlicensed insurer")); }); await W(300);
+    if (!(await p.$("#side .sidebody .umapd"))) return bad("the glossary tap layer for unlicensed insurer has no See the map");
+    await tap(p, s, "#side .sidebody .umapd > summary"); await W(400);
+    if (!(await p.$('#side .sidebody .umap [data-node="consent"]'))) bad("See the map in the glossary tap layer opens nothing");
+    await p.evaluate(() => SIDE.term("FSRA", "")); await W(200);
+    if (await p.$("#side .sidebody .umapd")) bad("See the map shows on another term");
+  },
 };
 
 /* ---------- helpers and the shared checks ---------- */
