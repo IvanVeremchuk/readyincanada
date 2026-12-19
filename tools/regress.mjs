@@ -499,7 +499,7 @@ const FEATURES = {
     if (r.label !== "Listen" || r.on !== "false" || !r.panel || r.h < 44) bad(`at first: ${JSON.stringify(r)}`);
     await p.evaluate(() => { window.riboVoice.say = (me, t, done) => { window.__said = t; setTimeout(done, 900); return true; }; });
     await tap(p, s, '[data-explainer="dcpd-collision-50"] .xspk'); await W(250); r = await open("dcpd-collision-50");
-    const said = await p.evaluate(() => [window.__said, document.querySelector('[data-explainer="dcpd-collision-50"] .xsay').textContent]);
+    const said = await p.evaluate(() => { const c = document.querySelector('[data-explainer="dcpd-collision-50"] .xsay').cloneNode(true); c.querySelectorAll(".abx").forEach(x => x.remove()); return [window.__said, c.textContent]; });   // task 362: the full line sits behind Details, where the page may add an abbreviation's long form
     if (r.on !== "true" || !r.talk || r.saved || !said[0] || said[0] !== said[1]) bad(`after Listen: ${JSON.stringify({ on: r.on, talk: r.talk, saved: r.saved, said: said[0] === said[1] })}`);
     await W(1200); r = await open("dcpd-collision-50");
     if (r.talk) bad("the speaker still moves after the step was read");
@@ -2532,6 +2532,68 @@ const FEATURES = {
   // Formula line on the formula sheet 50. A longer checked line shows a short form, and the full line, word for word, opens under a "Details" tap
   // below it (steps.js capFit; short forms in concepts.js, topics.js TOPICSHORT, explainers.js noteShort). A card's list of cases opens under a tap too.
   // The named lines are held on both screens; every picture under every answer and every explainer is read on the phone.
+  // task 362, learner: "double work to read slides and undertext". Every step-by-step explainer: the slide carries the step; the step's full line is
+  // folded behind a "Details" chip (closed at first), its cite stays in view as one grey line. Desktop: hovering the slide or the chip shows the line,
+  // and it hides when the pointer leaves; keyboard focus on the chip shows it. Phone: a tap on the chip opens and closes it. Read to me keeps the full line.
+  "Explainers: the slide carries the step, the full line behind Details (hover on desktop, tap on phone)": async (p, s, bad) => {
+    await go(p, "#practice"); await W(300);
+    const r = await p.evaluate(async () => { const out = { odd: [], steps: 0, rows: 0, ids: [] }, Wt = ms => new Promise(r => setTimeout(r, ms)), shown = e => !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().height > 0;
+      const own = (t, src) => t.replace(/ \(([^)]*)\)/g, g => src.includes(g) ? g : "").replace(/\s+/g, " ").trim();
+      for (const d of document.querySelectorAll("#xplList [data-xid]")) { const id = d.dataset.xid, x = EXPLAINERS.find(x => x.id === id); if (!x || !x.steps) continue; d.open = true; await Wt(150); out.ids.push(id);
+        const h = [d, ...d.querySelectorAll("*")].find(e => typeof e.xplSteps === "function"), sts = h.xplSteps();
+        if (sts.length !== x.steps.length) out.odd.push(`${id}: ${sts.length} read steps for ${x.steps.length}`);
+        for (let k = 0; k < sts.length; k++) { const st = sts[k], say = x.steps[k].say; if (st.text !== say) out.odd.push(`${id} step ${k + 1}: Read to me does not read the full line`);
+          if (st.before) st.before(); await Wt(0);
+          const row = x.one ? d.querySelectorAll(".xone .sps")[k] : d.querySelector(".xcap"); if (!row) { out.odd.push(`${id}: no caption`); break; }
+          const chip = row.querySelector(".xdchip"), pop = row.querySelector(".xdpop"), cite = row.querySelector(".xcite");
+          if (!chip || !pop || !cite) { out.odd.push(`${id} step ${k + 1}: no Details chip, pop-up or cite line`); continue; }
+          if (shown(pop) || chip.getAttribute("aria-expanded") !== "false") out.odd.push(`${id} step ${k + 1}: Details open at first`);
+          if (!x.one && (!cite.textContent.trim() || !shown(cite))) out.odd.push(`${id} step ${k + 1}: no cite line in view`);
+          if (x.one && cite.textContent.trim() && !shown(cite)) out.odd.push(`${id} row ${k + 1}: its cite is hidden`);
+          if (!x.one && /\b(OAP 1|Statutory Condition|Fault Determination Rules|SABS)\b[^.]*\d/.test(say) && !/\d/.test(cite.textContent)) out.odd.push(`${id} step ${k + 1}: the line's cite is not in the cite line`);
+          if (!x.one) { const n = d.querySelector(".xcap .xn").textContent; if (n !== `Step ${k + 1} of ${x.steps.length}`) out.odd.push(`${id}: "${n}"`); }
+          const vis = row.innerText.replace(/ⓘ|Details/g, " ").replace(/\s+/g, " ").trim(); if (!x.one && vis.includes(say.slice(0, 40))) out.odd.push(`${id} step ${k + 1}: the full line is in view`);
+          chip.click(); await Wt(0);
+          if (!shown(pop) || own(pop.textContent, say) !== say || chip.getAttribute("aria-expanded") !== "true") out.odd.push(`${id} step ${k + 1}: opening Details does not show the full line`);
+          chip.click(); await Wt(0); if (shown(pop)) out.odd.push(`${id} step ${k + 1}: a second tap does not close Details`);
+          if (x.one) out.rows++; else out.steps++; }
+        d.open = false; }
+      // the slide, its caption and the Details line, which Listen and Read to me say aloud (content checklist: no banned word anywhere a learner reads or hears)
+      out.ban = EXPLAINERS.filter(x => x.steps).flatMap(x => x.steps.flatMap(st => Object.values(st.on).map(v => v[2]).concat(st.cap || [], st.say || []))).filter(t => /\bshar(e|es|ed|ing)\b|proportion|computer voice|printable/i.test(t || "")).map(t => String(t).slice(0, 60));
+      return out; });
+    if (r.steps < 55 || r.rows < 11 || r.ids.length < 9) bad(`checked too little: ${JSON.stringify({ steps: r.steps, rows: r.rows, ids: r.ids })}`);
+    if (r.odd.length) bad(r.odd.slice(0, 8).join("; "));
+    if (r.ban.length) bad("a slide or its spoken line has a banned word (share, proportion, computer voice, printable): " + r.ban.join(" | "));
+    // the learner's screen: Cancel, step 4 of 7. The slide holds the fee and "keep it"; the full line is behind Details
+    const open = async () => { await p.evaluate(() => { const d = document.querySelector('#xplList [data-xid="cancel-notice"]'); d.open = true; for (let k = 0; k < 7; k++) d.querySelector('[data-x="back"]').click(); for (let k = 0; k < 3; k++) d.querySelector('[data-x="next"]').click(); d.querySelector(".xstage").scrollIntoView({ block: "start" }); }); await W(500); };
+    const st = () => p.evaluate(() => { const d = document.querySelector('#xplList [data-xid="cancel-notice"]'), pop = d.querySelector(".xcap .xdpop");
+      return { n: d.querySelector(".xn").textContent, cite: d.querySelector(".xcite").textContent, pop: getComputedStyle(pop).display !== "none", t: pop.textContent, chip: d.querySelector(".xdchip").getAttribute("aria-expanded"),
+        slide: [...d.querySelectorAll(".xstage .xp:not(.off) text")].map(t => t.textContent).join(" | "), hover: matchMedia("(hover: hover)").matches }; });
+    await go(p, "#practice"); await open(); let c = await st();
+    if (c.n !== "Step 4 of 7" || c.pop || !/Statutory Condition 11 \(1\.3\), \(1\.5\)/.test(c.cite)) bad(`cancel step 4 at first: ${JSON.stringify(c)}`);
+    for (const w of ["administration fee", "Keep it", "12:00 noon", "12:01 a.m."]) if (!c.slide.includes(w)) bad(`the cancel step 4 slide lacks "${w}": ${c.slide}`);
+    const sel = '#xplList [data-xid="cancel-notice"]';
+    if (isPhone(s)) {
+      if (c.hover) bad("the phone screen reports a hover pointer");
+      await p.locator(`${sel} .xstage`).tap(); await W(200); c = await st(); if (c.pop) bad("a tap on the slide opened Details on the phone");
+      await p.locator(`${sel} .xdchip`).tap(); await W(200); c = await st();
+      if (!c.pop || c.chip !== "true" || !c.t.includes("plus the administration fee by noon on the business day before the last day")) bad(`phone: a tap on Details did not show the full line: ${JSON.stringify(c)}`);
+      await p.locator(`${sel} .xdchip`).tap(); await W(200); c = await st(); if (c.pop) bad("phone: a second tap did not close Details");
+    } else {
+      if (!c.hover) bad("the desktop screen reports no hover pointer");
+      await p.hover(`${sel} .xstage`); await W(200); c = await st();
+      if (!c.pop || !c.t.includes("plus the administration fee by noon")) bad(`desktop: hovering the slide did not show the full line: ${JSON.stringify(c)}`);
+      await p.mouse.move(2, 2); await W(200); c = await st(); if (c.pop) bad("desktop: Details stayed after the pointer left the slide");
+      await p.hover(`${sel} .xdchip`); await W(200); c = await st(); if (!c.pop) bad("desktop: hovering the Details chip did not show it");
+      await p.mouse.move(2, 2); await W(200); c = await st(); if (c.pop) bad("desktop: Details stayed after the pointer left the chip");
+      await p.evaluate(sel => { const d = document.querySelector(sel); d.querySelector('[data-x="back"]').focus(); }, sel); await p.keyboard.press("Shift+Tab"); await p.keyboard.press("Tab"); await W(100);
+      let k = 0; while (k++ < 8 && !(await p.evaluate(() => document.activeElement && document.activeElement.classList.contains("xdchip")))) await p.keyboard.press("Shift+Tab");
+      await W(150); c = await st(); if (!c.pop) bad("desktop: keyboard focus on the Details chip did not show it");
+      await p.keyboard.press("Escape"); await p.evaluate(() => document.activeElement.blur()); await W(100);
+      await p.click(`${sel} .xdchip`); await p.mouse.move(2, 2); await W(200); c = await st(); if (!c.pop || c.chip !== "true") bad("desktop: a click on Details did not keep it open");
+    }
+  },
+
   "Word caps: step captions, topic lines and notes are 35 words or fewer, the full line opens under Details": async (p, s, bad) => {
     await go(p, "#practice"); await W(300);
     const unit = await p.evaluate(() => { const f = STEPS.capFit, w = t => t.trim().split(/\s+/).length, out = [], rep = (x, k) => Array(k).fill(x).join(" ");
@@ -2627,9 +2689,10 @@ const FEATURES = {
         for (const e of document.querySelectorAll("#quiz .fb .sp")) { if (!e.STEP) continue; pics++; e.STEP.go(e.STEP.n - 1); read(e, qid(q.q)); } }
       let xs = 0, xm = 0;
       for (const d of document.querySelectorAll("#xplList [data-xid]")) { d.open = true; await Wt(200); const id = d.dataset.xid; d.querySelectorAll(".sp").forEach(e => read(e, "explainer " + id));
-        const h = [d, ...d.querySelectorAll("*")].find(e => typeof e.xplSteps === "function"); if (h) for (const st of h.xplSteps()) { if (st.before) st.before(); await Wt(0); const c = d.querySelector(".xcap .xsay"); if (!c) continue; xs++; const own = (t, src) => t.replace(/ \(([^)]*)\)/g, g => src.includes(g) ? g : "");   // the page adds an abbreviation's long form at its first mention: not the line's own words
-          if (w(own(c.textContent, st.text)) > 35) over.push(`explainer ${id}: ${w(c.textContent)} words "${c.textContent.slice(0, 50)}"`);
-          const m = d.querySelector(".xcap + details.xsmore"), long = w(st.text) > 35; if (!m || m.open || m.hidden === long || (long && own(m.lastElementChild.textContent, st.text) !== st.text)) odd.push(`explainer ${id}: Details of a step line`); if (long) xm++; }
+        const h = [d, ...d.querySelectorAll("*")].find(e => typeof e.xplSteps === "function"); if (h) for (const st of h.xplSteps()) { if (st.before) st.before(); await Wt(0); const c = d.querySelector(".xcap .xdpop .xsay"); if (!c) continue; xs++; const own = (t, src) => t.replace(/ \(([^)]*)\)/g, g => src.includes(g) ? g : "");   // the page adds an abbreviation's long form at its first mention: not the line's own words
+          // task 362: the slide carries the step; under it only the step number and the cite show, the full line waits behind "Details"
+          const vis = (d.querySelector(".xcap .xcite") || {}).textContent || ""; if (w(vis) > 35) over.push(`explainer ${id}: its cite line is ${w(vis)} words`);
+          if (getComputedStyle(c.closest(".xdpop")).display !== "none" || own(c.textContent, st.text) !== st.text) odd.push(`explainer ${id}: Details of a step line`); if (w(st.text) > 35) xm++; }
         const nt = d.querySelector("p.xsrc"); if (nt) { nts++; const t = nt.textContent.replace(/\s*Source:[^]*$/, ""); if (t.trim() && w(t) > 35) over.push(`explainer ${id}: its note is ${w(t)} words`); }
         d.open = false; }
       return { pics, caps, more, xs, xm, lists, nts, over: [...new Set(over)], odd: [...new Set(odd)] }; });

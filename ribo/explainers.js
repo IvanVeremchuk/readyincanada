@@ -153,14 +153,14 @@ const EXPLAINERS=[
        nameB:[180,18,"Your policy B"],sumB:[180,44,"$300,000"],b1:[180,167,"$100K"],b2:[180,129,"$100K"],b3:[180,91,"$100K"],carB:[180,222],
        f1:[300,146,"Friend's car"],f2:[300,168,"on neither policy"],carF:[300,222],hit:[341,206]}},
   {say:"Put all the blocks together: 2 and 3 make 5. This only finds the parts. It is not what they pay.",
-   on:{head:[180,50,"2 + 3 = 5 blocks"],a1:[40,112,"$100K"],a2:[110,112,"$100K"],b1:[180,112,"$100K"],b2:[250,112,"$100K"],b3:[320,112,"$100K"],foot:[180,164,"only to find the parts"]}},
+   on:{head:[180,50,"2 + 3 = 5 blocks"],a1:[40,112,"$100K"],a2:[110,112,"$100K"],b1:[180,112,"$100K"],b2:[250,112,"$100K"],b3:[320,112,"$100K"],foot:[180,164,"only to find the parts, not what they pay"]}},
   {say:"A has 2 of the 5 blocks, so A's part is two fifths. B has 3 of the 5, so B's part is three fifths.",
    on:{head:[180,50,"The parts"],a1:[40,112,"$100K"],a2:[110,112,"$100K"],b1:[180,112,"$100K"],b2:[250,112,"$100K"],b3:[320,112,"$100K"],
        brA:[75,140],brB:[250,140],numA:[75,180,"2 of 5"],numB:[250,180,"3 of 5"],capA:[75,206,"policy A"],capB:[250,206,"policy B"]}},
   {say:"Together they never pay more than the highest limit. That is B's $300,000. Cut it into 5 slices of $60,000.",
-   on:{head:[180,40,"$300,000"],sub:[180,66,"the most they pay together"],s1:[40,112,"$60K","plain"],s2:[110,112,"$60K","plain"],s3:[180,112,"$60K","plain"],s4:[250,112,"$60K","plain"],s5:[320,112,"$60K","plain"],foot:[180,164,"5 slices of $60,000"]}},
+   on:{head:[180,40,"$300,000"],sub:[180,66,"the highest limit: the most they pay together"],s1:[40,112,"$60K","plain"],s2:[110,112,"$60K","plain"],s3:[180,112,"$60K","plain"],s4:[250,112,"$60K","plain"],s5:[320,112,"$60K","plain"],foot:[180,164,"5 slices of $60,000"]}},
   {say:"A pays 2 slices: at most $120,000. B pays 3 slices: at most $180,000.",
-   on:{head:[180,40,"$300,000"],sub:[180,66,"the most they pay together"],s1:[40,112,"$60K","a"],s2:[110,112,"$60K","a"],s3:[180,112,"$60K","b"],s4:[250,112,"$60K","b"],s5:[320,112,"$60K","b"],
+   on:{head:[180,40,"$300,000"],sub:[180,66,"the highest limit: the most they pay together"],s1:[40,112,"$60K","a"],s2:[110,112,"$60K","a"],s3:[180,112,"$60K","b"],s4:[250,112,"$60K","b"],s5:[320,112,"$60K","b"],
        brA:[75,142],brB:[250,142],numA:[75,182,"$120,000"],numB:[250,182,"$180,000"],capA:[75,208,"A, at most"],capB:[250,208,"B, at most"]}},
   {say:"A smaller accident, $50,000? Same parts. 5 slices of $10,000. A pays $20,000 and B pays $30,000.",
    on:{head:[180,40,"$50,000"],sub:[180,66,"a smaller accident, same parts"],s1:[40,112,"$10K","a"],s2:[110,112,"$10K","a"],s3:[180,112,"$10K","b"],s4:[250,112,"$10K","b"],s5:[320,112,"$10K","b"],
@@ -195,7 +195,7 @@ const EXPLAINERS=[
   {say:"Anna and Ben are in business together. Both are named on one policy for their van. The limit is $500,000. One block is $100,000, so that is 5 blocks.",
    on:{head:[180,30,"One policy: $500,000"],p1:[40,78,"$100K"],p2:[110,78,"$100K"],p3:[180,78,"$100K"],p4:[250,78,"$100K"],p5:[320,78,"$100K"],pA:[60,170],nA:[60,220,"Anna"],pB:[300,170],nB:[300,220,"Ben"],van:[180,190]}},
   {say:"They have an accident. One is driving, the other is a passenger. Both did something wrong, and both are badly hurt.",
-   on:{head:[180,30,"One policy: $500,000"],p1:[40,78,"$100K"],p2:[110,78,"$100K"],p3:[180,78,"$100K"],p4:[250,78,"$100K"],p5:[320,78,"$100K"],pA:[60,170],nA:[60,220,"Anna"],pB:[300,170],nB:[300,220,"Ben"],van:[180,190],hit:[232,172]}},
+   on:{head:[180,30,"One policy: $500,000"],p1:[40,78,"$100K"],p2:[110,78,"$100K"],p3:[180,78,"$100K"],p4:[250,78,"$100K"],p5:[320,78,"$100K"],pA:[60,170],nA:[60,220,"Anna, hurt"],pB:[300,170],nB:[300,220,"Ben, hurt"],van:[180,190],hit:[232,172],sub:[180,124,"both at fault"]}},
   {say:"They sue each other. The insurer protects both of them, as if each one had a separate policy.",
    on:{head:[180,30,"Both are protected"],sub:[180,56,"as if there were two policies"],shA:[92,104,"Protected"],shB:[268,104,"Protected"],pA:[92,170],nA:[92,220,"Ben sues Anna"],pB:[268,170],nB:[268,220,"Anna sues Ben"]}},
   {say:"The court decides. Anna wins $300,000: 3 blocks come to Anna. Ben wins $500,000: 5 blocks come to Ben.",
@@ -203,7 +203,7 @@ const EXPLAINERS=[
   {say:"Put the blocks side by side: 3 for Anna and 5 for Ben. Together that is 8 blocks, or $800,000.",
    on:{head:[180,30,"Won in court: $800,000"],w1:[24,84,"1"],w2:[65,84,"1"],w3:[106,84,"1"],w4:[155,84,"1"],w5:[196,84,"1"],w6:[237,84,"1"],w7:[278,84,"1"],w8:[319,84,"1"],brA:[65,112],brB:[237,112],numA:[65,152,"$300,000"],numB:[237,152,"$500,000"],capA:[65,178,"Anna"],capB:[237,178,"Ben"]}},
   {say:"But there is only one limit: 5 blocks for both together. So the insurer pays at most $500,000. The other $300,000 is not paid by this policy.",
-   on:{head:[180,30,"Won in court: $800,000"],w1:[24,68,"1"],w2:[65,68,"1"],w3:[106,68,"1"],w4:[155,68,"1"],w5:[196,68,"1"],w6:[237,68,"1"],w7:[278,68,"1"],w8:[319,68,"1"],sub:[180,114,"one policy pays for both together, at most:"],p1:[40,146,"$100K"],p2:[110,146,"$100K"],p3:[180,146,"$100K"],p4:[250,146,"$100K"],p5:[320,146,"$100K"],foot:[180,192,"$500,000"],low:[180,218,"$300,000 is over the limit"]}},
+   on:{head:[180,30,"Won in court: $800,000"],w1:[24,68,"1"],w2:[65,68,"1"],w3:[106,68,"1"],w4:[155,68,"1"],w5:[196,68,"1"],w6:[237,68,"1"],w7:[278,68,"1"],w8:[319,68,"1"],sub:[180,114,"one policy pays for both together, at most:"],p1:[40,146,"$100K"],p2:[110,146,"$100K"],p3:[180,146,"$100K"],p4:[250,146,"$100K"],p5:[320,146,"$100K"],foot:[180,192,"$500,000"],low:[180,218,"$300,000 over the limit: not paid"]}},
   {say:"Two things can come on top of the $500,000: legal costs, and interest for the time after the court's decision.",
    on:{head:[180,30,"At most $500,000"],sub:[180,56,"for both together"],p1:[40,92,"$100K"],p2:[110,92,"$100K"],p3:[180,92,"$100K"],p4:[250,92,"$100K"],p5:[320,92,"$100K"],foot:[180,150,"+ legal costs"],low:[180,178,"+ interest after the court's decision"]}}],
  quiz:{
@@ -223,22 +223,22 @@ const EXPLAINERS=[
   head:{kind:"text",size:"l"},mem:{kind:"text",size:"m"},
   n1:{kind:"box",w:64,h:34,tone:"a"},n2:{kind:"box",w:64,h:34,tone:"b"},n3:{kind:"box",w:64,h:34,tone:"other"},
   pR:{kind:"person",tone:"a"},pD:{kind:"person",tone:"b"},car:{kind:"car",tone:"other"},hit:{kind:"burst"},
-  nR:{kind:"text",size:"s"},nD:{kind:"text",size:"s"},nO:{kind:"text",size:"s"},lowO:{kind:"text",size:"s"}},
+  nR:{kind:"text",size:"s"},nD:{kind:"text",size:"s"},nO:{kind:"text",size:"s"},lowO:{kind:"text",size:"s"},cR:{kind:"text",size:"s",tone:"a"},cD:{kind:"text",size:"s",tone:"b"}},
  steps:[
   {say:"A rented car has three roles. The renter rented it. The driver drives it. The owner is the rental company.",
    on:{head:[180,30,"A rented car"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}},
   {say:"There is an accident. People who had a loss make claims against the driver, the renter and the owner.",
    on:{head:[180,30,"Others make claims"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],hit:[334,118],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}},
   {say:"If the renter has insurance for this, the renter's policy pays first.",
-   on:{head:[180,30,"Who pays first?"],n1:[70,74,"1st"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}},
+   on:{head:[180,30,"Who pays first?"],n1:[70,74,"1st"],pR:[70,128],nR:[70,182,"Renter"],cR:[70,204,"if insured"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}},
   {say:"If that is used up, and the driver has insurance, the driver's policy pays next.",
-   on:{head:[180,30,"Who pays next?"],n1:[70,74,"1st"],n2:[180,74,"2nd"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}},
+   on:{head:[180,30,"Who pays next?"],n1:[70,74,"1st"],n2:[180,74,"2nd"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],cD:[180,204,"if insured"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}},
   {say:"If that is used up too, the owner's policy pays last. That is the rental company's policy.",
    on:{head:[180,30,"Who pays last?"],n1:[70,74,"1st"],n2:[180,74,"2nd"],n3:[290,74,"3rd"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}},
   {say:"Each insurer pays no more than the limit it agreed to.",
    on:{head:[180,30,"Each up to its limit"],n1:[70,74,"1st"],n2:[180,74,"2nd"],n3:[290,74,"3rd"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}},
   {say:"Remember: renter, driver, owner. Even if you are the one driving, the renter's policy comes first.",
-   on:{mem:[180,30,"Renter → Driver → Owner"],n1:[70,74,"1st"],n2:[180,74,"2nd"],n3:[290,74,"3rd"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}}],
+   on:{mem:[180,30,"Renter → Driver → Owner"],n1:[70,74,"1st"],n2:[180,74,"2nd"],n3:[290,74,"3rd"],pR:[70,128],nR:[70,182,"Renter"],pD:[180,128],nD:[180,182,"Driver"],cD:[180,204,"even if it's you"],car:[290,140],nO:[290,182,"Owner"],lowO:[290,204,"rental company"]}}],
  quiz:{
   q:"Your friend rents a car. You both have car insurance. You drive it and cause an accident in Ontario. Other people claim for their losses. Whose policy pays first?",
   o:["Yours, because you were driving","Your friend's, because your friend rented it","The rental company's, because it owns the car","All three pay equal amounts"],a:1,
@@ -251,18 +251,18 @@ const EXPLAINERS=[
  title:"Uninsured driver: 95% for injuries, 5% for the car",
  sub:"OAP 1, section 5.5",
  about:"When an uninsured driver causes both injuries and car damage, and the claims are more than the limit, injuries come first on 95% of the money and the car on 5%. Move the amounts and see what is paid.",
- height:200,
+ height:220,
  parts:{
-  head:{kind:"text",size:"l"},car:{kind:"car",tone:"a"},hit:{kind:"burst"},pA:{kind:"person",tone:"b"},pB:{kind:"person",tone:"b"},
+  head:{kind:"text",size:"l"},sub:{kind:"text",size:"s"},low:{kind:"text",size:"s"},car:{kind:"car",tone:"a"},hit:{kind:"burst"},pA:{kind:"person",tone:"b"},pB:{kind:"person",tone:"b"},
   carL:{kind:"text",size:"s"},injL:{kind:"text",size:"s"},
   insB:{kind:"box",w:120,h:44,tone:"a"},arrT:{kind:"text",size:"l"},drv:{kind:"person",tone:"other"},drvL:{kind:"text",size:"s"},
   tot:{kind:"box",w:300,h:40,tone:"plain"},bI:{kind:"box",w:285,h:40,tone:"a"},bC:{kind:"box",w:15,h:40,tone:"other"},
   capI:{kind:"text",size:"s",tone:"a"},capC:{kind:"text",size:"s"}},
  steps:[
   {say:"A driver with no insurance causes an accident in Ontario. You know who the driver is. Your $20,000 car is destroyed, and you and your spouse are hurt: $350,000 in injuries.",
-   on:{head:[180,30,"Uninsured driver"],car:[90,112],hit:[134,96],pA:[238,106],pB:[288,106],carL:[90,162,"Your car: $20,000"],injL:[262,162,"Injuries: $350,000"]}},
+   on:{head:[180,30,"Uninsured driver"],sub:[180,58,"you know who he is"],car:[90,112],hit:[134,96],pA:[238,106],pB:[288,106],carL:[90,162,"Your car: $20,000"],injL:[262,162,"Injuries: $350,000"]}},
   {say:"Your own Uninsured Automobile coverage pays. In the book's example, it pays no more than $200,000.",
-   on:{head:[180,30,"At most $200,000"],tot:[180,96,"$200,000"],carL:[90,162,"Your car: $20,000"],injL:[262,162,"Injuries: $350,000"]}},
+   on:{head:[180,30,"At most $200,000"],sub:[180,58,"your own Uninsured Automobile coverage"],tot:[180,96,"$200,000"],carL:[90,162,"Your car: $20,000"],injL:[262,162,"Injuries: $350,000"]}},
   {say:"But the claims add up to $370,000, more than the $200,000. Who is paid first?",
    on:{head:[180,30,"Claims: $370,000"],tot:[180,96,"$200,000"],carL:[90,162,"Your car: $20,000"],injL:[262,162,"Injuries: $350,000"]}},
   {say:"Injuries come first on 95% of the money: $190,000.",
@@ -270,9 +270,9 @@ const EXPLAINERS=[
   {say:"Damage to the car comes first on the other 5%: $10,000.",
    on:{head:[180,30,"The car first: 5%"],bI:[172.5,96,"$190,000"],bC:[322.5,96,""],capI:[180,150,"95% for injuries: $190,000"],capC:[180,176,"5% for the car: $10,000"]}},
   {say:"So injuries get $190,000 and the car gets $10,000. The other $170,000 is not paid: $200,000 is the most.",
-   on:{head:[180,30,"Paid: $200,000"],bI:[172.5,96,"$190,000"],bC:[322.5,96,""],capI:[180,150,"95% for injuries: $190,000"],capC:[180,176,"5% for the car: $10,000"]}},
-  {say:"And the uninsured driver? He is still responsible. If you sue him and win in court but can't collect, your insurer pays (within these limits). Before it pays, it may ask you to assign the court award to it, so it can collect from him itself. If it collects more than it paid you, it gives you the difference, minus its costs.",
-   on:{head:[180,30,"He still owes it"],insB:[70,100,"Your insurer"],arrT:[170,108,"→"],drv:[262,104],drvL:[262,150,"Uninsured driver"],capC:[180,180,"Court award assigned to your insurer: 5.8.2, 5.8.3"]}}],
+   on:{head:[180,30,"Paid: $200,000"],bI:[172.5,96,"$190,000"],bC:[322.5,96,""],capI:[180,150,"95% for injuries: $190,000"],capC:[180,176,"5% for the car: $10,000"],low:[180,204,"the other $170,000: not paid"]}},
+  {say:"And the uninsured driver? He is still responsible. If you sue him and win in court but can't collect, your insurer pays if you ask (within these limits). Before it pays, it may ask you to assign the court award to it, so it can collect from him itself. If it collects more than it paid you, it gives you the difference, minus its costs.",
+   on:{head:[180,30,"He still owes it"],sub:[180,58,"won, can't collect: if you ask, your insurer pays"],insB:[70,100,"Your insurer"],arrT:[170,108,"→"],drv:[262,104],drvL:[262,150,"Uninsured driver"],capC:[180,180,"the court award may be assigned to it"],low:[180,204,"it collects more: the extra, less costs, to you"]},cite:"OAP 1, 5.8.2, 5.8.3"}],
  tool:{type:"priority",limit:200000,inj:350000,car:20000,injMax:400000,carMax:40000,ded:300,cap:25000},
  quiz:{
   q:"Same rule, same $200,000. An identified driver with no insurance causes $300,000 in injuries and $40,000 of damage to your car. What is the most paid for the car?",
@@ -303,13 +303,13 @@ const EXPLAINERS=[
  asks:{d:["auto"],re:[/\b(DC-?PD|Direct Compensation)\b/i,/\bcollision (or upset )?(coverage|deductible)|\bcollision\b[^?.]*\bdeductible\b/i,/\b\d+% (at fault|responsible)\b/i]},
  height:230,
  parts:{
-  head:{kind:"text",size:"l"},car:{kind:"car",tone:"a"},hit:{kind:"burst"},carL:{kind:"text",size:"m"},dedL:{kind:"text",size:"s"},
+  head:{kind:"text",size:"l"},sub:{kind:"text",size:"s"},low:{kind:"text",size:"s"},car:{kind:"car",tone:"a"},hit:{kind:"burst"},carL:{kind:"text",size:"m"},dedL:{kind:"text",size:"s"},
   dc:{kind:"box",w:148,h:44,tone:"a"},co:{kind:"box",w:148,h:44,tone:"other"},
   dcL:{kind:"text",size:"s",tone:"a"},coL:{kind:"text",size:"s"},
   dcD:{kind:"text",size:"s"},coD:{kind:"text",size:"s"},sum:{kind:"text",size:"m"}},
  steps:[
   {say:"Mia is in a collision in Ontario with another insured car. She is 50% at fault. Her car has $8,000 of damage. Her deductibles: DCPD $300, Collision $500.",
-   on:{head:[180,30,"50% at fault"],car:[150,112],hit:[198,96],carL:[180,165,"Damage: $8,000"],dedL:[180,196,"Deductibles: DCPD $300 · Collision $500"]}},
+   on:{head:[180,30,"50% at fault"],sub:[180,58,"in Ontario · other car insured"],car:[150,112],hit:[198,96],carL:[180,165,"Damage: $8,000"],dedL:[180,196,"Deductibles: DCPD $300 · Collision $500"]}},
   {say:"50% means one half. The other driver caused half of the $8,000, and Mia caused half: $4,000 each. DCPD pays the other driver's half. Collision pays Mia's half.",
    on:{head:[180,30,"Split by fault"],dc:[105,100,"$4,000"],co:[255,100,"$4,000"],dcL:[105,144,"DCPD: not her fault"],coL:[255,144,"Collision: her fault"]}},
   {say:"DCPD has a $300 deductible. DCPD pays half of the damage, so half of its deductible comes off: $150. DCPD pays $4,000 minus $150. That is $3,850.",
@@ -319,7 +319,7 @@ const EXPLAINERS=[
   {say:"Together Mia gets $3,850 plus $3,750. That is $7,600. The $150 and the $250 are left to her: $400. Check: $7,600 plus $400 is the whole $8,000.",
    on:{head:[180,30,"Paid: $7,600"],dc:[105,100,"$3,850"],co:[255,100,"$3,750"],dcL:[105,144,"DCPD"],coL:[255,144,"Collision"],dcD:[105,172,"− $150"],coD:[255,172,"− $250"],sum:[180,208,"Mia pays $400"]}},
   {say:"The trap: taking off the whole $300 and the whole $500 gives $7,200. That is wrong: only half of each comes off. At 50% both halves are equal. At 25% they are not: Collision uses 25%, and DCPD uses 75%.",
-   on:{head:[180,30,"Not $7,200"],dc:[105,100,"$3,850"],co:[255,100,"$3,750"],dcL:[105,144,"DCPD"],coL:[255,144,"Collision"],sum:[180,190,"$8,000 − $300 − $500 = $7,200 ✗"]}}],
+   on:{head:[180,30,"Not $7,200"],dc:[105,100,"$3,850"],co:[255,100,"$3,750"],dcL:[105,144,"DCPD"],coL:[255,144,"Collision"],sum:[180,190,"$8,000 − $300 − $500 = $7,200 ✗"],low:[180,216,"only half of each deductible comes off"]}}],
  quiz:{
   q:"The policy's own example: you are 25% at fault and your car has $5,000 of damage. Your DCPD deductible is $300 and your Collision deductible is $500. How much do DCPD and Collision pay together?",
   o:["$4,200","$4,550","$4,650","$4,800"],a:2,
@@ -353,26 +353,26 @@ const EXPLAINERS=[
  parts:{
   road:{kind:"road",w:360,h:96,lanes:2},drv:{kind:"box",w:44,h:70,tone:"plain"},
   head:{kind:"text",size:"l"},A:{kind:"car",tone:"a",lamp:1},B:{kind:"car",tone:"b",lamp:1},hit:{kind:"burst"},
-  aL:{kind:"text",size:"m",tone:"a"},bL:{kind:"text",size:"m",tone:"b"},go:{kind:"text",size:"s"},rule:{kind:"text",size:"s"}},
+  aL:{kind:"text",size:"m",tone:"a"},bL:{kind:"text",size:"m",tone:"b"},go:{kind:"text",size:"s"}},
  steps:[
   {say:"Rear-end. A and B drive the same way, in the same lane. B is behind A.",
-   on:{head:[180,28,"Rear-end"],road:[180,122],A:[240,152],B:[90,152],aL:[240,112,"A"],bL:[90,112,"B"],go:[180,190,"both going →"]}},
+   on:{head:[180,28,"Rear-end"],road:[180,122],A:[240,152],B:[90,152],aL:[240,112,"A"],bL:[90,112,"B"],go:[180,190,"both going →"]},cite:"Fault Determination Rules, section 6 (2)"},
   {say:"A stops. B doesn't stop in time and hits A from behind.",
-   on:{head:[180,28,"Rear-end"],road:[180,122],A:[250,152],B:[174,152],hit:[212,138],aL:[250,112,"A"],bL:[174,112,"B"],go:[180,190,"A stopped, B hits it"]}},
+   on:{head:[180,28,"Rear-end"],road:[180,122],A:[250,152],B:[174,152],hit:[212,138],aL:[250,112,"A"],bL:[174,112,"B"],go:[180,190,"A stopped, B hits it"]},cite:"Fault Determination Rules, section 6 (2)"},
   {say:"The rule: the car behind is 100% at fault. A is not at fault, whether A was stopped or moving forward. Fault Determination Rules, section 6 (2).",
-   on:{head:[180,28,"B 100% · A 0%"],road:[180,122],A:[250,152],B:[174,152],hit:[212,138],aL:[250,112,"A 0%"],bL:[174,112,"B 100%"],rule:[180,200,"Reg. 668, s. 6 (2)"]}},
+   on:{head:[180,28,"B 100% · A 0%"],road:[180,122],A:[250,152],B:[174,152],hit:[212,138],aL:[250,112,"A 0%"],bL:[174,112,"B 100%"],go:[180,200,"A 0%, stopped or moving"]}},
   {say:"Backing. A backs out of a driveway into the road. B is driving along the road.",
-   on:{head:[180,28,"Backing up"],road:[180,122],drv:[262,205,""],A:[262,212,null,null,90],B:[60,152],aL:[300,205,"A"],bL:[60,112,"B"],go:[120,200,"A backs up ↑"]}},
+   on:{head:[180,28,"Backing up"],road:[180,122],drv:[262,205,""],A:[262,212,null,null,90],B:[60,152],aL:[300,205,"A"],bL:[60,112,"B"],go:[120,200,"A backs up ↑"]},cite:"Fault Determination Rules, section 19 (a)"},
   {say:"A backs into B's lane, and they collide.",
-   on:{head:[180,28,"Backing up"],road:[180,122],drv:[262,205,""],A:[262,158,null,null,90],B:[198,152],hit:[238,140],aL:[300,170,"A"],bL:[198,112,"B"],go:[120,200,"A backs up ↑"]}},
+   on:{head:[180,28,"Backing up"],road:[180,122],drv:[262,205,""],A:[262,158,null,null,90],B:[198,152],hit:[238,140],aL:[300,170,"A"],bL:[198,112,"B"],go:[120,200,"A backs up ↑"]},cite:"Fault Determination Rules, section 19 (a)"},
   {say:"The rule: the car that is backing up is 100% at fault. B is not at fault. Fault Determination Rules, section 19 (a).",
-   on:{head:[180,28,"A 100% · B 0%"],road:[180,122],drv:[262,205,""],A:[262,158,null,null,90],B:[198,152],hit:[238,140],aL:[308,170,"A 100%"],bL:[198,112,"B 0%"],rule:[100,205,"Reg. 668, s. 19 (a)"]}},
+   on:{head:[180,28,"A 100% · B 0%"],road:[180,122],drv:[262,205,""],A:[262,158,null,null,90],B:[198,152],hit:[238,140],aL:[308,170,"A 100%"],bL:[198,112,"B 0%"]}},
   {say:"Lane change. A and B drive the same way, in lanes side by side.",
-   on:{head:[180,28,"Lane change"],road:[180,122],A:[230,104],B:[110,152],aL:[230,66,"A"],bL:[110,192,"B"],go:[290,192,"both going →"]}},
+   on:{head:[180,28,"Lane change"],road:[180,122],A:[230,104],B:[110,152],aL:[230,66,"A"],bL:[110,192,"B"],go:[290,192,"both going →"]},cite:"Fault Determination Rules, section 10 (4)"},
   {say:"B changes lanes into A's lane, and they collide.",
-   on:{head:[180,28,"Lane change"],road:[180,122],A:[262,104],B:[190,124,null,null,-14],hit:[226,114],aL:[262,66,"A"],bL:[190,178,"B"],go:[290,192,"B moves over"]}},
+   on:{head:[180,28,"Lane change"],road:[180,122],A:[262,104],B:[190,124,null,null,-14],hit:[226,114],aL:[262,66,"A"],bL:[190,178,"B"],go:[290,192,"B moves over"]},cite:"Fault Determination Rules, section 10 (4)"},
   {say:"The rule: the car changing lanes is 100% at fault. A is not at fault. Fault Determination Rules, section 10 (4).",
-   on:{head:[180,28,"B 100% · A 0%"],road:[180,122],A:[262,104],B:[190,124,null,null,-14],hit:[226,114],aL:[262,66,"A 0%"],bL:[190,178,"B 100%"],rule:[290,200,"Reg. 668, s. 10 (4)"]}}],
+   on:{head:[180,28,"B 100% · A 0%"],road:[180,122],A:[262,104],B:[190,124,null,null,-14],hit:[226,114],aL:[262,66,"A 0%"],bL:[190,178,"B 100%"]}}],
  quiz:{
   q:"Car A slows and turns left into a driveway. Car B, behind it in the same lane, hits A from the rear. What is each driver's % of fault?",
   o:["A 100%, B 0%","A 0%, B 100%","A 50%, B 50%","A 75%, B 25%"],a:1,
@@ -397,15 +397,15 @@ const EXPLAINERS=[
   wL:{kind:"text",size:"s"},aL:{kind:"text",size:"s"},pL:{kind:"text",size:"s",tone:"a"},who:{kind:"person",tone:"b"}},
  steps:[
   {say:"A full-time student is 17 when the accident happens. From that day she can't carry on a normal life. Her policy has the optional non-earner benefit.",
-   on:{head:[180,28,"17 at the accident"],who:[60,80],line:[180,120],t0:[30,120],l0:[40,160,"Accident"]}},
+   on:{head:[180,28,"17 at the accident"],who:[60,80],aL:[200,80,"full-time student"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],wL:[180,190,"her policy: optional non-earner benefit"]}},
   {say:"First wait: nothing is paid for the first 4 weeks after the complete inability starts. SABS section 12 (3) (a).",
    on:{head:[180,28,"Wait 1: 4 weeks"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],wait:[36,120],wL:[120,190,"first 4 weeks: not paid"]}},
   {say:"Second wait: nothing is paid before she is 18. Section 12 (3) (b). She turns 18 ten months after the accident.",
-   on:{head:[180,28,"Wait 2: age 18"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],age:[93,120],t18:[156,120],l18:[156,160,"18th birthday"],aL:[180,190,"before 18: not paid (10 months)"]}},
+   on:{head:[180,28,"Wait 2: age 18"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],age:[93,120],t18:[156,120],l18:[156,160,"18th birthday"],aL:[180,190,"before 18: not paid (10 months)"]},cite:"SABS, section 12 (3) (b)"},
   {say:"Both waits apply. The 4 weeks end long before her birthday, so the later date wins: the benefit can start on her 18th birthday.",
    on:{head:[180,28,"Starts at 18"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],age:[93,120],t18:[156,120],l18:[156,160,"18th birthday"],pay:[243,120],pL:[243,88,"can be paid"],aL:[180,190,"the later wait wins"]}},
   {say:"And it ends: no non-earner benefit is paid for more than 104 weeks after the accident. Section 12 (3) (c).",
-   on:{head:[180,28,"Ends at 104 weeks"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],age:[93,120],t18:[156,120],l18:[156,160,"18th birthday"],pay:[243,120],pL:[243,88,"can be paid"],t104:[330,120],l104:[318,160,"104 weeks"]}},
+   on:{head:[180,28,"Ends at 104 weeks"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],age:[93,120],t18:[156,120],l18:[156,160,"18th birthday"],pay:[243,120],pL:[243,88,"can be paid"],t104:[330,120],l104:[318,160,"104 weeks"]},cite:"SABS, section 12 (3) (c)"},
   {say:"Compare a student who is 22. The age wait doesn't apply, so only the 4 weeks count: the benefit can start after the first 4 weeks.",
    on:{head:[180,28,"Age 22: after 4 weeks"],line:[180,120],t0:[30,120],l0:[40,160,"Accident"],wait:[36,120],pay22:[186,120],pL:[186,88,"can be paid"],t104:[330,120],l104:[318,160,"104 weeks"],wL:[120,190,"first 4 weeks: not paid"]}}],
  quiz:{
@@ -432,27 +432,27 @@ const EXPLAINERS=[
   t1:{kind:"text",size:"s",tone:"b"},t2:{kind:"text",size:"s",tone:"b"},t3:{kind:"text",size:"s",tone:"b"}},
  steps:[
   {say:"A home is worth $400,000. Its policy has an 80% co-insurance clause, and the owner insured it for $240,000. A fire causes a $100,000 loss.",
-   on:{head:[180,28,"Worth $400,000"],val:[180,78,"$400,000"],valL:[180,110,"value of the home"],car:[120,150,"$240,000"],carL:[120,182,"insured for"]}},
+   cap:"Home worth $400,000, insured for $240,000",on:{head:[180,28,"Worth $400,000"],val:[180,78,"$400,000"],valL:[180,110,"value of the home"],car:[120,150,"$240,000"],carL:[120,182,"insured for"],sum:[180,208,"a fire: $100,000 loss"]}},
   {say:"The clause sets the insurance required: 80% of $400,000 is $320,000.",
-   on:{head:[180,28,"Required: 80%"],val:[180,78,"$400,000"],valL:[180,110,"value of the home"],req:[150,150,"$320,000"],reqL:[150,182,"required: 80% × $400,000"]}},
+   cap:"Required: 80% × $400,000 = $320,000",on:{head:[180,28,"Required: 80%"],val:[180,78,"$400,000"],valL:[180,110,"value of the home"],req:[150,150,"$320,000"],reqL:[150,182,"required: 80% × $400,000"]}},
   {say:"She carried $240,000. That is 3/4 of the $320,000 required.",
-   on:{head:[180,28,"Carried: 3/4"],req:[150,78,"$320,000"],reqL:[150,110,"required"],car:[120,150,"$240,000"],carL:[180,182,"carried: $240,000 ÷ $320,000 = 3/4"]}},
+   cap:"Carried: $240,000 ÷ $320,000 = 3/4",on:{head:[180,28,"Carried: 3/4"],req:[150,78,"$320,000"],reqL:[150,110,"required"],car:[120,150,"$240,000"],carL:[180,182,"carried: $240,000 ÷ $320,000 = 3/4"]}},
   {say:"So the insurer pays only 3/4 of the loss: 3/4 of $100,000 is $75,000.",
-   on:{head:[180,28,"Paid: 3/4 of the loss"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"insurer pays $75,000"],sum:[180,190,"loss: $100,000"]}},
+   cap:"Insurer pays 3/4 of $100,000: $75,000",on:{head:[180,28,"Paid: 3/4 of the loss"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"insurer pays $75,000"],sum:[180,190,"loss: $100,000"]}},
   {say:"She pays the other $25,000 herself. That is the penalty for insuring too low.",
-   on:{head:[180,28,"She pays $25,000"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"insurer"],ownL:[292.5,140,"she pays"],sum:[180,190,"the penalty"]}},
+   cap:"She pays $25,000: the penalty",on:{head:[180,28,"She pays $25,000"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"insurer"],ownL:[292.5,140,"she pays"],sum:[180,190,"the penalty"]}},
   {say:"Two traps. $80,000, 80% of the loss, is wrong: the 80% sets the insurance required, not the % paid. $60,000 is wrong too: it divides $240,000 by the full $400,000 value, not the $320,000 required.",
-   on:{head:[180,28,"Not $80,000, not $60,000"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"carried ÷ required × loss"],sum:[180,190,"$240,000 ÷ $320,000 × $100,000"]}},
+   cap:"Traps: not $80,000, not $60,000",on:{head:[180,28,"Not $80,000, not $60,000"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"carried ÷ required × loss"],sum:[180,190,"$240,000 ÷ $320,000 × $100,000"]}},
   {say:"Now the other case: insured enough. A warehouse is worth $500,000. Its policy has a 90% co-insurance clause, and the owner insured it for $450,000. A covered loss of $40,000 occurs.",
-   on:{head:[180,28,"Case 2: worth $500,000"],val:[180,78,"$500,000"],valL:[180,110,"value of the warehouse"],car9:[165,150,"$450,000"],carL:[165,182,"insured for"]}},
+   cap:"Warehouse worth $500,000, insured for $450,000",on:{head:[180,28,"Case 2: worth $500,000"],val:[180,78,"$500,000"],valL:[180,110,"value of the warehouse"],car9:[165,150,"$450,000"],carL:[165,182,"insured for"],sum:[180,208,"a covered loss: $40,000"]}},
   {say:"The clause sets the insurance required: 90% of $500,000 is $450,000.",
-   on:{head:[180,28,"Required: 90%"],val:[180,78,"$500,000"],valL:[180,110,"value of the warehouse"],req9:[165,150,"$450,000"],reqL:[165,182,"required: 90% × $500,000"]}},
+   cap:"Required: 90% × $500,000 = $450,000",on:{head:[180,28,"Required: 90%"],val:[180,78,"$500,000"],valL:[180,110,"value of the warehouse"],req9:[165,150,"$450,000"],reqL:[165,182,"required: 90% × $500,000"]}},
   {say:"The owner carried $450,000, the whole amount required. $450,000 divided by $450,000 is 1: the clause is met.",
-   on:{head:[180,28,"Carried = required"],req9:[165,78,"$450,000"],reqL:[165,110,"required"],car9:[165,150,"$450,000"],carL:[180,182,"carried ÷ required = 1"]}},
+   cap:"Carried = required: the clause is met",on:{head:[180,28,"Carried = required"],req9:[165,78,"$450,000"],reqL:[165,110,"required"],car9:[165,150,"$450,000"],carL:[180,182,"carried ÷ required = 1"]}},
   {say:"So there is no penalty. The insurer pays the whole $40,000 loss, before any deductible.",
-   on:{head:[180,28,"Paid: the whole loss"],full:[180,100,"$40,000"],payL:[180,140,"insurer pays all $40,000"],sum:[180,190,"the clause is met: no penalty"]}},
+   cap:"Insurer pays the whole $40,000",on:{head:[180,28,"Paid: the whole loss"],full:[180,100,"$40,000"],payL:[180,140,"all $40,000, before any deductible"],sum:[180,190,"the clause is met: no penalty"]}},
   {say:"Three traps. $36,000: the 90% sets the insurance required, not the % paid. $32,400 takes 90% twice. $45,000 is more than the $40,000 loss; insurance never pays more than the loss.",
-   on:{head:[180,28,"Three traps"],full:[180,72,"$40,000"],t1:[180,118,"$36,000: 90% of the loss ✕"],t2:[180,150,"$32,400: 90% taken twice ✕"],t3:[180,182,"$45,000: more than the loss ✕"]}}],
+   cap:"Traps: $36,000, $32,400, $45,000",on:{head:[180,28,"Three traps"],full:[180,72,"$40,000"],t1:[180,118,"$36,000: 90% of the loss ✕"],t2:[180,150,"$32,400: 90% taken twice ✕"],t3:[180,182,"$45,000: more than the loss ✕"]}}],
  quiz:{
   q:"A building worth $1,000,000 is insured for $600,000 under a policy with an 80% coinsurance clause. A $80,000 fire loss occurs. Ignoring the deductible, how much does the insurer pay?",
   o:["$48,000","$60,000","$64,000","$80,000"],a:1,
@@ -472,22 +472,23 @@ const EXPLAINERS=[
   r30:{kind:"box",w:240,h:30,tone:"a"},p10:{kind:"box",w:80,h:30,tone:"b"},r15:{kind:"box",w:120,h:30,tone:"a"},p5:{kind:"box",w:40,h:30,tone:"b"},
   rL:{kind:"text",size:"s",tone:"a"},pL:{kind:"text",size:"s",tone:"b"},
   m0:{kind:"box",w:96,h:40,tone:"plain"},m1:{kind:"box",w:96,h:40,tone:"plain"},m2:{kind:"box",w:96,h:40,tone:"a"},g1:{kind:"text",size:"s"},g2:{kind:"text",size:"s",tone:"a"},
-  line1:{kind:"text",size:"s"},line2:{kind:"text",size:"s"}},
+  line1:{kind:"text",size:"s"},line2:{kind:"text",size:"s"},line3:{kind:"text",size:"s"},
+  q1:{kind:"text",size:"s",tone:"a"},q2:{kind:"text",size:"s",tone:"a"},q3:{kind:"text",size:"s",tone:"a"},q4:{kind:"text",size:"s",tone:"a"}},
  steps:[
   {say:"Your insurer wants to cancel your auto policy. Two things set the rules: why it cancels, and how it sends you the notice.",
    on:{head:[180,28,"The insurer cancels"],ins:[90,110,"Insurer"],arr:[180,118,"→"],you:[270,106],youL:[270,152,"You"]}},
   {say:"Why. In the first 60 days, it may cancel only for a reason it has filed with FSRA. After 60 days, only for four reasons: non-payment, false particulars of the car, knowingly misrepresenting or not disclosing what the application asked, or a material change in risk. OAP 1, 1.7.2.",
-   on:{head:[180,28,"Why: the 60-day line"],d60:[80,96,"60 days"],aft:[230,96,"after"],d60L:[80,136,"a reason filed"],line1:[80,154,"with FSRA"],aftL:[230,136,"only 4 reasons"],line2:[230,154,"(1.7.2)"]}},
+   on:{head:[180,28,"Why: the 60-day line"],d60:[80,96,"60 days"],aft:[230,96,"after"],d60L:[80,136,"a reason filed"],line1:[80,154,"with FSRA"],aftL:[230,134,"only 4 reasons:"],q1:[230,156,"non-payment"],q2:[230,176,"false details of the car"],q3:[230,196,"misrepresentation"],q4:[230,216,"material change in risk"]}},
   {say:"A missed payment, first or second notice: 30 days by registered mail; 10 days in person, by prepaid courier, or electronically if you agreed to that. OAP 1, 1.7.3; Statutory Condition 11 (1.2).",
-   on:{head:[180,28,"Missed payment"],r30:[160,90,"30 days"],rL:[160,124,"registered mail"],p10:[80,162,"10"],pL:[220,162,"in person, courier, electronic"]}},
+   on:{head:[180,28,"Missed payment"],r30:[160,90,"30 days"],rL:[160,124,"registered mail"],p10:[80,162,"10"],pL:[220,162,"in person, courier, electronic"],line2:[220,184,"(electronic: if you agreed)"],line1:[180,212,"1st or 2nd non-payment notice"]}},
   {say:"To keep the policy, pay what is due plus the administration fee by noon on the business day before the last day. If not, it ends at 12:01 a.m. on the last day. OAP 1, 1.7.3; Statutory Condition 11 (1.3), (1.5).",
-   on:{head:[180,28,"Pay by noon"],r30:[160,90,"30 days"],rL:[160,124,"registered mail"],line1:[180,166,"pay by 12:00 noon, the business day before"],line2:[180,190,"or it ends 12:01 a.m. on the last day"]}},
+   on:{head:[180,28,"Keep it: pay by noon"],r30:[160,90,"30 days"],rL:[160,124,"registered mail"],line3:[180,158,"what is due + administration fee"],line1:[180,180,"by 12:00 noon, the business day before"],line2:[180,202,"or it ends 12:01 a.m. on the last day"]}},
   {say:"Any other reason, or a missed payment after two earlier non-payment notices in the term: 15 days by registered mail; 5 days in person, by prepaid courier, or electronically. OAP 1, 1.7.4; Statutory Condition 11 (1.1), (1.7).",
-   on:{head:[180,28,"Other reasons"],r15:[100,90,"15 days"],rL:[100,124,"registered mail"],p5:[60,162,"5"],pL:[200,162,"in person, courier, electronic"]}},
+   on:{head:[180,28,"Other reasons"],r15:[100,90,"15 days"],rL:[100,124,"registered mail"],p5:[60,162,"5"],pL:[200,162,"in person, courier, electronic"],line1:[180,200,"or after 2 earlier non-payment notices"]}},
   {say:"When the count starts. Registered mail counts as given the day after mailing, so the period starts on the second day after mailing. Courier: the day after the delivery record. Electronic: the day after it is sent. OAP 1, 1.7.3 and 1.7.4; Statutory Condition 11 (5), (5.1).",
    on:{head:[180,28,"Registered mail clock"],m0:[64,100,"mailed"],m1:[180,100,"+1 day"],m2:[296,100,"+2 days"],g1:[180,140,"counts as given"],g2:[296,140,"count starts"],line1:[180,176,"courier: day after the delivery record"],line2:[180,198,"electronic: day after it is sent"]}},
-  {say:"The refund. When the insurer cancels, you pay only for the days you were covered: “proportionate” (pro rata). When you cancel, it is short rate: what you owe includes the insurer's handling costs. A minimum premium on the Certificate is not refunded. OAP 1, 1.7.1 and 1.7.2; Statutory Condition 11 (3), (4).",
-   on:{head:[180,28,"The refund"],d60:[90,100,"Insurer"],aft:[250,100,"You"],d60L:[90,140,"proportionate"],aftL:[250,140,"short rate"],line1:[90,162,"days covered"],line2:[250,162,"+ handling costs"]}}],
+  {say:"The refund. When the insurer cancels, it is pro rata: you pay only for the days you were covered (OAP 1, 1.7.2). When you cancel, it is short rate: what you owe includes the insurer's handling costs. A minimum premium on the Certificate is not refunded. OAP 1, 1.7.1 and 1.7.2; Statutory Condition 11 (3), (4).",
+   on:{head:[180,28,"Refund: who cancels?"],d60:[90,100,"Insurer"],aft:[250,100,"You"],d60L:[90,140,"pro rata"],aftL:[250,140,"short rate"],line1:[90,162,"days covered"],line2:[250,162,"+ handling costs"],line3:[180,200,"minimum premium: not refunded"]}}],
  quiz:{
   q:"An insurer cancels an auto policy for a material change in risk and delivers the notice personally to the insured. What is the minimum notice?",
   o:["5 days","10 days","15 days","30 days"],a:0,
@@ -511,7 +512,7 @@ const EXPLAINERS=[
   payL:{kind:"text",size:"s",tone:"a"},dedL:{kind:"text",size:"s",tone:"b"},line1:{kind:"text",size:"s"},line2:{kind:"text",size:"s"}},
  steps:[
   {say:"An identified driver with no insurance hits your client's car: $6,000 of damage. The client has only the mandatory coverages.",
-   on:{head:[180,28,"Identified, no insurance"],mine:[220,110],them:[130,110],hit:[176,96],mineL:[220,150,"your client"],themL:[120,150,"no insurance"],line1:[180,186,"damage: $6,000"]}},
+   on:{head:[180,28,"Identified, no insurance"],mine:[220,110],them:[130,110],hit:[176,96],mineL:[220,150,"your client"],themL:[120,150,"no insurance"],line1:[180,180,"damage: $6,000"],line2:[180,204,"client: mandatory coverages only"]}},
   {say:"Section 5, Uninsured Automobile, pays what your client could legally recover from that owner or driver: damage to the car, loss of its use, and its contents. OAP 1, 5.2.3.",
    on:{head:[180,28,"Section 5 pays"],mine:[220,110],them:[130,110],hit:[176,96],mineL:[220,150,"your client"],themL:[120,150,"identified"],line1:[180,180,"the car, its use and its contents"]}},
   {say:"It pays up to $25,000 for the car and its contents together, after a $300 deductible. Here: $6,000 minus $300 is $5,700.",
@@ -763,6 +764,28 @@ ${seg("o","The other car",[["ins","Insured"],["unins","No insurance, driver know
 };
 
 /* ---------- one player ---------- */
+/* task 362: one screen carries the step. The slide is the content; the step's full line sits behind a small "Details" chip.
+   With a mouse, hovering the slide or the chip shows it as a pop-up, and it hides when the pointer leaves; keyboard focus on the chip shows it too.
+   A tap (or click) pins it open in place, a second tap closes it. The cite stays in view as one small grey line. Listen and Read to me read the full line. */
+const CHIP='<button type="button" class="xdchip" aria-expanded="false"><span aria-hidden="true">ⓘ</span> Details</button>';
+const canHover=matchMedia("(hover: hover)");let xdN=0;
+function dtip(holder,chip,hovers){const pop=holder.querySelector(".xdpop"),id="xdpop"+(++xdN),cls=(c,v)=>holder.classList.toggle(c,v);
+  pop.id=id;chip.setAttribute("aria-controls",id);
+  const pin=v=>{cls("xdpin",v);chip.setAttribute("aria-expanded",String(v))};
+  chip.addEventListener("click",e=>{e.stopPropagation();pin(!holder.classList.contains("xdpin"))});
+  const hov=v=>e=>{if(e.pointerType==="mouse"&&canHover.matches)cls("xdhov",v)};
+  [chip,...hovers].forEach(t=>{t.addEventListener("pointerenter",hov(true));t.addEventListener("pointerleave",hov(false))});
+  chip.addEventListener("focus",()=>{if(chip.matches(":focus-visible"))cls("xdfoc",true)});chip.addEventListener("blur",()=>cls("xdfoc",false));
+  chip.addEventListener("keydown",e=>{if(e.key==="Escape"&&(holder.classList.contains("xdpin")||holder.classList.contains("xdfoc"))){e.preventDefault();pin(false);cls("xdfoc",false)}});
+  return {close:()=>pin(false)}}
+// a step's cite: its own cite, else the sentences of its line that are a cite (OAP 1, 1.7.3. / Fault Determination Rules, section 6 (2).), else the explainer's
+const CITE_RE=/^(OAP 1\b|Statutory Condition|Fault Determination Rules|SABS\b|Reg\. \d|O\. Reg|Insurance Act|RIBA|By-Law)/;
+function stepCite(st,x){if(st.cite!=null)return st.cite;
+  const cs=st.say.split(/(?<=[.!?])\s+(?=[A-Z“"$])/).filter(t=>CITE_RE.test(t)&&/\d/.test(t)&&t.split(/\s+/).length<=16).map(t=>t.replace(/\.$/,""));
+  if(cs.length)return cs.join(" · ");
+  if(x.cite!=null)return x.cite;const m=/\(([^()]*[A-Za-z][^()]*\d[^()]*)\)\s*$/.exec(x.sub||"");return m?m[1]:/\d/.test(x.sub||"")?x.sub:""}
+const rowCap=st=>st.cap||(st.on.head&&st.on.head[2])||st.say;
+
 function mount(host,x){
   if(!x||host.dataset.ready)return;host.dataset.ready="1";host.classList.add("xpl");
   const box=document.createElement("div");box.className="xbox";box.setAttribute("data-noread","");box.setAttribute("role","group");box.setAttribute("aria-label","Step-by-step explainer: "+x.title);
@@ -771,18 +794,18 @@ function mount(host,x){
   const pic=picture(x.parts,x.height),n=x.steps.length;
   if(x.one){const run=()=>mountOne(host,box,x,pic,n);if(window.STEPS)run();else document.addEventListener("DOMContentLoaded",run,{once:true});return}
   box.innerHTML=`<div class="xstage"></div>
-<p class="xcap" aria-live="polite"><span class="xn"></span><span class="xsay"></span></p>
-<details class="mtap xsmore" hidden><summary>Details</summary><p></p></details>
+<div class="xcap" aria-live="polite"><div class="xcrow"><span class="xn"></span>${CHIP}</div><p class="xcite"></p><div class="xdpop" role="note"><p class="xsay"></p></div></div>
 ${x.manual?`<div class="xctl xman"><button type="button" class="btn ghost" data-x="back">Back</button><button type="button" class="btn" data-x="next">Next step</button></div>`:`<div class="xctl"><button type="button" class="btn" data-x="play"></button><button type="button" class="btn ghost" data-x="back">Back</button><button type="button" class="btn ghost" data-x="next">Next</button></div>`}
 ${V?`<div class="xopt"><button type="button" class="xspk" data-x="voice" aria-label="Listen" aria-pressed="false" title="Listen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="xsb" d="M4 9h4l5-4v14l-5-4H4z"/><path class="xsw xsw1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="xsw xsw2" d="M18.5 7a7 7 0 0 1 0 10"/><path class="xsx" d="M16.5 9.5l5 5m0-5l-5 5"/></svg><span class="xspl">Listen</span></button><button type="button" class="xlink" data-x="panel">Voice and speed</button></div>`:""}`;
   box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);if(x.pace)box.style.setProperty("--xdur",(0.9*x.pace).toFixed(2)+"s");
-  const el=k=>box.querySelector(`[data-x="${k}"]`),say=box.querySelector(".xsay"),num=box.querySelector(".xn"),more=box.querySelector(".xsmore");
-  const fit=s=>window.STEPS&&STEPS.capFit?STEPS.capFit(s):[s,""];   // task 317: a step line over 35 words shows its leading sentences; the full line opens under Details
+  const el=k=>box.querySelector(`[data-x="${k}"]`),say=box.querySelector(".xsay"),num=box.querySelector(".xn"),cite=box.querySelector(".xcite");
+  // task 362: the slide carries the step; its full line waits behind "Details" (hover the slide or the chip, focus it, or tap it); its cite stays in view
+  const tip=dtip(box.querySelector(".xcap"),box.querySelector(".xdchip"),[box.querySelector(".xstage")]);
   let k=Math.max(0,Math.min(n-1,+(host.dataset.xk||0))),playing=false,timer=0,run=0;   // task 346: a question can open the explainer on its own step
   let vo=false;const voiceOn=()=>!!V&&vo;   // task 361: off until this player's own Listen tap, and not saved: a step change, a reload or an opened panel never starts speech
   // task 267: the speaker button is the voice setting (pressed = the steps are read aloud; task 361: for this player, until the page is left); its waves move while a step is being read
   const talk=v=>{const b=el("voice");if(b)b.classList.toggle("talking",!!v)};
-  function draw(){pic.show(x.steps[k].on);const s=fit(x.steps[k].say);if(say.textContent!==s[0]){num.textContent=`Step ${k+1} of ${n}`;say.textContent=s[0];more.open=false;more.hidden=!s[1];more.lastElementChild.textContent=s[1]}
+  function draw(){const st=x.steps[k];pic.show(st.on);if(num.textContent!==`Step ${k+1} of ${n}`||say.dataset.k!==String(k)){num.textContent=`Step ${k+1} of ${n}`;say.textContent=st.say;say.dataset.k=k;cite.textContent=stepCite(st,x);tip.close()}
     if(el("play"))el("play").textContent=playing?"Pause":k===n-1?"Play all steps again":"Play all steps";
     el("back").setAttribute("aria-disabled",String(k===0));el("next").setAttribute("aria-disabled",String(k===n-1));
     if(V)el("voice").setAttribute("aria-pressed",String(voiceOn()))}
@@ -820,17 +843,21 @@ ${V?`<div class="xopt"><button type="button" class="xspk" data-x="voice" aria-la
    takes that step's state; "Play again" restarts; the speaker button (Listen) reads each step as it lights. Reduced motion: the last state. */
 function mountOne(host,box,x,pic,n){
   box.innerHTML=`<div class="xstage"></div><div class="sp xone" data-noabbr><div class="sphd"><span class="spt">Step by step</span><button type="button" class="spb" data-sp="again">Play again</button></div>`+
-    x.steps.map(()=>`<div class="sps"><p class="spc"></p></div>`).join("")+`</div>`+
+    x.steps.map(()=>`<div class="sps xdrow"><p class="spc"><span class="spct"></span> ${CHIP}</p><p class="xcite"></p><div class="xdpop" role="note"><p class="xsay"></p></div></div>`).join("")+`</div>`+
     (V?`<div class="xopt"><button type="button" class="xspk" data-x="voice" aria-label="Listen" aria-pressed="false" title="Listen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="xsb" d="M4 9h4l5-4v14l-5-4H4z"/><path class="xsw xsw1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="xsw xsw2" d="M18.5 7a7 7 0 0 1 0 10"/><path class="xsx" d="M16.5 9.5l5 5m0-5l-5 5"/></svg><span class="xspl">Listen</span></button><button type="button" class="xlink" data-x="panel">Voice and speed</button></div>`:"");
   box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);
   const sp=box.querySelector(".xone"),ss=[...sp.querySelectorAll(".sps")];
-  ss.forEach((e,k)=>STEPS.setCap(e,`${k+1}. `,x.steps[k].say));   // task 317: fitted like a step caption
+  // task 362: each row is the step's short line (its cap, else the slide's heading); the full line waits behind its "Details" chip, the cite stays in view
+  const tips=ss.map((e,k)=>{const st=x.steps[k];e.querySelector(".spct").textContent=`${k+1}. ${rowCap(st)}`;e.querySelector(".xsay").textContent=st.say;e.querySelector(".xcite").textContent=stepCite(st,x);
+    return dtip(e,e.querySelector(".xdchip"),[e.querySelector(".spc")])});
+  const stage=box.querySelector(".xstage"),hovRow=v=>ev=>{if(ev.pointerType!=="mouse"||!canHover.matches)return;ss.forEach(e=>e.classList.remove("xdhov"));if(v)ss[sp.STEP?sp.STEP.cur():0].classList.add("xdhov")};
+  stage.addEventListener("pointerenter",hovRow(true));stage.addEventListener("pointerleave",hovRow(false));   // the slide shows the lit step's Details
   let vo=false;const voiceOn=()=>!!V&&vo,spk=box.querySelector('[data-x="voice"]');
   const talk=v=>{if(spk)spk.classList.toggle("talking",!!v)},mark=()=>{if(spk)spk.setAttribute("aria-pressed",String(voiceOn()))};
   const me={stop:()=>{if(V&&V.owner()===me)V.hush(me);talk(false)},again:()=>{}};players.push(me);
   const read=k=>{if(!voiceOn())return;players.forEach(p=>{if(p!==me)p.stop()});if(V.quietGuide)V.quietGuide();if(V.say(me,x.steps[k].say,()=>talk(false)))talk(true)};
   const ms=x.steps.slice(1).map((s,k)=>Math.max(4500,x.steps[k].say.split(" ").length*420));
-  STEPS.player(sp,n,(k,anim)=>{pic.show(x.steps[k].on);ss.forEach((e,j)=>{e.classList.toggle("cur",j===k);e.classList.toggle("fut",j>k)});if(anim)read(k)},ms);
+  STEPS.player(sp,n,(k,anim)=>{pic.show(x.steps[k].on);ss.forEach((e,j)=>{e.classList.toggle("cur",j===k);e.classList.toggle("fut",j>k)});tips.forEach(t=>t.close());if(anim)read(k)},ms);
   mark();
   box.addEventListener("click",e=>{const b=e.target.closest("button[data-x]");if(!b)return;
     if(b.dataset.x==="panel")V.panel();
