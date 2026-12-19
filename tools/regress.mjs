@@ -2757,6 +2757,26 @@ const FEATURES = {
     if (!/not so out of proportion that it is unconscionable \(far too high\)/.test(fee) || /grossly/.test(fee)) bad(`fee line: "${fee.slice(0, 90)}"`);
   },
 
+  "Course cards keep each law line's condition (task 297)": async (p, s, bad) => {
+    // a fact-check of concepts.js against ribo/laws: each card keeps the condition word of its law line
+    await go(p, "#course");
+    const t = await p.evaluate(async () => (await (await fetch("concepts.js", { cache: "no-store" })).text()).replace(/\s+/g, " "));
+    const need = [/knew or should have known they drove uninsured; drove when not authorized by law;/, /or was convicted of a criminal offence involving operating a car/,
+      /qualify for more than one of income replacement, non-earner and caregiver/, /neither minor nor catastrophic: at most \$65,000 plus HST/,
+      /after 104 weeks the 70% figure is at least \$185/, /up to the weekly amount the option fixes, less other income replacement assistance/,
+      /the unpaid primary caregiver who lived with the person in need of care/, /30 days after the complete application for death, funeral, education, visitors and personal items/,
+      /by the insurer liable under Insurance Act s\. 268 \(2\)/, /except a minimum premium shown on the Certificate/, /never a minimum premium shown on the Certificate/,
+      /only if the Discipline Committee finds the facts would amount to it in Ontario/, /Exempt include:/, /An individual whose certificate is suspended follows a different rule/,
+      /Charging a fee as well as keeping part of the premium\?/, /A conviction after October 1, 1981/, /at reasonable rates or on the form needed\./,
+      /director, officer, partner or principal broker who knowingly agrees to the brokerage's misconduct commits misconduct too/,
+      /only on the terms the money was received under/, /The sole proprietor or its employee, a partner, or an officer or director/,
+      /another financial guarantee the Manager approves/, /if RIBO shows possible misconduct involving that property/, /a described car with the owner's consent/,
+      /Tell the insurer promptly, in writing,/, /Give out client information only if/, /if there are none, or you are in doubt/, /to anyone who asks, and published/];
+    for (const re of need) if (!re.test(t)) bad(`concepts.js: no "${re.source.replace(/\\/g, "").slice(0, 70)}"`);
+    for (const old of ["is guilty too", "Share client information", "May share", "(any province)", "a general insurance agent", "if satisfied of their integrity", "your own insurer pays accident benefits"])
+      if (t.includes(old)) bad(`concepts.js: an old line is back: "${old}"`);
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
@@ -3105,10 +3125,10 @@ const FEATURES = {
       return { shed: f(/^A windstorm destroys a homeowner's detached garden shed/), dc: f(/^A clothing store rents its unit in a mall/) }; });
     if (!fam.shed || fam.shed.kind !== "home" || fam.shed.lit.join() !== "B · Garage, shed, fence" || !/Detached private structures/.test(fam.shed.cap)) bad(`home coverage picture: ${JSON.stringify(fam.shed)}`);
     if (fam.dc && /^(home|oap|cgl|bizprop|rules)$/.test(fam.dc.kind)) bad("a two-part key got a one-box family picture");
-    // Batch E: accident benefits "which benefit" pictures, only for the checked map; no dollar amount the option fixes
+    // Batch E: accident benefits "which benefit" pictures, only for the checked map; no dollar amount the option fixes ($185 only as the floor after 104 weeks, SABS s. 7 (2) 1 ii; task 297)
     const ab = await p.evaluate(() => { const all = Q.concat(MQ), seen = new Set(), out = { n: 0, bad: [] }, byId = id => all.find(q => qid(q.q) === id);
       all.forEach(q => { const id = qid(q.q); if (seen.has(id)) return; seen.add(id); const r = STEPS.concept(q); if (!r || r[0] !== "ab") return; out.n++;
-        const t = r[1].textContent; if (/\$(400|185)\b|\$1,000(?!,)/.test(t)) out.bad.push(id + " has a $ amount the option fixes"); if (/\$2,000,000/.test(t) && !/Para\. 4 option/.test(t)) out.bad.push(id + " $2,000,000 outside para. 4");
+        const t = r[1].textContent; if (/\$(400|185)\b|\$1,000(?!,)/.test(t.replace(/the 70% figure is at least \$185/g, ""))) out.bad.push(id + " has a $ amount the option fixes"); if (/\$2,000,000/.test(t) && !/Para\. 4 option/.test(t)) out.bad.push(id + " $2,000,000 outside para. 4");
         if (!/MANDATORY/.test(t) || !/OPTIONAL since July 1, 2026/.test(t)) out.bad.push(id + " badges"); });
       for (const id of ["19r6id5", "10q4pta"]) { const r = STEPS.concept(byId(id)); if (r && r[0] === "ab") out.bad.push(id + " should have no AB picture"); }
       const r109 = STEPS.concept(byId("ni21r9")); if (!r109 || !/cap is the amount of the optional benefit/.test(r109[1].textContent)) out.bad.push("Q#109 cap caption");
