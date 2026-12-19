@@ -2475,6 +2475,29 @@ const FEATURES = {
     if (all.odd.length) bad(`Details that are not right under a caption, or no longer than it: ${all.odd.slice(0, 6).join(", ")}`);
   },
 
+  // task 331: on the last question of a mock, "Review" and the › arrow in the top bar are "Finish and see my score" itself: the same confirm
+  // (the one tap that guards a slip of the finger), then the score. Before the last question they stay Next. Seen on the Gaps mini mock, all answered.
+  "Mocks: on the last question Review and › finish like Finish and see my score, same confirm": async (p, s, bad) => {
+    for (const [sel, name, skip] of [["#mNext", "Review", 0], ["#mNextT", "the › arrow", 0], ["#mFinish", "Finish and see my score", 0], ["#mNext", "Review with 3 unanswered", 3]]) {
+      await go(p, "#practice");
+      await p.evaluate(skip => { setMode("mock"); mockStart("gaps"); mock.ans = mock.ans.map((_, k) => k < skip ? null : mock.orders[k][0]); mock.cur = mock.qs.length - 2; saveMock(); mockRender(); }, skip); await W(400);
+      const st = () => p.evaluate(() => { const f = document.querySelector("#mFinish"), r = f ? f.getBoundingClientRect() : null, ui = document.querySelector("#mockUI");
+        return { run: !!document.querySelector("#mockUI .qcard #mNext"), cur: typeof mock === "object" && mock ? mock.cur : -1, n: typeof mock === "object" && mock ? mock.qs.length : 0, armed: !!(mock && mock.armed), done: !!(mock && mock.done),
+          next: (document.querySelector("#mNext") || {}).textContent || "", arr: (document.querySelector("#mNextT") || { getAttribute() { return ""; } }).getAttribute("aria-label"), fin: f ? f.textContent : "",
+          seen: !!r && r.top >= 0 && r.bottom <= innerHeight + 1, score: /\b\d+ of 25\b/.test(ui.textContent), last: (store.get("ribo-mock-last", {}).gaps || {}).t || 0 }; });
+      if (sel !== "#mFinish") { const a = await st(); if (a.next !== "Next" || a.arr !== "Next question") bad(`${name}: before the last question the buttons read "${a.next}" and "${a.arr}"`);
+        await tap(p, s, sel); await W(400); const b = await st(); if (b.cur !== b.n - 1 || b.armed || b.done || !b.run) bad(`${name}: before the last question it did not just go on (question ${b.cur + 1} of ${b.n})`); }
+      else await p.evaluate(() => { mock.cur = mock.qs.length - 1; saveMock(); mockRender(); });
+      await W(200); const c = await st(), t0 = c.last;   // an earlier case saved a result: only a newer one counts
+      if (c.cur !== c.n - 1 || c.next !== "Review" || c.fin !== "Finish and see my score") { bad(`${name}: the last question reads "${c.next}" and "${c.fin}"`); continue; }
+      await tap(p, s, sel); await W(500); const d = await st();
+      if (d.done || !d.run || d.last > t0) bad(`${name}: the first tap finished the mock with no confirm`);
+      if (!d.armed || d.fin !== `Confirm: finish now (${skip} unanswered)`) bad(`${name}: the first tap on the last question shows "${d.fin}", not the confirm`);
+      if (!d.seen) bad(`${name}: the confirm button is not on the screen after the first tap`);
+      await tap(p, s, sel); await W(900); const e = await st();
+      if (e.run || !e.score || !(e.last > t0)) bad(`${name}: the second tap did not finish the mock (score on the page: ${e.score}, result saved: ${e.last > t0})`);
+    }
+  },
   "Formula sheet: from Today and the exam-day card, one printed page, examples match their mocks": async (p, s, bad) => {
     // task 163: every cited mock question exists and its right answer is the one the sheet shows; the sheet prints on one page
     await go(p, "#plan");

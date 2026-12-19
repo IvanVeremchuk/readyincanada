@@ -2219,7 +2219,7 @@ function mockRender(){
     b.onclick=()=>{mock.cur=j;mock.armed=false;saveMock();mockRender();mockToCard()};grid.appendChild(b)});
   $("#mPrevT").onclick=()=>$("#mPrev").click();$("#mNextT").onclick=()=>$("#mNext").click();   // task 215: the top arrows do what Previous / Next do
   $("#mPrev").onclick=()=>{mock.cur--;mock.armed=false;saveMock();mockRender();mockToCard()};
-  $("#mNext").onclick=()=>{if(k+1<n){mock.cur++;mock.armed=false;saveMock();mockRender();mockToCard()}else{$("#mFinish").focus()}};
+  $("#mNext").onclick=()=>{if(k+1<n){mock.cur++;mock.armed=false;saveMock();mockRender();mockToCard()}else{$("#mFinish").click()}};   // task 331: on the last question Review (and ›, and Enter) is Finish itself: its confirm, then the score
   $("#mFlag").onclick=()=>{mock.flags[k]=!mock.flags[k];saveMock();mockRender()};
   $("#mFinish").onclick=()=>{if(mock.armed)mockFinish();else{mock.armed=true;mockRender();$("#mFinish").focus()}};
   $("#mLeave").onclick=()=>{if(arming)mockLeave();else{leaveArm=true;mockRender();$("#mLeave").focus()}};
