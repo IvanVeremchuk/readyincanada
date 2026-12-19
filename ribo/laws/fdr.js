@@ -66,16 +66,24 @@ const arc=(cx,cy,r,a0,a1,n=10)=>{const o=[];for(let i=0;i<=n;i++){const a=(a0+(a
 const cat=(...l)=>[].concat(...l);
 // car("A", points, {t:[start,end] share of the film, segs:[[t0,t1,points],...], h: heading if it never moves, rev: backing up,
 //   b:[dx,dy] where its fault badge sits, bl: badge lines, door:[t0,t1] a door opens})
-function car(id,pts,o={}){const c={id,col:COL[id[0]],lab:id[0]==="X"?"":id,rev:!!o.rev,h:o.h||0,b:o.b||[0,-34],bl:o.bl,door:o.door,s:o.s||1};
+function car(id,pts,o={}){const c={id,col:COL[id[0]],lab:id[0]==="X"?"":id,rev:!!o.rev,h:o.h||0,b:o.b||[0,-34],bl:o.bl,door:o.door,s:o.s||CS};
   const segs=o.segs||(pts.length>1?[[...(o.t||[0,1]),pts]]:[]);c.segs=segs.map(([t0,t1,p])=>({t0,t1,P:prep(p)}));c.at=pts[0];return c}
 function pose(c,t){if(!c.segs.length)return{x:c.at[0],y:c.at[1],a:c.h};let q=null;
   for(const s of c.segs){if(t<s.t0){if(!q)q=at(s.P,0);break}if(t<=s.t1){q=at(s.P,s.t1>s.t0?(t-s.t0)/(s.t1-s.t0):1);break}q=at(s.P,1)}
   return{x:q.x,y:q.y,a:q.a+(c.rev?180:0)}}
-const body=c=>`<rect x="-16" y="-8.5" width="32" height="17" rx="4.5" fill="${c.col}" class="${P}body"/><rect x="5" y="-6.8" width="5.5" height="13.6" rx="2" class="${P}gl"/><rect x="-14" y="-6" width="3.5" height="12" rx="1.5" class="${P}gl ${P}gl2"/><circle cx="14.4" cy="-5.2" r="1.7" class="${P}lamp"/><circle cx="14.4" cy="5.2" r="1.7" class="${P}lamp"/>`+
-  (c.door?`<rect x="-12" y="-1.4" width="12" height="2.8" rx="1" fill="${c.col}" class="${P}door" transform="translate(5 -8.5)"/>`:"");
+// task 351: cars are drawn 1.2 times bigger (the chain scenes 1.5), and the windows sit at the two ends so the letter's badge
+// (a white disc with a dark ring and a dark bold letter, the same in light and dark mode) fits between them on the roof.
+// c.lx: where along the roof the badge sits (LB.x, or LB.back / LB.front when that keeps it off a crash star: the window under it is left out);
+// c.off: the badge sits just off the car instead (letterSpots, below).
+const CS=1.2,LB={x:-1.5,back:-6,front:5,r:10.5};
+const body=c=>{const lx=c.lx==null||c.off?LB.x:c.lx;return `<rect x="-16" y="-8.5" width="32" height="17" rx="4.5" fill="${c.col}" class="${P}body"/>`+(lx>0?"":`<rect x="10.5" y="-6.4" width="2" height="12.8" rx="1" class="${P}gl"/>`)+(lx<-4?"":`<rect x="-15.2" y="-5.6" width="1.9" height="11.2" rx=".9" class="${P}gl ${P}gl2"/>`)+`<circle cx="14.4" cy="-5.2" r="1.7" class="${P}lamp"/><circle cx="14.4" cy="5.2" r="1.7" class="${P}lamp"/>`+
+  (c.door?`<rect x="-12" y="-1.4" width="12" height="2.8" rx="1" fill="${c.col}" class="${P}door" transform="translate(5 -8.5)"/>`:"")};
+// the letter's badge, upright, on the roof whatever way the car points (a: heading in degrees)
+const lbXY=(a,lx=LB.x)=>{const r=a*Math.PI/180;return [r1(lx*Math.cos(r)),r1(lx*Math.sin(r))]};
+const letter=(lab,a=0,lx)=>{const [x,y]=lbXY(a,lx);return lab?`<circle cx="${x}" cy="${y}" r="${LB.r}" class="${P}cb"/><text x="${x}" y="${r1(y+5.4)}" class="${P}ct" text-anchor="middle">${lab}</text>`:""};
 // a parked car drawn once, no motion (for the cards)
-const still=(id,x,y,a=0)=>{const c={id,col:COL[id[0]],lab:id[0]==="X"?"":id};const r=a*Math.PI/180;
-  return `<g transform="translate(${x} ${y})"><g transform="rotate(${a})">${body(c)}</g>${c.lab?`<text x="${r1(-4*Math.cos(r))}" y="${r1(-4*Math.sin(r)+4.3)}" class="${P}ct" text-anchor="middle">${c.lab}</text>`:""}</g>`};
+const still=(id,x,y,a=0)=>{const c={id,col:COL[id[0]],lab:id[0]==="X"?"":id};
+  return `<g transform="translate(${x} ${y})${c.lab?` scale(${CS})`:""}"><g transform="rotate(${a})">${body(c)}</g>${letter(c.lab,a)}</g>`};
 function arrow(pts,col){const n=pts.length,[x2,y2]=pts[n-1];let j=n-2;while(j>0&&Math.hypot(pts[j][0]-x2,pts[j][1]-y2)<2)j--;
   const [x1,y1]=pts[j],a=Math.atan2(y2-y1,x2-x1),u=Math.cos(a),v=Math.sin(a),f=x=>r1(x);
   return `<polyline points="${pts.map(p=>f(p[0])+","+f(p[1])).join(" ")}" class="${P}arr" stroke="${col}"/><polygon points="${f(x2+u*7)},${f(y2+v*7)} ${f(x2-u*4-v*6)},${f(y2-v*4+u*6)} ${f(x2-u*4+v*6)},${f(y2-v*4-u*6)}" fill="${col}" class="${P}arrh"/>`}
@@ -102,36 +110,67 @@ const gapOf=(a,b)=>Math.hypot(Math.max(0,a.x1-b.x2,b.x1-a.x2),Math.max(0,a.y1-b.
 const over=(a,b,pad)=>a.x1<b.x2+pad&&b.x1<a.x2+pad&&a.y1<b.y2+pad&&b.y1<a.y2+pad;
 // Each car's fault badge goes where it covers no car, crash mark, sign or word, crosses as few road lines as it can,
 // and sits next to its own car (closer to it than to any other car). The car's own b offset is tried first.
-function badges(d,f){const cars=d.cars,boxes=cars.map(carBox),obs=obstacles(d.bg+(d.top||"")),hits=(d.hits||[]).map(h=>({x1:h[0]-13,x2:h[0]+13,y1:h[1]-13,y2:h[1]+13})),out=[];
+function badges(d,f){const cars=d.cars,boxes=cars.map(carBox),obs=obstacles(d.bg+(d.top||"")),hits=(d.hits||[]).map(h=>({x1:h[0]-13,x2:h[0]+13,y1:h[1]-13,y2:h[1]+13})),out=[],
+    lets=cars.filter(c=>c.lab).map(c=>{const [x,y,r]=letterAt(c);return{x1:x-r,x2:x+r,y1:y-r,y2:y+r}});
   cars.map((c,i)=>({c,i,lines:c.bl||(f&&f[c.id]!=null?[`${c.id} ${f[c.id]}%`]:null)})).filter(o=>o.lines).sort((a,b)=>b.lines.length-a.lines.length||a.i-b.i).forEach(({c,i,lines})=>{
     const me=boxes[i],w=Math.max(...lines.map(l=>l.length))*BW+18,h=lines.length*20+8,cand=[[me.x+c.b[0],me.y+c.b[1],-4]];
     [4,8,12,16,22,28,36,46,58].forEach(g=>{[0,-.25,.25,-.5,.5].forEach(k=>{cand.push([me.x+k*w,me.y1-g-h/2,g],[me.x+k*w,me.y2+g+h/2,g])});
       [-.3,0,.3].forEach(k=>{cand.push([me.x1-g-w/2,me.y+k*h,g],[me.x2+g+w/2,me.y+k*h,g])})});
     let best=null;cand.forEach(([x,y,g])=>{x=Math.min(Math.max(x,w/2+2),358-w/2);y=Math.min(Math.max(y,h/2+2),238-h/2);
       const b={x1:x-w/2,x2:x+w/2,y1:y-h/2,y2:y+h/2};let cost=g*.6+Math.abs(x-me.x)*.03;
-      boxes.forEach(o=>{if(over(b,o,3))cost+=200});hits.forEach(o=>{if(over(b,o,1))cost+=120});out.forEach(o=>{if(over(b,o,4))cost+=300});
+      boxes.forEach(o=>{if(over(b,o,3))cost+=200});hits.forEach(o=>{if(over(b,o,1))cost+=120});lets.forEach(o=>{if(over(b,o,2))cost+=200});out.forEach(o=>{if(over(b,o,4))cost+=300});
       obs.forEach(o=>{if(over(b,o,2))cost+=o.h?120:25});
       const mine=gapOf(b,me);if(boxes.some((o,j)=>j!==i&&gapOf(b,o)<mine-1))cost+=40;
       if(!best||cost<best.cost)best={cost,x,y}});
     out.push({lines,w,h,x:best.x,y:best.y,c,x1:best.x-w/2,x2:best.x+w/2,y1:best.y-h/2,y2:best.y+h/2})});
   return out}
 
+// task 351: where each car's letter badge sits, from the last frame. On the roof (the middle, else the back or the front) when that is
+// clear of every crash star (its real points, starGap) and of the other cars; else just off the car, touching its edge, on the side where it
+// covers no star, car, other letter, sign or word. c.lx: the roof spot along the car; c.off: [dx, dy] from the car's centre when off it.
+function rectGap(o,x,y){const p=pose(o,1),a=p.a*Math.PI/180,dx=x-p.x,dy=y-p.y,lx=dx*Math.cos(a)+dy*Math.sin(a),ly=-dx*Math.sin(a)+dy*Math.cos(a),
+  hw=16*o.s,hh=8.5*o.s;return Math.hypot(Math.max(0,Math.abs(lx)-hw),Math.max(0,Math.abs(ly)-hh))}
+function letterAt(c){const p=pose(c,1),a=p.a*Math.PI/180;return c.off?[p.x+c.off[0],p.y+c.off[1],LB.r*c.s]:[p.x+c.lx*c.s*Math.cos(a),p.y+c.lx*c.s*Math.sin(a),LB.r*c.s]}
+const STARP=STAR.match(/-?[\d.]+/g).map(Number).reduce((o,v,i)=>(i%2?o[o.length-1].push(v):o.push([v]),o),[]);
+// how far a point is from a crash star at (hx, hy): 0 inside it
+function starGap(hx,hy,x,y){const q=STARP.map(([a,b])=>[hx+a,hy+b]);let inside=false,g=1e9;
+  for(let i=0,j=q.length-1;i<q.length;j=i++){const [x1,y1]=q[j],[x2,y2]=q[i];
+    if((y1>y)!==(y2>y)&&x<(x2-x1)*(y-y1)/(y2-y1)+x1)inside=!inside;
+    const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy)));g=Math.min(g,Math.hypot(x-x1-t*dx,y-y1-t*dy))}
+  return inside?0:g}
+function letterSpots(d){const cars=d.cars,hits=d.hits||[],done=[],obs=obstacles(d.bg+(d.top||"")).filter(o=>o.h);
+  cars.forEach((c,i)=>{c.lx=LB.x;c.off=null;if(!c.lab)return;
+    const p=pose(c,1),a=p.a*Math.PI/180,R=LB.r*c.s;
+    const cost=(x,y)=>{let k=0;
+      hits.forEach(h=>{const g=starGap(h[0],h[1],x,y)-R-1;if(g<0)k+=100-g*10});
+      cars.forEach((o,j)=>{if(j!==i){const g=rectGap(o,x,y)-R;if(g<1)k+=150+(1-g)*10}});
+      done.forEach(q=>{if(Math.hypot(q[0]-x,q[1]-y)-q[2]-R<2)k+=150});
+      obs.forEach(o=>{if(x+R>o.x1&&x-R<o.x2&&y+R>o.y1&&y-R<o.y2)k+=60});
+      if(x-R<1||x+R>359||y-R<1||y+R>239)k+=80;return k};
+    let best=null;
+    [LB.x,LB.back,LB.front].forEach((lx,n)=>{const x=p.x+lx*c.s*Math.cos(a),y=p.y+lx*c.s*Math.sin(a),k=cost(x,y)+n*3;if(!best||k<best.k)best={k,lx,x,y}});
+    if(best.k>6)for(let deg=0;deg<360;deg+=10){const th=deg*Math.PI/180;let t=0;   // out along the ray until the badge only just touches the car
+      while(rectGap(c,p.x+t*Math.cos(th),p.y+t*Math.sin(th))<R-1)t+=.5;
+      const x=p.x+t*Math.cos(th),y=p.y+t*Math.sin(th),k=cost(x,y)+20;if(k<best.k)best={k,lx:null,x,y}}
+    if(best.lx==null)c.off=[best.x-p.x,best.y-p.y];else c.lx=best.lx;
+    done.push([best.x,best.y,R])})}
 /* one picture that plays: stage(item,{badges}) -> {svg, play(), end(), reset(), reveal()} */
 function stage(it,o={}){
   const d=it.d(),cars=d.cars,svg=document.createElementNS(NS,"svg");
+  letterSpots(d);
   svg.setAttribute("viewBox","0 0 360 240");svg.setAttribute("class",P+"svg");svg.setAttribute("role","img");
   let s=d.bg;
   cars.forEach(c=>{if(c.segs.length)s+=arrow(cat(...c.segs.map(z=>z.P.pts)),c.col)});
   cars.forEach(c=>{s+=`<g class="${P}car"><g>${body(c)}</g></g>`});
   s+=d.top||"";
   (d.hits||[]).forEach(h=>{s+=`<g transform="translate(${h[0]} ${h[1]})"><path class="${P}hit" d="${STAR}"/></g>`});
-  cars.forEach(c=>{s+=`<g class="${P}lbl">${c.lab?`<text class="${P}ct" text-anchor="middle">${c.lab}</text>`:""}</g>`});   // letters above the star (task 284)
+  cars.forEach(c=>{s+=`<g class="${P}lbl">${letter(c.lab)}</g>`});   // letters above the star (task 284)
   badges(d,it.f).forEach(b=>{s+=`<g transform="translate(${r1(b.x)} ${r1(b.y)})"><g class="${P}bd"><rect x="${r1(-b.w/2)}" y="${-b.h/2}" width="${r1(b.w)}" height="${b.h}" rx="9" fill="${b.c.col}" class="${P}bdr"/>${b.lines.map((l,i)=>`<text y="${-b.h/2+19+20*i}" text-anchor="middle" class="${P}bdt">${esc(l)}</text>`).join("")}</g></g>`});
   svg.innerHTML=s;
-  const ls=[...svg.querySelectorAll("."+P+"lbl")],gs=[...svg.querySelectorAll("."+P+"car")].map((g,i)=>({c:cars[i],g,l:ls[i],rot:g.firstChild,t:ls[i].querySelector("text"),door:g.querySelector("."+P+"door")}));
+  const ls=[...svg.querySelectorAll("."+P+"lbl")],gs=[...svg.querySelectorAll("."+P+"car")].map((g,i)=>({c:cars[i],g,l:ls[i],rot:g.firstChild,t:ls[i].querySelector("text"),cb:ls[i].querySelector("circle"),door:g.querySelector("."+P+"door")}));
   const hs=[...svg.querySelectorAll("."+P+"hit")];
-  function frame(t){gs.forEach(e=>{const p=pose(e.c,t),a=p.a*Math.PI/180,tr=`translate(${r1(p.x)} ${r1(p.y)})`+(e.c.s!==1?` scale(${e.c.s})`:"");e.g.setAttribute("transform",tr);e.l.setAttribute("transform",tr);e.rot.setAttribute("transform",`rotate(${r1(p.a)})`);
-      if(e.t){e.t.setAttribute("x",r1(-4*Math.cos(a)));e.t.setAttribute("y",r1(-4*Math.sin(a)+4.3))}
+  function frame(t){gs.forEach(e=>{const p=pose(e.c,t),tr=`translate(${r1(p.x)} ${r1(p.y)})`+(e.c.s!==1?` scale(${e.c.s})`:"");e.g.setAttribute("transform",tr);e.l.setAttribute("transform",tr);e.rot.setAttribute("transform",`rotate(${r1(p.a)})`);
+      if(e.t){const [x,y]=e.c.off?[r1(e.c.off[0]/e.c.s),r1(e.c.off[1]/e.c.s)]:lbXY(p.a,e.c.lx);e.cb.setAttribute("cx",x);e.cb.setAttribute("cy",y);e.t.setAttribute("x",x);e.t.setAttribute("y",r1(y+5.4))}
       if(e.door){const k=Math.min(1,Math.max(0,(t-e.c.door[0])/(e.c.door[1]-e.c.door[0])));e.door.setAttribute("transform",`translate(5 -8.5) rotate(${r1(60*k)})`)}});
     hs.forEach((h,i)=>h.classList.toggle("on",t>=((d.hits[i][2]==null?1:d.hits[i][2])-1e-6)))}
   let raf=0,tm=0,show=o.badges!==false;
@@ -228,9 +267,9 @@ add({k:"8",g:"same",s:"8",t:"Entrance lane",f:F0,game:1,
 /* ---------- 9: chain reaction ---------- */
 add({k:"c92",card:1,g:"same",s:"9 (2)",t:"Each pair on its own",
  cap:"In a chain reaction, the fault for each collision between two cars is set without looking at their other collisions.",
- svg:()=>G+R2()+still("C",196,138)+still("B",230,138)+still("A",264,138)+
-  `<path d="M216 74V64H280V74" class="${P}brA"/><path d="M182 188V198H246V188" class="${P}brC"/>`+lab(248,54,"A and B: judged alone",{z:12})+lab(214,216,"B and C: judged alone",{z:12})+
-  ln(247,92,247,128,"ldr")+ln(213,184,213,148,"ldr")});
+ svg:()=>G+R2()+still("C",190,138)+still("B",230,138)+still("A",270,138)+
+  `<path d="M210 74V64H290V74" class="${P}brA"/><path d="M170 188V198H250V188" class="${P}brC"/>`+lab(250,54,"A and B: judged alone",{z:12})+lab(210,216,"B and C: judged alone",{z:12})+
+  ln(250,92,250,126,"ldr")+ln(210,184,210,150,"ldr")});
 // chain scenes: one wide lane, cars drawn 1.5 times bigger; after each hit the cars roll apart so each badge sits by its own car
 const LANE1=rc(0,96,360,48)+eH(96)+eH(144),S15={s:1.5};
 add({k:"9-3",g:"same",s:"9 (3)",t:"Chain reaction, all moving",f:{A:0,B:50,C:100},sp:"A–B: A 0%, B 50% · B–C: B 0%, C 100%",
@@ -519,7 +558,7 @@ const CSS=`
 .${P}cop{fill:var(--accent)} .${P}copa{stroke:var(--accent);stroke-width:3.4;stroke-linecap:round}
 .${P}arr{fill:none;stroke-width:2.6;stroke-dasharray:6 5;stroke-linecap:round;opacity:.7} .${P}arrh{opacity:.85}
 .${P}body{stroke:var(--card);stroke-width:1.3} .${P}gl{fill:var(--card);opacity:.85} .${P}gl2{opacity:.5} .${P}lamp{fill:var(--warn-soft)} .${P}door{stroke:var(--card);stroke-width:.8}
-.${P}ct{font:800 12px var(--display);fill:var(--card);pointer-events:none} .${P}lbl .${P}ct{paint-order:stroke;stroke:#1b2330;stroke-width:2.6px;stroke-linejoin:round}
+.${P}cb{fill:#fff;stroke:#15212c;stroke-width:1.5} .${P}ct{font:800 15px var(--display);fill:#15212c;pointer-events:none}
 .${P}hit{fill:var(--bad);stroke:var(--card);stroke-width:1.5;opacity:0;transform:scale(.2);transform-box:fill-box;transform-origin:center;transition:opacity .15s ease,transform .3s cubic-bezier(.3,1.6,.5,1)}
 .${P}hit.on{opacity:1;transform:none}
 .${P}bd{opacity:0;transform:translateY(8px) scale(.7);transform-box:fill-box;transform-origin:center;transition:opacity .3s ease,transform .35s cubic-bezier(.3,1.5,.5,1)}
@@ -587,6 +626,7 @@ window.FDR_RULE=sec=>{const i=fdrRule(sec);return i<0?null:I[i].s};   // for the
 // Exact subsection only ("10 (5)", "10(5)" or "s. 10 (5)"), and only rules drawn as a crash: null otherwise.
 window.FDR_SKETCH=sec=>{const n=nsec(sec),it=I.find(x=>!x.card&&x.d&&nsec(x.s)===n);if(!it)return null;addCss();   // the sketch's styles, even before the Laws page is built
   const st=stage(it);st.end();st.svg.classList.add("on");return {svg:st.svg.outerHTML,s:it.s,t:it.t,f:Object.assign({},it.f),ill:it.ill||null}};
+window.FDR_SKETCHES=()=>I.filter(x=>!x.card&&x.d).map(x=>x.s);   // every rule drawn as a crash (for the checks, task 351)
 
 function section(host,id,title){const s=el("section",P+"sec");s.id=id;const h=el("h3",P+"h");h.textContent=title;s.appendChild(h);host.appendChild(s);return s}
 

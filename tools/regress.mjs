@@ -3408,6 +3408,65 @@ const FEATURES = {
     if (!c[0] || !lz(want).startsWith(lz(c[0][1]).slice(0, 20))) bad(`Course: Read to me does not start at the tapped paragraph: "${c[0] ? c[0][1].slice(0, 50) : "nothing"}"`);
   },
 
+  // task 351: the car letters in every fault-rule picture are clear: one white badge with a dark ring and a dark bold letter per lettered car
+  // (contrast 4.5+ in light and dark mode), 18+ CSS px across in the Practice step picture, clear of every crash star and of its car's windows,
+  // and nearer its own car than any other. Seen first in Practice: a chain-reaction question, "Step by step", step 1 (s. 9 (3)).
+  "Fault pictures: every car has a clear letter badge": async (p, s, bad) => {
+    await go(p, "#practice");
+    const q = await p.evaluate(() => { const q = Q.concat(MQ).find(q => /^Three cars are moving in the same lane\. B rear-ends A, then C rear-ends B/.test(q.q)); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
+    if (q == null) return bad("no chain-reaction question (A, B and C all moving)");
+    await tap(p, s, `#quiz .opts .opt[data-oi="${q}"]`); await W(600);
+    const check = () => p.evaluate(() => {
+      const lum = c => { const m = c.match(/[\d.]+/g).map(Number).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; };
+      const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+      const pt = (el, x, y) => { const m = el.getCTM(); return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; };
+      // distance from a point to an element's own rect, in the picture's units (the rect may be turned)
+      const gap = (el, x0, y0, w, h, P) => { const m = el.getCTM().inverse(), lx = m.a * P[0] + m.c * P[1] + m.e, ly = m.b * P[0] + m.d * P[1] + m.f, k = Math.hypot(el.getCTM().a, el.getCTM().b);
+        return Math.hypot(Math.max(0, x0 - lx, lx - x0 - w), Math.max(0, y0 - ly, ly - y0 - h)) * k; };
+      const one = (svg, sec) => { const out = [], cars = [...svg.querySelectorAll(".lw-fdr-car")], ls = [...svg.querySelectorAll(".lw-fdr-lbl")];
+        // each crash star as its points in the picture's units; starGap: a point's distance from the star's outline (0 inside it)
+        const stars = [...svg.querySelectorAll(".lw-fdr-hit")].map(h => { const v = h.getAttribute("d").match(/-?[\d.]+/g).map(Number), o = [];
+          for (let k = 0; k < v.length; k += 2) o.push(pt(h, v[k], v[k + 1])); return o; });
+        const starGap = (q, P) => { let ins = false, g = 1e9; for (let k = 0, j = q.length - 1; k < q.length; j = k++) { const [x1, y1] = q[j], [x2, y2] = q[k];
+          if ((y1 > P[1]) !== (y2 > P[1]) && P[0] < (x2 - x1) * (P[1] - y1) / (y2 - y1) + x1) ins = !ins;
+          const dx = x2 - x1, dy = y2 - y1, t = Math.max(0, Math.min(1, ((P[0] - x1) * dx + (P[1] - y1) * dy) / (dx * dx + dy * dy))); g = Math.min(g, Math.hypot(P[0] - x1 - t * dx, P[1] - y1 - t * dy)); }
+          return ins ? 0 : g; };
+        const bodies = cars.map(c => c.querySelector(".lw-fdr-body"));
+        let n = 0, px = 99, low = 99;
+        cars.forEach((c, i) => { const lettered = bodies[i].getAttribute("fill") !== "var(--muted)", l = ls[i], cb = l && l.querySelector("circle.lw-fdr-cb"), t = l && l.querySelector("text.lw-fdr-ct");
+          if (!lettered) return; if (!cb || !t || t.textContent.trim().length !== 1) return out.push(`${sec}: car ${i + 1} has no letter badge`);
+          n++; const name = t.textContent.trim(), k = Math.hypot(cb.getCTM().a, cb.getCTM().b), C = pt(cb, +cb.getAttribute("cx"), +cb.getAttribute("cy")), R = +cb.getAttribute("r") * k;
+          px = Math.min(px, cb.getBoundingClientRect().width);
+          const fs = getComputedStyle(cb), ts = getComputedStyle(t), c1 = cr(ts.fill, fs.fill), c2 = cr(fs.stroke, fs.fill); low = Math.min(low, c1);
+          if (c1 < 4.5) out.push(`${sec} ${name}: letter contrast ${c1.toFixed(1)}`);
+          if (c2 < 4.5 || !(parseFloat(fs.strokeWidth) > 0)) out.push(`${sec} ${name}: the badge's ring does not stand out (${c2.toFixed(1)})`);
+          if (parseFloat(ts.fontWeight) < 700) out.push(`${sec} ${name}: the letter is not bold`);
+          stars.forEach(S => { const g = starGap(S, C) - R; if (g < 0) out.push(`${sec} ${name}: the badge is ${(-g).toFixed(1)} into a crash star`); });
+          c.querySelectorAll(".lw-fdr-gl").forEach(w => { const g = gap(w, +w.getAttribute("x"), +w.getAttribute("y"), +w.getAttribute("width"), +w.getAttribute("height"), C) - R; if (g < -.5) out.push(`${sec} ${name}: the badge covers a window stripe`); });
+          const own = gap(bodies[i], -16, -8.5, 32, 17, C);
+          bodies.forEach((b, j) => { if (j !== i && gap(b, -16, -8.5, 32, 17, C) <= own) out.push(`${sec} ${name}: the badge is as near another car as its own`); });
+        });
+        if (!n) out.push(`${sec}: no lettered car`);
+        return { out, px, low }; };
+      const step = document.querySelector("#quiz .fb > .qpic .sp"), cap = step ? step.textContent : "", real = step && step.querySelector(".spsvg svg");
+      const res = { cap: /The rule: s\. 9 \(3\), chain reaction, all moving/.test(cap), out: [], px: 99, low: 99, n: 0 };
+      if (!real) return res;
+      const r0 = one(real, "Practice 9 (3)"); res.out.push(...r0.out); res.px = r0.px; res.low = r0.low;
+      const host = document.createElement("div"); host.style.width = real.getBoundingClientRect().width + "px"; real.closest(".spsvg").after(host);
+      for (const sec of FDR_SKETCHES()) { host.innerHTML = FDR_SKETCH(sec).svg; const r = one(host.querySelector("svg"), sec); res.out.push(...r.out); res.px = Math.min(res.px, r.px); res.low = Math.min(res.low, r.low); res.n++; }
+      host.remove(); return res; });
+    for (const scheme of ["light", "dark"]) {
+      await p.emulateMedia({ colorScheme: scheme }); await W(200);
+      const r = await check();
+      if (!r.cap) bad(`${scheme}: the Practice step picture is not "The rule: s. 9 (3), chain reaction, all moving"`);
+      if (r.n < 40) bad(`${scheme}: only ${r.n} fault pictures checked`);
+      if (isPhone(s) && r.px < 18) bad(`${scheme}: a letter badge is ${r.px.toFixed(1)} px across on the phone (under 18)`);
+      r.out.slice(0, 12).forEach(m => bad(`${scheme}: ${m}`)); if (r.out.length > 12) bad(`${scheme}: ${r.out.length - 12} more`);
+      console.log(`      ${scheme}: ${r.n} pictures, smallest badge ${r.px.toFixed(1)} px, lowest letter contrast ${r.low.toFixed(1)}`);
+    }
+    await p.emulateMedia({ colorScheme: null });
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
