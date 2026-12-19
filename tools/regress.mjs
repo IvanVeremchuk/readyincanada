@@ -2904,6 +2904,24 @@ const FEATURES = {
     r.forEach(x => bad(x));
   },
 
+  "Words in exam questions fit a phone: no sideways scroll, no text under 12px (task 316)": async (p, s, bad) => {
+    await go(p, "#course"); await W(300);
+    const r = await p.evaluate(async () => { const d = [...document.querySelectorAll("details.lesson")].find(x => /Abbreviations and names/.test((x.querySelector("summary") || {}).textContent || ""));
+      if (!d) return { err: "no Abbreviations and names lesson" }; d.open = true; await new Promise(f => setTimeout(f, 300));
+      const w = d.querySelector("#tkGloss"); if (!w) return { err: "no Words in exam questions table" };
+      w.scrollIntoView({ block: "start" }); await new Promise(f => setTimeout(f, 200));
+      const t = w.querySelector(".tbl"), cells = [...w.querySelectorAll("td")], small = cells.filter(c => parseFloat(getComputedStyle(c).fontSize) < 12).length;
+      const wr = w.getBoundingClientRect(), out = cells.filter(c => { const b = c.getBoundingClientRect(); return b.right > wr.right + 1 || b.left < wr.left - 1; }).length;
+      return { rows: w.querySelectorAll("tbody tr").length, over: t.scrollWidth - t.clientWidth, page: document.scrollingElement.scrollWidth - innerWidth, small, out,
+        head: getComputedStyle(w.querySelector("thead")).display, w: innerWidth }; });
+    if (r.err) return bad(r.err);
+    if (r.rows < 50) bad(`only ${r.rows} words in the table`);
+    if (r.over > 1 || r.page > 1 || r.out) bad(`the table needs sideways scrolling (${r.over} px in its box, ${r.page} px on the page, ${r.out} cells outside) at ${r.w} px`);
+    if (r.small) bad(`${r.small} cells have text under 12px`);
+    if (isPhone(s) && r.head !== "none") bad("on a phone the words are not stacked as cards");
+    if (!isPhone(s) && r.head === "none") bad("on a computer the table lost its header row");
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
