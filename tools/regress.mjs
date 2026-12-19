@@ -3650,6 +3650,59 @@ const FEATURES = {
     d = await deal(); await p.evaluate(() => document.querySelector(`#quiz .opt[data-oi="${deck[0].a}"]`).click()); await W(1000);
     if ((await said()).length) bad("an answer with Read to me off made a sound");
   },
+  // task 357: learner, Practice, "Step by step", step 1 (s. 17 (2)): "not quite nice for who at fault". The tag B 0% sat behind B, A 100% and the
+  // no-stopping sign sat off the road below A, the cars overlapped, and nothing showed that A stood still and B was moving.
+  "Fault pictures: s. 17 (2), the stopped car and the moving car": async (p, s, bad) => {
+    await go(p, "#practice");
+    const q = await p.evaluate(() => { const q = Q.concat(MQ).find(q => /illegally stopped in the driving lane/.test(q.q)); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
+    if (q == null) return bad("no question about a car illegally stopped outside a city, town or village");
+    await tap(p, s, `#quiz .opts .opt[data-oi="${q}"]`); await W(1900);   // the still's arrival animation is over by then
+    const r = await p.evaluate(() => {
+      const pt = (el, x, y) => { const m = el.getCTM(); return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; };
+      const corners = (el, x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([a, b]) => pt(el, a, b));
+      // how deep two convex shapes overlap (0 or less: they only touch or are apart)
+      const pen = (A, B) => { let m = 1e9; for (const P of [A, B]) for (let k = 0; k < P.length; k++) { const [x1, y1] = P[k], [x2, y2] = P[(k + 1) % P.length], l = Math.hypot(y2 - y1, x2 - x1), u = -(y2 - y1) / l, v = (x2 - x1) / l;
+        const pa = A.map(c => c[0] * u + c[1] * v), pb = B.map(c => c[0] * u + c[1] * v); m = Math.min(m, Math.min(Math.max(...pa), Math.max(...pb)) - Math.max(Math.min(...pa), Math.min(...pb))); } return m; };
+      const gap = (A, B) => pen(A, B) > 0 ? 0 : -Math.max(...[A, B].flatMap(P => P.map((c, k) => { const d = P[(k + 1) % P.length], l = Math.hypot(d[1] - c[1], d[0] - c[0]), u = -(d[1] - c[1]) / l, v = (d[0] - c[0]) / l;
+        const pa = A.map(z => z[0] * u + z[1] * v), pb = B.map(z => z[0] * u + z[1] * v); return Math.min(Math.max(...pa), Math.max(...pb)) - Math.max(Math.min(...pa), Math.min(...pb)); })));
+      const look = (svg, sec) => { const out = [], cars = [...svg.querySelectorAll(".lw-fdr-car")], ls = [...svg.querySelectorAll(".lw-fdr-lbl")], by = {};
+        cars.forEach((c, k) => { const t = ls[k].querySelector(".lw-fdr-ct"), b = c.querySelector(".lw-fdr-body"); by[t ? t.textContent : "X" + k] = { g: c, box: corners(b, -16, -8.5, 32, 17), hz: !!c.querySelector(".lw-fdr-hz circle"), trl: !!c.querySelector(".lw-fdr-trl line"), arv: c.querySelector(".lw-fdr-arv") }; });
+        return { out, by }; };
+      const step = document.querySelector("#quiz .fb > .qpic .sp"), cap = step ? step.textContent : "", svg = step && step.querySelector(".spsvg svg"), res = { cap: /The rule: s\. 17 \(2\), illegally stopped, outside town/.test(cap), out: [] };
+      if (!svg) { res.out.push("no picture in step 1"); return res; }
+      const { by } = look(svg), A = by.A, B = by.B, o = res.out, K = Math.hypot(svg.querySelector(".lw-fdr-gr").getCTM().a, svg.querySelector(".lw-fdr-gr").getCTM().b);   // getCTM is in screen px: K px per picture unit
+      if (!A || !B) { o.push("cars A and B are not both in the picture"); return res; }
+      if (!A.hz) o.push("A (stopped) shows no hazard lights"); if (A.trl) o.push("A (stopped) has a motion trail");
+      if (!B.trl) o.push("B (moving) has no motion trail"); if (B.hz) o.push("B (moving) shows hazard lights");
+      if (!B.arv || !/lw-fdr-arrive/.test(getComputedStyle(B.arv).animationName)) o.push("B does not arrive with an animation");
+      const blink = svg.querySelector(".lw-fdr-hzg"); if (!blink || !/lw-fdr-blink/.test(getComputedStyle(blink).animationName)) o.push("A's hazard lights do not blink");
+      const d = pen(A.box, B.box) / K; if (d > 1) o.push(`the cars overlap by ${d.toFixed(1)} beyond the contact point`); if (gap(A.box, B.box) / K > 1.5) o.push("the cars do not touch");
+      const tags = {}; svg.querySelectorAll(".lw-fdr-bd[data-car]").forEach(t => { const rc = t.querySelector("rect"); tags[t.dataset.car] = { txt: t.textContent, cls: t.getAttribute("class"),
+        box: corners(rc, +rc.getAttribute("x"), +rc.getAttribute("y"), +rc.getAttribute("width"), +rc.getAttribute("height")), fs: parseFloat(getComputedStyle(t.querySelector("text")).fontSize) }; });
+      if (!tags.A || tags.A.txt !== "A 100%") o.push(`A's tag reads '${tags.A && tags.A.txt}'`); if (!tags.B || tags.B.txt !== "B 0%") o.push(`B's tag reads '${tags.B && tags.B.txt}'`);
+      if (tags.A && tags.B) {
+        for (const [me, other] of [["A", "B"], ["B", "A"]]) { const g1 = gap(tags[me].box, by[me].box), g2 = gap(tags[me].box, by[other].box);
+          if (!(g1 < g2)) o.push(`${me}'s tag is ${g1.toFixed(1)} from ${me} but ${g2.toFixed(1)} from ${other}`); if (g1 / K > 24) o.push(`${me}'s tag is ${g1.toFixed(1)} away from its car`); }
+        if (!/lw-fdr-bds/.test(tags.A.cls) || !/lw-fdr-bdw/.test(tags.B.cls) || !(tags.A.fs > tags.B.fs)) o.push(`the at-fault tag is not the stronger one: A '${tags.A.cls}' ${tags.A.fs}px, B '${tags.B.cls}' ${tags.B.fs}px`);
+      }
+      const ring = svg.querySelector("circle.lw-fdr-ring"); if (!ring) o.push("no no-stopping sign"); else { const c = pt(ring, +ring.getAttribute("cx"), +ring.getAttribute("cy")), R = +ring.getAttribute("r") * K;
+        const sq = [[c[0] - R, c[1] - R], [c[0] + R, c[1] - R], [c[0] + R, c[1] + R], [c[0] - R, c[1] + R]], ga = gap(sq, A.box), gb = gap(sq, B.box);
+        if (!(ga < gb) || ga / K > 20) o.push(`the no-stopping sign is ${ga.toFixed(1)} from A and ${gb.toFixed(1)} from B`);
+        const yA = A.box.reduce((m, z) => m + z[1], 0) / 4, edge = [...svg.querySelectorAll("line.lw-fdr-edge")].map(l => pt(l, +l.getAttribute("x1"), +l.getAttribute("y1"))[1]).filter(y => y > yA).sort((a, b) => a - b)[0];
+        if (edge == null || c[1] < edge) o.push("the no-stopping sign is not beside the road on A's side"); }
+      if (![...svg.querySelectorAll("text.lw-fdr-lab")].some(t => t.textContent === "outside a city, town or village")) o.push("the 'outside a city, town or village' label is gone");
+      // the other stopped-car rules drawn the same way
+      const host = document.createElement("div"); host.style.width = svg.getBoundingClientRect().width + "px"; svg.closest(".spsvg").after(host);
+      for (const [sec, stopped, moving, touch] of [["17 (1)", ["A"], ["B"], 1], ["19 (c)", ["A"], ["B"], 1], ["9 (4)", ["A", "B"], ["C"], 0], ["10 (7)", ["X0", "X1"], ["B"], 0]]) {
+        host.innerHTML = FDR_SKETCH(sec).svg; const b2 = look(host.querySelector("svg")).by;
+        stopped.forEach(k => { if (!b2[k] || !b2[k].hz || b2[k].trl) o.push(`${sec}: ${k} (stopped) has no hazard lights, or has a trail`); });
+        moving.forEach(k => { if (!b2[k] || !b2[k].trl || b2[k].hz) o.push(`${sec}: ${k} (moving) has no motion trail, or has hazard lights`); });
+        if (touch) { const dd = pen(b2.A.box, b2.B.box); if (dd > 1) o.push(`${sec}: the cars overlap by ${dd.toFixed(1)}`); }
+      }
+      host.remove(); return res; });
+    if (!r.cap) bad("the Practice step picture is not 'The rule: s. 17 (2), illegally stopped, outside town'");
+    r.out.forEach(m => bad(m));
+  },
 
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
