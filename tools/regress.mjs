@@ -3319,6 +3319,30 @@ const FEATURES = {
     if (!/^Older recording: rules 4, 6/.test(pl.on || "") || !pl.off) bad(`the player's note: ${JSON.stringify(pl)}`);
   },
 
+  "Votes: a 👎 on an explanation that has changed since shows unpressed, with \"Updated\" (task 345)": async (p, s, bad) => {
+    await go(p, "#practice"); await W(300);
+    const ask = () => p.evaluate(() => { setMode("practice"); deck = [Q[5]]; i = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click();
+      const r = document.querySelector("#quiz .fb .vote"); return r ? { dn: r.querySelector(".vdn").getAttribute("aria-pressed"), upd: (r.querySelector(".vupd") || {}).textContent || "" } : null; });
+    let r = await ask(); if (!r) return bad("no vote row under the Practice explanation");
+    await tap(p, s, "#quiz .fb .vote .vdn"); await W(150);
+    r = await ask();
+    if (r.dn !== "true" || r.upd) bad(`a 👎 on the same explanation is not kept pressed: ${JSON.stringify(r)}`);
+    // the explanation changes: the row is unpressed, says so once, and the old vote stays for the export as superseded
+    await p.evaluate(() => { Q[5].e = Q[5].e + " (changed)"; });
+    r = await ask();
+    if (r.dn !== "false" || r.upd !== "Updated since your 👎. Clearer now?") bad(`after the explanation changed: ${JSON.stringify(r)}`);
+    const st = await p.evaluate(() => { const v = VOTES.get()["q:" + qid(Q[5].q)] || {}; return { v: v.v || 0, sup: (v.superseded || []).map(x => x.v), n: (document.querySelector("#vCount") || {}).textContent || "" }; });
+    if (st.v || st.sup.join() !== "-1") bad(`the old 👎 is not kept as superseded: ${JSON.stringify(st)}`);
+    r = await ask(); if (r.upd) bad('"Updated" shows again on the next visit');
+    await tap(p, s, "#quiz .fb .vote .vdn"); await W(150); r = await ask();
+    if (r.dn !== "true") bad("a new 👎 on the new explanation is not kept");
+    // an old 👎 saved before votes had a hash: "Updated" once
+    const old = await p.evaluate(() => { const all = VOTES.get(); all["q:" + qid(Q[6].q)] = { v: -1, why: ["Confusing"], t: 1 }; localStorage.setItem("ribo-votes", JSON.stringify(all));
+      setMode("practice"); deck = [Q[6]]; i = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click();
+      const r = document.querySelector("#quiz .fb .vote"); return { dn: r.querySelector(".vdn").getAttribute("aria-pressed"), upd: (r.querySelector(".vupd") || {}).textContent || "" }; });
+    if (old.dn !== "false" || !old.upd) bad(`an old 👎 with no hash: ${JSON.stringify(old)}`);
+  },
+
   "Night before, last look and exam day keep the rule's condition (task 338)": async (p, s, bad) => {
     // "if asked" is the policy's claim duty (OAP 1 s. 5.4.2, 6.5, 7.5); Statutory Condition 6 (1) (c) has no "if asked"
     await p.goto(BASE + "night-before.html"); await W(500);
