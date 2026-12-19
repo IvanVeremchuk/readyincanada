@@ -131,13 +131,13 @@ function drawCoins(d){const c=canvas(),sc=W/d.V;
     if(d.D)c.key("pded",`Deductible: ${fmt(d.D)}`);
     return c.done("Co-insurance met: the loss is paid in full")}
   const g=gcd(Math.round(d.C),Math.round(d.R)),n=Math.round(d.C)/g,den=Math.round(d.R)/g,pieces=den<=12;
-  c.line(`Share paid: ${fmt(d.C)} ÷ ${fmt(d.R)}${pieces?` = ${n}/${den}`:""}.`,"pt pb");
+  c.line(`Part paid: ${fmt(d.C)} ÷ ${fmt(d.R)}${pieces?` = ${n}/${den}`:""}.`,"pt pb");
   c.line(pieces?`The ${fmt(d.L)} loss in ${den} pieces of ${fmt(d.L/den)}:`:`The ${fmt(d.L)} loss:`);
   if(pieces){const pw=W/den;for(let k=0;k<den;k++){c.b+=rect(k*pw+1,c.y,pw-2,24,k<n?"ppaid":"pgrey");
     const lab=fmt(d.L/den).replace(/,000$/,"k");if(pw>=fits(lab))c.b+=tx(k*pw+pw/2,c.y+16,lab,k<n?"pin":"pin2","middle")}}
   else{const pw=d.C/d.R*W;c.b+=rect(0,c.y,pw,24,"ppaid")+rect(pw,c.y,W-pw,24,"pgrey")}
   c.gap(32);const insurer=d.C/d.R*d.L;
-  c.key("ppaid",`Insurer's share: ${fmt(insurer)}${d.D&&d.after&&!d.cap?`, less the ${fmt(d.D)} deductible = ${fmt(d.paid)}`:""}`);
+  c.key("ppaid",`Insurer's part: ${fmt(insurer)}${d.D&&d.after&&!d.cap?`, less the ${fmt(d.D)} deductible = ${fmt(d.paid)}`:""}`);
   c.key("pgrey",`Penalty, the owner pays: ${fmt(d.L-insurer)}`);
   if(d.cap)c.line(`But never more than the limit: paid ${fmt(d.C)}`,"pt pb");
   if(d.D&&!d.after)c.line(`Here the ${fmt(d.D)} deductible comes off the loss first: paid ${fmt(d.paid)}`);
@@ -147,7 +147,7 @@ function drawShare(d){const c=canvas(),[A,B]=d.lim,wa=A.v/d.tot*W;
   const split=()=>{c.b+=rect(0,c.y,wa-1,22,"ppaid")+rect(wa+1,c.y,W-wa-1,22,"pr");
     const la=`${A.n}: ${Math.round(A.v/d.tot*100)}%`,lb=`${B.n}: ${Math.round(B.v/d.tot*100)}%`;if(wa>=fits(la))c.b+=tx(wa/2,c.y+15,la,"pin","middle");if(W-wa>=fits(lb))c.b+=tx(wa+(W-wa)/2,c.y+15,lb,"pin2","middle");c.gap(30)};
   c.line(`Limits: ${A.n} ${fmt(A.v)} + ${B.n} ${fmt(B.v)} = ${fmt(d.tot)}`,"pt pb");split();
-  c.line(d.mode==="loss"?`The ${fmt(d.base)} loss is shared the same way:`:`They share the highest limit, ${fmt(d.base)}, the same way:`,"pt pb");split();
+  c.line(d.mode==="loss"?`The ${fmt(d.base)} loss is split the same way:`:`They split the highest limit, ${fmt(d.base)}, the same way:`,"pt pb");split();
   c.key("ppaid",`${A.n} pays ${fmt(A.v/d.tot*d.base)}`,d.ask===A.n?"pt pb":"pt");
   c.key("pr",`${B.n} pays ${fmt(B.v/d.tot*d.base)}`,d.ask===B.n?"pt pb":"pt");
   return c.done("Sharing by limits")}

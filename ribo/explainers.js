@@ -27,7 +27,7 @@ const EXPLAINERS=[
      "It protects you, and also anyone driving your car with your OK.",
      "After any accident, write to your insurer within 7 days and give all the details.",
      "If two policies cover the same accident (your two cars, or you driving a car you don't own), they split the bill by their limits. Together they never pay more than the biggest single limit.",
-     "Two people named on the same policy who sue each other don't get a limit each: they share one.",
+     "Two people named on the same policy who sue each other don't get a limit each: they have one between them.",
      "You crash a rented car: the policy of whoever rented it pays first, then the driver's policy, and the owner's policy last."],
     e:["One $500,000 limit for both owners together: the insurer pays $500,000 at most, not $800,000, plus legal costs and interest after the judgment."]},
    ab:{k:["l0","l3","l4"],
@@ -71,16 +71,16 @@ const EXPLAINERS=[
    col:{k:["l2","l0"],
     l:["Pays when your car hits something or tips over. Something includes the ground, things in or on it, and a car hooked to yours.",
      "If you said no to DCPD, the insurer can't sell you Collision or Upset.",
-     "When DCPD pays the part you didn't cause, Collision pays the part you did cause, minus that same share of its deductible. 25% your fault with a $500 deductible: you pay $125."],
+     "When DCPD pays the part you didn't cause, Collision pays the part you did cause, and its deductible counts only at that same %. 25% your fault with a $500 deductible: you pay $125."],
     e:["All your fault, so DCPD pays nothing. Collision pays $12,000 minus the $500 deductible: $11,500."]},
    ap:{k:["l1"],
     l:["All Perils is Collision or Upset and Comprehensive in one.",
      "Unlike the other three, it also covers theft by someone you live with, or by a worker who drives or fixes the car."]},
    ded:{k:["e0","e1","e2"],
     l:["The deductible is the part of each claim you pay yourself. The insurer pays the rest. Your amount is on your Certificate.",
-     "DCPD pays your not-at-fault share, and you pay that same share of its deductible. 75% not at fault, $300 deductible: you pay $225.",
-     "Collision pays your at-fault share, and you pay that same share of its deductible. 25% at fault, $500 deductible: you pay $125.",
-     "At 25% at fault the two covers split the damage 75 / 25, and each one takes only its share of its own deductible.",
+     "DCPD pays your not-at-fault %, and its deductible counts only at that same %. 75% not at fault, $300 deductible: you pay $225.",
+     "Collision pays your at-fault %, and its deductible counts only at that same %. 25% at fault, $500 deductible: you pay $125.",
+     "At 25% at fault the two covers split the damage 75 / 25, and each one's deductible counts only at its own %.",
      "Every claim has its own deductible, and so does every car.",
      "If your car and things inside it are both damaged, the DCPD deductible comes off the car's money first.",
      "If you are covered for fire or lightning, a fire or lightning claim has no deductible: you pay nothing yourself."],
@@ -91,7 +91,7 @@ const EXPLAINERS=[
   parts:[
    {id:"liab",t:"Liability",s:"Section 3",tone:"a",r:[20,100,470,420],one:"Pays others you hurt, or whose property you damage",
     keys:["Others' injuries","Others' property","Up to your limit","Tell in writing: 7 days"],
-    lines:[["Pays what the law holds you or another insured person responsible for: other people's injury or death, and damage to their property, up to your limit.","3.3"],["Covers you, and anyone using your car with your consent.","3.2"],["Tell the insurer in writing within 7 days of any incident, with full details.","3.4"],["Your two cars on two policies, and an accident in a car you don't own: the policies share by their limits, and never pay more than the highest limit.","2.3.2"],["Two named insureds who sue each other share one limit.","3.3.4"],["Rented car: the renter's policy pays first, then the driver's, then the owner's.","3.3.5"]],
+    lines:[["Pays what the law holds you or another insured person responsible for: other people's injury or death, and damage to their property, up to your limit.","3.3"],["Covers you, and anyone using your car with your consent.","3.2"],["Tell the insurer in writing within 7 days of any incident, with full details.","3.4"],["Your two cars on two policies, and an accident in a car you don't own: the policies split it by the size of their limits, and never pay more than the highest limit.","2.3.2"],["Two named insureds who sue each other have one limit between them.","3.3.4"],["Rented car: the renter's policy pays first, then the driver's, then the owner's.","3.3.5"]],
     ex:[["Van policy $500,000. The two owners win $300,000 and $500,000 against each other. The insurer pays at most $500,000, plus legal costs and post-judgment interest.","3.3.4"]],
     go:["two-policies","one-policy-two-names","rented-car","who-pays-what"]},
    {id:"ab",t:"Accident Benefits",s:"Section 4",tone:"b",r:[510,100,470,420],one:"Your injuries, whoever caused the accident",
@@ -121,7 +121,7 @@ const EXPLAINERS=[
     go:["who-pays-what"]},
    {id:"ap",t:"D. All Perils",s:"7.1.2",tone:"other",in:"ld",r:[261,1437,205,295],one:"Collision and Comprehensive together",keys:["Household theft"],
     lines:[["Collision or Upset and Comprehensive together.","7.1.2"],["Also covers theft by someone in your household, or by an employee who drives, uses, services or repairs the car.","7.1.2"]]},
-   {id:"ded",t:"Deductibles and your % of fault",s:"6.4, 7.3",tone:"a",r:[510,980,470,790],one:"Each cover pays its own share of the damage, minus the same share of its deductible",
+   {id:"ded",t:"Deductibles and your % of fault",s:"6.4, 7.3",tone:"a",r:[510,980,470,790],one:"Each cover pays its own % of the damage; its deductible counts only at that same %",
     bar:true,keys:["DCPD: $9,000 − $225 = $8,775","Sander: $450 − $375 = $75","Both: $3,525 + $1,125 = $4,650"],
     lines:[["Deductible: the amount you agree to pay yourself toward each claim. It is on your Certificate. The insurer pays only the damage above it.","6.4.2, 7.3"],["DCPD pays the % you were NOT at fault, minus that % of the DCPD deductible.","6.4.1, 6.4.2"],["Collision pays the % you WERE at fault, minus that % of the Collision deductible.","7.3"],["So at 25% at fault: DCPD pays 75% of the damage minus 75% of its deductible; Collision pays 25% minus 25% of its deductible.","6.4.2, 7.3"],["A deductible applies each time you claim, and to each car.","6.4.2, 7.3"],["Car and contents in one claim: the DCPD deductible comes off the car first.","6.4.2"],["Loss or Damage: no deductible for fire or lightning, if you are insured for them.","7.3"]],
     ex:[["$12,000 car, 25% at fault, DCPD deductible $300: $9,000 − $225 = $8,775.","6.4.2"],["Rented floor sander worth $600, 25% at fault, DCPD deductible $500: $450 − $375 = $75.","6.4.2"],["$5,000 damage, 25% at fault. DCPD (deductible $300 × 75% = $225): $3,750 − $225 = $3,525. Collision (deductible $500 × 25% = $125): $1,250 − $125 = $1,125. You get $4,650.","7.3"]],
@@ -132,7 +132,7 @@ const EXPLAINERS=[
 {id:"two-policies",d:"auto",
  title:"Two policies, one accident: who pays what?",
  sub:"OAP 1, section 2.3.2",
- about:"Under more than one policy: how your two policies share when you have an accident in a friend's car.",
+ about:"Under more than one policy: how your two policies split the bill when you have an accident in a friend's car.",
  height:240,
  parts:{
   nameA:{kind:"text",size:"s"},sumA:{kind:"text",size:"l",tone:"a"},carA:{kind:"car",tone:"a"},
@@ -148,40 +148,40 @@ const EXPLAINERS=[
   {say:"You have two cars on two policies, A and B. Both policies are yours. One block is $100,000. A has 2 blocks, B has 3.",
    on:{nameA:[90,18,"Your policy A"],sumA:[90,44,"$200,000"],a1:[90,167,"$100K"],a2:[90,129,"$100K"],carA:[90,222],
        nameB:[270,18,"Your policy B"],sumB:[270,44,"$300,000"],b1:[270,167,"$100K"],b2:[270,129,"$100K"],b3:[270,91,"$100K"],carB:[270,222]}},
-  {say:"You drive a friend's car and have an accident. That car is on neither of your policies. So A and B share.",
+  {say:"You drive a friend's car and have an accident. That car is on neither of your policies. So A and B split it.",
    on:{nameA:[56,18,"Your policy A"],sumA:[56,44,"$200,000"],a1:[56,167,"$100K"],a2:[56,129,"$100K"],carA:[56,222],
        nameB:[180,18,"Your policy B"],sumB:[180,44,"$300,000"],b1:[180,167,"$100K"],b2:[180,129,"$100K"],b3:[180,91,"$100K"],carB:[180,222],
        f1:[300,146,"Friend's car"],f2:[300,168,"on neither policy"],carF:[300,222],hit:[341,206]}},
-  {say:"Put all the blocks together: 2 and 3 make 5. This only finds the shares. It is not what they pay.",
-   on:{head:[180,50,"2 + 3 = 5 blocks"],a1:[40,112,"$100K"],a2:[110,112,"$100K"],b1:[180,112,"$100K"],b2:[250,112,"$100K"],b3:[320,112,"$100K"],foot:[180,164,"only to find the shares"]}},
-  {say:"A has 2 of the 5 blocks, so A's share is two fifths. B has 3 of the 5, so B's share is three fifths.",
-   on:{head:[180,50,"The shares"],a1:[40,112,"$100K"],a2:[110,112,"$100K"],b1:[180,112,"$100K"],b2:[250,112,"$100K"],b3:[320,112,"$100K"],
+  {say:"Put all the blocks together: 2 and 3 make 5. This only finds the parts. It is not what they pay.",
+   on:{head:[180,50,"2 + 3 = 5 blocks"],a1:[40,112,"$100K"],a2:[110,112,"$100K"],b1:[180,112,"$100K"],b2:[250,112,"$100K"],b3:[320,112,"$100K"],foot:[180,164,"only to find the parts"]}},
+  {say:"A has 2 of the 5 blocks, so A's part is two fifths. B has 3 of the 5, so B's part is three fifths.",
+   on:{head:[180,50,"The parts"],a1:[40,112,"$100K"],a2:[110,112,"$100K"],b1:[180,112,"$100K"],b2:[250,112,"$100K"],b3:[320,112,"$100K"],
        brA:[75,140],brB:[250,140],numA:[75,180,"2 of 5"],numB:[250,180,"3 of 5"],capA:[75,206,"policy A"],capB:[250,206,"policy B"]}},
   {say:"Together they never pay more than the highest limit. That is B's $300,000. Cut it into 5 slices of $60,000.",
    on:{head:[180,40,"$300,000"],sub:[180,66,"the most they pay together"],s1:[40,112,"$60K","plain"],s2:[110,112,"$60K","plain"],s3:[180,112,"$60K","plain"],s4:[250,112,"$60K","plain"],s5:[320,112,"$60K","plain"],foot:[180,164,"5 slices of $60,000"]}},
   {say:"A pays 2 slices: at most $120,000. B pays 3 slices: at most $180,000.",
    on:{head:[180,40,"$300,000"],sub:[180,66,"the most they pay together"],s1:[40,112,"$60K","a"],s2:[110,112,"$60K","a"],s3:[180,112,"$60K","b"],s4:[250,112,"$60K","b"],s5:[320,112,"$60K","b"],
        brA:[75,142],brB:[250,142],numA:[75,182,"$120,000"],numB:[250,182,"$180,000"],capA:[75,208,"A, at most"],capB:[250,208,"B, at most"]}},
-  {say:"A smaller accident, $50,000? Same shares. 5 slices of $10,000. A pays $20,000 and B pays $30,000.",
-   on:{head:[180,40,"$50,000"],sub:[180,66,"a smaller accident, same shares"],s1:[40,112,"$10K","a"],s2:[110,112,"$10K","a"],s3:[180,112,"$10K","b"],s4:[250,112,"$10K","b"],s5:[320,112,"$10K","b"],
+  {say:"A smaller accident, $50,000? Same parts. 5 slices of $10,000. A pays $20,000 and B pays $30,000.",
+   on:{head:[180,40,"$50,000"],sub:[180,66,"a smaller accident, same parts"],s1:[40,112,"$10K","a"],s2:[110,112,"$10K","a"],s3:[180,112,"$10K","b"],s4:[250,112,"$10K","b"],s5:[320,112,"$10K","b"],
        brA:[75,142],brB:[250,142],numA:[75,182,"$20,000"],numB:[250,182,"$30,000"],capA:[75,208,"A pays"],capB:[250,208,"B pays"]}}],
  quiz:{
   q:"Your policy A has a limit of $100,000. Your policy B has $400,000. You have a very big accident in a friend's car that is on neither policy. How much does A pay at most?",
   o:["$20,000","$80,000","$100,000","$200,000"],a:1,
   yes:"Right: at most $80,000.",no:"Not yet. Try again, or look at the steps.",
-  steps:["<b>1 + 4 = 5 blocks.</b> A has 1, B has 4.","<b>A's share is 1 of 5.</b>","<b>$400,000</b> is the highest limit. Cut it into 5 slices of <b>$80,000</b>.","A pays 1 slice: at most <b>$80,000</b>. B pays 4 slices: at most $320,000."],
+  steps:["<b>1 + 4 = 5 blocks.</b> A has 1, B has 4.","<b>A's part is 1 of 5.</b>","<b>$400,000</b> is the highest limit. Cut it into 5 slices of <b>$80,000</b>.","A pays 1 slice: at most <b>$80,000</b>. B pays 4 slices: at most $320,000."],
   height:140,
   parts:{s1:{kind:"box",w:64,h:44,tone:"a"},s2:{kind:"box",w:64,h:44,tone:"b"},s3:{kind:"box",w:64,h:44,tone:"b"},s4:{kind:"box",w:64,h:44,tone:"b"},s5:{kind:"box",w:64,h:44,tone:"b"},
    brA:{kind:"brace",w:64,tone:"a"},brB:{kind:"brace",w:274,tone:"b"},numA:{kind:"text",size:"m",tone:"a"},numB:{kind:"text",size:"l",tone:"b"},capA:{kind:"text",size:"s"},capB:{kind:"text",size:"s"}},
   on:{s1:[40,30,"$80K"],s2:[110,30,"$80K"],s3:[180,30,"$80K"],s4:[250,30,"$80K"],s5:[320,30,"$80K"],brA:[40,60],brB:[215,60],numA:[42,98,"$80,000"],numB:[215,100,"$320,000"],capA:[42,124,"A"],capB:[215,124,"B"]}},
  film:{src:"video/two-policies.mp4",poster:"video/two-policies.jpg",t:"Watch it as a short film",info:"70 seconds, with captions. AI voice."},
- note:"This example only shows how your own two policies share.",
+ note:"This example only shows how your own two policies split the bill.",
  source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 section 2.3.2, printed pages 15 and 16",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
 {id:"one-policy-two-names",d:"auto",
  title:"One policy, two names: they sue each other",
  sub:"Two people named on one car policy sue each other (OAP 1, 3.3.4)",pace:1.35,
- about:"More than one named insured: both are protected against each other's claims, but they share one limit.",
+ about:"More than one named insured: both are protected against each other's claims, but they have one limit between them.",
  height:240,
  parts:{
   head:{kind:"text",size:"l"},sub:{kind:"text",size:"s"},foot:{kind:"text",size:"m"},low:{kind:"text",size:"s"},
@@ -263,7 +263,7 @@ const EXPLAINERS=[
    on:{head:[180,30,"Uninsured driver"],car:[90,112],hit:[134,96],pA:[238,106],pB:[288,106],carL:[90,162,"Your car: $20,000"],injL:[262,162,"Injuries: $350,000"]}},
   {say:"Your own Uninsured Automobile coverage pays. In the book's example, it pays no more than $200,000.",
    on:{head:[180,30,"At most $200,000"],tot:[180,96,"$200,000"],carL:[90,162,"Your car: $20,000"],injL:[262,162,"Injuries: $350,000"]}},
-  {say:"But the claims add up to $370,000. How is the $200,000 shared?",
+  {say:"But the claims add up to $370,000. How is the $200,000 split?",
    on:{head:[180,30,"Claims: $370,000"],tot:[180,96,"$200,000"],carL:[90,162,"Your car: $20,000"],injL:[262,162,"Injuries: $350,000"]}},
   {say:"Injuries come first on 95% of the money: $190,000.",
    on:{head:[180,30,"Injuries first: 95%"],bI:[172.5,96,"$190,000"],capI:[180,150,"95% for injuries: $190,000"]}},
@@ -438,7 +438,7 @@ const EXPLAINERS=[
    on:{head:[180,28,"Paid: 3/4 of the loss"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"insurer pays $75,000"],sum:[180,190,"loss: $100,000"]}},
   {say:"She pays the other $25,000 herself. That is the penalty for insuring too low.",
    on:{head:[180,28,"She pays $25,000"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"insurer"],ownL:[292.5,140,"she pays"],sum:[180,190,"the penalty"]}},
-  {say:"Two traps. 80% of the loss, $80,000, is wrong: the 80% sets the insurance required, not the share paid. $240,000 divided by the full $400,000 value, which gives $60,000, is wrong too: divide by the $320,000 required.",
+  {say:"Two traps. 80% of the loss, $80,000, is wrong: the 80% sets the insurance required, not the % paid. $240,000 divided by the full $400,000 value, which gives $60,000, is wrong too: divide by the $320,000 required.",
    on:{head:[180,28,"Not $80,000, not $60,000"],pay:[142.5,100,"$75,000"],own:[292.5,100,"$25,000"],payL:[142.5,140,"carried ÷ required × loss"],sum:[180,190,"$240,000 ÷ $320,000 × $100,000"]}},
   {say:"Now the other case: insured enough. A warehouse is worth $500,000. Its policy has a 90% co-insurance clause, and the owner insured it for $450,000. A covered loss of $40,000 occurs.",
    on:{head:[180,28,"Case 2: worth $500,000"],val:[180,78,"$500,000"],valL:[180,110,"value of the warehouse"],car9:[165,150,"$450,000"],carL:[165,182,"insured for"]}},
@@ -448,7 +448,7 @@ const EXPLAINERS=[
    on:{head:[180,28,"Carried = required"],req9:[165,78,"$450,000"],reqL:[165,110,"required"],car9:[165,150,"$450,000"],carL:[180,182,"carried ÷ required = 1"]}},
   {say:"So there is no penalty. The insurer pays the whole $40,000 loss, before any deductible.",
    on:{head:[180,28,"Paid: the whole loss"],full:[180,100,"$40,000"],payL:[180,140,"insurer pays all $40,000"],sum:[180,190,"the clause is met: no penalty"]}},
-  {say:"Three traps. $36,000 is 90% of the loss: the 90% sets the insurance required, not the share paid, and here the clause is met. $32,400 takes 90% twice: 90% of 90% of $40,000. $45,000 is more than the $40,000 loss, and insurance never pays more than the loss.",
+  {say:"Three traps. $36,000 is 90% of the loss: the 90% sets the insurance required, not the % paid, and here the clause is met. $32,400 takes 90% twice: 90% of 90% of $40,000. $45,000 is more than the $40,000 loss, and insurance never pays more than the loss.",
    on:{head:[180,28,"Three traps"],full:[180,72,"$40,000"],t1:[180,118,"$36,000: 90% of the loss ✕"],t2:[180,150,"$32,400: 90% taken twice ✕"],t3:[180,182,"$45,000: more than the loss ✕"]}}],
  quiz:{
   q:"A building worth $1,000,000 is insured for $600,000 under a policy with an 80% coinsurance clause. A $80,000 fire loss occurs. Ignoring the deductible, how much does the insurer pay?",
@@ -483,8 +483,8 @@ const EXPLAINERS=[
    on:{head:[180,28,"Other reasons"],r15:[100,90,"15 days"],rL:[100,124,"registered mail"],p5:[60,162,"5"],pL:[200,162,"in person, courier, electronic"]}},
   {say:"When the count starts. Registered mail counts as given the day after mailing, so the period starts on the second day after mailing. Courier: the day after the delivery record. Electronic: the day after it is sent. OAP 1, 1.7.3 and 1.7.4; Statutory Condition 11 (5), (5.1).",
    on:{head:[180,28,"Registered mail clock"],m0:[64,100,"mailed"],m1:[180,100,"+1 day"],m2:[296,100,"+2 days"],g1:[180,140,"counts as given"],g2:[296,140,"count starts"],line1:[180,176,"courier: day after the delivery record"],line2:[180,198,"electronic: day after it is sent"]}},
-  {say:"The refund. When the insurer cancels, you pay only for the days you were covered: proportionate. When you cancel, it is short rate: what you owe includes the insurer's handling costs. A minimum premium on the Certificate is not refunded. OAP 1, 1.7.1 and 1.7.2; Statutory Condition 11 (3), (4).",
-   on:{head:[180,28,"The refund"],d60:[90,100,"Insurer"],aft:[250,100,"You"],d60L:[90,140,"proportionate"],aftL:[250,140,"short rate"],line1:[90,162,"days covered"],line2:[250,162,"+ handling costs"]}}],
+  {say:"The refund. When the insurer cancels, you pay only for the days you were covered: pro rata. When you cancel, it is short rate: what you owe includes the insurer's handling costs. A minimum premium on the Certificate is not refunded. OAP 1, 1.7.1 and 1.7.2; Statutory Condition 11 (3), (4).",
+   on:{head:[180,28,"The refund"],d60:[90,100,"Insurer"],aft:[250,100,"You"],d60L:[90,140,"pro rata"],aftL:[250,140,"short rate"],line1:[90,162,"days covered"],line2:[250,162,"+ handling costs"]}}],
  quiz:{
   q:"An insurer cancels an auto policy for a material change in risk and delivers the notice personally to the insured. What is the minimum notice?",
   o:["5 days","10 days","15 days","30 days"],a:0,
@@ -739,12 +739,12 @@ ${seg("o","The other car",[["ins","Insured"],["unins","No insurance, driver know
      :o!=="ins"?R("DCPD","No","no","It works only if at least one other car in the accident is insured.","6.1")
      :f===100?R("DCPD","No","no","It pays only for the part you didn't cause. Here you caused all of it.","6.4.1")
      :f===0?R("DCPD","Yes","yes","Pays all of your car damage, minus its deductible.","6.2, 6.4")
-     :R("DCPD","Part","yes",`Pays your car for the ${nf}% you didn't cause, minus that share of its deductible.`,"6.2, 6.4"));
+     :R("DCPD","Part","yes",`Pays your car for the ${nf}% you didn't cause, and its deductible counts only at that same %.`,"6.2, 6.4"));
    rows.push(el?R("Collision","Not offered","no","After you elect out of DCPD, the insurer is not allowed to offer you Collision or Upset.","6.1, 7.1.2")
      :!col.checked?R("Collision","No","no","It is optional, and you didn't buy it.","7.1.2")
      :o==="ins"&&f===0?R("Collision","Not needed","no","DCPD pays all of your car damage. Collision covers only what DCPD doesn't.","7.1.1")
-     :o==="ins"?R("Collision","Part","yes",`Pays your car for your own ${f}%, minus your ${f}% share of the Collision deductible.`,"7.1.1, 7.3")
-     :o==="unins"?R("Collision","Yes","yes","DCPD doesn't apply, so Collision covers your car, minus your deductible. The text doesn't say how it shares with Section 5.","7.1.1, 7.3")
+     :o==="ins"?R("Collision","Part","yes",`Pays your car for your own ${f}%, and the Collision deductible counts only at your ${f}%.`,"7.1.1, 7.3")
+     :o==="unins"?R("Collision","Yes","yes","DCPD doesn't apply, so Collision covers your car, minus your deductible. The text doesn't say how it splits the bill with Section 5.","7.1.1, 7.3")
      :R("Collision","Yes","yes","Section 5 doesn't pay for your car when the driver is unknown, so Collision is the cover here, minus your deductible.","5.2.3, 7.1.2"));
    rows.push(o==="ins"?R("Uninsured Automobile","No","no","Only for a driver with no insurance or an unknown (hit-and-run) driver.","Section 5")
      :f===100?R("Uninsured Automobile","No","no","It pays what you could legally recover from the other driver. All the fault is yours, so there is nothing.","5.2.1")

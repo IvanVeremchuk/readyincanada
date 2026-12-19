@@ -682,7 +682,7 @@ function mostTested(sec){
 function render(host){
   addCss();
   const XP=window.XPL;const w=el("div",P+"wrap");host.appendChild(w);
-  w.appendChild(el("p",P+"lead",`An insurer sets its own insured's share of the fault with these rules (s. 2 (1)). In every rule, <b style="color:var(--c-com)">A</b> and <b style="color:var(--c-hab)">B</b> are the cars the rule names, and a split like 0 / 100 reads A / B.`));
+  w.appendChild(el("p",P+"lead",`An insurer sets its own insured's fault % with these rules (s. 2 (1)). In every rule, <b style="color:var(--c-com)">A</b> and <b style="color:var(--c-hab)">B</b> are the cars the rule names, and a split like 0 / 100 reads A / B.`));
 
   // 0. the most tested crashes, one screen (task 264)
   mostTested(section(w,P+"top","Most tested: who is at fault?"));
@@ -707,7 +707,7 @@ function render(host){
 
   // 4. the game
   const gm=section(w,P+"game","Guess the fault");
-  gm.appendChild(el("p","xhint","Watch the crash, then pick A's share of the fault. 15 situations at random; your score is not saved."));
+  gm.appendChild(el("p","xhint","Watch the crash, then pick A's fault %. 15 situations at random; your score is not saved."));
   game(gm);
 
   // 5. step by step

@@ -142,7 +142,7 @@ share(d){const [A,B]=d.lim,g=gcd(A.v,B.v),nA=A.v/g,nB=B.v/g,n=nA+nB,st=[],sA=A.v
   st.push({cap:`Add up both limits: ${fmt(A.v)} + ${fmt(B.v)} = ${fmt(d.tot)}`,html:bar([{label:`${A.n} ${fmt(A.v)}`,v:A.v,who:"a"},{label:`${B.n} ${fmt(B.v)}`,v:B.v,who:"b"}])});
   if(small)st.push({cap:`Cut the total into ${n} equal pieces → ${A.n} owns ${nA} = ${nA}/${n}, ${B.n} owns ${nB} = ${nB}/${n}`,html:pieces(n,k=>k<nA?"a":"b",k=>k<nA?A.n:B.n)});
   else st.push({cap:`${A.n} has ${pc(A.v/d.tot)} of the total, ${B.n} has ${pc(B.v/d.tot)}`,html:bar([{label:`${A.n} ${pc(A.v/d.tot)}`,v:A.v,who:"a"},{label:`${B.n} ${pc(B.v/d.tot)}`,v:B.v,who:"b"}])});
-  st.push({cap:d.mode==="loss"?`The ${fmt(d.base)} loss is shared the same way${small?`: ${n} pieces of ${fmt(d.base/n)}`:""}`:`Only the HIGHEST limit is shared: ${fmt(d.base)}${small?` cut into ${n} pieces of ${fmt(d.base/n)}`:""}`,
+  st.push({cap:d.mode==="loss"?`The ${fmt(d.base)} loss is split the same way${small?`: ${n} pieces of ${fmt(d.base/n)}`:""}`:`Only the HIGHEST limit is split: ${fmt(d.base)}${small?` cut into ${n} pieces of ${fmt(d.base/n)}`:""}`,
     html:small?pieces(n,()=>"pot",()=>fmt(d.base/n)):bar([{label:fmt(d.base),v:1,who:"pot"}])});
   st.push({cap:`${A.n} pays ${small?`${nA} piece${nA>1?"s":""} `:""}= ${fmt(sA)}, ${B.n} pays ${small?`${nB} piece${nB>1?"s":""} `:""}= ${fmt(sB)}`,
     html:small?pieces(n,k=>k<nA?"a":"b",k=>fmt(d.base/n)):bar([{label:`${A.n} ${fmt(sA)}`,v:sA,who:"a"},{label:`${B.n} ${fmt(sB)}`,v:sB,who:"b"}])});
