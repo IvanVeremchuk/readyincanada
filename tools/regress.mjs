@@ -3,13 +3,17 @@
 //
 //   PLAYWRIGHT_DIR=<folder whose node_modules has playwright> node tools/regress.mjs [base URL]
 //   base URL defaults to http://127.0.0.1:8791/ribo/ (serve the repo root, e.g. `python3 -m http.server 8791`)
-//   REGRESS_LOCK=<folder path>: optional; taken with mkdir before the browser starts and removed at the end,
+//   REGRESS_LOCK=<folder path>: optional; a browser slot is taken with mkdir before the browser starts and removed at the end (task 356:
+//     slot 1 is this folder, the one other jobs take too; slots 2..N are <folder>.2 ... <folder>.N, N from HQ_BROWSER_SLOTS, default 3;
+//     while memory is short, memory_pressure free below 25% or swap used above 3.2 GB, a run waits as if no slot were free;
+//     a run frees only the slot it took, so one killed while it waits leaves the others alone),
 //   so only one browser job runs at a time when several tools share a machine.
 //   REGRESS_ONLY=<text>: optional; run only the features whose name contains it (e.g. REGRESS_ONLY=practice).
 //
 // Every feature, on both screens, also checks: no page errors, no sideways scroll, and no element inside an answer,
 // explanation or attached picture taller than 3,000 px (this is how the folded-lesson picture bug would have shown).
 import fs from "fs";
+import { execFileSync } from "child_process";
 import { createRequire } from "module";
 
 const BASE = (process.argv[2] || "http://127.0.0.1:8791/ribo/").replace(/\/?$/, "/");
@@ -19,9 +23,15 @@ const LOCK = process.env.REGRESS_LOCK;
 const W = ms => new Promise(r => setTimeout(r, ms));
 const TALL = 3000;
 
-if (LOCK) { while (true) { try { fs.mkdirSync(LOCK); break; } catch (e) { await W(5000); } } }
-const unlock = () => { if (LOCK) try { fs.rmdirSync(LOCK); } catch (e) {} };
-process.on("exit", unlock); process.on("SIGINT", () => process.exit(130)); process.on("SIGTERM", () => process.exit(143));
+const SLOTS = LOCK ? Array.from({ length: Math.max(1, parseInt(process.env.HQ_BROWSER_SLOTS || "3", 10) || 3) }, (_, k) => k ? `${LOCK}.${k + 1}` : LOCK) : [];
+let held = null;   // the slot this run took; only that one is freed
+const unlock = () => { if (held) { const h = held; held = null; try { fs.rmdirSync(h); } catch (e) {} } };
+process.on("exit", unlock); process.on("SIGINT", () => process.exit(130)); process.on("SIGTERM", () => process.exit(143)); process.on("SIGHUP", () => process.exit(129));
+const memOK = () => { try { const run = (c, a) => execFileSync(c, a, { encoding: "utf8", timeout: 15000 });
+  const free = +((run("memory_pressure", []).match(/free percentage:\s*(\d+)%/) || [])[1] ?? 100), swap = run("sysctl", ["-n", "vm.swapusage"]).match(/used = ([\d.]+)([MG])/);
+  const swapGB = swap ? +swap[1] / (swap[2] === "M" ? 1024 : 1) : 0; return free >= 25 && swapGB <= 3.2; } catch (e) { return true; } };   // no such tools (not a Mac): no guard
+while (SLOTS.length && !held) { if (memOK()) for (const d of SLOTS) { try { fs.mkdirSync(d); held = d; break; } catch (e) {} } if (!held) await W(5000); }
+if (held) console.log(`browser slot: ${held}`);
 
 const SCREENS = {
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
