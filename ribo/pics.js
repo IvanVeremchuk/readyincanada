@@ -240,7 +240,7 @@ function dcpdFig(q,pick){const X=window.DCPD,c=X&&X.ofQ?X.ofQ(q):null;if(!c)retu
   {const sl=pick!=null&&X.slip?X.slip(q,pick,c):null;if(sl)f.appendChild(sl)}   // task 323: a wrong pick that is a known mistake: one small "Your answer" step first, right under the explanation
   if(fx){f.dataset.fdr=fx.sk.s;f.insertAdjacentHTML("beforeend",drawFdr({sk:fx.sk,pair:fx.pair,bar:null}))}
   f.appendChild(X.el(c));if(fx){const cp=document.createElement("figcaption");cp.textContent=CAP.fdr;f.appendChild(cp)}return f}
-function figure(q,pick){const dx=dcpdFig(q,pick);if(dx)return dx;const pm=window.PENMAP&&PENMAP.fig?PENMAP.fig(q):null;if(pm)return pm;   // task 359: fines and jail under the RIB Act, two roads on one map
+function figure(q,pick){const dx=dcpdFig(q,pick);if(dx)return dx;const pm=window.PENMAP&&PENMAP.fig&&(q.pm||!stepsEl(q,pick)&&!parse(q))?PENMAP.fig(q):null;if(pm)return pm;   // task 359: fines and jail under the RIB Act, two roads on one map; pm:"" keeps its own picture if it has one
   const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)return null;const kind=sp?sp[0]:d.kind,pd=d||parse(q);
   const f=document.createElement("figure");f.className="qpic";f.dataset.kind=kind;f.setAttribute("data-noabbr","");
   const cap=kind in CAP?CAP[kind]+(pd&&pd.bar?" The bar uses this question's numbers.":""):"The picture uses this question's numbers.";

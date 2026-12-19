@@ -4190,9 +4190,12 @@ const FEATURES = {
     if (!/^Road 1/.test(t2) || !t2.includes("RIB Act s. 18 (5)") || !t2.includes("Jail is not on its list.")) bad("tap on Road 1: " + t2);
     await tap(p, s, '#quiz .fb .pm .pmroad[data-k="1"]'); await W(250);
     if (!(await p.evaluate(() => document.querySelector("#quiz .fb .pmtip").classList.contains("hint")))) bad("a second tap on Road 1 did not close its line");
-    // every tagged question has it in a mock result, with its own cell lit
-    const mr = await p.evaluate(() => { const out = []; Q.concat(MQ).filter(q => typeof q.pm === "string").forEach(q => { const el = missEl(q, null, false), pm = el.querySelectorAll(".mbody .qpic.qpm .pm");
-      if (pm.length !== 1) out.push(q.q.slice(0, 40) + ": " + pm.length + " maps"); else if ([...pm[0].querySelectorAll(".lit")].map(x => x.dataset.k).join() !== q.pm) out.push(q.q.slice(0, 40) + ": wrong part lit"); }); return out; });
+    // every tagged question has it in a mock result, with its own cell lit; one tagged with no cell (pm:"") keeps its own picture if it has one
+    const mr = await p.evaluate(() => { const out = []; let own = 0; Q.concat(MQ).filter(q => typeof q.pm === "string").forEach(q => { const el = missEl(q, null, false), pm = el.querySelectorAll(".mbody .qpic.qpm .pm");
+      if (q.pm === "" && PICS.steps(q)) { own++; if (pm.length) out.push(q.q.slice(0, 40) + ": the map took the place of its own picture"); return; }
+      if (pm.length !== 1) out.push(q.q.slice(0, 40) + ": " + pm.length + " maps"); else if ([...pm[0].querySelectorAll(".lit")].map(x => x.dataset.k).join() !== q.pm) out.push(q.q.slice(0, 40) + ": wrong part lit"); });
+      const qrc = Q.concat(MQ).find(q => qid(q.q) === "bfqd48"), f = qrc && PICS.figure(qrc); if (!f || f.dataset.kind === "penalties") out.push("bfqd48 (the QRC competence question) lost its own picture");
+      return own ? out : out.concat("no pm:\"\" question keeps its own picture"); });
     if (mr.length) bad("mock results: " + mr.slice(0, 4).join("; "));
     // the Laws panel: "See the map" at Reg. 991 s. 22 and at RIB Act s. 34 opens it there
     for (const [lw, sec, lit] of [["reg991", "22", "1"], ["rib", "34 (2)", "2"]]) {
