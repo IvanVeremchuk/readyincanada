@@ -3362,6 +3362,33 @@ const FEATURES = {
     if (out > 3) bad(`Practice, after answering: ${out} lines from outside the question's box are read`);
   },
 
+  "Voice: the device voice speaks when Chrome drops a line sent right after cancel (task 320)": async (p, s, bad) => {
+    // Chrome on a computer can drop an utterance sent right after cancel(): no sound and no events. This stand-in does the same,
+    // and in "drop1" mode it also drops the first real line wherever it is sent, so the 3-second resend has to bring it back.
+    await p.addInitScript(() => { window.__said = []; window.__calls = 0; window.__mode = "race"; let at = 0, dropped = false;
+      try { speechSynthesis.cancel = () => { at = Date.now(); };
+        speechSynthesis.speak = u => { const t = (u.text || "").trim(); if (!t) return; __calls++;
+          if (Date.now() - at < 100) return;
+          if (__mode === "drop1" && !dropped) { dropped = true; return; }
+          __said.push(u.text); setTimeout(() => u.onstart && u.onstart({}), 10); setTimeout(() => u.onend && u.onend({}), 40); }; } catch (e) {} });
+    await go(p, "#practice"); await W(300);
+    const lz = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "");
+    for (const mode of ["race", "drop1"]) {
+      const q = await p.evaluate(async mode => { window.__mode = mode; __said.length = 0; __calls = 0; if (guide.on) document.querySelector('.gbar [data-g="stop"]').click();
+        const g = RIBO_MOCKS.gaps.q.find(x => /what is a deductible/i.test(x.q)); if (!g) return null;
+        setMode("practice"); deck = [g]; i = 0; answered = false; render(); document.querySelector("#quiz .qcard").scrollIntoView({ block: "center" });
+        await riboTTS.load();   // the list of recordings already fetched, as after any earlier read: the cancel and the first line then come in the same moment
+        return { text: riboTTS.speakable(g.q), clip: !!riboTTS.find(riboTTS.speakable(g.q)) }; }, mode);
+      if (!q) { bad("the Gaps question about the deductible is gone"); return; }
+      if (q.clip) bad(`${mode}: the deductible question now has a recording, so this check no longer tests the device voice`);
+      await tap(p, s, ".gfab"); await W(mode === "race" ? 1500 : 4500);
+      const r = await p.evaluate(() => ({ said: __said.slice(), calls: __calls, i: guide.i, n: guide.steps.length, on: guide.on }));
+      await p.evaluate(() => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); });
+      if (!r.said.some(t => lz(t).startsWith(lz(q.text).slice(0, 20)))) bad(`${mode}: Read to me never spoke the question (${r.calls} lines sent, none heard; line ${r.i + 1} of ${r.n})`);
+      else if (r.said.length < 2) bad(`${mode}: reading stopped after the question (line ${r.i + 1} of ${r.n})`);
+    }
+  },
+
   "Voice: the Exam day and last-3-days cards have their own Read to me": async (p, s, bad) => {
     await p.addInitScript(() => { window.__said = []; try { speechSynthesis.speak = u => { if ((u.text || "").trim()) __said.push(u.text); setTimeout(() => u.onend && u.onend({}), 400); }; speechSynthesis.cancel = () => {}; } catch (e) {} });
     for (const [hash, title] of [["#examday", "Exam day"], ["#finalplan", "Your last 3 days"]]) {

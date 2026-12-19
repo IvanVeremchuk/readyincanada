@@ -188,7 +188,20 @@ function voiceList(){if(!synth)return[];return synth.getVoices().filter(v=>/^en[
 function pickVoice(){const vs=voiceList();if(!vs.length)return null;const want=store.get("ribo-guide-voice","");return (want&&vs.find(v=>v.name===want))||vs[0]}
 const TTS=window.riboTTS&&riboTTS.on()?riboTTS:null;   // recorded clips: null when they are switched off on this device (#tts=off)
 const speakable=riboTTS.speakable;
-const quiet=()=>{if(synth)synth.cancel();if(TTS)TTS.stop();guide.clip=false};
+// Chrome can drop an utterance sent right after cancel(): no sound and no events, so reading stalls on its first line (task 320).
+// So speaking waits a moment after a cancel, keeps the utterance referenced, and sends again one that has not started in 3 s
+// (twice with the chosen voice, then with the default voice); after that the line is skipped.
+function synthCancel(){synth.cancel();synthCancel.at=Date.now()}
+function talk(text,rate,live,onend,onerror){let tries=0,done=false;
+  const send=()=>{if(done||!live())return;const u=new SpeechSynthesisUtterance(text);u.rate=rate;const v=tries<2?pickVoice():null;if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
+    let went=false;const mine=()=>talk.u===u;
+    u.onstart=()=>{went=true};
+    u.onend=e=>{went=true;if(mine()&&!done){done=true;onend(e)}};
+    u.onerror=e=>{went=true;if(e&&(e.error==="interrupted"||e.error==="canceled"))return;if(mine()&&!done){done=true;onerror(e)}};
+    talk.u=u;if(synth.paused)synth.resume();synth.speak(u);
+    setTimeout(()=>{if(went||done||!mine()||!live())return;if(++tries>2){done=true;onerror({error:"stalled"});return}synthCancel();setTimeout(send,150)},3000)};
+  const wait=(synthCancel.at||0)+150-Date.now();if(wait>0)setTimeout(send,wait);else send()}
+const quiet=()=>{if(synth)synthCancel();if(TTS)TTS.stop();guide.clip=false};
 // one sentence per chunk (short bits join the next one); very long sentences split at commas
 function chunksOf(t){const parts=t.match(/[^.!?;]+[.!?;]*["')]?\s*/g)||[t];const out=[];let cur="";
   parts.forEach(p=>{cur+=p;if(cur.trim().length>=40){out.push(...splitLong(cur.trim()));cur=""}});
@@ -270,9 +283,7 @@ function speak(){if(!guide.on||guide.paused)return;const tok=++guide.token;
     // a phone with its screen locked or the page in the background: the device voice cannot speak there, so a line with no recording is skipped (only once recordings are in use).
     // On a computer the device voice does speak while the window is covered or another tab is in front, so nothing is skipped there.
     if(guide.usedClip&&document.hidden&&matchMedia("(pointer:coarse)").matches){guide.skipped++;guide.chunk=guide.chunks.length-1;next();return}
-    const u=new SpeechSynthesisUtterance(guide.chunks[guide.chunk]);u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
-    u.onend=next;u.onerror=e=>{if(e.error==="interrupted"||e.error==="canceled")return;setTimeout(next,300)};
-    synth.speak(u)};
+    talk(guide.chunks[guide.chunk],guide.rate,()=>tok===guide.token&&guide.on&&!guide.paused,next,()=>setTimeout(next,300))};
   const s=guide.steps[guide.i],ks=guide.chunk===0?clipsFor(s):null;
   if(!ks){voice();return}
   guide.clip=true;guide.usedClip=true;bar.classList.add("rec");TTS.rate(guide.rate);
@@ -299,14 +310,13 @@ function fillVoices(){const vs=voiceList(),cur=pickVoice();if(!vs.length){gvSel.
 function updVoicePanel(){vp.querySelectorAll("[data-rate]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.rate===guide.rate)))}
 function openVoice(show){vp.hidden=!show;bar.querySelector('[data-g="voice"]').setAttribute("aria-expanded",String(show));if(show){fillVoices();updVoicePanel()}}
 if(synth&&"onvoiceschanged" in synth)synth.addEventListener("voiceschanged",()=>{if(!vp.hidden)fillVoices()});
-function restartChunk(){if(TTS&&TTS.playing()){TTS.rate(guide.rate);return}if(guide.on&&!guide.paused){guide.token++;synth.cancel();speak()}else if(solo.who)solo.who.again()}
+function restartChunk(){if(TTS&&TTS.playing()){TTS.rate(guide.rate);return}if(guide.on&&!guide.paused){guide.token++;synthCancel();speak()}else if(solo.who)solo.who.again()}
 /* the same voice for the step-by-step explainers: one short text at a time */
 const solo={who:null,token:0};
 function soloSay(who,text,done){if(!synth)return false;if(guide.on)stopGuide();document.querySelectorAll("audio,video").forEach(a=>a.pause());
   const tok=++solo.token,parts=chunksOf(speakable(text));quiet();solo.who=who;let n=0;
   const one=()=>{if(tok!==solo.token)return;if(n>=parts.length){solo.who=null;done();return}
-    const u=new SpeechSynthesisUtterance(parts[n++]);u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
-    u.onend=()=>setTimeout(one,220);u.onerror=e=>{if(e.error!=="interrupted"&&e.error!=="canceled")setTimeout(one,300)};solo.u=u;synth.speak(u)};
+    talk(parts[n++],guide.rate,()=>tok===solo.token,()=>setTimeout(one,220),()=>setTimeout(one,300))};
   if(!TTS){one();return true}
   TTS.unlock();TTS.load().then(()=>{if(tok!==solo.token)return;const k=TTS.find(speakable(text));if(!k){one();return}
     TTS.rate(guide.rate);TTS.play([k],{onend:()=>{if(tok!==solo.token)return;solo.who=null;done()},onfail:()=>{if(tok===solo.token)one()},onblock:()=>{if(tok===solo.token)one()}})});
@@ -322,7 +332,7 @@ vp.addEventListener("click",e=>{const r=e.target.closest("[data-rate]");
   if(r){guide.rate=+r.dataset.rate;store.set("ribo-guide-rate",guide.rate);updVoicePanel();updBar();restartChunk();return}
   const g=e.target.closest("[data-gv]");if(!g)return;
   if(g.dataset.gv==="close")openVoice(false);
-  else if(g.dataset.gv==="test"){if(guide.on&&!guide.paused||solo.who){restartChunk();return}synth.cancel();const u=new SpeechSynthesisUtterance("This is how I will read your lessons.");u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}synth.speak(u)}});
+  else if(g.dataset.gv==="test"){if(guide.on&&!guide.paused||solo.who){restartChunk();return}synthCancel();const u=new SpeechSynthesisUtterance("This is how I will read your lessons.");u.rate=guide.rate;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}synth.speak(u)}});
 const fab=document.createElement("button");fab.type="button";fab.className="gfab";fab.setAttribute("aria-label","Read this page aloud");
 fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Read to me</span>';
 document.body.appendChild(fab);
@@ -340,7 +350,7 @@ function startGuide(steps,from){if(!synth||!steps.length)return;if(solo.who)solo
     // Today changes with the date and your progress, so some of its lines can have no recording: there only the recorded lines are read, never a mix with the device voice
     if(document.body.dataset.tab==="plan"&&!guide.steps.whole){const keep=guide.steps.map((x,n)=>clipsFor(x)?n:-1).filter(n=>n>=0);
       if(keep.length){const at=keep.findIndex(n=>n>=guide.i);guide.steps=keep.map(n=>guide.steps[n]);guide.i=at<0?0:at;prep()}}
-    synth.cancel();speak()})}
+    synthCancel();speak()})}
 /* "learn more" while reading: read the new thing, then return to the same spot */
 function detour(steps){if(!guide.on||!steps.length)return;guide.token++;quiet();
   guide.stack.push({steps:guide.steps,i:guide.i,chunk:guide.chunk});guide.steps=steps;guide.i=0;guide.paused=false;if(prep())speak()}
@@ -352,7 +362,7 @@ function jump(d){if(!guide.on)return;if(d>0&&guide.i>=guide.steps.length-1&&guid
 bar.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g;
   if(g==="stop")stopGuide();else if(g==="prev")jump(-1);else if(g==="next")jump(1);
   else if(g==="play"){if(guide.paused){guide.paused=false;updBar();if(guide.clip&&TTS.resume())return;guide.chunk=0;speak()}   // a recorded line goes on from where it stopped
-    else{guide.paused=true;if(guide.clip&&TTS.pause()){updBar();return}guide.token++;synth.cancel();updBar()}}
+    else{guide.paused=true;if(guide.clip&&TTS.pause()){updBar();return}guide.token++;synthCancel();updBar()}}
   else if(g==="voice")openVoice(vp.hidden)});
 function activeView(){return document.querySelector(".view:not([hidden])")}
 fab.onclick=()=>{const v=activeView();if(!v)return;const steps=collect(v);
