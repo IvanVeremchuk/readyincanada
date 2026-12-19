@@ -2262,6 +2262,65 @@ const FEATURES = {
     }
   },
 
+  // task 242 (asked again): the same Calculator opener as the mock on a Practice question with a sum, in Practice by topic and in mixed Practice,
+  // and on "Your turn". A DC-PD sum shows the button beside its topic tag and it opens the one calculator; a question with no sum has no button;
+  // the button sits above the answers, and the open calculator covers no answer (or the question has reached the top) with no sideways scroll
+  "Calculator opener: a DC-PD sum in Practice by topic and mixed Practice, none without a sum, and on 'Your turn'": async (p, s, bad) => {
+    await go(p, "#practice");
+    const hitJs = "(a, b) => !(a.right <= b.left + 1 || a.left >= b.right - 1 || a.bottom <= b.top + 1 || a.top >= b.bottom - 1)";
+    const look = (sel, optSel) => p.evaluate(([sel, optSel, hitJs]) => { const hit = eval(hitJs), z = document.querySelector(sel), box = document.querySelector(".calc"), b = box.getBoundingClientRect();
+      const os = z ? [...z.querySelectorAll(optSel)].map(o => o.getBoundingClientRect()) : [], bt = z && z.querySelector(".calcbtn"), br = bt && bt.getBoundingClientRect();
+      const nav = document.querySelector("nav.tabs"), nb = nav && /sticky|fixed/.test(getComputedStyle(nav).position) ? nav.getBoundingClientRect().bottom : 0, q = z && z.querySelector(".qtext, .xq");
+      return { btn: !!bt, pressed: bt ? bt.getAttribute("aria-pressed") : null, open: CALC.isOpen(), seen: !box.hidden && b.width > 0 && b.left >= -1 && b.right <= innerWidth + 1 && b.top >= -1 && b.bottom <= innerHeight + 1,
+        covered: box.hidden ? 0 : os.filter(o => hit(b, o)).length, qTop: q ? Math.round(q.getBoundingClientRect().top - nb) : null, btnOnOpts: !!br && os.some(o => hit(br, o)), btnAbove: !!br && os.every(o => br.bottom <= o.top + 1),
+        wide: document.scrollingElement.scrollWidth > innerWidth + 1, picked: z ? z.querySelectorAll(".opt.right, .opt.wrong, .opt.sel").length : 0 }; }, [sel, optSel, hitJs]);
+    for (const [tp, name] of [["auto", "Practice by topic (Auto)"], ["smart", "mixed Practice"]]) {
+      const set = await p.evaluate(tp => { if (CALC.isOpen()) document.querySelector(".calc .cx").click(); sessionStorage.removeItem("ribo-calc-pos");
+        setMode("practice"); topic = tp; buildFilters(); start();
+        const inTopic = q => tp === "smart" || q.d === tp, sum = Q.find(q => inTopic(q) && /DC-?PD/.test(q.q) && CALC.wantsCalc(q.q, q.o)), none = Q.find(q => inTopic(q) && /DC-?PD/.test(q.q + q.o.join(" ")) && !CALC.wantsCalc(q.q, q.o));
+        if (!sum || !none) return null; deck = [sum, none]; i = 0; right = 0; answered = false; render();
+        const c = document.querySelector("#quiz .qcard"); scrollTo(0, scrollY + c.getBoundingClientRect().top - 120); return { sum: sum.q.slice(0, 60), none: none.q.slice(0, 60) }; }, tp);
+      if (!set) { bad(`${name}: no DC-PD question with a sum, or none without one`); continue; }
+      await W(400);
+      let a = await look("#quiz .qcard", ".opts .opt");
+      if (!a.btn) { bad(`${name}: no Calculator button on "${set.sum}…"`); continue; }
+      if (!(await p.$("#quiz .qcard .qmeta .calcbtn"))) bad(`${name}: the Calculator button is not in the question's top row`);
+      if (a.btnOnOpts || !a.btnAbove) bad(`${name}: the Calculator button sits on or below the answers`);
+      if (a.open) { await tap(p, s, "#quiz .calcbtn"); await W(250); if ((await look("#quiz .qcard", ".opts .opt")).open) bad(`${name}: the button did not close the calculator a computer opened by itself`); }
+      await tap(p, s, "#quiz .calcbtn"); await W(500); a = await look("#quiz .qcard", ".opts .opt");
+      if (!a.open || !a.seen) { bad(`${name}: a tap on the Calculator button did not show the calculator (${JSON.stringify(a)})`); continue; }
+      if (a.pressed !== "true") bad(`${name}: the button is not marked as pressed while the calculator is open`);
+      if (a.covered && a.qTop > 8) bad(`${name}: the open calculator covers ${a.covered} answers while the question could still move up (${JSON.stringify(a)})`);
+      if (a.wide) bad(`${name}: the page scrolls sideways with the calculator open`);
+      if (isPhone(s) && !(await p.evaluate(() => document.querySelector(".calc").classList.contains("dock")))) bad(`${name}: on a phone the calculator is not docked at the bottom`);
+      for (const k of ["C", "8", "0", "0", "0", "×", "7", "5", "%", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
+      await W(150);
+      const res = await p.evaluate(() => document.querySelector(".calc .cres").textContent);
+      if (res !== "6,000") bad(`${name}: 8000 × 75% = shows "${res}"`);
+      if ((await look("#quiz .qcard", ".opts .opt")).picked) bad(`${name}: using the calculator picked an answer`);
+      if (await p.evaluate(() => document.querySelectorAll(".calc").length) !== 1) bad(`${name}: more than one calculator on the page`);
+      await tap(p, s, "#quiz .calcbtn"); await W(250);
+      if ((await look("#quiz .qcard", ".opts .opt")).open) bad(`${name}: a second tap on the button did not close the calculator`);
+      await tap(p, s, "#quiz .opts .opt"); await W(400); await tap(p, s, "#next"); await W(400);
+      a = await look("#quiz .qcard", ".opts .opt");
+      if (a.btn || a.open) bad(`${name}: "${set.none}…" (no sum) has the Calculator button or opened the calculator`);
+    }
+    // "Your turn" under the DC-PD step-by-step explainer: the same button, the same calculator, and on a phone the answers stay readable above it
+    const z = await p.evaluate(async () => { if (CALC.isOpen()) document.querySelector(".calc .cx").click(); const ds = [...document.querySelectorAll("#xplList details")]; ds.forEach(d => { d.open = true; });
+      await new Promise(r => setTimeout(r, 1200));
+      const t = [...document.querySelectorAll("#xplList .xquiz")].find(x => /DCPD|DC-PD/.test(x.querySelector(".xq").textContent) && x.querySelector(".calcbtn"));
+      ds.forEach(d => { if (!t || !d.contains(t)) d.open = false; }); await new Promise(r => setTimeout(r, 300));
+      if (!t) return null; t.id = "t242dc"; t.querySelector("h4").scrollIntoView({ block: "start" }); scrollBy(0, -80); return t.querySelector(".xq").textContent.slice(0, 60); });
+    if (!z) return bad('no "Your turn" with a DC-PD sum has a Calculator button');
+    await W(300); await tap(p, s, "#t242dc .calcbtn"); await W(500);
+    const t = await look("#t242dc", ".opts .opt");
+    if (!t.open || !t.seen) return bad(`"Your turn" (${z}…): the Calculator button did not show the calculator (${JSON.stringify(t)})`);
+    if (t.pressed !== "true") bad('"Your turn": the button is not marked as pressed while the calculator is open');
+    if (t.covered && t.qTop > 8) bad(`"Your turn": the open calculator covers ${t.covered} answers while the question could still move up (${JSON.stringify(t)})`);
+    if (t.wide) bad('"Your turn": the page scrolls sideways with the calculator open');
+    if (await p.evaluate(() => document.querySelectorAll(".calc").length) !== 1) bad('"Your turn": more than one calculator on the page');
+  },
+
   // task 162: OPCF 19 and 39 are not in FSRA's current OPCF table (checked Dec 2026). No question may treat them as current forms.
   "OPCF 19 and 39 only as old forms, never as a current key": async (p, s, bad) => {
     if (isPhone(s)) return;
