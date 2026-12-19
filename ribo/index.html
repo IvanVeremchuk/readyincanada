@@ -249,6 +249,17 @@ details.lesson h4.figt{scroll-margin-top:calc(var(--navh,110px) + 10px)}
 .xctl{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;max-width:420px} .xctl .btn{min-height:44px;padding-left:6px;padding-right:6px} .xctl [aria-disabled="true"]{opacity:.45;cursor:default}
 .xopt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:15px} .xopt label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer} .xopt input{width:20px;height:20px;accent-color:var(--accent)}
 .xlink{background:none;border:0;padding:0;min-height:44px;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
+/* task 267: the explainer's speaker button (Listen): pressed = the steps are read aloud; the waves move while a step is being read */
+.xspk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 8px;border:2px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.xspk svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.xspk .xsb{fill:currentColor;stroke:none}
+.xspk[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--accent)}
+.xspk[aria-pressed="true"] .xsx,.xspk[aria-pressed="false"] .xsw{display:none}
+.xspk[aria-pressed="false"]{color:var(--muted)}
+.xspk.talking .xsw{animation:xsw 1s ease-in-out infinite}
+.xspk.talking .xsw2{animation-delay:.25s}
+@keyframes xsw{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.xspk.talking .xsw{animation:none}}
 .xquiz{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px;align-items:stretch} .xquiz h4{margin:0;font:700 16px var(--display)} .xquiz p{margin:0} .xquiz > .btn{align-self:flex-start;min-height:44px}
 .xquiz .opt[aria-disabled="true"]{cursor:default} .xfb:empty{display:none} .xfb{font-weight:700} .xfb.ok{color:var(--ok)} .xfb.no{color:var(--bad)}
 .xsol{display:flex;flex-direction:column;gap:8px} .xsol ol{margin:0;padding-left:22px} .xsol li{margin:4px 0}
@@ -2797,7 +2808,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 </script>
 <script src="topics.js?v=25"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=17"></script>
+<script src="extras.js?v=18"></script>
 <script src="side.js?v=12"></script>
 <script src="opcf.js?v=9"></script>
 <script src="source.js?v=18"></script>
@@ -2811,11 +2822,11 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="mock/weak.js?v=2"></script>
 <script src="finalplan.js?v=2"></script>
 <script src="feedback.js?v=2"></script>
-<script src="explainers.js?v=29"></script>
+<script src="explainers.js?v=30"></script>
 <script src="think.js?v=6"></script>
-<script src="gloss.js?v=1"></script>
+<script src="gloss.js?v=3"></script>
 <script src="figmap.js?v=1"></script>
-<script src="steps.js?v=5"></script>
+<script src="steps.js?v=6"></script>
 <script src="concepts.js?v=9"></script>
 <script src="mathsteps.js?v=2"></script>
 <script src="procsteps.js?v=2"></script>

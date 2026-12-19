@@ -28,6 +28,15 @@ const css=`.sp{margin:12px 0 0;background:var(--card);border:1px solid var(--lin
 .sp .spf{font:700 13.5px var(--body,system-ui,sans-serif);fill:var(--ink)} .sp .spsvg svg{max-width:420px}
 .sp .spok{display:flex;flex-direction:column;gap:2px;margin:10px 0 0;padding:12px 14px;border-radius:10px;background:#2e8b57;color:#fff}
 .sp .spok b{font:800 20px/1.25 var(--body,system-ui,sans-serif)} .sp .spok span{font-size:14px;opacity:.95}
+.sp .spcl2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 0}
+.sp .spo{border:1px solid var(--line);border-radius:10px;padding:8px}
+.sp .spo.this{border:2px solid var(--accent)}
+.sp .spot{margin:0 0 6px;font-weight:700;font-size:14px}
+.sp .sptag{display:inline-block;margin-left:4px;padding:0 6px;border-radius:6px;background:var(--accent);color:#fff;font-size:12px;font-weight:700}
+.sp .spo .sprow,.sp .spo .spx{min-height:30px}
+.sp .sps.cur .spshort .spx.wb,.sp.all .spshort .spx.wb{animation:spown 1.6s ease .4s both}
+@keyframes spown{from{background:#7a5bd0}to{background:#e06c52}}
+@media (prefers-reduced-motion:reduce){.sp .spshort .spx.wb{animation:none}}
 .sp.all .sps,.sp.all .spa{opacity:1}
 .sp .spdom{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:9px;background:color-mix(in srgb,var(--muted) 18%,var(--card));border:2px solid var(--line);font:700 15px/1.25 var(--body,system-ui,sans-serif);color:var(--ink)}
 .sp .spdom svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
@@ -73,7 +82,7 @@ function render(spec){const el=document.createElement("div");el.className="sp";e
     (spec.answer?`<p class="spa">${esc(spec.answer)}</p>`:"")+(spec.why?`<p class="spw">${esc(spec.why)}</p>`:"");
   const ss=[...el.querySelectorAll(".sps")],ans=el.querySelector(".spa"),why=el.querySelector(".spw");
   return player(el,n,cur=>{ss.forEach((s,k)=>{s.classList.toggle("cur",k===cur);s.classList.toggle("fut",k>cur)});
-    const last=cur===n-1;if(ans)ans.classList.toggle("fut",!last);if(why)why.classList.toggle("fut",!last)})}
+    const last=cur===n-1;if(ans)ans.classList.toggle("fut",!last);if(why)why.classList.toggle("fut",!last)},spec.ms)}
 
 /* step data written per question: {steps:[{cap,parts:[{label,value,who}]}],answer,wrongWhy:{optionText:line}}
    who: insurer or A = purple, client or B = coral, pot = grey. A step whose caption shows % and no $ has its values in percent:
@@ -96,16 +105,31 @@ function fromData(d,pick){if(!d||!Array.isArray(d.steps)||!d.steps.length)return
 /* ---------- typed pictures: pics.js parses the question's numbers (checked against the key), these tell the story ---------- */
 const fmt=v=>"$"+Math.round(v).toLocaleString("en-CA");
 const pc=v=>Math.round(v*100)+"%";
+/* task 266: what the clause is, before step 1: the site's own lines only (think.js: the clause, insurance required; the course glossary's
+   co-insurance line: its formula and its example), and both outcomes side by side, the question's own case marked; the short case's owner
+   piece turns coral while the step is lit. Returns null if any of those lines is missing. */
+function clauseStep(ok){const TT=(window.THINK&&THINK.terms)||{},cl=TT.coins,rq=TT.required;let line=null;
+  try{TOPICS.forEach(d=>{if(d.d==="hab")d.groups.forEach(g=>g.items.forEach(it=>{if(!line&&it[1]==="Co-insurance")line=it[2]}))})}catch(e){}
+  if(!cl||!rq||!line)return null;
+  const sent=line.split(/(?<=\.)\s+/),formula=sent.find(x=>/^Payment = /.test(x)),ex=sent.find(x=>/ carried, .* required, .* loss: /.test(x));
+  const m=ex&&/\$([\d,]+) carried, \$([\d,]+) required/.exec(ex);if(!formula||!m)return null;
+  const c=+m[1].replace(/,/g,""),r=+m[2].replace(/,/g,""),g=gcd(c,r),n=c/g,den=r/g;if(!(den>1&&den<=10&&n<den))return null;
+  const tag=`<span class="sptag">this question</span>`;
+  return {cap:`What the clause is: ${cl[1]}`,html:`<p class="spk">${esc(rq[0])} = ${esc(rq[1])}. ${esc(formula)}</p><div class="spcl2">`+
+    `<div class="spo${ok===true?" this":""}"><p class="spot">Carried at least the required${ok===true?tag:""}</p>${bar([{label:"",v:1,who:"a"}])}<p class="spk">No penalty: the whole loss is paid, never more than the limit.</p></div>`+
+    `<div class="spo spshort${ok===false?" this":""}"><p class="spot">Carried less than the required${ok===false?tag:""}</p>${pieces(den,k=>k<n?"a":"b",()=>"")}<p class="spk">${esc(ex)} Purple: the insurer · coral: the owner.</p></div></div>`+
+    `<p class="spk">Source: general principle (not in the exam book); formula sheet, co-insurance.</p>`}}
 const T={
 coins(d){const V=d.V,R=d.R,C=d.C,L=d.L,D=d.D,what=d.rebuild?"rebuild cost":"value",P=Math.round(d.p*100),st=[];
+  const cs=clauseStep(d.need?null:d.C>=d.R-0.5),ms=cs?[6500]:undefined;if(cs)st.push(cs);
   st.push({cap:`The clause asks for ${P}% of the ${what}: ${P}% × ${fmt(V)} = ${fmt(R)}`,html:bar([{label:`${what}: ${fmt(V)}`,v:V,who:"pot"}])+bar([{label:`required ${fmt(R)}`,v:R,who:"a"},{label:"",v:V-R,who:"none"}],{total:V,min:0})});
-  if(d.need)return {steps:st,answer:`Least to carry: ${fmt(R)}`};
+  if(d.need)return {steps:st,ms,answer:`Least to carry: ${fmt(R)}`};
   const ok=C>=R-0.5;
   st.push({cap:ok?`Carried ${fmt(C)}: at least the ${fmt(R)} required, so no penalty`:`Carried ${fmt(C)}: short of the ${fmt(R)} required`,
     html:bar(ok?[{label:`carried ${fmt(C)}`,v:C,who:"a"}]:[{label:`carried ${fmt(C)}`,v:C,who:"a"},{label:`short ${fmt(R-C)}`,v:R-C,who:"none"}],{total:Math.max(R,C)})});
   if(d.full){st.push({cap:`So the loss is paid in full${D?`, less the ${fmt(D)} deductible`:""}: ${fmt(L)}${D?` − ${fmt(D)}`:""} = ${fmt(d.paid)}`,
       html:bar(D?[{label:`insurer ${fmt(d.paid)}`,v:d.paid,who:"a"},{label:`deductible ${fmt(D)}`,v:D,who:"b"}]:[{label:`insurer ${fmt(d.paid)}`,v:d.paid,who:"a"}])});
-    return {steps:st}}
+    return {steps:st,ms}}
   const g=gcd(Math.round(C),Math.round(R)),n=Math.round(C)/g,den=Math.round(R)/g,insurer=C/R*L;
   if(den<=12){st.push({cap:`${fmt(C)} ÷ ${fmt(R)} = ${n}/${den}: cut the ${fmt(L)} loss into ${den} equal pieces of ${fmt(L/den)}`,html:pieces(den,()=>"pot",()=>fmt(L/den))});
     st.push({cap:`The insurer pays ${n} piece${n>1?"s":""} = ${fmt(insurer)}; the owner pays the other ${den-n} = ${fmt(L-insurer)}`,html:pieces(den,k=>k<n?"a":"b",k=>fmt(L/den))+note("purple: the insurer · coral: the owner's penalty")})}
@@ -113,7 +137,7 @@ coins(d){const V=d.V,R=d.R,C=d.C,L=d.L,D=d.D,what=d.rebuild?"rebuild cost":"valu
   if(d.cap)st.push({cap:`But never more than the ${fmt(C)} limit: paid ${fmt(C)}`,html:bar([{label:`limit ${fmt(C)}`,v:C,who:"a"},{label:`owner ${fmt(L-C)}`,v:L-C,who:"b"}])});
   else if(D&&d.after)st.push({cap:`Then the ${fmt(D)} deductible comes off: ${fmt(insurer)} − ${fmt(D)} = ${fmt(d.paid)}`,html:bar([{label:`paid ${fmt(d.paid)}`,v:d.paid,who:"a"},{label:`deductible ${fmt(D)}`,v:D,who:"b"}])});
   else if(D)st.push({cap:`Here the ${fmt(D)} deductible comes off the loss first: paid ${fmt(d.paid)}`,html:bar([{label:`paid ${fmt(d.paid)}`,v:d.paid,who:"a"}])});
-  return {steps:st}},
+  return {steps:st,ms}},
 share(d){const [A,B]=d.lim,g=gcd(A.v,B.v),nA=A.v/g,nB=B.v/g,n=nA+nB,st=[],sA=A.v/d.tot*d.base,sB=B.v/d.tot*d.base,small=n<=12;
   st.push({cap:`Add up both limits: ${fmt(A.v)} + ${fmt(B.v)} = ${fmt(d.tot)}`,html:bar([{label:`${A.n} ${fmt(A.v)}`,v:A.v,who:"a"},{label:`${B.n} ${fmt(B.v)}`,v:B.v,who:"b"}])});
   if(small)st.push({cap:`Cut the total into ${n} equal pieces → ${A.n} owns ${nA} = ${nA}/${n}, ${B.n} owns ${nB} = ${nB}/${n}`,html:pieces(n,k=>k<nA?"a":"b",k=>k<nA?A.n:B.n)});
@@ -270,7 +294,7 @@ T.chain=function(d){const L=d.links,n=L.length,col=(upto,first)=>`<div class="sp
 
 // a typed picture as steps: kind and parsed data from pics.js; the answer line is the key itself; why: a line for the student's pick
 function typed(d,q,why){const f=T[d.kind];if(!f)return null;const r=f(d);if(!r||!r.steps.length)return null;
-  return render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why})}
+  return render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why,ms:r.ms})}
 
 window.STEPS={answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,esc};
 })();

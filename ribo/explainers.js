@@ -8,7 +8,8 @@
    film:   optional short video (src, poster, t = heading, info). It loads only when someone taps play.
    tool:   optional "try it yourself" part below the steps; type names a function in TOOLS (oapmap, priority, fault). An explainer can be only a tool, with no steps.
    quiz:   one question with its steps hidden until asked. Answers here are not saved in the learner's progress.
-   manual: true = no "Play all steps": only Back and Next step, and the computer voice starts off.
+   manual: true = no "Play all steps": only Back and Next step, and the voice (Listen) starts off.
+   one: true = one screen that plays itself: every step's words under the picture, each lit in turn (task 266).
    Extra part kinds: "road" (w, h, lanes; dashed lines between lanes). A car with lamp:1 shows its front.
    An on entry may have a 5th value: the turn in degrees (90 = the car's front points down).
    asks:   which questions show this explainer under their explanation: {d:[areas], re:/words in the question or its answer/ or a list that must all match, not:/words that rule it out/}. */
@@ -413,7 +414,7 @@ const EXPLAINERS=[
  note:"The line is drawn roughly to scale: 104 weeks is about two years. The 17-year-old is our practice question (exam 2).",
  source:{t:"Statutory Accident Benefits Schedule, O. Reg. 34/10 (e-Laws, version from July 1, 2026), section 12 (3)",
   u:"https://www.ontario.ca/laws/regulation/100034"}},
-{id:"coinsurance-math",d:"hab",manual:true,
+{id:"coinsurance-math",d:"hab",one:true,
  title:"Co-insurance: insured too low, or insured enough",
  ex:{say:"a $400,000 home",nums:[/\$400,000/,/\$240,000/],short:"co-insurance, insured too low or insured enough"},
  sub:"Home and commercial property, co-insurance clause",
@@ -763,27 +764,30 @@ function mount(host,x){
   if(!x.steps){box.setAttribute("aria-label","Try it yourself: "+x.title);host.appendChild(box);TOOLS[x.tool.type](box,x.tool);if(x.quiz)quiz(box,x.quiz);foot(box,x);
     host.xplSteps=()=>[{el:()=>box,text:x.about}];return}
   const pic=picture(x.parts,x.height),n=x.steps.length;
+  if(x.one){const run=()=>mountOne(host,box,x,pic,n);if(window.STEPS)run();else document.addEventListener("DOMContentLoaded",run,{once:true});return}
   box.innerHTML=`<div class="xstage"></div>
 <p class="xcap" aria-live="polite"><span class="xn"></span><span class="xsay"></span></p>
 ${x.manual?`<div class="xctl xman"><button type="button" class="btn ghost" data-x="back">Back</button><button type="button" class="btn" data-x="next">Next step</button></div>`:`<div class="xctl"><button type="button" class="btn" data-x="play"></button><button type="button" class="btn ghost" data-x="back">Back</button><button type="button" class="btn ghost" data-x="next">Next</button></div>`}
-${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer voice</label><button type="button" class="xlink" data-x="panel">Voice and speed</button></div>`:""}`;
+${V?`<div class="xopt"><button type="button" class="xspk" data-x="voice" aria-label="Listen" aria-pressed="false" title="Listen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="xsb" d="M4 9h4l5-4v14l-5-4H4z"/><path class="xsw xsw1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="xsw xsw2" d="M18.5 7a7 7 0 0 1 0 10"/><path class="xsx" d="M16.5 9.5l5 5m0-5l-5 5"/></svg><span class="xspl">Listen</span></button><button type="button" class="xlink" data-x="panel">Voice and speed</button></div>`:""}`;
   box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);if(x.pace)box.style.setProperty("--xdur",(0.9*x.pace).toFixed(2)+"s");
   const el=k=>box.querySelector(`[data-x="${k}"]`),say=box.querySelector(".xsay"),num=box.querySelector(".xn");
   let k=0,playing=false,timer=0,run=0;
   const VK=x.manual?"ribo-xpl-voice-manual":"ribo-xpl-voice",voiceOn=()=>!!V&&store.get(VK,!x.manual);   // step-only explainers start muted
+  // task 267: the speaker button is the saved voice setting (pressed = the steps are read aloud); its waves move while a step is being read
+  const talk=v=>{const b=el("voice");if(b)b.classList.toggle("talking",!!v)};
   function draw(){pic.show(x.steps[k].on);const s=x.steps[k].say;if(say.textContent!==s){num.textContent=`Step ${k+1} of ${n}`;say.textContent=s}
     if(el("play"))el("play").textContent=playing?"Pause":k===n-1?"Play all steps again":"Play all steps";
     el("back").setAttribute("aria-disabled",String(k===0));el("next").setAttribute("aria-disabled",String(k===n-1));
-    if(V)el("voice").checked=voiceOn()}
-  function quiet(){run++;clearTimeout(timer);if(V)V.hush(me)}
+    if(V)el("voice").setAttribute("aria-pressed",String(voiceOn()))}
+  function quiet(){run++;clearTimeout(timer);talk(false);if(V)V.hush(me)}
   // show this step; when playing, go on after the voice ends (or after reading time without voice)
   // on a small screen the caption changes length, so bring the picture back under the tabs if it slid up (only while the player is on screen)
   function keep(){const st=box.querySelector(".xstage");if(!st||box.closest("#side"))return;const nav=document.querySelector("nav.tabs"),nb=nav?nav.getBoundingClientRect().bottom:0,b=box.getBoundingClientRect(),r=st.getBoundingClientRect();
     if(b.bottom<nb||b.top>innerHeight)return;if(r.top<nb-4)scrollBy({top:r.top-nb-6})}
   function go(){quiet();draw();keep();const mine=run,s=x.steps[k].say,base=Math.max(4500,s.split(" ").length*370),read=base*(x.pace||1);
-    const done=()=>{if(mine!==run)return;clearTimeout(timer);if(!playing)return;
+    const done=()=>{if(mine!==run)return;talk(false);clearTimeout(timer);if(!playing)return;
       timer=setTimeout(()=>{if(mine!==run)return;if(k<n-1){k++;go()}else{playing=false;draw()}},700)};
-    if(voiceOn()&&V.say(me,s,done)){if(playing)timer=setTimeout(done,base*1.8+3000)}   // safety net if the voice never says it has finished
+    if(voiceOn()&&V.say(me,s,done)){talk(true);if(playing)timer=setTimeout(done,base*1.8+3000)}   // safety net if the voice never says it has finished
     else if(playing)timer=setTimeout(done,read)}
   function stop(){if(!playing&&!(V&&V.owner()===me))return;playing=false;quiet();draw()}
   const me={stop,again:()=>go()};players.push(me);
@@ -791,8 +795,8 @@ ${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer vo
   function move(d){const t=k+d;if(t<0||t>=n)return;others();playing=false;k=t;go()}
   box.addEventListener("click",e=>{const b=e.target.closest("button[data-x]");if(!b)return;const a=b.dataset.x;
     if(a==="play"){if(playing){playing=false;quiet();draw();return}others();if(k===n-1)k=0;playing=true;go()}
-    else if(a==="back")move(-1);else if(a==="next")move(1);else if(a==="panel")V.panel()});
-  if(V)el("voice").onchange=()=>{store.set(VK,el("voice").checked);if(playing)go();else if(el("voice").checked)go();else quiet()};
+    else if(a==="back")move(-1);else if(a==="next")move(1);else if(a==="panel")V.panel()
+    else if(a==="voice"){const on=!voiceOn();store.set(VK,on);if(on)others();if(playing||on)go();else{quiet();draw()}}});
   box.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||!e.target.closest(".xctl"))return;
     if(e.key==="ArrowRight"){e.preventDefault();move(1)}else if(e.key==="ArrowLeft"){e.preventDefault();move(-1)}});
   const det=host.closest("details");for(let dd=det;dd;dd=dd.parentElement&&dd.parentElement.closest("details")){const D=dd;D.addEventListener("toggle",()=>{if(!D.open)stop()})}
@@ -803,6 +807,31 @@ ${V?`<div class="xopt"><label><input type="checkbox" data-x="voice"> Computer vo
   foot(box,x);
   // "Read this lesson to me" walks through the same steps
   host.xplSteps=()=>x.steps.map((s,i)=>({el:()=>box.querySelector(".xstage"),also:()=>[box.querySelector(".xcap")],before:()=>{playing=false;quiet();k=i;draw()},text:s.say}));
+}
+
+/* task 266: one screen (x.one): the picture on top, every step's words under it; each step lights in turn once in view and the picture
+   takes that step's state; "Play again" restarts; the speaker button (Listen) reads each step as it lights. Reduced motion: the last state. */
+function mountOne(host,box,x,pic,n){
+  box.innerHTML=`<div class="xstage"></div><div class="sp xone" data-noabbr><div class="sphd"><span class="spt">Step by step</span><button type="button" class="spb" data-sp="again">Play again</button></div>`+
+    x.steps.map(()=>`<div class="sps"><p class="spc"></p></div>`).join("")+`</div>`+
+    (V?`<div class="xopt"><button type="button" class="xspk" data-x="voice" aria-label="Listen" aria-pressed="false" title="Listen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="xsb" d="M4 9h4l5-4v14l-5-4H4z"/><path class="xsw xsw1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="xsw xsw2" d="M18.5 7a7 7 0 0 1 0 10"/><path class="xsx" d="M16.5 9.5l5 5m0-5l-5 5"/></svg><span class="xspl">Listen</span></button><button type="button" class="xlink" data-x="panel">Voice and speed</button></div>`:"");
+  box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);
+  const sp=box.querySelector(".xone"),ss=[...sp.querySelectorAll(".sps")];
+  ss.forEach((e,k)=>{e.querySelector(".spc").textContent=`${k+1}. ${x.steps[k].say}`});
+  const VK="ribo-xpl-voice-manual",voiceOn=()=>!!V&&store.get(VK,false),spk=box.querySelector('[data-x="voice"]');
+  const talk=v=>{if(spk)spk.classList.toggle("talking",!!v)},mark=()=>{if(spk)spk.setAttribute("aria-pressed",String(voiceOn()))};
+  const me={stop:()=>{if(V&&V.owner()===me)V.hush(me);talk(false)},again:()=>{}};players.push(me);
+  const read=k=>{if(!voiceOn())return;players.forEach(p=>{if(p!==me)p.stop()});if(V.quietGuide)V.quietGuide();if(V.say(me,x.steps[k].say,()=>talk(false)))talk(true)};
+  const ms=x.steps.slice(1).map((s,k)=>Math.max(4500,x.steps[k].say.split(" ").length*420));
+  STEPS.player(sp,n,(k,anim)=>{pic.show(x.steps[k].on);ss.forEach((e,j)=>{e.classList.toggle("cur",j===k);e.classList.toggle("fut",j>k)});if(anim)read(k)},ms);
+  mark();
+  box.addEventListener("click",e=>{const b=e.target.closest("button[data-x]");if(!b)return;
+    if(b.dataset.x==="panel")V.panel();
+    else if(b.dataset.x==="voice"){const on=!voiceOn();store.set(VK,on);mark();if(on){read(sp.STEP.cur())}else me.stop()}});
+  const det=host.closest("details");for(let dd=det;dd;dd=dd.parentElement&&dd.parentElement.closest("details")){const D=dd;D.addEventListener("toggle",()=>{if(!D.open)me.stop()})}
+  if(x.quiz)quiz(box,x.quiz);
+  foot(box,x);
+  host.xplSteps=()=>x.steps.map((s,i)=>({el:()=>box.querySelector(".xstage"),also:()=>[ss[i]],before:()=>{me.stop();sp.STEP.go(i)},text:s.say}));
 }
 
 function foot(box,x){

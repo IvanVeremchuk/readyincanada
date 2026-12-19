@@ -11,7 +11,7 @@ const bare=t=>String(t||"").replace(/\s*\([^)]*\)/g,"").trim();
 let LIST=null,BY=null;
 function build(){LIST=[];BY=new Map();
   // keys: the name, the label, and each one's own words after "Name:" or "A ·" ("CGL Coverage C: Medical payments" is also "Medical payments")
-  const add=(name,meaning,src,re,alt,d)=>{if(!name||!meaning)return;const e={name:String(name).trim(),meaning:String(meaning).trim(),src,re:re||null,d:d||""};LIST.push(e);
+  const add=(name,meaning,src,re,alt,d)=>{if(!name||!meaning)return;const e={name:String(name).trim(),meaning:String(meaning).trim(),src,re:re||null,d:d||"",alt:(alt||[]).map(String)};LIST.push(e);
     const ks=[];[name].concat(alt||[]).forEach(k=>{k=String(k);ks.push(k,bare(k));const a=/:\s*(.+)$/.exec(k),b=/·\s*(.+)$/.exec(k);if(a)ks.push(a[1],bare(a[1]));if(b)ks.push(b[1])});
     new Set(ks.map(norm)).forEach(n=>{if(!n)return;if(!BY.has(n))BY.set(n,[]);BY.get(n).push(e)})};
   try{TOPICS.forEach(d=>(d.groups||[]).forEach(g=>(g.items||[]).forEach(it=>{if(Array.isArray(it)&&it[1]&&it[2])add(it[1],it[2],"topics",it[3] instanceof RegExp?it[3]:null,[it[0]],d.d)})))}catch(e){}
@@ -34,4 +34,58 @@ function find(label,o){if(!LIST)build();o=o||{};label=String(label||"").trim();i
   if(!o.d||!/^[A-Z0-9]/.test(label))return null;if(n.split(" ").length>3&&!/^\d{1,2}[A-Z]?\b/.test(label))return null;
   const hit=LIST.filter(e=>e.re&&e.d===o.d&&e.re.test(label));return hit.length===1?hit[0]:null}
 window.GLOSSARY={find,all:()=>(LIST||build()).slice(),norm,reset:()=>{LIST=BY=null}};
+})();
+
+/* Glossary words in the text (task 266): the first use of each glossary term in a block (a paragraph, a list line, an explanation, a picture's
+   caption) gets the dotted underline; hover shows the glossary's own line (title), a tap shows it in the site's tip (extras.js). Never inside
+   a heading, button, link, abbreviation, a question's answers before they are answered, a mock exam in progress, the flashcards, the law
+   texts, the "Where this fits" maps (their own meanings) or the glossary itself. Everyday words with a glossary entry (Building, Limit, ...)
+   and names the abbreviation helper or the auto coverages already explain are left alone. */
+(function(){
+"use strict";
+if(!window.GLOSSARY)return;
+const STOP=new Set(["building","equipment","stock","registered","limit","premium","liability","comprehensive","collision","collision or upset","all perils","specified perils",
+  "deemed","baggage","vacant","vacancy","cyber","cargo","word","honours","prudent","coerce","priority","terminate","tail","a rented car","level 1","trust funds","short form",
+  "a zoomable map","floaters","contents","dwelling","occurrence","one accident","two policies","overland","sewer","ground water","fault"]);
+const PART=new Set(["peril","hazard","burglary","robbery","obligee","surety","claims-made","first-party","third-party"]);
+const GATE={required:/co-?insurance|coinsurance/i,carried:/co-?insurance|coinsurance/i};   // everyday words: only where co-insurance is the subject
+const SKIP="h1,h2,h3,h4,h5,svg,script,style,textarea,input,select,option,abbr,a,button,label,summary,nav,code,title,.sr,.abx,.abtip,.qfig,.figdef,.fgb,.spx,.opts[data-noabbr],#fcard,#v-laws,#v-sources,[data-nogloss],.wy,.k";
+const WHOLE=".sp,.explain,.qtext,.opt,.mbody,.legend,.wn";   // a picture, an explanation, a question or one answer is one block
+const BLOCK="p,li,td,th,dd,figcaption,div";
+let FORMS=null,RE=null;
+const bare=t=>String(t||"").replace(/\s*\([^)]*\)/g,"").trim();
+function build(){FORMS=new Map();
+  // forms: the name, its words after "Name:", a glossary topic's own label (think.js keys are codes, not words); a name that pairs two
+  // terms gives each part that is itself a term: "Replacement cost vs ACV" (two words or more), "Burglary, robbery" (only the PART list)
+  GLOSSARY.all().forEach(e=>{const fs=[];const nm=e.name,a=/:\s*(.+)$/.exec(nm);fs.push(bare(nm.replace(/:.*$/,"")));if(a)fs.push(bare(a[1]));if(e.src==="topics")e.alt.forEach(x=>fs.push(bare(x)));
+    fs.slice().forEach(f=>{if(/\?$/.test(f))return;f.split(/ vs /).forEach(x=>{x=x.trim();if(x!==f&&(x.split(" ").length>=2||PART.has(x.toLowerCase())))fs.push(x)});f.split(/, /).forEach(x=>{x=x.trim();if(x!==f&&PART.has(x.toLowerCase()))fs.push(x)})});
+    fs.forEach(f=>{f=f.replace(/[?.]$/,"").trim();const k=f.toLowerCase();
+      if(!f||f.length<4||f.split(" ").length>4||STOP.has(k)||/^section \d/.test(k)||/[$:·;]/.test(f)||/^[A-Z0-9&.\-/ ]+$/.test(f)||/\d{3}/.test(f))return;
+      if(!FORMS.has(k))FORMS.set(k,e);
+      if(/[^s]s$/.test(k)&&k.length>5&&!FORMS.has(k.slice(0,-1)))FORMS.set(k.slice(0,-1),e)})});   // "Statutory conditions" also names "statutory condition"
+  ["required","carried"].forEach(k=>{const e=GLOSSARY.all().find(x=>x.name==="Insurance "+k);if(e)FORMS.set(k,e)});
+  const keys=[...FORMS.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/'/g,"['’]").replace(/-/g,"[- ]?"));
+  RE=new RegExp("(?<![\\w-])("+keys.join("|")+")(?:s|es)?(?![\\w-])","gi")}
+const seen=new WeakMap();
+function entryOf(m){const k=m.toLowerCase().replace(/’/g,"'");if(FORMS.has(k))return FORMS.get(k);
+  for(const x of [k.replace(/es$/,""),k.replace(/s$/,""),k.replace(/ /g,"-"),k.replace(/-/g," "),k.replace(/-/g,"")])if(FORMS.has(x))return FORMS.get(x);return null}
+function doText(tn){const p=tn.parentElement;if(!p||p.closest(SKIP))return;if(p.closest("#mockUI")&&!p.closest("details.miss,.mres"))return;
+  const s=tn.nodeValue;if(!s||s.length<4)return;RE.lastIndex=0;if(!RE.test(s))return;RE.lastIndex=0;
+  const block=p.closest(WHOLE)||p.closest(BLOCK)||p,bt=block.textContent;let done=seen.get(block);if(!done){done=new Set();seen.set(block,done)}
+  const frag=document.createDocumentFragment();let last=0,m,any=false;
+  while((m=RE.exec(s))){const w=m[0],e=entryOf(m[1]);if(!e||done.has(e))continue;const g=GATE[m[1].toLowerCase()];if(g&&!g.test(bt))continue;
+    if(bt.includes(e.meaning.slice(0,30)))continue;   // the glossary line itself is here
+    if(/^coverage [a-h]$/i.test(m[1])&&e.d==="hab"&&/\bCGL\b/.test(bt))continue;   // a CGL coverage letter, not a home one
+    frag.append(s.slice(last,m.index));const a=document.createElement("abbr");a.className="ab gl";a.title=e.meaning;a.dataset.g=e.name;a.textContent=w;frag.append(a);
+    last=m.index+w.length;done.add(e);any=true}
+  if(!any)return;frag.append(s.slice(last));tn.replaceWith(frag)}
+function run(root){if(!root)return;if(!RE)build();if(root.nodeType===3){doText(root);return}if(root.nodeType!==1||(root.closest&&root.closest(SKIP)))return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[];let n;while((n=w.nextNode()))list.push(n);list.forEach(doText)}
+let q=new Set(),t=0;const soon=n=>{q.add(n);if(!t)t=setTimeout(()=>{t=0;const l=[...q];q=new Set();l.forEach(x=>{if(x.isConnected)run(x)})},60)};
+function start(){const g=[...document.querySelectorAll("details.lesson")].find(d=>/Abbreviations and names/.test((d.querySelector("summary")||{}).textContent||""));if(g)g.setAttribute("data-nogloss","");
+  run(document.body);
+  new MutationObserver(ms=>ms.forEach(m=>{if(m.type==="attributes"){if(!m.target.hasAttribute("data-noabbr"))soon(m.target);return}
+    m.addedNodes.forEach(x=>{if(x.nodeType===1||x.nodeType===3)soon(x)})})).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-noabbr"]})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+window.GLOSSLINK={run,forms:()=>{if(!RE)build();return FORMS}};
 })();

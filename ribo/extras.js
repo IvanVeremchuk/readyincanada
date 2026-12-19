@@ -289,7 +289,7 @@ const vp=document.createElement("div");vp.className="gvoice";vp.hidden=true;vp.s
 vp.innerHTML=`<label for="gvSel">Voice</label><select id="gvSel"></select>
 <div class="gvrow" role="group" aria-label="Speed"><span>Speed</span>${RATES.map(r=>`<button type="button" class="chip" data-rate="${r}" aria-pressed="false">${r}×</button>`).join("")}</div>
 <div class="gvrow"><button type="button" class="btn ghost" data-gv="test">Test this voice</button><button type="button" class="btn ghost" data-gv="close">Done</button></div>
-<p class="gvnote">${TTS?"Lines marked ● on the bar are a recorded AI voice (not a person); the other lines use the voice chosen here. ":""}Computer voice (AI text-to-speech built into your device), not a person. Voices marked ★ sound most natural. More voices: on iPhone, Settings › Accessibility › Spoken Content › Voices; on Mac, System Settings › Accessibility › Spoken Content.</p>`;
+<p class="gvnote">${TTS?"Lines marked ● on the bar are a recorded AI voice (not a person); the other lines use the voice chosen here. ":""}Your device's own voice (AI text-to-speech built into it), not a person. Voices marked ★ sound most natural. More voices: on iPhone, Settings › Accessibility › Spoken Content › Voices; on Mac, System Settings › Accessibility › Spoken Content.</p>`;
 document.body.appendChild(vp);
 const gvSel=vp.querySelector("#gvSel");
 function fillVoices(){const vs=voiceList(),cur=pickVoice();if(!vs.length){gvSel.innerHTML='<option>Default voice</option>';gvSel.disabled=true;return}gvSel.disabled=false;

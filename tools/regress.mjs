@@ -467,15 +467,42 @@ const FEATURES = {
     if (big.length) bad("picture copies over 20 KB: " + big.join("; "));
   },
 
-  // tasks 142 and 152: six step-only explainers (DCPD + Collision at 50%, fault rules as the cars move, non-earner timing,
-  // co-insurance, insurer cancellation, uninsured car damage):
+  // tasks 142 and 152: step-only explainers (DCPD + Collision at 50%, fault rules as the cars move, non-earner timing,
+  // insurer cancellation, uninsured car damage; the co-insurance one is one screen since task 266):
   // no "Play all steps", voice off at first, every step reachable with Next; and a matching Practice answer offers one, folded, before "Next"
+  // task 267: an explainer's voice is a speaker button "Listen" (pressed = read aloud, saved), never a "Computer voice" checkbox; it moves while a step is read
+  "Course: explainer voice is a Listen speaker button": async (p, s, bad) => {
+    const open = id => p.evaluate(id => { const h = document.querySelector(`[data-explainer="${id}"]`); if (!h) return null;
+      for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView({ block: "center" });
+      const b = h.querySelector(".xspk"); return b && { label: b.getAttribute("aria-label"), on: b.getAttribute("aria-pressed"), talk: b.classList.contains("talking"), h: Math.round(b.getBoundingClientRect().height),
+        panel: !!h.querySelector('.xopt [data-x="panel"]'), saved: store.get("ribo-xpl-voice-manual", false) }; }, id);
+    await go(p, "#course");
+    const all = await p.evaluate(() => { document.querySelectorAll("details").forEach(d => d.open = true); const xs = [...document.querySelectorAll(".xbox")];
+      return { n: xs.length, steps: xs.filter(x => x.querySelector(".xctl,.xone")).length, spk: xs.filter(x => x.querySelector(".xspk")).length, box: xs.filter(x => x.querySelector('input[type="checkbox"][data-x="voice"], .xopt input[type="checkbox"]')).length, word: xs.filter(x => /computer/i.test(x.textContent + [...x.querySelectorAll("[aria-label],[title]")].map(e => e.getAttribute("aria-label") + e.getAttribute("title")).join(" "))).length }; });
+    const cv = await p.evaluate(() => { const v = document.getElementById("vpanel") || document.querySelector(".gvnote"); return /computer voice/i.test(document.body.textContent) || /computer voice/i.test((v || {}).innerHTML || ""); });
+    if (cv) bad('"Computer voice" is still on the page');
+    if (!all.n || all.box || all.word || all.spk !== all.steps) bad(`explainers: ${JSON.stringify(all)}`);
+    await go(p, "#course");
+    let r = await open("dcpd-collision-50");
+    if (!r) return bad("no speaker button on the DCPD + Collision explainer");
+    if (r.label !== "Listen" || r.on !== "false" || !r.panel || r.h < 44) bad(`at first: ${JSON.stringify(r)}`);
+    await p.evaluate(() => { window.riboVoice.say = (me, t, done) => { window.__said = t; setTimeout(done, 900); return true; }; });
+    await tap(p, s, '[data-explainer="dcpd-collision-50"] .xspk'); await W(250); r = await open("dcpd-collision-50");
+    const said = await p.evaluate(() => [window.__said, document.querySelector('[data-explainer="dcpd-collision-50"] .xsay').textContent]);
+    if (r.on !== "true" || !r.talk || r.saved !== true || !said[0] || said[0] !== said[1]) bad(`after Listen: ${JSON.stringify({ on: r.on, talk: r.talk, saved: r.saved, said: said[0] === said[1] })}`);
+    await W(1200); r = await open("dcpd-collision-50");
+    if (r.talk) bad("the speaker still moves after the step was read");
+    await go(p, "#course"); r = await open("dcpd-collision-50");
+    if (r.on !== "true") bad("the Listen setting is not kept after a reload");
+    await tap(p, s, '[data-explainer="dcpd-collision-50"] .xspk'); await W(250); r = await open("dcpd-collision-50");
+    if (r.on !== "false" || r.saved !== false || r.talk) bad(`after a second tap: ${JSON.stringify(r)}`);
+  },
   "Course: step-only explainers, and their link under an answer": async (p, s, bad) => {
     await go(p, "#course");
-    for (const [id, n] of [["dcpd-collision-50", 6], ["fault-moves", 9], ["non-earner-18", 6], ["coinsurance-math", 11], ["cancel-notice", 7], ["uninsured-car-damage", 5]]) {
+    for (const [id, n] of [["dcpd-collision-50", 6], ["fault-moves", 9], ["non-earner-18", 6], ["cancel-notice", 7], ["uninsured-car-damage", 5]]) {
       const r0 = await p.evaluate(id => { const h = document.querySelector(`[data-explainer="${id}"]`); if (!h) return null;
         for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView();
-        const b = h.querySelector(".xbox"); return b && { play: !!b.querySelector('[data-x="play"]'), voice: !!(b.querySelector('[data-x="voice"]') || {}).checked }; }, id);
+        const b = h.querySelector(".xbox"); return b && { play: !!b.querySelector('[data-x="play"]'), voice: (b.querySelector('[data-x="voice"]') || { getAttribute: () => "" }).getAttribute("aria-pressed") === "true" }; }, id);
       if (!r0) { bad(`${id}: not in a lesson`); continue; }
       if (r0.play || r0.voice) bad(`${id}: play button ${r0.play}, voice on ${r0.voice}`);
       for (let k = 1; k < n; k++) await p.click(`[data-explainer="${id}"] [data-x="next"]`);
@@ -1553,9 +1580,9 @@ const FEATURES = {
     if (q8 == null) return bad("mock exam 1 #8 not found");
     await tap(p, s, `#quiz .opt[data-oi="${q8}"]`); await W(400);
     await tap(p, s, "#quiz .fb > .qxpl > summary"); await W(400);
-    const says = [];
-    for (let k = 0; k < 11; k++) { says.push(await p.evaluate(() => (document.querySelector("#quiz .fb .qxpl .xsay") || {}).textContent || ""));
-      if (k < 10) await p.click("#quiz .fb .qxpl [data-x='next']"); await W(150); }
+    // since task 266 the example is one screen: every step's words are on it
+    const says = await p.evaluate(() => [...document.querySelectorAll("#quiz .fb .qxpl .xone .spc")].map(e => e.textContent));
+    if (says.length !== 11) bad(`the co-insurance example shows ${says.length} steps, not 11`);
     const all = says.join(" | ");
     for (const w of ["$450,000", "whole $40,000", "$36,000", "$32,400", "$45,000"]) if (!all.includes(w)) bad(`the steps never say ${w}`);
   },
@@ -2217,13 +2244,14 @@ const FEATURES = {
     if (!a) return bad("no step player under the co-insurance answer");
     if (a.n < 3 || a.words || a.btns !== "Play again") bad(`one screen: ${JSON.stringify(a)}`);
     // it plays by itself once in view, to the end: every step lit, the answer last
-    await p.evaluate(() => document.querySelector("#quiz .fb > .qpic .sp").scrollIntoView({ block: "center" })); await W(a.n * 2200 + 900); a = await st();
+    const cl = await p.evaluate(() => document.querySelector("#quiz .fb > .qpic .sp .spcl2") ? 4300 : 0);   // task 266: a co-insurance picture's first step (the clause) stays 6.5 s
+    await p.evaluate(() => document.querySelector("#quiz .fb > .qpic .sp").scrollIntoView({ block: "center" })); await W(a.n * 2200 + 900 + cl); a = await st();
     if (!a.done || a.step !== a.n || a.fut !== 0 || a.ansFut !== false) bad(`after it played: ${JSON.stringify(a)}`);
     if (!/^Your pick, \$/.test(a.why)) bad(`no line on the wrong pick: "${a.why}"`);
     // Play again: back to the first step, the rest faded, then the next step lights up by itself
     await tap(p, s, '#quiz .fb .sp [data-sp="again"]'); await W(300); a = await st();
     if (a.step !== 1 || a.done || a.fut !== a.n - 1 || a.ansFut !== true) bad(`Play again: ${JSON.stringify(a)}`);
-    await W(2500); a = await st(); if (a.step !== 2 || a.fut !== a.n - 2) bad(`Play again, 2.8 s later: ${JSON.stringify(a)}`);
+    await W(2500 + cl); a = await st(); if (a.step !== 2 || a.fut !== a.n - 2) bad(`Play again, ${((2800 + cl) / 1000).toFixed(1)} s later: ${JSON.stringify(a)}`);
     // a right pick gets no such line; step data from the helper names real questions
     const ww = await p.evaluate(() => { const all = Q.concat(MQ), ids = new Set(all.map(q => qid(q.q))), q = all.find(q => { const m = MATHSTEPS[qid(q.q)]; return m && Object.keys(m.wrongWhy || {}).length && !PICS.parse(q); });
       const m = q && MATHSTEPS[qid(q.q)], k = q ? q.o.findIndex((o, j) => j !== q.a && m.wrongWhy[o]) : -1, w = q && PICS.figure(q, k), r = q && PICS.figure(q, q.a);
@@ -2290,6 +2318,54 @@ const FEATURES = {
   },
   // task 265: under an answer, the "Where this fits" map's boxes that the glossary names are buttons; a tap shows the glossary's own line in one
   // strip, full width under the map; the question's part glows; "Why not the others" lines light their own box
+  // task 266 (1): a co-insurance picture opens with what the clause is (the site's own lines), both outcomes side by side, this question's
+  // case marked; the Course's co-insurance example is one screen that plays itself (no Back / Next)
+  "Practice: co-insurance pictures start with what the clause is": async (p, s, bad) => {
+    await go(p, "#practice");
+    const k = await p.evaluate(() => { const q = Q.concat(MQ).find(q => /\$1,000,000/.test(q.q) && /90%/.test(q.q) && /\$900,000/.test(q.q) && /co-?insurance/i.test(q.q)); if (!q) return null; deck = [q]; i = 0; answered = false; render(); return (q.a + 1) % q.o.length; });
+    if (k == null) return bad("no co-insurance question with $1,000,000, 90% and $900,000");
+    await tap(p, s, `#quiz .opts .opt[data-oi="${k}"]`); await W(600);
+    const r = await p.evaluate(() => { const sp = [...document.querySelectorAll("#quiz .fb .sp")].find(e => e.querySelector(".spcl2")); if (!sp) return null; sp.STEP.go(sp.STEP.n - 1);
+      const s0 = sp.querySelector(".sps"), cap = s0.querySelector(".spc").textContent, os = [...s0.querySelectorAll(".spo")];
+      return { cap, want: "1. What the clause is: " + THINK.terms.coins[1], n: os.length, mark: os.map(o => o.classList.contains("this") + ":" + !!o.querySelector(".sptag")), short: os[1] && [os[1].querySelectorAll(".spx.wa").length, os[1].querySelectorAll(".spx.wb").length],
+        formula: s0.textContent.includes(THINK.terms.required[0] + " = " + THINK.terms.required[1]) && /Payment = carried ÷ required × loss/.test(s0.textContent), src: /Source: general principle \(not in the exam book\); formula sheet, co-insurance\./.test(s0.textContent),
+        steps: sp.STEP.n, words: /Step \d+ of|Next step/.test(sp.textContent) }; });
+    if (!r) return bad("no clause picture under the answer");
+    if (r.cap !== r.want) bad(`first line: "${r.cap.slice(0, 80)}"`);
+    if (r.n !== 2 || r.mark.join() !== "true:true,false:false" || (r.short || []).join() !== "3,1" || !r.formula || !r.src) bad(`clause picture: ${JSON.stringify(r)}`);
+    if (r.steps < 4 || r.words) bad(`not one screen of steps: ${r.steps} steps, Step/Next words ${r.words}`);
+    await go(p, "#course");
+    const x = await p.evaluate(() => { const h = document.querySelector('[data-explainer="coinsurance-math"]'); if (!h) return null; for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+      const sp = h.querySelector(".xone"); return { one: !!sp, n: sp && sp.STEP && sp.STEP.n, rows: h.querySelectorAll(".xone .sps").length, next: !!h.querySelector('[data-x="next"],[data-x="back"]'), again: !!h.querySelector('.xone [data-sp="again"]'), spk: !!h.querySelector(".xspk"), quiz: !!h.querySelector(".xq,.xquiz,.xtry") || /Your turn/.test(h.textContent) }; });
+    if (!x || !x.one || x.n !== 11 || x.rows !== 11 || x.next || !x.again || !x.spk) bad(`Course co-insurance example: ${JSON.stringify(x)}`);
+  },
+  // task 266 (2): the first use of a glossary term in a block is underlined with the glossary's own line; a tap shows it; never in the answers
+  // before they are answered, in headings, buttons, links or the maps
+  "Glossary words: underlined with their meaning, tap shows it": async (p, s, bad) => {
+    await go(p, "#course");
+    const c = await p.evaluate(() => { document.querySelectorAll("details").forEach(d => d.open = true); return new Promise(r => setTimeout(() => {
+      const gl = [...document.querySelectorAll("abbr.gl")], all = GLOSSARY.all();
+      r({ n: gl.length, broken: gl.filter(a => !a.title || !all.some(e => e.name === a.dataset.g && e.meaning === a.title)).map(a => a.textContent).slice(0, 5),
+        wrongPlace: gl.filter(a => a.closest("h1,h2,h3,h4,button,a,summary,.qfig,.figdef,[data-nogloss]")).map(a => a.textContent).slice(0, 5),
+        twice: [...new Set(gl.map(a => a.parentElement.closest("p,li,td")))].filter(b => b && new Set([...b.querySelectorAll("abbr.gl")].map(a => a.dataset.g)).size !== b.querySelectorAll("abbr.gl").length).length }) }, 600)); });
+    if (c.n < 150) bad(`only ${c.n} glossary words underlined in the Course`);
+    if (c.broken.length) bad(`underlines with no glossary line: ${c.broken.join(", ")}`);
+    if (c.wrongPlace.length) bad(`underlined in a heading, button, link or map: ${c.wrongPlace.join(", ")}`);
+    if (c.twice) bad(`${c.twice} paragraphs underline the same term twice`);
+    console.log(`      glossary words underlined in the Course: ${c.n}`);
+    await go(p, "#practice");
+    const k = await p.evaluate(() => { const q = Q.find(q => /subrogat/i.test(q.o[q.a]) && /subrogat/i.test(q.e || "")) || Q.find(q => /deductible/i.test(q.e || "")); deck = [q]; i = 0; answered = false; render(); return (q.a + 1) % q.o.length; });
+    await W(400);
+    if (await p.evaluate(() => document.querySelectorAll("#quiz .opts abbr.gl").length)) bad("an answer is underlined before it is answered");
+    await tap(p, s, `#quiz .opts .opt[data-oi="${k}"]`); await W(700);
+    const n = await p.evaluate(() => document.querySelectorAll("#quiz .fb .explain abbr.gl").length);
+    if (!n) return bad("no glossary word underlined in the explanation");
+    await p.evaluate(() => document.querySelector("#quiz .fb .explain abbr.gl").scrollIntoView({ block: "center" }));
+    await tap(p, s, "#quiz .fb .explain abbr.gl"); await W(300);
+    // a tap opens the word's meaning in the side panel (side.js), with the glossary's own line
+    const t = await p.evaluate(() => { const a = document.querySelector("#quiz .fb .explain abbr.gl"), sd = document.getElementById("side"); return { open: !!sd && !sd.hidden && sd.getClientRects().length > 0, has: !!sd && sd.textContent.replace(/\s+/g, " ").includes(a.title.slice(0, 60)), word: a.textContent }; });
+    if (!t.open || !t.has) bad(`a tap on "${t.word}" does not open its glossary line: ${JSON.stringify(t)}`);
+  },
   "Practice: Where this fits maps tap to their glossary line": async (p, s, bad) => {
     await go(p, "#practice");
     const pick = await p.evaluate(() => { const qs = Q.concat(MQ).filter(q => { const r = ruleFor(q); return r && r[1] === "Six principles to know by name" && whyNot(q); });
@@ -2494,7 +2570,7 @@ const FEATURES = {
     if (process.env.FSRA_OPCF_LIST) { const fs = await import("node:fs"), txt = fs.readFileSync(process.env.FSRA_OPCF_LIST, "utf8"), src = fs.readFileSync(new URL("../ribo/opcf.js", import.meta.url), "utf8");
       for (const m of src.matchAll(/\["(\d{1,2}[A-Z]?R?)","([^"]+)"/g)) { const row = new RegExp(`^OPCF ${m[1]}[: -]+ ?(.+?) \\| AF-`, "m").exec(txt); if (row && row[1].trim() !== m[2]) bad(`opcf.js OPCF ${m[1]} title ≠ FSRA list: "${m[2]}" vs "${row[1].trim()}"`); } }
     // course-lessons check (HQ): exam format, OPCF table titles, CAIA fines, unsourced subsections, 95/5 example
-    const cc = await p.evaluate(() => document.documentElement.innerHTML + JSON.stringify(TOPICS));
+    const cc = await p.evaluate(() => document.documentElement.innerHTML.replace(/<abbr class="ab gl"[^>]*>([^<]*)<\/abbr>/g, "$1") + JSON.stringify(TOPICS));   // without the glossary underlines (task 266)
     for (const s of ["Virtual exam", "5-minute break", "Fire and theft deductible", "O. Reg. 668", "s. 238 (1)", "s. 47 (2.1)", "CAIA s. 7", "injuries, totaling $350,000", "pays only what the law requires"]) if (cc.includes(s)) bad(`course text still has "${s}"`);
     for (const s of ["approved exam centre (Exam Rules 2.2)", "$10,000 to $50,000", "R.R.O. 1990, Reg. 668", "<td>40</td><td>Fire Deductible</td>", "$350,000 of injuries"]) if (!cc.includes(s)) bad(`course text is missing "${s}"`);
     // Batch D: a "which box" family picture lights the box the key names, with the glossary's own words; a "No…" key gets none
