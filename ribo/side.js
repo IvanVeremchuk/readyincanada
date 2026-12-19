@@ -20,6 +20,7 @@ const css=`
 .sidecard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .sidecard b{font:700 16px var(--display)}
 .sidecard .what{font-size:16px;line-height:1.45}
+.sidecard .sidex{margin-top:6px} .sidecard .sidelead{font-weight:600}
 .sidenote{font-size:14px;color:var(--muted)}
 .sideback{align-self:flex-start;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 15px var(--body,inherit);cursor:pointer}
 .side .qfig{margin:0}
@@ -95,6 +96,26 @@ function glossLine(key){if(!GLOSS){GLOSS={};const d=[...document.querySelectorAl
    no entry]; once that element has left the page (the next question), the tab no longer shows it. */
 const PROMPT=`<p>Tap any underlined word on the page, or select a word, to see what it means here.</p>`;
 const live=t=>t&&(!t[2]||t[2].isConnected);
+/* task 353: one card per term. The course glossary, a flashcard and the tapped word's own meaning often say the same thing under the same name:
+   that was read twice. Same name (case and a plural "s" aside): one card, the one with a cite (the longest such), else the longest. Another card's
+   sentence stays, as one more line in it, only if it has a number or cite the first card lacks ($3,500 for MIG, a second section). */
+const nmT=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,"").replace(/s$/,"");
+const CITE=/\b(?:OAP ?\d|Reg\.|By-Law|Rule \d|Stat\. ?Cond|ss?\. ?\d)/;
+const digs=t=>(String(t).match(/\d[\d,.]*\d|\d/g)||[]).map(x=>x.replace(/,/g,""));
+function oneCard(g,key){if(g.length<2)return [g[0],[],""];
+  const c=g.slice().sort((a,b)=>(CITE.test(b[1])-CITE.test(a[1]))||(String(b[1]).length-String(a[1]).length))[0];
+  const have=new Set(digs(c[1])),said=new Set(),extra=[],stem=w=>w.toLowerCase().replace(/(?:ing|ed|es|s)$/,"").slice(0,5),
+    FILL=/^(?:what|that|with|from|this|they|their|them|when|where|which|there|then|than|your|have|each|every|also|only|must|never|except|exclud\w*|loss|cause|cover\w*|polic\w*)$/i,
+    words=t=>(String(t).match(/[A-Za-z]{4,}/g)||[]).filter(w=>!FILL.test(w)).map(stem),mine=new Set(words(c[1]));
+  // a limit or exclusion said in words ("It excludes owned vehicles", "not a regulator") is a fact too, when most of its words are new
+  const rule=sn=>/\b(?:not|never|only|except|exclud\w*|must)\b/i.test(sn)&&(ws=>{const n=ws.filter(w=>!mine.has(w)).length;return n>=3&&n*2>ws.length})(words(sn));
+  // an abbreviation's spelled-out name (CAIA: Compulsory Automobile Insurance Act) leads the card when the card kept doesn't say it
+  let lead="";if(/^[A-Z][A-Z&0-9 .-]+$/.test(key||"")&&/[A-Z].*[A-Z]/.test(key))g.forEach(o=>{if(lead||o===c)return;const m=/^([^.:]{6,80})[.:]\s/.exec(String(o[1]));
+    if(m&&!nmT(c[1]).includes(nmT(m[1]))&&m[1].split(/[\s-]+/).filter(w=>/^[A-Z]/.test(w)).length>=2)lead=m[1]});
+  g.forEach(o=>{if(o===c)return;String(o[1]).split(/(?<=(?<!\b(?:No|s|ss|Reg|Stat|Cond|St|O|para|e\.g|i\.e|vs))[.;!?])\s+(?=[A-Z“"($])/).forEach(sn=>{const d=digs(sn).filter(x=>!have.has(x));if(!d.length&&!rule(sn))return;
+    const m=/^([^:]{3,80}):\s+(.+)$/.exec(sn);if(m&&String(c[1]).toLowerCase().includes(m[1].toLowerCase()))sn=m[2];   // "Minor Injury Guideline: $3,500 cap…": the name is said already
+    const k=nmT(sn);if(said.has(k))return;said.add(k);d.forEach(x=>have.add(x));words(sn).forEach(w=>mine.add(w));extra.push(sn)})});
+  return [c,extra,lead]}
 function termView(word,full,src,miss){
   const key=word.replace(/['’]s$/,"").trim();lastTerm=[key,full,src||null,!!miss];
   head.textContent=key;
@@ -102,17 +123,22 @@ function termView(word,full,src,miss){
   // a "full" longer than any spelled-out abbreviation is a meaning (Collision etc.): shown once, in its card below
   const gl=glossLine(key);
   let h=!gl&&full&&full.toLowerCase()!==key.toLowerCase()&&full.length<=70?`<p class="sidefull">${esc(full)}</p>`:"";
-  if(gl)h+=`<div class="sidecard sidegloss"><b>${esc(key)}</b><div class="what">${esc(gl)}</div><span class="sidenote">From the course glossary</span></div>`;
+  const glCard=`<div class="sidecard sidegloss"><b>${esc(key)}</b><div class="what">${esc(gl)}</div><span class="sidenote">From the course glossary</span></div>`;
   const nums=opcfNums(key);
   if(nums.length){
+    if(gl)h+=glCard;
     h+=`<p class="sidenote">An OPCF is an endorsement: a change form added to the auto policy (OAP 1) that adds, removes or changes coverage.</p>`;
     nums.forEach(n=>{const card=window.OPCFREF&&OPCFREF.card?OPCFREF.card(n):null;
       if(card)h+=card;else{const dc=deckCards("OPCF "+n);h+=dc.length?dc.map(c=>`<div class="sidecard"><b>${esc(c[0])}</b><div class="what">${esc(c[1])}</div></div>`).join(""):`<div class="sidecard"><b>OPCF ${esc(n)}</b><div class="what">Not in the course's list of endorsements.</div></div>`}});
     h+=`<button type="button" class="sideback" data-side-tab="opcf">See every OPCF</button>`;
   }else{
     const dc=deckCards(key).filter(c=>!gl||!gl.toLowerCase().startsWith(String(c[1]).toLowerCase().replace(/[.\s]+$/,"")));   // a card that only spells out the glossary's first words: said once
-    h+=dc.map(c=>`<div class="sidecard"><b>${esc(c[0])}</b><div class="what">${esc(c[1])}</div><span class="sidenote">From the ${esc(c[2])} flashcards</span></div>`).join("");
-    if(!dc.length&&full&&!(gl&&(full.length<=70||gl.toLowerCase().startsWith(full.toLowerCase()))))h+=`<div class="sidecard"><b>${esc(key)}</b><div class="what">${esc(full)}</div></div>`;
+    const cards=[];if(gl)cards.push([key,gl,"From the course glossary",1]);
+    dc.forEach(c=>cards.push([c[0],c[1],`From the ${c[2]} flashcards`]));
+    if(!dc.length&&full&&!(gl&&(full.length<=70||gl.toLowerCase().startsWith(full.toLowerCase()))))cards.push([key,full,""]);
+    const groups=new Map();cards.forEach(c=>{const k=nmT(c[0]);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c)});
+    groups.forEach(g=>{const [c,extra,lead]=oneCard(g,key);
+      h+=`<div class="sidecard${c[3]?" sidegloss":""}"><b>${esc(c[0])}</b>${lead?`<div class="what sidelead">${esc(lead)}</div>`:""}<div class="what">${esc(c[1])}</div>${extra.map(x=>`<div class="what sidex">${esc(x)}</div>`).join("")}${c[2]?`<span class="sidenote">${esc(c[2])}</span>`:""}</div>`});
   }
   body.innerHTML=h;
   const r=figFor(key+" "+(full||""));

@@ -3857,6 +3857,31 @@ const FEATURES = {
     r.out.forEach(m => bad(m));
   },
 
+  // task 353 (one card per term): the Term tab for "deductible" showed the course glossary's card and the flashcard's card, both saying the same thing.
+  // Every term (flashcards, glossary names and short names, every underlined word with its own meaning) opens at most one card per name; the card
+  // kept is the one with the cite, and another card's number, cite or exclusion is kept in it as one more line.
+  "Side panel: one card per term, the one with the cite, and no fact lost (task 353)": async (p, s, bad) => {
+    await go(p, "#course"); await W(300);
+    const r = await p.evaluate(() => {
+      const keys = new Map(), add = (k, f) => { const x = k + "\u0000" + (f || ""); if (k && !keys.has(x)) keys.set(x, [k, f || ""]); };
+      Object.values(DECKS).forEach(d => (d.c || []).forEach(c => add(String(c[0]), "")));
+      if (window.GLOSSARY) GLOSSARY.all().forEach(e => { add(e.name, e.meaning); (e.alt || []).forEach(a => add(a, e.meaning)); });
+      document.querySelectorAll("abbr.ab,abbr.gl").forEach(a => add(a.textContent.trim(), a.title || (a.dataset.g && (GLOSSARY.all().find(e => e.name === a.dataset.g) || {}).meaning) || ""));
+      const nm = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, "").replace(/s$/, ""), cards = () => [...document.querySelectorAll("#side .sidebody .sidecard")];
+      const dup = [];
+      for (const [k, f] of keys.values()) { SIDE.term(k, f); const n = cards().map(c => nm((c.querySelector("b") || {}).textContent || "")); if (n.some((x, j) => x && n.indexOf(x) !== j)) dup.push(k); }
+      const one = (k, f) => { SIDE.term(k, f || ""); return cards().map(c => c.innerText.replace(/\s+/g, " ")); };
+      const gm = k => (GLOSSARY.all().find(e => e.name === k || (e.alt || []).includes(k)) || {}).meaning || "";
+      const out = { n: keys.size, dup, ded: one("deductible", gm("Deductible")), mig: one("MIG", gm("MIG")), caia: one("CAIA", gm("CAIA")), cgl: one("CGL", gm("CGL")) };
+      SIDE.close(); return out; });
+    if (r.n < 300) bad(`only ${r.n} terms to check`);
+    if (r.dup.length) bad(`${r.dup.length} terms show two cards with the same name: ${r.dup.slice(0, 8).join("; ")}`);
+    if (r.ded.length !== 1 || !/OAP 1, 6\.4\.2/.test(r.ded[0])) bad(`"deductible": ${r.ded.length} cards, not one with its OAP 1 cite: ${JSON.stringify(r.ded).slice(0, 200)}`);
+    if (r.mig.length !== 1 || !/\$3,500/.test(r.mig[0])) bad(`"MIG" lost its $3,500 cap: ${JSON.stringify(r.mig).slice(0, 200)}`);
+    if (r.caia.length !== 1 || !/Compulsory Automobile Insurance Act/.test(r.caia[0])) bad(`"CAIA" lost its name in full: ${JSON.stringify(r.caia).slice(0, 200)}`);
+    if (r.cgl.length !== 1 || !/excludes owned vehicles/.test(r.cgl[0])) bad(`"CGL" lost its exclusion: ${JSON.stringify(r.cgl).slice(0, 200)}`);
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
