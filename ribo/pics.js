@@ -150,7 +150,7 @@ function drawShare(d){const c=canvas(),[A,B]=d.lim,wa=A.v/d.tot*W;
   c.line(d.mode==="loss"?`The ${fmt(d.base)} loss is split the same way:`:`They split the highest limit, ${fmt(d.base)}, the same way:`,"pt pb");split();
   c.key("ppaid",`${A.n} pays ${fmt(A.v/d.tot*d.base)}`,d.ask===A.n?"pt pb":"pt");
   c.key("pr",`${B.n} pays ${fmt(B.v/d.tot*d.base)}`,d.ask===B.n?"pt pb":"pt");
-  return c.done("Sharing by limits")}
+  return c.done("Split by limits")}
 
 function drawFault(d){const c=canvas(),F=Math.round(d.f*100),N=100-F,sc=W/d.L;
   c.line(`Damage ${fmt(d.L)}, split by fault: you ${F}%, the other driver ${N}%`,"pt pb");
@@ -161,7 +161,7 @@ function drawFault(d){const c=canvas(),F=Math.round(d.f*100),N=100-F,sc=W/d.L;
   if(d.Dd!=null){c.b+=rect(0,c.y,dcPaid*sc,26,"ppaid")+rect(dcPaid*sc,c.y,nw-dcPaid*sc,26,"pgrey")}else c.b+=rect(0,c.y,nw,26,"pv");
   c.b+=rect(nw,c.y,colPaid*sc,26,"pr")+rect(nw+colPaid*sc,c.y,W-nw-colPaid*sc,26,"pgrey");
   if(nw>0&&nw<W)c.b+=`<line x1="${nw.toFixed(1)}" y1="${c.y-3}" x2="${nw.toFixed(1)}" y2="${c.y+29}" class="psep"/>`;c.gap(34);
-  if(d.Dd!=null)c.key("ppaid",`DC-PD pays the ${N}% you didn't cause: ${N}% × ${fmt(d.L)}${d.Dd?` − ${N}% × ${fmt(d.Dd)} deductible`:""} = ${fmt(d.dcpd)}`);
+  if(d.Dd!=null)c.key("ppaid",`DC-PD pays the ${N}% you didn't cause: ${N}% × ${fmt(d.L)}${d.Dd?` − ${N}% × ${fmt(d.Dd)} deductible`:""} = ${fmt(d.dcpd)}`).line("DC-PD: in Ontario, with another insured car (OAP 1, 6.1)");
   if(d.Dc!=null&&F>0)c.key("pr",`Collision pays your ${F}%: ${F}% × ${fmt(d.L)}${d.Dc?` − ${F}% × ${fmt(d.Dc)} deductible`:""} = ${fmt(d.col)}`);
   const parts=[];if(d.Dd)parts.push(`${N}% × ${fmt(d.Dd)}`);if(F>0)parts.push(d.Dc!=null?(d.Dc?`${F}% × ${fmt(d.Dc)}`:""):`your whole ${F}%, ${fmt(d.f*d.L)}, with no Collision`);
   const you=d.L-dcPaid-colPaid,pp=parts.filter(Boolean);

@@ -89,9 +89,9 @@ function tipOf(c,o,k){const B=money(c.bill);
   if(k==="cd")return {name:"Collision deductible",text:(first(gl("Deductible"))+" "+gl("Collision deductible")).trim(),sum:`${money(c.co)} × ${pc(o.f)} = ${money(o.cDed)} comes off`};
   return null}
 // "How it works": the site's own lines (recipe 1's trap and the Course's DC-PD line; the night-before line on deductibles; the policy's example in the Laws page)
-const how=n=>[`${n} pays only for what the other driver caused. The at-fault part is paid only under Collision, if you bought it.`,
+const how=n=>[`In Ontario with another insured car (OAP 1, 6.1), ${n} pays what the other driver caused; Collision, if bought, your at-fault part.`,
   `Each deductible counts only at its own %: ${n}'s × your not-at-fault %, Collision's × your at-fault %.`,
-  `You pay the deductible pieces yourself, and the at-fault part too if you have no Collision (OAP 1, 7.1.2).`];
+  `You pay the deductible pieces yourself, and the at-fault part too if you have no Collision or All Perils (OAP 1, 7.1.2).`];
 
 const seg=(L,what)=>`<div class="dxseg ${L}"><button type="button" class="dxkeep" data-tip="${L}" aria-label="${what}'s part of the damage"></button><span class="dxhole"></span><button type="button" class="dxbit" data-tip="${L}d" aria-label="${what} deductible, cut off"></button><button type="button" class="dxtag" data-tip="${L}d"></button></div>`;
 
