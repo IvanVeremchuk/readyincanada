@@ -227,6 +227,7 @@ function stepsEl(q,pick){const S=window.STEPS;if(!S||!q||!q.q)return null;
   if(M){const e=S.fromData(M,po);if(e)return ["steps",e]}
   if(P){const e=S.fromProcess(P,po,q);if(e)return ["process",e]}
   const c=S.calParse(q);if(c){const e=S.typed(c,q,null);if(e)return ["cal",e]}
+  const np=S.npParse&&S.npParse(q);if(np){const e=S.typed(np,q,null);if(e)return ["np",e]}   // task 360: 1st, 2nd, 3rd missed payment (OAP 1 1.7.3, 1.7.4)
   const ch=S.chainParse&&S.chainParse(q);if(ch){const e=S.typed(ch,q,null);if(e)return ["chain",e]}
   const k=S.concept&&S.concept(q,po);if(k)return k;   // concepts.js: a principle with no numbers (E&O, ACV, claims-made…)
   return null}

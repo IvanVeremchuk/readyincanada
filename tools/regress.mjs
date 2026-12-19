@@ -2668,6 +2668,38 @@ const FEATURES = {
     if (mk.rows !== 2) bad(`the results list ${mk.rows} rows to review, 2 expected`);
   },
 
+  // task 360: OAP 1 s. 1.7.3 / 1.7.4. A 1st or 2nd missed payment gets a 1.7.3 notice; after two notices in the term a 3rd gets the 1.7.4 one.
+  // The "5 days" / "15 days" why-not lines for "other reasons" say so, the 3-step picture comes before the day count (alone on Hugo's question), and one new
+  // Practice question asks for the 3rd notice. No stem changed: the ids are the ids from before.
+  "Non-payment: 1st, 2nd and 3rd missed payment, why-not lines and the 3-step picture (task 360)": async (p, s, bad) => {
+    await go(p, "#practice"); await W(400);
+    const r = await p.evaluate(() => { const out = [], all = Q.concat(MQ), byId = id => all.filter(q => qid(q.q) === id), T3 = "3rd non-payment after two notices in the term";
+      const CAL = { vvxqtf: [3, 1], "75p010": [1, 1], "1b54h5d": [3, 0], wf4rlf: [3, 1], hf5w1a: [1, 0], "8r1mgy": [1, 1], "1ylm3l9": [3, 0] };   // rung the answer is on, registered mail
+      for (const [id, [on, mail]] of Object.entries(CAL)) { const f = byId(id); if (f.length !== 1) { out.push(`${id}: ${f.length} questions (a stem changed?)`); continue; } const q = f[0];
+        const lines = q.e.split("Why not the others:")[1] || ""; ["5 days", "15 days"].forEach(o => { const k = q.o.indexOf(o); if (k >= 0 && k !== q.a) { const l = lines.split(/(?=“)/).find(x => x.startsWith(`“${o}”`)) || ""; if (/other reasons/.test(l) && !l.includes(T3)) out.push(`${id}: the “${o}” line has no 3rd non-payment`); } });
+        if (/\ba first non-payment\b/.test(lines)) out.push(`${id}: a why-not line still says "a first non-payment"`);
+        const w = whyNot(q); if (!w || w.items.length !== 3) out.push(`${id}: not one line per wrong answer`);
+        const e = PICS.figure(q), t = e ? e.textContent : "";
+        if (!e || !/1st miss/.test(t) || !/3rd miss/.test(t) || !/OAP 1 1\.7\.4/.test(t) || !/is the last day/.test(t)) { out.push(`${id}: no 3-step picture before the day count (${e ? e.dataset.kind : "none"})`); continue; }
+        if (t.indexOf("1st miss") > t.indexOf("is the last day")) out.push(`${id}: the day count comes before the 3 steps`);
+        if (!!mail !== /second day after mailing/.test(t)) out.push(`${id}: registered-mail start ${mail ? "missing" : "shown for in person or e-mail"}`);
+        const wa = e ? [...e.querySelectorAll(".spx.wa")].map(x => x.textContent).filter(x => /miss$/.test(x)) : []; if (!wa.length || wa.some(x => x !== ["", "1st miss", "2nd miss", "3rd miss"][on])) out.push(`${id}: the answer rung is ${JSON.stringify([...new Set(wa)])}`); }
+      const hu = byId("6o0u7x")[0], he = hu && PICS.figure(hu); if (!he || he.dataset.kind !== "np" || !/3rd miss/.test(he.textContent) || /is the last day/.test(he.textContent)) out.push(`Hugo: 3-step picture ${he ? he.dataset.kind : "none"}`);
+      const nq = byId("1ylm3l9")[0]; const ap = Q.findIndex(q => q.q.startsWith("Which statement about the All Perils option"));   // the bank ends with task 332's questions, law drills follow
+      if (!nq || ap < 0 || Q.indexOf(nq) !== ap + 1 || nq.o[nq.a] !== "5 days" || !/OAP 1, 1\.7\.3, 1\.7\.4/.test(nq.e)) out.push("the new question: " + (nq ? `index ${Q.indexOf(nq)} of ${Q.length}, key ${nq.o[nq.a]}` : "missing"));
+      const oh = Q.filter(q => q.o.some(o => o.startsWith("Pay OHIP back for its"))); if (oh.length !== 1 || !oh[0].o.includes("Pay OHIP back for its part of the costs before coming home")) out.push("the OHIP option still says share");   // HQ: no "share"
+      const caps = he ? [...he.querySelectorAll(".sps > .spc")].map(x => x.textContent) : [];   // the 3 captions, each within the step-caption cap (35 words)
+      if (caps.length !== 3 || caps.some(c => c.trim().split(/\s+/).length > 36 || /▸|Details/.test(c))) out.push(`Hugo's captions: ${caps.length}, ${caps.map(c => c.split(/\s+/).length).join("/")} words`);
+      return out; });
+    r.forEach(x => bad(x));
+    // a real tap: the new question, a wrong pick, the picture under the explanation, nothing sideways on a phone
+    await p.evaluate(() => { const q = Q.find(q => qid(q.q) === "1ylm3l9"); topic = "all"; deck = [q]; i = 0; right = 0; render(); }); await W(300);
+    const wrong = await p.evaluate(() => deck[0].o.indexOf("10 days"));
+    await tap(p, s, `#quiz .opts .opt >> nth=${wrong}`); await p.waitForSelector("#quiz .explain", { timeout: 5000 }).catch(() => null); await W(600);
+    const t = await p.evaluate(() => { const z = document.querySelector("#quiz"); return { pic: /1st miss/.test(z.textContent) && /3rd miss/.test(z.textContent), right: !!z.querySelector('.opt.right[data-oi="1"]'), wide: document.scrollingElement.scrollWidth > innerWidth + 1 }; });
+    if (!t.pic) bad("the new question: no 3-step picture after a wrong pick"); if (!t.right) bad("the new question: the right option is not marked"); if (t.wide) bad("the page scrolls sideways");
+  },
+
   "Formula sheet: from Today and the exam-day card, one printed page, examples match their mocks": async (p, s, bad) => {
     // task 163: every cited mock question exists and its right answer is the one the sheet shows; the sheet prints on one page
     await go(p, "#plan");

@@ -227,9 +227,21 @@ function calParse(q){const t=q.q,a=q.o[q.a];
   if((kind==="banking"||kind==="business")&&!wd)return null;
   /* OAP 1 1.7.3 / 1.7.4: a registered-mail notice period starts on the second day after mailing */
   const mail=!kind&&/registered mail/i.test(t)&&/cancel/i.test(t)&&(n===30||n===15);
-  return {kind:"cal",type:"count",n,unit:kind,wd:wd?wd[1]:null,mail}}
+  return {kind:"cal",type:"count",n,unit:kind,wd:wd?wd[1]:null,mail,np:npOf(q)}}
 const WK=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-T.cal=function(d){
+/* task 360: OAP 1 1.7.3 / 1.7.4. A 1st or 2nd missed payment gets a 1.7.3 notice the client can still pay off; after two such notices in the
+   term a 3rd, like any other reason, gets the shorter 1.7.4 notice. NP: the non-payment questions (by id) and the rung each one is about. */
+const NP={vvxqtf:3,"6o0u7x":3,"1ylm3l9":3,"75p010":1,"1b54h5d":3,wf4rlf:3,hf5w1a:1,"8r1mgy":1};
+const npOf=q=>typeof qid==="function"&&q&&q.q?NP[qid(q.q)]||0:0;
+const npRow=(on,up)=>`<div class="sprow">${["1st miss","2nd miss","3rd miss"].map((t,k)=>`<div class="spx ${W[k>up?"none":k===on-1?"a":k===up?"b":"pot"]}" style="flex:1 1 0;min-width:0">${t}</div>`).join("")}</div>`;
+const npSteps=on=>[
+  {cap:"1st missed payment: a 1.7.3 notice, 10 days in person, by courier or electronically (if agreed), 30 by registered mail. Paying the arrears and a fee in time keeps the policy (OAP 1 1.7.3)",html:npRow(on,0)},
+  {cap:"2nd missed payment in the same term: the same 1.7.3 notice again, and paying in time still keeps the policy (OAP 1 1.7.3)",html:npRow(on,1)},
+  {cap:"3rd missed payment after two notices in the term, or another reason: 1.7.4, 5 days in person, by courier or electronically, 15 by registered mail; no late payment need be accepted (OAP 1 1.7.4)",html:npRow(on,2)}];
+const npParse=q=>{const on=npOf(q);return on?{kind:"np",on}:null};
+T.np=d=>({title:"1st, 2nd, 3rd missed payment",steps:npSteps(d.on)});
+T.cal=function(d){const r=calSteps(d);if(r&&d.np){r.steps=npSteps(d.np).concat(r.steps);r.title="Which notice, then count the days"}return r};
+function calSteps(d){
   if(d.type==="quarter"){const inQ=k=>k>=d.qs&&k<=d.qe;return {steps:[
     {cap:`The risk is placed in ${MON[d.mo]}`,html:strip(k=>k===d.mo?"b":"pot")},
     {cap:`${MON[d.mo]} is in the ${MSH[d.qs]}–${MSH[d.qe]} quarter, which ends ${d.qend}`,html:strip(k=>k===d.mo?"b":inQ(k)?"a":"pot")},
@@ -252,7 +264,7 @@ T.cal=function(d){
   return {steps:[
     {cap:skip?`Day 0: ${d.wd}, the day it happens`:"Day 0 is the day it happens",html:g(k=>k===0?"b":"none")},
     {cap:skip?`Count ${d.n} ${u}, skipping Saturday and Sunday (check for a holiday too)`:`Count ${d.n} ${u}, starting the next day`,html:g(k=>k===0?"b":"pot")},
-    {cap:`Day ${d.n} is the last day`,html:g(k=>k===0?"b":k===d.n?"a":"pot")}]}};
+    {cap:`Day ${d.n} is the last day`,html:g(k=>k===0?"b":k===d.n?"a":"pot")}]}}
 
 /* ---------- process scenes (who does what, and by when): figures, an arrow with an envelope, day boxes, the answer ----------
    data: {actors:[{name,role}], steps:[{cap,from,to,item,days}], answer, cite, pictureIt}; every fact comes from the question's own
@@ -314,5 +326,5 @@ T.chain=function(d){const L=d.links,n=L.length,col=(upto,first)=>`<div class="sp
 function typed(d,q,why){const f=T[d.kind];if(!f)return null;const r=f(d);if(!r||!r.steps.length)return null;
   return render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why,ms:r.ms})}
 
-window.STEPS={answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,esc,capFit,setCap,CAPMAX};
+window.STEPS={answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,npParse,esc,capFit,setCap,CAPMAX};
 })();
