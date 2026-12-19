@@ -36,6 +36,10 @@ const css=document.createElement("style");css.textContent=`
 .calc .chint{margin:7px 0 0;font-size:12px;line-height:1.3;color:var(--muted)}
 .calc.dock{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 body.calcdock{padding-bottom:var(--calcdock,372px)}
+/* task 275: on a phone the docked calculator is one short band across the bottom (3 rows of 8 keys), so the answers stay readable above it */
+@media (max-width:600px){.calc.dock{left:8px;right:8px;width:auto;padding:6px 8px 8px}.calc.dock .ckeys{grid-template-columns:repeat(8,1fr);gap:4px}.calc.dock .ckeys button{min-height:40px}
+  .calc.dock .cres{margin-bottom:6px}
+  body.calcdock nav.tabs{position:static}}   /* while it is docked the tab bar scrolls away with the page: question, answers and calculator fit on one screen */
 .calcbtn{border:1px solid var(--line);background:var(--paper);color:var(--accent);font:600 12px/13px var(--mono);text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:0 9px;cursor:pointer;margin:-1px 0 -1px auto}   /* no taller than the tags: the row must not grow */
 .calcbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .xquiz h4.xcalch{display:flex;align-items:center;gap:10px} .calcbtn.xcalc{margin:0 0 0 auto;min-height:44px;padding:0 14px;font-size:13px}
@@ -100,7 +104,12 @@ function place(){let c=owner||card();if(!c)return;
 /* touch body's class only on a real change: the observer below watches it, and a no-op write still counts as a change */
 function dockPad(on){if(document.body.classList.contains("calcdock")!==on)document.body.classList.toggle("calcdock",on)}
 const rec=box.querySelector(".crec");rec.onclick=()=>{if(window.RECIPES&&RECIPES.open)RECIPES.isOpen()?RECIPES.close():RECIPES.open()};
-function open(byItself){rec.hidden=!(window.RECIPES&&RECIPES.open);if(!isOpen){ex="";done=false;paint()}isOpen=true;auto=byItself;box.hidden=false;place();sync()}
+function open(byItself){rec.hidden=!(window.RECIPES&&RECIPES.open);const was=isOpen;if(!isOpen){ex="";done=false;paint()}isOpen=true;auto=byItself;box.hidden=false;place();sync();if(!was)fit()}
+/* task 275: opened docked, the page moves up so the answers end above the calculator; the question's first line stays below the tab bar */
+function fit(){if(!box.classList.contains("dock"))return;const c=owner||card();if(!c)return;
+  const nav=document.querySelector("nav.tabs"),nb=nav&&/sticky|fixed/.test(getComputedStyle(nav).position)?Math.max(0,nav.getBoundingClientRect().bottom):0,top=box.getBoundingClientRect().top;
+  const end=(c.querySelector(".opts")||c).getBoundingClientRect().bottom,start=(c.querySelector(".qtext")||c).getBoundingClientRect().top;
+  if(end>top-8){const d=Math.min(end-top+8,start-nb-8);if(d>0)scrollBy({top:d})}}
 function close(){if(!isOpen){owner=null;return}isOpen=false;auto=false;lastIn=false;owner=null;box.hidden=true;box.classList.remove("dock");dockPad(false);
   if(box.contains(document.activeElement))document.activeElement.blur();sync()}
 /* every Calculator button: pressed only on the one whose question the calculator is open for */

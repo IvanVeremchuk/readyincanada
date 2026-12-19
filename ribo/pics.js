@@ -212,7 +212,7 @@ const css=`.qpic{margin:12px 0 0;background:var(--card);border:1px solid var(--l
 .qinl{display:block;box-sizing:border-box;width:100%;margin:10px 0 12px;padding:10px 12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px}
 .qinl .qinlhd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:15px}
 .qinl .qpopx{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 14px;min-height:44px;font:600 14px var(--body,system-ui,sans-serif);cursor:pointer}
-.qinl .qpic,.qinl .qfig{margin:0} .qinl .qpic{border:0;padding:0;background:none} .qinl .sp{margin-top:6px;border:0;padding:0;background:none}
+.qinl{scroll-margin-top:110px} .qinl .qpic,.qinl .qfig{margin:0} .qinl .qpic{border:0;padding:0;background:none} .qinl .sp{margin-top:6px;border:0;padding:0;background:none}
 .qpic figcaption{font-size:14px;color:var(--muted);margin-top:4px} .qpic.qsteps{padding:10px 10px 8px}`;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
@@ -265,7 +265,11 @@ function openPop(btn,q){closePop();const miss=btn.closest("details.miss"),card=b
   popBtn=btn;btn.setAttribute("aria-expanded","true");btn.setAttribute("aria-controls",pop.id);
   pop.querySelector(".qpopx").onclick=()=>{const b=popBtn;closePop();if(b)b.focus({preventScroll:true})};
   pop.querySelectorAll(".sp").forEach(x=>{if(x.STEP&&x.STEP.play&&!x.classList.contains("all"))x.STEP.play()});
-  const r=pop.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.7)pop.scrollIntoView({block:"start",behavior:"smooth"})}
+  // task 275: never under the sticky tab bar: the question's first line (or, if the question is long, the panel's own title and Close) sits just below it
+  const nav=document.querySelector("nav.tabs"),nb=nav&&/sticky|fixed/.test(getComputedStyle(nav).position)?Math.max(0,nav.getBoundingClientRect().bottom):0;
+  const r=pop.getBoundingClientRect(),lead=miss?miss.querySelector("summary"):card.querySelector(".qtext"),lt=lead?lead.getBoundingClientRect().top:r.top;
+  const top=r.top-lt<innerHeight*.4?lt:r.top;
+  if(r.top<nb+4||r.top>innerHeight*.7)scrollBy({top:top-nb-8,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
 addEventListener("hashchange",closePop);
 function helpBtn(host,q){const tx=host.closest(".qcard")&&host.closest(".qcard").querySelector(".qtext")||host.closest("details.miss")&&host.closest("details.miss").querySelector(".mq");
   if(!tx||host.closest("#mockUI")||tx.querySelector(".qhelp")||!helpNode(q))return;

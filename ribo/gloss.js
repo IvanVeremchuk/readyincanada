@@ -48,7 +48,10 @@ const STOP=new Set(["building","equipment","stock","registered","limit","premium
   "deemed","baggage","vacant","vacancy","cyber","cargo","word","honours","prudent","coerce","priority","terminate","tail","a rented car","level 1","trust funds","short form",
   "a zoomable map","floaters","contents","dwelling","occurrence","one accident","two policies","overland","sewer","ground water","fault"]);
 const PART=new Set(["peril","hazard","burglary","robbery","obligee","surety","claims-made","first-party","third-party"]);
-const GATE={required:/co-?insurance|coinsurance/i,carried:/co-?insurance|coinsurance/i};   // everyday words: only where co-insurance is the subject
+const GATE={required:/co-?insurance|coinsurance/i,carried:/co-?insurance|coinsurance/i,   // everyday words: only where co-insurance is the subject
+  // words with a second meaning in the question bank: the auto policy's line only where the block is about it (task 276)
+  "pro rata":/cancel|refund/i,cancellation:/OAP 1|auto|short rate|pro rata|registered mail|Statutory Condition/i,certificate:/automobile|OAP 1|described|auto policy|your car/i};
+const gateOf=w=>{const k=w.toLowerCase();return GATE[k]||GATE[k.replace(/s$/,"")]||GATE[k.replace(/es$/,"")]};   // plurals use their singular's gate
 const SKIP="h1,h2,h3,h4,h5,svg,script,style,textarea,input,select,option,abbr,a,button,label,summary,nav,code,title,.sr,.abx,.abtip,.qfig,.figdef,.fgb,.spx,.opts[data-noabbr],#fcard,#v-laws,#v-sources,[data-nogloss],.wy,.k";
 const WHOLE=".sp,.explain,.qtext,.opt,.mbody,.legend,.wn";   // a picture, an explanation, a question or one answer is one block
 const BLOCK="p,li,td,th,dd,figcaption,div";
@@ -64,6 +67,8 @@ function build(){FORMS=new Map();
       if(!FORMS.has(k))FORMS.set(k,e);
       if(/[^s]s$/.test(k)&&k.length>5&&!FORMS.has(k.slice(0,-1)))FORMS.set(k.slice(0,-1),e)})});   // "Statutory conditions" also names "statutory condition"
   ["required","carried"].forEach(k=>{const e=GLOSSARY.all().find(x=>x.name==="Insurance "+k);if(e)FORMS.set(k,e)});
+  // the short way the text often says a term whose entry has the full name (task 266 list): the same glossary line
+  [["income replacement","Income Replacement Benefit"],["catastrophic","Catastrophic impairment"]].forEach(([k,n])=>{const e=GLOSSARY.all().find(x=>bare(x.name.replace(/^.*:\s*/,"")).toLowerCase()===n.toLowerCase()||bare(x.name).toLowerCase()===n.toLowerCase());if(e&&!FORMS.has(k))FORMS.set(k,e)});
   const keys=[...FORMS.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/'/g,"['’]").replace(/-/g,"[- ]?"));
   RE=new RegExp("(?<![\\w-])("+keys.join("|")+")(?:s|es)?(?![\\w-])","gi")}
 const seen=new WeakMap();
@@ -73,7 +78,7 @@ function doText(tn){const p=tn.parentElement;if(!p||p.closest(SKIP))return;if(p.
   const s=tn.nodeValue;if(!s||s.length<4)return;RE.lastIndex=0;if(!RE.test(s))return;RE.lastIndex=0;
   const block=p.closest(WHOLE)||p.closest(BLOCK)||p,bt=block.textContent;let done=seen.get(block);if(!done){done=new Set();seen.set(block,done)}
   const frag=document.createDocumentFragment();let last=0,m,any=false;
-  while((m=RE.exec(s))){const w=m[0],e=entryOf(m[1]);if(!e||done.has(e))continue;const g=GATE[m[1].toLowerCase()];if(g&&!g.test(bt))continue;
+  while((m=RE.exec(s))){const w=m[0],e=entryOf(m[1]);if(!e||done.has(e))continue;const g=gateOf(m[1]);if(g&&!g.test(bt))continue;
     if(bt.includes(e.meaning.slice(0,30)))continue;   // the glossary line itself is here
     if(/^coverage [a-h]$/i.test(m[1])&&e.d==="hab"&&/\bCGL\b/.test(bt))continue;   // a CGL coverage letter, not a home one
     frag.append(s.slice(last,m.index));const a=document.createElement("abbr");a.className="ab gl";a.title=e.meaning;a.dataset.g=e.name;a.textContent=w;frag.append(a);

@@ -37,6 +37,10 @@ function about(ps,text){if(!text)return -1;let best=-1,bs=0,tie=false;
     if(s>bs){bs=s;best=k;tie=false}else if(s&&s===bs&&p.g!==ps[best].g)tie=true});
   return tie&&bs<2?-1:best}
 function wire(box,q,path){if(!box||box.__fm)return;box.__fm=1;const ps=parts(box,q&&q.d);if(!ps.length)return;
+  // task 275: a tap anywhere on a box is the box's: no abbreviation or glossary link inside it (their tap opened the side panel instead);
+  // the spelled-out name stays as plain text, and neither helper may add them again
+  box.setAttribute("data-noabbr","");box.setAttribute("data-nogloss","");
+  ps.forEach(p=>p.el.querySelectorAll("abbr").forEach(a=>a.replaceWith(document.createTextNode(a.textContent))));
   const def=document.createElement("div");def.className="figdef";def.setAttribute("aria-live","polite");def.hidden=true;
   const hint=document.createElement("p");hint.className="fighint";hint.textContent=matchMedia("(hover:hover)").matches?"Point at or click a box for its meaning.":"Tap a box for its meaning.";
   const acts=box.querySelector(":scope > .acts");box.insertBefore(hint,acts);box.insertBefore(def,acts);

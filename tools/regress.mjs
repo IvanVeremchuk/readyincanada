@@ -2401,6 +2401,53 @@ const FEATURES = {
     const t = await p.evaluate(() => { const a = document.querySelector("#quiz .fb .explain abbr.gl"), sd = document.getElementById("side"); return { open: !!sd && !sd.hidden && sd.getClientRects().length > 0, has: !!sd && sd.textContent.replace(/\s+/g, " ").includes(a.title.slice(0, 60)), word: a.textContent }; });
     if (!t.open || !t.has) bad(`a tap on "${t.word}" does not open its glossary line: ${JSON.stringify(t)}`);
   },
+  // task 275 (phone QA of d411d18): a tap in the middle of a map box that holds an abbreviation updates the strip (no side panel);
+  // the "?" panel opens with its title and Close below the sticky tab bar; the docked calculator (a short band; the tab bar scrolls away while it is open) hides no answer
+  "Phone: map box taps win, the ? panel stays below the tab bar, the calculator leaves the answers readable": async (p, s, bad) => {
+    if (!isPhone(s)) return;
+    await go(p, "#practice");
+    const k = await p.evaluate(() => { const q = Q.concat(MQ).find(q => { const r = ruleFor(q); return r && r[1] === "Who regulates what"; }); if (!q) return null; deck = [q]; i = 0; answered = false; figSeen.clear(); render(); return (q.a + 1) % q.o.length; });
+    if (k == null) return bad("no question with the regulators map");
+    await tap(p, s, `#quiz .opts .opt[data-oi="${k}"]`); await W(600);
+    const box = await p.evaluate(() => { const ps = [...document.querySelectorAll("#quiz .qfig .fmk")], f = ps.find(x => /^FSRA/.test(x.textContent.trim()));
+      if (!f) return null; f.scrollIntoView({ block: "center" }); const r = f.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, abbr: document.querySelectorAll("#quiz .qfig .fmk abbr").length }; });
+    if (!box) return bad("no FSRA box on the regulators map");
+    if (box.abbr) bad(`${box.abbr} abbreviation links are still inside the map boxes`);
+    await W(300); const c = await p.evaluate(() => { const f = [...document.querySelectorAll("#quiz .qfig .fmk")].find(x => /^FSRA/.test(x.textContent.trim())), r = f.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await p.touchscreen.tap(c.x, c.y); await W(400);
+    const r = await p.evaluate(() => { const sd = document.getElementById("side"), d = document.querySelector("#quiz .qfig .figdef"); return { side: !!sd && !sd.hidden && sd.getClientRects().length > 0, def: d && !d.hidden ? d.textContent.slice(0, 40) : "" }; });
+    if (r.side || !/^FSRA/.test(r.def)) bad(`a tap in the middle of the FSRA box: ${JSON.stringify(r)}`);
+    // the "?" panel: open it with the question low on the screen; its title and Close end up below the sticky tab bar and can be tapped
+    await go(p, "#practice");
+    const ok = await p.evaluate(() => { const q = MQ.find(q => /^Your client \(Car A\) is turning left at an intersection/.test(q.q)); if (!q) return false; deck = [q]; i = 0; answered = false; render(); return true; });
+    if (!ok) return bad("the left-turn question (a tall ? picture) is gone");
+    await tap(p, s, "#quiz .opts .opt"); await W(400);
+    if (!(await p.$("#quiz .qhelp"))) return bad('no "?" on the left-turn question');
+    await p.evaluate(() => { const c = document.querySelector("#quiz .qcard"); scrollTo(0, scrollY + c.getBoundingClientRect().top - innerHeight * 0.8); });
+    await W(300); await tap(p, s, "#quiz .qhelp"); await W(1200);
+    const h = await p.evaluate(() => { const nav = document.querySelector("nav.tabs").getBoundingClientRect().bottom, hd = document.querySelector("#quiz .qinl .qinlhd"), x = document.querySelector("#quiz .qinl .qpopx");
+      if (!hd) return null; const a = hd.getBoundingClientRect(), b = x.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return { nav: Math.round(nav), top: Math.round(a.top), closeIn: b.top >= nav - 1 && b.bottom <= innerHeight, hit: !!hit && (hit === x || x.contains(hit)) }; });
+    if (!h) return bad("the ? panel did not open");
+    if (h.top < h.nav - 1 || !h.closeIn || !h.hit) bad(`the ? panel's title and Close: ${JSON.stringify(h)}`);
+    // the calculator on a phone: one short band across the bottom; the answers end above it (or, if they can't all fit, the question has reached the tab bar)
+    await go(p, "#practice");
+    await p.evaluate(() => { const m = Q.find(q => /^Your client is 0% at fault/.test(q.q) && CALC.needsMath(q.q, q.o)) || Q.find(q => CALC.needsMath(q.q, q.o)); setMode("practice"); deck = [m]; i = 0; answered = false; render(); });
+    await W(400);
+    if (!(await p.$("#quiz .calcbtn"))) return bad("no Calculator button on a math question");
+    await p.evaluate(() => { const c = document.querySelector("#quiz .qcard"); scrollTo(0, scrollY + c.getBoundingClientRect().top - 120); });
+    await tap(p, s, "#quiz .calcbtn"); await W(500);
+    const cb = await p.evaluate(() => { const b = document.querySelector(".calc:not([hidden])"); if (!b) return null; const r = b.getBoundingClientRect(), nav = document.querySelector("nav.tabs").getBoundingClientRect().bottom;
+      const os = [...document.querySelectorAll("#quiz .opts .opt")].map(o => o.getBoundingClientRect()), qt = document.querySelector("#quiz .qtext").getBoundingClientRect().top;
+      return { w: Math.round(r.width), h: Math.round(r.height), iw: innerWidth, top: Math.round(r.top), end: Math.round(Math.max(...os.map(o => o.bottom))), qt: Math.round(qt), nav: Math.round(nav),
+        covered: os.filter(o => o.bottom > r.top + 1 && o.top < r.bottom).length }; });
+    if (!cb) return bad("the calculator did not open");
+    if (cb.w < cb.iw - 24 || cb.h > 280) bad(`the docked calculator is ${cb.w} x ${cb.h} on a ${cb.iw} px screen`);
+    if (cb.covered || cb.qt < 0) bad(`the docked calculator hides ${cb.covered} answers, or the question's first line is off screen: ${JSON.stringify(cb)}`);
+    if (await p.evaluate(() => getComputedStyle(document.querySelector("nav.tabs")).position) !== "static") bad("the tab bar still sticks while the calculator is docked");
+    await tap(p, s, ".calc .cx"); await W(300);
+    if (await p.evaluate(() => getComputedStyle(document.querySelector("nav.tabs")).position) !== "sticky") bad("the tab bar does not stick again once the calculator is closed");
+  },
   "Practice: Where this fits maps tap to their glossary line": async (p, s, bad) => {
     await go(p, "#practice");
     const pick = await p.evaluate(() => { const qs = Q.concat(MQ).filter(q => { const r = ruleFor(q); return r && r[1] === "Six principles to know by name" && whyNot(q); });
