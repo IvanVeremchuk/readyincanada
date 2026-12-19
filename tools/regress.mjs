@@ -1761,16 +1761,22 @@ const FEATURES = {
         if (!f || f.name !== name) out.bad.push(`"${word}" in the text does not find ${name}`);
         if (!/\((?:[^()]|\([^()]*\))*(OAP 1|SABS s\.|Reg\. 991 s\.|Lesson \d)(?:[^()]|\([^()]*\))*\)\.$/.test(e.meaning)) out.bad.push(name + ": its line ends with no cite");
         if (/\bshares?\b|proportion/i.test(e.meaning)) out.bad.push(name + ": says share or proportion");
-        if (e.meaning.split(/\s+/).length > 45) out.bad.push(name + ": " + e.meaning.split(/\s+/).length + " words"); });
+        if (e.meaning.split(/\s+/).length > 50) out.bad.push(name + ": " + e.meaning.split(/\s+/).length + " words"); });
+      // after the fact-check of 63d43f8: each consequence sits under the cite that says it; the one-benefit rule is in; no "only" about commission
+      const M = n => GLOSSARY.find(n).meaning;
+      if (!/void it\) or refuse the claim \(Lesson 1; the Laws page at OAP 1, 4\.3 defines material: /.test(M("Misrepresentation"))) out.bad.push("Misrepresentation: the consequence is not under Lesson 1's cite: " + M("Misrepresentation"));
+      if (!/not paid if the person chose income replacement or caregiver instead \(SABS s\. 12 \(1\), \(3\)\)\.$/.test(M("Non-earner"))) out.bad.push("Non-earner: the choose-one rule is missing");
+      if (/\bonly\b/i.test(M("Commission")) || !/^Paid by the insurer to the broker; .*money that belongs to the brokerage may go from the trust account to its general account \(Practice explanation on consideration; Reg\. 991 s\. 16 \(4\), para\. 5\)\.$/.test(M("Commission"))) out.bad.push("Commission: " + M("Commission"));
       [["income replacement", "Income Replacement Benefit"], ["catastrophic", "Catastrophic impairment"]].forEach(([w, n]) => { const f = forms.get(w); if (!f || f.name !== n) out.bad.push(`"${w}" does not find ${n}`); });
       // the same word, two meanings: [text, the entry it must link, or "" for none]
       const box = document.createElement("div"); box.id = "t276"; document.querySelector("#v-practice").appendChild(box);
       const T = [["Trip cancellation pays the non-refundable costs when she cannot travel.", "Trip cancellation"], ["Her travel policy has cancellation cover.", ""], ["Under OAP 1 the insurer must send its notice of cancellation by registered mail.", "Cancellation (auto policy)"],
         ["The landlord asks the tenant for a certificate of insurance naming the landlord.", ""], ["RIBO may revoke the broker's certificate of registration.", ""], ["His trailer is not shown on his Certificate, but his car is.", "Certificate (auto policy)"],
-        ["Both policies cover the loss, so the two insurers pay pro rata by their limits.", ""], ["When the insurer cancels, the refund is pro-rata.", "Pro-rata"], ["When she cancels, the refund is short rate.", "Short-rate"],
-        ["The adjuster, not the broker, decides coverage.", "Adjuster"], ["She has the optional non-earner benefit.", "Non-earner"], ["The injury is catastrophic.", "Catastrophic impairment"]];
+        ["Both policies cover the loss, so the two insurers pay pro rata by their limits.", ""], ["When the insurer cancels an auto policy, the refund is pro-rata.", "Pro-rata"], ["When the insurer cancels, the refund is pro-rata.", ""], ["When she cancels, the refund is short rate.", "Short-rate"],
+        ["The adjuster, not the broker, decides coverage.", "Adjuster"], ["Statutory Condition 5 of the home policy sets how notice of cancellation is given, by registered mail.", ""], ["Pro-rata billing is charging by exact days of cover; a negative option is not a cancellation.", ""], ["She has the optional non-earner benefit.", "Non-earner"], ["The injury is catastrophic.", "Catastrophic impairment"]];
       T.forEach(([t]) => { const q = document.createElement("p"); q.textContent = t; box.appendChild(q); }); GLOSSLINK.run(box);
-      [...box.children].forEach((q, i) => { const a = q.querySelector("abbr.gl"), got = a ? a.dataset.g : "", want = T[i][1];
+      const WATCH = new Set(NEW.map(x => x[0]).concat("Trip cancellation", "Catastrophic impairment"));   // other glossary words in a test line do not matter
+      [...box.children].forEach((q, i) => { const a = [...q.querySelectorAll("abbr.gl")].find(x => WATCH.has(x.dataset.g)), got = a ? a.dataset.g : "", want = T[i][1];
         if (got !== want) out.bad.push(`"${T[i][0].slice(0, 44)}…" links "${got}", not "${want}"`);
         else if (a && a.title !== GLOSSARY.find(want).meaning) out.bad.push(want + ": the link's line is not the glossary's"); });
       box.remove(); return out; }, NEW);

@@ -144,15 +144,15 @@ const TERMS={
  shortrate:["Short-rate","when you cancel, the premium you owe includes the insurer's handling costs (OAP 1, 1.7.1)"],
  prorata:["Pro-rata","when the insurer cancels, you pay only for the days you were covered: half the period over means half the premium (OAP 1, 1.7.2)"],
  negl:["Negligence","carelessness that causes harm to someone (the Laws page's plain words at OAP 1, 2.2.4)"],
- misrep:["Misrepresentation","a false statement to the insurer; if material (important enough to change its decision), the insurer can void the policy or refuse the claim (the Laws page at OAP 1, 4.3; Lesson 1)"],
+ misrep:["Misrepresentation","a false statement to the insurer about an important fact; the insurer can treat the policy as if it never existed (void it) or refuse the claim (Lesson 1; the Laws page at OAP 1, 4.3 defines material: important enough to change the insurer's decision)"],
  nondisc:["Non-disclosure","hiding an important fact from the insurer, which can then treat the policy as if it never existed (void it) or refuse the claim (Lesson 1)"],
  attcare:["Attendant care","one of the three standard accident benefits: it helps pay for an aide or attendant to look after you (OAP 1, 4.1.1)"],
  adjuster:["Adjuster","the person who checks the claim for the insurer and decides coverage; the broker never promises coverage (Lesson 7)"],
- nonearn:["Non-earner","an optional accident benefit for a complete inability to carry on a normal life: not for the first 4 weeks, not before age 18, not more than 104 weeks after the accident (SABS s. 12 (1), (3))"],
+ nonearn:["Non-earner","an optional accident benefit for a complete inability to carry on a normal life: not for the first 4 weeks, not before age 18, not more than 104 weeks after the accident; not paid if the person chose income replacement or caregiver instead (SABS s. 12 (1), (3))"],
  caregiv:["Caregiver","an optional accident benefit for the unpaid primary caregiver who lived with a person in need of care and now has a substantial inability to give that care (SABS s. 13 (1))"],
  rebate:["Rebate","giving a client back all or part of the premium the policy sets: misconduct. A dividend, bonus, profit or savings the policy provides for is allowed (Reg. 991 s. 15 (1), para. 4)"],
  induce:["Inducement","a payment, allowance, gift or thing of value offered to get someone to insure: misconduct (Reg. 991 s. 15 (1), para. 3)"],
- commiss:["Commission","the brokerage's own earned money on a premium; only it may be moved from the trust account to its general account (Reg. 991 s. 16 (4), para. 5)"]};
+ commiss:["Commission","paid by the insurer to the broker; once earned it is the brokerage's own money, and money that belongs to the brokerage may go from the trust account to its general account (Practice explanation on consideration; Reg. 991 s. 16 (4), para. 5)"]};
 const THINK=[
 ["Q",5,"earned $20 million in premiums",["lossratio"],
  ["Loss ratio = claims ÷ premiums.","$14 million ÷ $20 million = 0.70, so 70%."],
