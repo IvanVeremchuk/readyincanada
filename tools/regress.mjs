@@ -268,8 +268,9 @@ const FEATURES = {
     await p.emulateMedia({ media: "print" });
     if ((await col()) === "0)") bad("answers hidden in print");
     if (await p.evaluate(() => document.querySelector(".intro").getBoundingClientRect().height > 0)) bad("the screen-only intro shows in print");
-    // task 194: the sheet still prints on two pages, Letter and A4; the added deadlines are tested like the others, after the older rows
-    if (!isPhone(s)) for (const format of ["Letter", "A4"]) { const pdf = (await p.pdf({ format })).toString("latin1"), pages = (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length; if (pages !== 2) bad(`the night-before sheet prints on ${pages} ${format} pages`); }
+    // task 194: the sheet prints in a few pages, Letter and A4; the added deadlines are tested like the others, after the older rows.
+    // Task 255 follow-up: the web page comes first, so up to 3 pages is fine (it was held at 2 until the Section 5 rows got "or as soon as possible if unable")
+    if (!isPhone(s)) for (const format of ["Letter", "A4"]) { const pdf = (await p.pdf({ format })).toString("latin1"), pages = (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length; if (pages < 1 || pages > 3) bad(`the night-before sheet prints on ${pages} ${format} pages`); }
     { const m = await p.evaluate(() => [...document.querySelectorAll(".more tr")].filter(r => r.querySelector(".ans")).length); if (m < 15) bad(`only ${m} of the added deadline rows have a hidden answer`); }
     // task 218 fact check (OAP 1 s. 4.2.1; RIB Act s. 1): attendant care counts from its own form, the 10-business-day bought benefits have their own row,
     // and no 8+ word quote of the Act's agent definition
