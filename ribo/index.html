@@ -2473,7 +2473,8 @@ function bigSelect(id,quiet){bigSel=id;const box=$("#bigmap"),panel=$("#bigpanel
   const selBtn=box.querySelector(".node.sel");if(selBtn)selBtn.after(panel);   // explanation right under the tapped item (task 284)
   const n=NODES[id];panel.innerHTML=`<h3>${n[1]}${n[2]?' <span class="pdf">PDF</span>':""}</h3><p>${n[3]}</p><p class="cap"><b>Learn it:</b> ${n[5]}</p><div class="links">${lit.map(o=>`<button type="button" data-go="${o}">${NODES[o][1]}</button>`).join("")}</div>`;
   panel.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>bigSelect(b.dataset.go));
-  if(!quiet&&!box.closest("[hidden]")){const r=panel.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)panel.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}}
+  if(!quiet&&!box.closest("[hidden]")){const r=panel.getBoundingClientRect(),bar=document.querySelector("nav.tabs"),top=Math.max(0,bar?bar.getBoundingClientRect().bottom:0)+8;   // room for the sticky tab bar
+    panel.style.scrollMarginTop=top+"px";if(r.bottom>innerHeight||r.top<top)panel.scrollIntoView({block:r.top<top||r.height>innerHeight-top?"start":"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}}
 renderBig();
 $("#toBig").onclick=()=>{location.hash="#map";setTimeout(()=>{$("#big").scrollIntoView({block:"start"})},60)};
 

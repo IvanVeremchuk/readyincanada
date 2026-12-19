@@ -3026,6 +3026,11 @@ const FEATURES = {
         return { sel: b.classList.contains("sel"), next: b.nextElementSibling === pn, h3: (pn.querySelector("h3") || {}).textContent || "", name: b.textContent, top: Math.round(r.top), bot: Math.round(r.bottom), vh: innerHeight, nav: Math.round(Math.max(0, nav)), sw: document.documentElement.scrollWidth, iw: innerWidth }; }, id);
       if (!m.sel || !m.next || !m.h3 || !m.name.startsWith(m.h3.replace(/ PDF$/, "").trim()) || m.top < m.nav || m.bot > m.vh || m.sw > m.iw) bad(`Map ${id}: the line is not right under the tapped item, on screen: ${JSON.stringify(m)}`);
     }
+    // QA: Complaints tapped right after Claims, with no scroll between: its line's heading is below the tab bar, not under it
+    await tap(p, s, '#bigmap .node[data-node="complain"]'); await W(900);
+    { const m = await p.evaluate(() => { const pn = document.getElementById("bigpanel"), h = pn.querySelector("h3"), nav = document.querySelector("nav.tabs").getBoundingClientRect().bottom;
+        return { h3: (h || {}).textContent || "", top: h ? Math.round(h.getBoundingClientRect().top) : -1, bot: h ? Math.round(h.getBoundingClientRect().bottom) : -1, nav: Math.round(Math.max(0, nav)), vh: innerHeight }; });
+      if (!/^Complaints/.test(m.h3) || m.top < m.nav || m.bot > m.vh) bad(`Map: Complaints after Claims, the heading is not on screen below the tab bar: ${JSON.stringify(m)}`); }
   },
   "Calculator: drag it by its head, it stays on screen and keeps its spot": async (p, s, bad) => {
     await go(p, "#practice");
