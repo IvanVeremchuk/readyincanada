@@ -1311,6 +1311,7 @@ const FEATURES = {
       out.after = nx.disabled; const right0 = right;
       scrollTo(0, document.body.scrollHeight); await Wt(200);   // from the bottom of the page
       nx.click(); await Wt(400);
+      for (let k = 0, y = -1; k < 16 && y !== scrollY; k++) { y = scrollY; await Wt(100); }   // let a smooth scroll settle (a busy machine is slower)
       const c = $("#quiz .qcard").getBoundingClientRect(), nb = document.querySelector("nav.tabs").getBoundingClientRect().bottom;
       out.n2 = cn.textContent; out.inView = c.top >= nb - 1 && c.bottom <= innerHeight + 1;
       const top = Math.min(cn.getBoundingClientRect().top, c.top);   // the counter with its arrows and the question card, centred together
@@ -2166,7 +2167,7 @@ const FEATURES = {
     for (const k of ["C", "(", "5", "0", "0", "0", "−", "5", "0", "0", ")", "×", "2", "5", "%", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
     await W(150); a = await st();
     if (a.res !== "1,125") bad(`(5000 − 500) × 25% = shows "${a.res}"`);
-    if (!isPhone(s)) { await p.click(".calc .chead span"); await p.keyboard.press("c"); await p.keyboard.type("2*(3+4)*(1-5)"); await p.keyboard.press("Enter"); await W(150); a = await st();
+    if (!isPhone(s)) { await p.click(".calc .cres"); await p.keyboard.press("c"); await p.keyboard.type("2*(3+4)*(1-5)"); await p.keyboard.press("Enter"); await W(150); a = await st();
       if (a.res !== "-56" && a.res !== "−56") bad(`typed 2*(3+4)*(1-5) Enter, the calculator shows "${a.res}"`); }
     const kh = await p.evaluate(() => [...document.querySelectorAll('.calc [data-k="("], .calc [data-k=")"]')].map(b => Math.round(b.getBoundingClientRect().height)));
     if (kh.length !== 2 || kh.some(h => h < 36)) bad(`bracket keys: ${JSON.stringify(kh)}`);
@@ -2680,6 +2681,41 @@ const FEATURES = {
   },
   // task 268: the calculator moves by its head (the handle, or the whole head), stays on screen, keeps its spot through a resize, the next question
   // and a reload (this visit), a double-click on the handle puts it back; docked on a phone it moves only up and down; arrow keys move it too
+  "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
+    // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
+    await go(p, "#laws");
+    await p.evaluate(() => LAWS.open("fdr", "lw-fdr-top")); await W(2200);
+    if (!(await p.$("#lw-fdr-top .lw-fdr-mtc button"))) bad("Most tested did not open");
+    else for (let i = 0; i < 6; i++) {
+      await tap(p, s, `#lw-fdr-top .lw-fdr-mtc button[data-i="${i}"]`); await W(3200);
+      const o = await p.evaluate(() => { const svg = document.querySelector("#lw-fdr-top .lw-fdr-mtp svg"), hs = [...svg.querySelectorAll(".lw-fdr-hit")], ts = [...svg.querySelectorAll(".lw-fdr-ct")];
+        const after = ts.every(t => hs.every(h => h.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING));
+        const on = hs.filter(h => h.classList.contains("on")).length;
+        const near = ts.map(t => { const r = t.getBoundingClientRect(); return Math.round(r.width) > 0 && r.top > 0; }).every(Boolean);
+        return { n: ts.length, hits: hs.length, on, after, near }; });
+      if (!o.n || !o.after || !o.near || o.on !== o.hits) bad(`crash ${i}: letters ${o.n}, stars ${o.hits} (${o.on} shown), letters above the stars ${o.after}, letters placed ${o.near}`);
+    }
+    // 2. the calculator head: handle, title, Recipes and x all inside the box
+    await go(p, "#practice");
+    await p.evaluate(() => { sessionStorage.removeItem("ribo-calc-pos"); const ms = Q.filter(q => CALC.needsMath(q.q, q.o)); setMode("practice"); deck = ms.slice(0, 3); i = 0; answered = false; render(); });
+    await W(300);
+    if (!(await p.evaluate(() => CALC.isOpen()))) { await tap(p, s, "#quiz .calcbtn"); await W(300); }
+    const c = await p.evaluate(() => { const b = document.querySelector(".calc"); if (!b) return null; const rb = b.getBoundingClientRect(), cs = getComputedStyle(b), pr = parseFloat(cs.paddingRight), pl = parseFloat(cs.paddingLeft);
+      const parts = [".cdrag", ".chead>span", ".crec", ".cx"].map(q => { const e = b.querySelector(q); if (!e || e.hidden || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { q, l: Math.round(r.left - rb.left), r: Math.round(rb.right - r.right), w: Math.round(r.width) }; }).filter(Boolean);
+      const x = b.querySelector(".cx").getBoundingClientRect(); return { parts, xw: Math.round(x.width), xh: Math.round(x.height), sw: b.scrollWidth, cw: b.clientWidth }; });
+    if (!c) bad("the calculator did not open");
+    else { const out = c.parts.filter(z => z.l < -1 || z.r < 1); if (out.length || c.sw > c.cw + 1 || c.xh < 32) bad(`the calculator head does not fit its box: ${JSON.stringify(c)}`); }
+    await p.evaluate(() => { const x = document.querySelector(".calc .cx"); if (x) x.click(); });
+    // 3. Map: a tap shows the item's line right under it, on screen
+    await go(p, "#map"); await W(300);
+    for (const id of ["fsra", "insurer", "claims"]) {
+      await p.evaluate(id => document.querySelector(`#bigmap .node[data-node="${id}"]`).scrollIntoView({ block: "center" }), id); await W(250);
+      await tap(p, s, `#bigmap .node[data-node="${id}"]`); await W(900);
+      const m = await p.evaluate(id => { const b = document.querySelector(`#bigmap .node[data-node="${id}"]`), pn = document.getElementById("bigpanel"), r = pn.getBoundingClientRect(), nav = document.querySelector("nav.tabs").getBoundingClientRect().bottom;
+        return { sel: b.classList.contains("sel"), next: b.nextElementSibling === pn, h3: (pn.querySelector("h3") || {}).textContent || "", name: b.textContent, top: Math.round(r.top), bot: Math.round(r.bottom), vh: innerHeight, nav: Math.round(Math.max(0, nav)), sw: document.documentElement.scrollWidth, iw: innerWidth }; }, id);
+      if (!m.sel || !m.next || !m.h3 || !m.name.startsWith(m.h3.replace(/ PDF$/, "").trim()) || m.top < m.nav || m.bot > m.vh || m.sw > m.iw) bad(`Map ${id}: the line is not right under the tapped item, on screen: ${JSON.stringify(m)}`);
+    }
+  },
   "Calculator: drag it by its head, it stays on screen and keeps its spot": async (p, s, bad) => {
     await go(p, "#practice");
     const ask = () => p.evaluate(() => { const ms = Q.filter(q => CALC.needsMath(q.q, q.o)); setMode("practice"); deck = ms.slice(0, 3); i = 0; answered = false; render(); });

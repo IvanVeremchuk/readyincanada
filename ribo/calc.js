@@ -20,12 +20,14 @@ const css=document.createElement("style");css.textContent=`
 .calc{position:fixed;z-index:60;width:${CW}px;box-sizing:border-box;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:8px 10px 10px}
 .calc[hidden]{display:none}
 .calc .chead{touch-action:none;cursor:grab;display:flex;justify-content:space-between;align-items:center;gap:4px;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.calc .crec{margin-left:auto;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--accent);font:600 13px var(--body);text-transform:none;letter-spacing:0;cursor:pointer}
+.calc .chead>span{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;letter-spacing:.03em}
+.calc:not(.dock) .chead:has(.crec:not([hidden]))>span{display:none}
+.calc .crec{flex:none;margin-left:auto;min-height:36px;padding:0 8px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--accent);font:600 13px var(--body);text-transform:none;letter-spacing:0;cursor:pointer}
 .calc .crec:hover{border-color:var(--accent)}
 .calc .cdrag{flex:none;min-width:36px;min-height:36px;margin:0 2px 0 -8px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);font:700 20px/1 var(--body);cursor:grab;touch-action:none}
 .calc .cdrag:hover,.calc .cdrag:focus-visible{color:var(--accent);background:var(--paper)} .calc .cdrag:focus-visible{outline:2px solid var(--accent)}
 .calc.drag,.calc.drag .chead,.calc.drag .cdrag{cursor:grabbing;-webkit-user-select:none;user-select:none} .calc.drag{box-shadow:0 12px 36px rgba(0,0,0,.24)}
-.calc .cx{border:0;background:none;color:var(--muted);font:600 18px/1 var(--body);padding:4px 6px;margin-right:-6px;cursor:pointer;border-radius:6px}
+.calc .cx{flex:none;min-width:32px;min-height:36px;border:0;background:none;color:var(--muted);font:600 18px/1 var(--body);padding:0;margin-right:-4px;cursor:pointer;border-radius:6px}
 .calc .cexpr{font:13px var(--mono);color:var(--muted);min-height:18px;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:rtl;margin-top:4px}
 .calc .cexpr span{direction:ltr;unicode-bidi:isolate}
 .calc .cres{display:block;font:600 21px var(--mono);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:28px;margin-bottom:8px;-webkit-user-select:none;user-select:none}

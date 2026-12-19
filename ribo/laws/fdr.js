@@ -122,14 +122,15 @@ function stage(it,o={}){
   svg.setAttribute("viewBox","0 0 360 240");svg.setAttribute("class",P+"svg");svg.setAttribute("role","img");
   let s=d.bg;
   cars.forEach(c=>{if(c.segs.length)s+=arrow(cat(...c.segs.map(z=>z.P.pts)),c.col)});
-  cars.forEach(c=>{s+=`<g class="${P}car"><g>${body(c)}</g>${c.lab?`<text class="${P}ct" text-anchor="middle">${c.lab}</text>`:""}</g>`});
+  cars.forEach(c=>{s+=`<g class="${P}car"><g>${body(c)}</g></g>`});
   s+=d.top||"";
   (d.hits||[]).forEach(h=>{s+=`<g transform="translate(${h[0]} ${h[1]})"><path class="${P}hit" d="${STAR}"/></g>`});
+  cars.forEach(c=>{s+=`<g class="${P}lbl">${c.lab?`<text class="${P}ct" text-anchor="middle">${c.lab}</text>`:""}</g>`});   // letters above the star (task 284)
   badges(d,it.f).forEach(b=>{s+=`<g transform="translate(${r1(b.x)} ${r1(b.y)})"><g class="${P}bd"><rect x="${r1(-b.w/2)}" y="${-b.h/2}" width="${r1(b.w)}" height="${b.h}" rx="9" fill="${b.c.col}" class="${P}bdr"/>${b.lines.map((l,i)=>`<text y="${-b.h/2+19+20*i}" text-anchor="middle" class="${P}bdt">${esc(l)}</text>`).join("")}</g></g>`});
   svg.innerHTML=s;
-  const gs=[...svg.querySelectorAll("."+P+"car")].map((g,i)=>({c:cars[i],g,rot:g.firstChild,t:g.querySelector("text"),door:g.querySelector("."+P+"door")}));
+  const ls=[...svg.querySelectorAll("."+P+"lbl")],gs=[...svg.querySelectorAll("."+P+"car")].map((g,i)=>({c:cars[i],g,l:ls[i],rot:g.firstChild,t:ls[i].querySelector("text"),door:g.querySelector("."+P+"door")}));
   const hs=[...svg.querySelectorAll("."+P+"hit")];
-  function frame(t){gs.forEach(e=>{const p=pose(e.c,t),a=p.a*Math.PI/180;e.g.setAttribute("transform",`translate(${r1(p.x)} ${r1(p.y)})`+(e.c.s!==1?` scale(${e.c.s})`:""));e.rot.setAttribute("transform",`rotate(${r1(p.a)})`);
+  function frame(t){gs.forEach(e=>{const p=pose(e.c,t),a=p.a*Math.PI/180,tr=`translate(${r1(p.x)} ${r1(p.y)})`+(e.c.s!==1?` scale(${e.c.s})`:"");e.g.setAttribute("transform",tr);e.l.setAttribute("transform",tr);e.rot.setAttribute("transform",`rotate(${r1(p.a)})`);
       if(e.t){e.t.setAttribute("x",r1(-4*Math.cos(a)));e.t.setAttribute("y",r1(-4*Math.sin(a)+4.3))}
       if(e.door){const k=Math.min(1,Math.max(0,(t-e.c.door[0])/(e.c.door[1]-e.c.door[0])));e.door.setAttribute("transform",`translate(5 -8.5) rotate(${r1(60*k)})`)}});
     hs.forEach((h,i)=>h.classList.toggle("on",t>=((d.hits[i][2]==null?1:d.hits[i][2])-1e-6)))}
@@ -518,7 +519,7 @@ const CSS=`
 .${P}cop{fill:var(--accent)} .${P}copa{stroke:var(--accent);stroke-width:3.4;stroke-linecap:round}
 .${P}arr{fill:none;stroke-width:2.6;stroke-dasharray:6 5;stroke-linecap:round;opacity:.7} .${P}arrh{opacity:.85}
 .${P}body{stroke:var(--card);stroke-width:1.3} .${P}gl{fill:var(--card);opacity:.85} .${P}gl2{opacity:.5} .${P}lamp{fill:var(--warn-soft)} .${P}door{stroke:var(--card);stroke-width:.8}
-.${P}ct{font:800 12px var(--display);fill:var(--card);pointer-events:none}
+.${P}ct{font:800 12px var(--display);fill:var(--card);pointer-events:none} .${P}lbl .${P}ct{paint-order:stroke;stroke:#1b2330;stroke-width:2.6px;stroke-linejoin:round}
 .${P}hit{fill:var(--bad);stroke:var(--card);stroke-width:1.5;opacity:0;transform:scale(.2);transform-box:fill-box;transform-origin:center;transition:opacity .15s ease,transform .3s cubic-bezier(.3,1.6,.5,1)}
 .${P}hit.on{opacity:1;transform:none}
 .${P}bd{opacity:0;transform:translateY(8px) scale(.7);transform-box:fill-box;transform-origin:center;transition:opacity .3s ease,transform .35s cubic-bezier(.3,1.5,.5,1)}

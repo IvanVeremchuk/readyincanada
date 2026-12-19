@@ -358,6 +358,7 @@ g.rd-badge circle{stroke:var(--accent);stroke-width:5}
 .bigmap.focus .node.sel{opacity:1;background:var(--accent);border-color:var(--accent);color:var(--card)}
 .bigpanel{background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:2px 0 6px;display:flex;flex-direction:column;gap:6px;font-size:15px}
 .bigpanel h3{margin:0;font:800 18px var(--display)}
+.layer .nodes>.bigpanel{flex:1 0 100%;margin:2px 0 4px}
 .bigpanel .links{display:flex;flex-wrap:wrap;gap:6px}
 .bigpanel .links button{border:1px solid var(--accent);background:var(--card);color:var(--accent);border-radius:999px;padding:3px 10px;font:600 13px var(--body);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.node{transition:none}}
@@ -2465,9 +2466,10 @@ function bigSelect(id,quiet){bigSel=id;const box=$("#bigmap"),panel=$("#bigpanel
   box.classList.toggle("focus",!!id);const lit=id?linksOf(id):[];
   box.querySelectorAll(".node").forEach(b=>{b.classList.toggle("sel",b.dataset.node===id);b.classList.toggle("lit",lit.includes(b.dataset.node))});
   if(!id){box.after(panel);panel.innerHTML='<p>Tap an item above to see how it connects.</p>';return}
-  const selBtn=box.querySelector(".node.sel");if(selBtn)selBtn.closest(".layer").after(panel);   // explanation right under the tapped layer
+  const selBtn=box.querySelector(".node.sel");if(selBtn)selBtn.after(panel);   // explanation right under the tapped item (task 284)
   const n=NODES[id];panel.innerHTML=`<h3>${n[1]}${n[2]?' <span class="pdf">PDF</span>':""}</h3><p>${n[3]}</p><p class="cap"><b>Learn it:</b> ${n[5]}</p><div class="links">${lit.map(o=>`<button type="button" data-go="${o}">${NODES[o][1]}</button>`).join("")}</div>`;
-  panel.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>bigSelect(b.dataset.go))}
+  panel.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>bigSelect(b.dataset.go));
+  if(!quiet&&!box.closest("[hidden]")){const r=panel.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)panel.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}}
 renderBig();
 $("#toBig").onclick=()=>{location.hash="#map";setTimeout(()=>{$("#big").scrollIntoView({block:"start"})},60)};
 
@@ -2811,7 +2813,7 @@ buildFilters();if(!restoreRound())start();drawScores();mockBanner();route();
 if(savedMock()&&document.body.dataset.tab==="practice"){mockResumeSaved();setTimeout(mockToCard,300)}   // a reload during a mock opens on the mock, not on a Practice question
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
-<script src="topics.js?v=26"></script>
+<script src="topics.js?v=27"></script>
 <script src="tts.js?v=1"></script>
 <script src="extras.js?v=19"></script>
 <script src="side.js?v=12"></script>
@@ -2821,18 +2823,18 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="realdocs.js?v=2"></script>
 <script src="votes.js?v=2"></script>
 <script src="cardpics.js?v=1"></script>
-<script src="calc.js?v=7"></script>
+<script src="calc.js?v=8"></script>
 <script src="examday.js?v=3"></script>
 <script src="night.js?v=2"></script>
 <script src="mock/weak.js?v=2"></script>
 <script src="finalplan.js?v=2"></script>
 <script src="feedback.js?v=2"></script>
-<script src="explainers.js?v=32"></script>
+<script src="explainers.js?v=33"></script>
 <script src="think.js?v=11"></script>
 <script src="gloss.js?v=6"></script>
 <script src="figmap.js?v=2"></script>
 <script src="steps.js?v=7"></script>
-<script src="concepts.js?v=10"></script>
+<script src="concepts.js?v=11"></script>
 <script src="mathsteps.js?v=3"></script>
 <script src="procsteps.js?v=2"></script>
 <script src="icons.js?v=3"></script>
@@ -2845,7 +2847,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 <script src="laws/rib.js?v=3"></script>
 <script src="laws/reg991.js?v=5"></script>
 <script src="laws/sabs.js?v=6"></script>
-<script src="laws/fdr.js?v=9"></script>
+<script src="laws/fdr.js?v=10"></script>
 <script src="laws/fsra.js?v=2"></script>
 </body>
 </html>

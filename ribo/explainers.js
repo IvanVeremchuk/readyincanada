@@ -483,8 +483,8 @@ const EXPLAINERS=[
    on:{head:[180,28,"Other reasons"],r15:[100,90,"15 days"],rL:[100,124,"registered mail"],p5:[60,162,"5"],pL:[200,162,"in person, courier, electronic"]}},
   {say:"When the count starts. Registered mail counts as given the day after mailing, so the period starts on the second day after mailing. Courier: the day after the delivery record. Electronic: the day after it is sent. OAP 1, 1.7.3 and 1.7.4; Statutory Condition 11 (5), (5.1).",
    on:{head:[180,28,"Registered mail clock"],m0:[64,100,"mailed"],m1:[180,100,"+1 day"],m2:[296,100,"+2 days"],g1:[180,140,"counts as given"],g2:[296,140,"count starts"],line1:[180,176,"courier: day after the delivery record"],line2:[180,198,"electronic: day after it is sent"]}},
-  {say:"The refund. When the insurer cancels, you pay only for the days you were covered: pro rata. When you cancel, it is short rate: what you owe includes the insurer's handling costs. A minimum premium on the Certificate is not refunded. OAP 1, 1.7.1 and 1.7.2; Statutory Condition 11 (3), (4).",
-   on:{head:[180,28,"The refund"],d60:[90,100,"Insurer"],aft:[250,100,"You"],d60L:[90,140,"pro rata"],aftL:[250,140,"short rate"],line1:[90,162,"days covered"],line2:[250,162,"+ handling costs"]}}],
+  {say:"The refund. When the insurer cancels, you pay only for the days you were covered: “proportionate” (pro rata). When you cancel, it is short rate: what you owe includes the insurer's handling costs. A minimum premium on the Certificate is not refunded. OAP 1, 1.7.1 and 1.7.2; Statutory Condition 11 (3), (4).",
+   on:{head:[180,28,"The refund"],d60:[90,100,"Insurer"],aft:[250,100,"You"],d60L:[90,140,"proportionate"],aftL:[250,140,"short rate"],line1:[90,162,"days covered"],line2:[250,162,"+ handling costs"]}}],
  quiz:{
   q:"An insurer cancels an auto policy for a material change in risk and delivers the notice personally to the insured. What is the minimum notice?",
   o:["5 days","10 days","15 days","30 days"],a:0,
