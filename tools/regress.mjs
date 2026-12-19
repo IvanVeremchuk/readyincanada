@@ -2683,6 +2683,40 @@ const FEATURES = {
   },
   // task 268: the calculator moves by its head (the handle, or the whole head), stays on screen, keeps its spot through a resize, the next question
   // and a reload (this visit), a double-click on the handle puts it back; docked on a phone it moves only up and down; arrow keys move it too
+  // task 274: the 40 longest Practice explanations cut to the rule, the sum and one short line per wrong answer (4,411 words before);
+  // two sums link their recipe picture; and on a phone no blank band sits above the tabs when the title is hidden
+  "Practice explanations cut short: rule, sum, one line per wrong answer, a recipe link where one fits; no blank band above the tabs": async (p, s, bad) => {
+    await go(p, "#practice"); await W(500);
+    const IDS = ["xqvwe4","1yfjj5b","6o0u7x","13l6v1c","1dxv73i","28n4q6","2g3ykq","ni21r9","fzzpl6","1b0x2lw","1i5ohps","6a44ql","11vwuki","1aqjn7q","1x51btq","l21xqx","4oj0q0","q9cb3y","opdubq","1pf8c9e","1fpet9u","1vmb5jc","v51nwt","12kwhgq","rt6x7w","12ya8ie","f768xa","ktnkqv","508pnb","1ofouul","1if0gq","cecm9c","lqroy0","1vejht4","ycqqfn","u566c5","1o0ug5h","1hvpjnj","hzd9p0","nf3sez"];
+    const MR = { fzzpl6: 3, "1x51btq": 1 };
+    const r = await p.evaluate(([IDS, MR]) => { const out = { bad: [], n: 0, words: 0, links: 0, dx: 0 }, words = t => t.trim().split(/\s+/).length;
+      IDS.forEach(id => { const q = Q.find(x => x.id === id); if (!q) { out.bad.push(id + ": not found"); return; } out.n++; out.words += words(q.e);
+        const w = whyNot(q), mr = MR[id] || 0;
+        if (!w || w.items.length !== q.o.length - 1 || w.items.some(it => it.ois.length !== 1)) out.bad.push(id + ": not one line per wrong answer");
+        if (/\b(shares?|shared|proportion(s|al|ate|ately)?)\b/i.test(q.e.replace(/“[^”]*”/g, ""))) out.bad.push(id + ": says share or proportion");
+        if ((q.mr || 0) !== mr) out.bad.push(id + ": recipe " + q.mr + ", not " + mr);
+        const el = missEl(q, null, false), a = el.querySelector(".mbody .mrq a");
+        if (DCPD.ofQ(q)) { out.dx++; if (a) out.bad.push(id + ": a recipe link beside the one-bar DC-PD picture"); }
+        else if (mr) { out.links++; if (!a || +a.dataset.recipe !== mr) out.bad.push(id + ": no link to recipe " + mr); }
+        else if (a) out.bad.push(id + ": a recipe link with no recipe"); });
+      return out; }, [IDS, MR]);
+    if (r.n !== 40) bad(`${r.n} of the 40 questions found`);
+    if (r.bad.length) bad(r.bad.slice(0, 8).join("; "));
+    if (r.links + r.dx !== 2) bad(`${r.links} recipe links and ${r.dx} DC-PD pictures for the 2 recipe sums`);
+    if (r.words > 3100) bad(`the 40 explanations are ${r.words} words together (4,411 before the cut)`);
+    // under an answer in Practice: the main part and one line per wrong answer
+    const a = await p.evaluate(() => { const q = Q.find(x => x.id === "13l6v1c"); setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
+    await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
+    const v = await p.evaluate(() => { const fb = document.querySelector("#quiz .fb"); return { lines: fb.querySelectorAll(".wnl li").length, main: (fb.querySelector(".explain span") || {}).textContent || "", wide: document.scrollingElement.scrollWidth > innerWidth + 1 }; });
+    if (v.lines !== 3 || /Why not/.test(v.main) || !v.main || v.wide) bad(`under the answer: ${v.lines} lines for the wrong answers, main part "${v.main.slice(0, 90)}"`);
+    // phone: the tabs start at the top on every tab but Today (the title is hidden there)
+    if (isPhone(s)) for (const h of ["#map", "#practice", "#course"]) {
+      await go(p, h); await p.evaluate(() => scrollTo(0, 0)); await W(200);
+      const t = await p.evaluate(() => Math.round(document.querySelector("nav.tabs").getBoundingClientRect().top));
+      if (t > 12) bad(`${h}: the tabs start ${t}px from the top (a blank band above them)`);
+    }
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

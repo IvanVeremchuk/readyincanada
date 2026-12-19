@@ -407,6 +407,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 @media (min-width:641px){.rset>summary{display:none}}
 @media (max-width:640px){
  body:not([data-tab="plan"]) .wrap>.eyebrow,body:not([data-tab="plan"]) .wrap>h1,body:not([data-tab="plan"]) .searchbar,#v-practice>p.cap{display:none}
+ body:not([data-tab="plan"]) .wrap{padding-top:6px}body:not([data-tab="plan"]) nav.tabs{margin-top:0}   /* no blank band above the tabs when the title is hidden (task 274) */
  #nightPractice,#lastPractice{display:none}body.exam3 #nightPractice,body.exam3 #lastPractice{display:flex;padding:10px 14px}body.exam3 #nightPractice>span,body.exam3 #lastPractice>span{display:none}
 }
 .planfold>summary,.aboutfold>summary{cursor:pointer;list-style-position:outside}.planfold>summary h2,.aboutfold>summary h2{display:inline;margin:0}.aboutfold{margin-top:28px}.planfold .pfnote,.aboutfold .pfnote{color:var(--muted);font-size:15px}
@@ -1847,7 +1848,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     d.querySelector("button").onclick=function(){d.remove()};var sb=document.querySelector(".searchbar");if(sb)sb.after(d);else document.body.prepend(d)});
 })();
 </script>
-<script src="questions.js?v=18"></script>
+<script src="questions.js?v=19"></script>
 <script src="laws/sabs-play.js?v=4"></script>
 <script src="laws/fsra-play.js?v=3"></script>
 <script src="laws/fdr-play.js?v=3"></script>
