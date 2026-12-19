@@ -22,7 +22,7 @@ const PUB=[
 ];
 const SAMPLE={url:"sample-policy.html",name:"SAMPLE home policy, part by part (not a real policy)",
   what:"Our own made-up policy from a made-up insurer, in the six-part order real wordings use: declarations, insuring agreement, definitions, coverages, exclusions, conditions.",
-  look:"Each part has a note on what the exam asks there, and the conditions part sums up Ontario's 15 statutory conditions in plain words."};
+  look:"Each part has a note on what the exam asks there, and the conditions part sums up the 15 statutory conditions Ontario sets for home policies (Insurance Act s. 148) in plain words; the auto policy has its own 13."};
 
 const css=`
 .rdocs h3{font:700 16px var(--display,inherit);margin:16px 0 6px}

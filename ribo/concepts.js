@@ -113,7 +113,7 @@ const ABL={
  "funeral":["","Funeral benefit: funeral expenses up to the amount fixed by the optional benefit.","SABS s. 27",[7]],
  "housekeeping":["","Housekeeping benefit: extra costs, up to the option amount, if you cannot do your usual housekeeping; for 104 weeks unless catastrophic.","SABS s. 23",[6]],
  "incomplete-10":["","If the application is incomplete or unsigned, the insurer must say what is missing within 10 business days. Nothing is paid until it is fixed.","SABS s. 32 (6), (8)",[],"10 business days"],
- "limits-4.3":["","Income replacement, non-earner, education, visitor and housekeeping benefits are not paid to someone who: knew or should have known they drove uninsured; drove when not authorized by law; drove a car they were excluded from; knew or should have known the car was driven without the owner's consent; made, or knew of, a material misrepresentation that got the policy issued; intentionally didn't report significant changes (1.4.1); or was convicted of a criminal offence involving operating a car.","OAP 1 s. 4.3",[3,4,6,8]],
+ "limits-4.3":["","Seven cases cut off income replacement, non-earner, education, visitor and housekeeping benefits for the person who","OAP 1 s. 4.3",[3,4,6,8],"",["knew or should have known they drove uninsured","drove when not authorized by law","drove a car they were excluded from","knew or should have known the car was driven without the owner's consent","made, or knew of, a material misrepresentation that got the policy issued","intentionally didn't report significant changes (1.4.1)","was convicted of a criminal offence involving operating a car"]],
  "payment-times":["","Payment times: 10 business days for attendant care (after the Assessment of Attendant Care Needs form) and for income replacement, non-earner, caregiver and housekeeping (after the complete application); 30 days after the complete application for death, funeral, education, visitors and personal items.","OAP 1 s. 4.2.1",[2],"10 business days"],
  "no-fault":["","No-fault: accident benefits are paid whoever caused the accident, by the insurer liable under Insurance Act s. 268 (2).","OAP 1 s. 4.1; SABS s. 2 (4)",[0,1,2,3,4,5,6,7,8]]};
 // extra steps, from the line list's own notes, shown once per question that maps to the line
@@ -141,8 +141,9 @@ const abq=q=>{try{return typeof qid==="function"?ABQ[qid(q.q)]:null}catch(e){ret
 function abGrid(on){const w=k=>on===-1?"pot":on.includes(k)?"a":"none",b=t=>`<div class="abbd">${t}</div>`;
   return b("MANDATORY")+row(MAND.map(k=>[ABBOX[k],w(k)]))+gap+b("OPTIONAL since July 1, 2026")+row([3,4,5].map(k=>[ABBOX[k],w(k)]))+'<div style="height:4px"></div>'+row([6,7,8].map(k=>[ABBOX[k],w(k)]))}
 const abChip=t=>t?`<div class="abchip">⏱ ${esc(t)}</div>`:"";
+const abList=a=>a?`<ol class="ablist" style="margin:2px 0 8px 20px;padding:0;font-size:13.5px;line-height:1.4">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:"";   // a card's list of cases, one per line (limits-4.3)
 function abSteps(q){const ids=abq(q),st=[{cap:"Since July 1, 2026, only medical, rehabilitation and attendant care stay mandatory; the other accident benefits are optional (SABS s. 2 (1.0.1))",html:abGrid(-1)}],seen=new Set();
-  const xs=[];for(const id of ids){const L=ABL[id];st.push({cap:`${L[1]} (${L[2]})`,html:abChip(L[4])+abGrid(L[3])});
+  const xs=[];for(const id of ids){const L=ABL[id];st.push({cap:`${L[1]} (${L[2]})`,html:abChip(L[4])+abList(L[5])+abGrid(L[3])});
     const X=ABX[id];if(X&&!seen.has(X[3]||id)){seen.add(X[3]||id);xs.push({cap:`${X[0]} (${X[1]})`,html:abGrid(X[2])})}}
   st.push(...xs);
   const Y=ABQX[qid(q.q)];if(Y)st.push({cap:`${Y[0]} (${Y[1]})`,html:abGrid(Y[2])});

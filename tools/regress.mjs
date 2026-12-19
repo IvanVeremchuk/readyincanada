@@ -2817,7 +2817,7 @@ const FEATURES = {
       [ll, "last-look", [/\$1,800 back, if no minimum retained premium was set/, /14 days of delivery and pay any extra premium/, /no deductible, if you are insured for them/,
         /same lane, the car in front stopped or moving forward: the car behind is 100%/, /Two cars, and two rules apply, one gives 100% and the other 0%/,
         /charged, as a result of the incident, with impaired driving/, /when the other driver is wholly or partly at fault/, /except acting as a licensed life insurance agent/,
-        /Damage − your deductible, but at most owner's deductible − your deductible/, /damage \$800: \$300/, /The local minimum, but never more than the \$200,000 Ontario minimum/]]];
+        /Damage − your deductible, but at most owner's deductible − your deductible/, /damage \$800, owner's deductible \$1,000: \$300/, /The local minimum, but never more than the \$200,000 Ontario minimum/]]];
     for (const [t, where, res] of need) for (const re of res) if (!re.test(t)) bad(`${where}: no "${re.source.replace(/\\/g, "").slice(0, 70)}"`);
     if (/In another province/i.test(ll) || /Two rules apply, one gives/.test(ll)) bad("last-look: an old line without its condition is back");
     // concepts: the fee line uses laws/reg991.js's line for s. 14 para. 8 (not quoted), not "grossly out of proportion"
@@ -2829,7 +2829,7 @@ const FEATURES = {
     // a fact-check of concepts.js against ribo/laws: each card keeps the condition word of its law line
     await go(p, "#course");
     const t = await p.evaluate(async () => (await (await fetch("concepts.js", { cache: "no-store" })).text()).replace(/\s+/g, " "));
-    const need = [/knew or should have known they drove uninsured; drove when not authorized by law;/, /or was convicted of a criminal offence involving operating a car/,
+    const need = [/"knew or should have known they drove uninsured","drove when not authorized by law",/, /"was convicted of a criminal offence involving operating a car"\]\]/,
       /qualify for more than one of income replacement, non-earner and caregiver/, /neither minor nor catastrophic: at most \$65,000 plus HST/,
       /after 104 weeks the 70% figure is at least \$185/, /up to the weekly amount the option fixes, less other income replacement assistance/,
       /the unpaid primary caregiver who lived with the person in need of care/, /30 days after the complete application for death, funeral, education, visitors and personal items/,
@@ -2865,7 +2865,7 @@ const FEATURES = {
         [/^A client wants to rent their personal car to strangers/, /excluded, except certain accident benefits \(OAP 1, 1\.8\.3\)/],
         [/^Your client's car is damaged in a collision in New York State/, /its owner or driver is identified \(OAP 1, 5\.1\.2, 5\.2\.3\)/],
         [/^What is the purpose of the deductible under Section 7/, /none for fire or lightning, if you are insured for them/],
-        [/^A client asks what the minimum limit is for uninsured automobile coverage/, /Section 5 has no minimum: it pays at most the minimum liability limit where the accident happens/],
+        [/^A client asks what the minimum limit is for uninsured automobile coverage/, /Section 5's limit is the minimum liability limit, \$200,000 in Ontario: the most it pays/],
         [/^A client's car is written off\. They still owe \$25,000/, /at most the actual cash value, less the deductible/],
         [/^A client owns a rare classic car/, /set the car's value in advance/],
         [/^OPCF 28 \(reduction of coverage for named persons\)/, /except the accident benefits the law requires \(OAP 1, 1\.3\)/],
@@ -2877,6 +2877,30 @@ const FEATURES = {
       return out; });
     const oq = await p.evaluate(async () => (await (await fetch("laws/oap.js", { cache: "no-store" })).text()).includes("All three share equally"));
     if (oq) bad('laws/oap.js: the s. 3.3.5 quiz still says "All three share equally"');
+    r.forEach(x => bad(x));
+  },
+
+  "Step pictures keep the law's condition, and no step twice (task 314)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => { const out = [], M = window.MATHSTEPS || {}, P = window.PROCSTEPS || {}, cap = (o, n) => ((o || {}).steps || [])[n] ? o.steps[n].cap : "";
+      if (!/^1\. For claims against each other/.test(cap(M.fag4a, 0))) out.push("fag4a: no 'for claims against each other'");
+      if (!/the uninsured driver is identified \(OAP 1, 5\.2\.3\)/.test(cap(M.z1hi1j, 0))) out.push("z1hi1j: no 'identified'");
+      if (!/each collision between two cars is 50\/50 \(Reg\. 668 s\. 11 \(2\)\)/.test(cap(M.ta2cmb, 0))) out.push("ta2cmb: no 'two cars'");
+      if (/95\/5 split|shared between|higher share/.test(JSON.stringify(M))) out.push("mathsteps: a split or share word is back");
+      if (/without a hearing/.test(JSON.stringify(P))) out.push("procsteps: 'without a hearing' is back");
+      if (!/or the Manager is satisfied/.test(cap(P.dgpwjk, 1)) || !/the Manager is not satisfied first/.test(cap(P["1c8v9ao"], 2))) out.push("E&O expiry: no 'Manager is satisfied'");
+      if (!/neglected, or its clients aren't protected, or trust funds were converted/.test(cap(P.bdfei8, 0))) out.push("bdfei8: the three grounds are not 'or'");
+      if (!/unless the member, in good faith, didn't get it/.test(cap(P.tnv287, 1))) out.push("tnv287: no s. 29 (1) exception");
+      Object.keys(P).forEach(k => { const t = P[k].steps.map(x => x.cap.replace(/^\d+\.\s*/, "")); if (new Set(t).size < t.length) out.push(k + ": a step twice");
+        P[k].steps.forEach((x, n) => { if (!x.cap.startsWith((n + 1) + ". ")) out.push(k + ": step " + (n + 1) + " is numbered wrong"); }); });
+      const all = Q.concat(MQ), opt = (re, o) => { const q = all.find(x => re.test(x.q)); return q && q.o.includes(o) && Object.keys((M[qid(q.q)] || {}).wrongWhy || {}).concat([(M[qid(q.q)] || {}).answer]).includes(o); };
+      if (!opt(/^A client has two home policies by mistake/, "$100,000, split between the insurers")) out.push("two home policies: option and its step key differ");
+      if (Q.some(x => /Section 5 has no minimum/.test(x.e))) out.push("the uninsured-limit explanation says 'no minimum' under a stem that asks for the minimum");
+      const lq = Q.concat(MQ).find(x => (STEPS.concept(x) || [])[0] === "ab" && /Seven cases cut off/.test(STEPS.concept(x)[1].textContent));
+      if (!lq) out.push("no accident benefits picture shows the 4.3 card"); else if (STEPS.concept(lq)[1].querySelectorAll(".ablist li").length !== 7) out.push("the 4.3 card's seven cases are not a list of 7");
+      const rd = await (await fetch("realdocs.js", { cache: "no-store" })).text();
+      if (!/15 statutory conditions Ontario sets for home policies \(Insurance Act s\. 148\)/.test(rd)) out.push("realdocs: the 15 conditions are not named as the home policy's");
+      return out; });
     r.forEach(x => bad(x));
   },
 
