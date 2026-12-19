@@ -3363,6 +3363,41 @@ const FEATURES = {
     if (ww.out.length) bad(`wrong-answer notes for options the question no longer has: ${ww.out.slice(0, 5).join("; ")}`);
   },
 
+  "Voice: Read to me starts on the question at once, never skips it, and starts at a tapped block (task 348)": async (p, s, bad) => {
+    // a learner tapped the question, then Read to me: nothing for a while, then the answers. Stand-in for Chrome: a line sent within 200 ms
+    // of a cancel is dropped (no sound, no events); "drop1" also drops the first real line; "dead" drops every line.
+    await p.addInitScript(() => { window.__said = []; window.__mode = "race"; window.__t0 = 0; let at = 0, dropped = false;
+      try { speechSynthesis.cancel = () => { at = performance.now(); };
+        speechSynthesis.speak = u => { const t = (u.text || "").trim(); if (!t) return; const now = performance.now();
+          if (__mode === "dead" || now - at < 200 || (__mode === "drop1" && !dropped && (dropped = true))) return;
+          __said.push([Math.round(now - __t0), u.text]); setTimeout(() => u.onstart && u.onstart({}), 10); setTimeout(() => u.onend && u.onend({}), 300); }; } catch (e) {} });
+    const unside = () => p.evaluate(() => { const sd = document.getElementById("side"), c = sd && sd.querySelector(".sideclose"); if (c && !sd.hidden) c.click(); });   // the side panel comes back open after a reload; on a phone it covers the read button
+    const T = async sel => { if (sel === ".gfab") { await unside(); await W(150); const vis = await p.evaluate(() => { const f = document.querySelector(".gfab"), r = f && f.getBoundingClientRect(), t = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !f ? "none" : f.hidden ? "hidden" : t && !f.contains(t) ? "covered by " + (t.id || t.className || t.tagName) : ""; }); if (vis) throw new Error(`the read button is ${vis}`); }
+      try { await tap(p, s, sel); } catch (e) { throw new Error(`can't tap ${sel}: ${String(e.message).split("\n")[0]}`); } };
+    await go(p, "#practice"); await W(300);
+    const lz = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "");
+    for (const mode of ["race", "drop1", "dead"]) {
+      const q = await p.evaluate(mode => { window.__mode = mode; __said.length = 0; if (guide.on) document.querySelector('.gbar [data-g="stop"]').click();
+        topic = "weak"; buildFilters(); start(); document.querySelector("#quiz .qcard").scrollIntoView({ block: "center" }); return riboTTS.speakable(deck[0].q); }, mode);
+      await W(300); await T("#quiz .qtext"); await W(200);
+      await p.evaluate(() => { __t0 = performance.now(); }); await T(".gfab"); await W(mode === "dead" ? 6000 : 1500);
+      const r = await p.evaluate(() => ({ said: __said.slice(), i: guide.i, paused: guide.paused, on: guide.on, stem: guide.steps.findIndex(x => x.el && x.el.matches && x.el.matches(".qtext")) }));
+      await p.evaluate(() => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); });
+      const first = r.said[0];
+      if (mode === "dead") { if (!r.on || !r.paused || r.i !== r.stem) bad(`dead: a line that can't be spoken is skipped (line ${r.i + 1}, paused ${r.paused}), not paused on`); continue; }
+      if (!first || !lz(first[1]).startsWith(lz(q).slice(0, 20))) { bad(`${mode}: the first line said is not the question: "${first ? first[1].slice(0, 50) : "nothing"}" (line ${r.i + 1})`); continue; }
+      if (first[0] > (mode === "race" ? 700 : 1300)) bad(`${mode}: the question starts ${first[0]} ms after the tap`);
+    }
+    // a tapped block is where reading starts: a lesson paragraph in the middle of the screen
+    await go(p, "#course"); await W(300);
+    const want = await p.evaluate(() => { const d = document.querySelector("details.lesson"); d.open = true; const ps = [...d.querySelectorAll(".body > p")].filter(x => x.textContent.trim().length > 60);
+      const el = ps[3] || ps[ps.length - 1]; el.id = "t348p"; el.scrollIntoView({ block: "center" }); window.__mode = "race"; __said.length = 0; return riboTTS.speakable(el.textContent.trim()); });
+    await W(300); await T("#t348p"); await W(200); await T(".gfab"); await W(1200);
+    const c = await p.evaluate(() => __said.slice(0, 1)); await p.evaluate(() => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); });
+    if (!c[0] || !lz(want).startsWith(lz(c[0][1]).slice(0, 20))) bad(`Course: Read to me does not start at the tapped paragraph: "${c[0] ? c[0][1].slice(0, 50) : "nothing"}"`);
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

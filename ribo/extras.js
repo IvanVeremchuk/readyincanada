@@ -190,19 +190,24 @@ function voiceList(){if(!synth)return[];return synth.getVoices().filter(v=>/^en[
 function pickVoice(){const vs=voiceList();if(!vs.length)return null;const want=store.get("ribo-guide-voice","");return (want&&vs.find(v=>v.name===want))||vs[0]}
 const TTS=window.riboTTS&&riboTTS.on()?riboTTS:null;   // recorded clips: null when they are switched off on this device (#tts=off)
 const speakable=riboTTS.speakable;
-// Chrome can drop an utterance sent right after cancel(): no sound and no events, so reading stalls on its first line (task 320).
-// So speaking waits a moment after a cancel, keeps the utterance referenced, and sends again one that has not started in 3 s
-// (twice with the chosen voice, then with the default voice); after that the line is skipped.
+// Chrome can drop an utterance sent soon after cancel(): no sound and no events (tasks 320, 348). So a line waits 250 ms after the last cancel
+// and stays referenced. If it hasn't started 600 ms later and nothing is queued, it was dropped: it is sent again at once, with the default voice.
+// One that is queued but silent 2.5 s later is cancelled and sent again. After three tries it reports "stalled": the reader then pauses on
+// that line (never skips it), and ▶ tries again.
 function synthCancel(){synth.cancel();synthCancel.at=Date.now()}
+const GAP=250;
 function talk(text,rate,live,onend,onerror){let tries=0,done=false;
-  const send=()=>{if(done||!live())return;const u=new SpeechSynthesisUtterance(text);u.rate=rate;const v=tries<2?pickVoice():null;if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
-    let went=false;const mine=()=>talk.u===u;
+  const send=()=>{if(done||!live())return;const wait=(synthCancel.at||0)+GAP-Date.now();if(wait>0){setTimeout(send,wait);return}
+    const u=new SpeechSynthesisUtterance(text);u.rate=rate;const v=tries<1?pickVoice():null;if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";
+    let went=false;const mine=()=>talk.u===u,more=()=>{if(++tries>2){done=true;onerror({error:"stalled"});return false}return true};
     u.onstart=()=>{went=true};
     u.onend=e=>{went=true;if(mine()&&!done){done=true;onend(e)}};
     u.onerror=e=>{went=true;if(e&&(e.error==="interrupted"||e.error==="canceled"))return;if(mine()&&!done){done=true;onerror(e)}};
     talk.u=u;if(synth.paused)synth.resume();synth.speak(u);
-    setTimeout(()=>{if(went||done||!mine()||!live())return;if(++tries>2){done=true;onerror({error:"stalled"});return}synthCancel();setTimeout(send,150)},3000)};
-  const wait=(synthCancel.at||0)+150-Date.now();if(wait>0)setTimeout(send,wait);else send()}
+    setTimeout(()=>{if(went||done||!mine()||!live())return;
+      if(!synth.speaking&&!synth.pending){if(more())send();return}   // dropped: nothing is queued, so send it again now
+      setTimeout(()=>{if(went||done||!mine()||!live())return;if(more()){synthCancel();send()}},1900)},600)};
+  send()}
 const quiet=()=>{if(synth)synthCancel();if(TTS)TTS.stop();guide.clip=false};
 // one sentence per chunk (short bits join the next one); very long sentences split at commas
 function chunksOf(t){const parts=t.match(/[^.!?;]+[.!?;]*["')]?\s*/g)||[t];const out=[];let cur="";
@@ -285,7 +290,7 @@ function speak(){if(!guide.on||guide.paused)return;const tok=++guide.token;
     // a phone with its screen locked or the page in the background: the device voice cannot speak there, so a line with no recording is skipped (only once recordings are in use).
     // On a computer the device voice does speak while the window is covered or another tab is in front, so nothing is skipped there.
     if(guide.usedClip&&document.hidden&&matchMedia("(pointer:coarse)").matches){guide.skipped++;guide.chunk=guide.chunks.length-1;next();return}
-    talk(guide.chunks[guide.chunk],guide.rate,()=>tok===guide.token&&guide.on&&!guide.paused,next,()=>setTimeout(next,300))};
+    talk(guide.chunks[guide.chunk],guide.rate,()=>tok===guide.token&&guide.on&&!guide.paused,next,e=>{if(e&&e.error==="stalled"){guide.paused=true;updBar();return}setTimeout(next,300)})};
   const s=guide.steps[guide.i],ks=guide.chunk===0?clipsFor(s):null;
   if(!ks){voice();return}
   guide.clip=true;guide.usedClip=true;bar.classList.add("rec");TTS.rate(guide.rate);
@@ -348,11 +353,11 @@ function startGuide(steps,from){if(!synth||!steps.length)return;if(solo.who)solo
   if(!TTS){if(prep())speak();return}
   // recorded clips: unlock the audio element and the device voice inside this tap, fetch the list of clips once, then start
   const st=guide.start=(guide.start||0)+1;TTS.unlock();try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}catch(e){}
-  prep();TTS.load().then(()=>{if(st!==guide.start||!guide.on||guide.paused)return;
+  prep();Promise.race([TTS.load(),new Promise(r=>setTimeout(r,300))]).then(()=>{if(st!==guide.start||!guide.on||guide.paused)return;   // a slow list of recordings doesn't hold up the first line (task 348)
     // Today changes with the date and your progress, so some of its lines can have no recording: there only the recorded lines are read, never a mix with the device voice
     if(document.body.dataset.tab==="plan"&&!guide.steps.whole){const keep=guide.steps.map((x,n)=>clipsFor(x)?n:-1).filter(n=>n>=0);
       if(keep.length){const at=keep.findIndex(n=>n>=guide.i);guide.steps=keep.map(n=>guide.steps[n]);guide.i=at<0?0:at;prep()}}
-    synthCancel();speak()})}
+    speak()})}
 /* "learn more" while reading: read the new thing, then return to the same spot */
 function detour(steps){if(!guide.on||!steps.length)return;guide.token++;quiet();
   guide.stack.push({steps:guide.steps,i:guide.i,chunk:guide.chunk});guide.steps=steps;guide.i=0;guide.paused=false;if(prep())speak()}
@@ -367,9 +372,11 @@ bar.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)retu
     else{guide.paused=true;if(guide.clip&&TTS.pause()){updBar();return}guide.token++;synthCancel();updBar()}}
   else if(g==="voice")openVoice(vp.hidden)});
 function activeView(){return document.querySelector(".view:not([hidden])")}
+let lastTap=null;document.addEventListener("pointerdown",e=>{if(!e.target.closest||e.target.closest(".gbar,.gfab,.gvoice,nav"))return;lastTap={el:e.target,t:Date.now()}},true);
 fab.onclick=()=>{const v=activeView();if(!v)return;const steps=collect(v);
   const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh"))||120;
   let from=steps.findIndex(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&el.getBoundingClientRect().bottom>top+20});
+  if(lastTap&&Date.now()-lastTap.t<120000&&v.contains(lastTap.el)){const k=steps.findIndex(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&(el===lastTap.el||el.contains(lastTap.el))});if(k>=0)from=k}   // the block tapped last (task 348)
   startGuide(steps,steps.start!=null?steps.start:from<0?0:from)};
 addEventListener("hashchange",()=>{stopGuide()});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&guide.on)stopGuide()});
