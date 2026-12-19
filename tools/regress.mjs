@@ -480,7 +480,8 @@ const FEATURES = {
   // tasks 142 and 152: step-only explainers (DCPD + Collision at 50%, fault rules as the cars move, non-earner timing,
   // insurer cancellation, uninsured car damage; the co-insurance one is one screen since task 266):
   // no "Play all steps", voice off at first, every step reachable with Next; and a matching Practice answer offers one, folded, before "Next"
-  // task 267: an explainer's voice is a speaker button "Listen" (pressed = read aloud, saved), never a "Computer voice" checkbox; it moves while a step is read
+  // task 267: an explainer's voice is a speaker button "Listen" (pressed = read aloud), never a "Computer voice" checkbox; it moves while a step is read
+  // task 361: Listen is for this player and this visit only: not saved, so a reload starts it off
   "Course: explainer voice is a Listen speaker button": async (p, s, bad) => {
     const open = id => p.evaluate(id => { const h = document.querySelector(`[data-explainer="${id}"]`); if (!h) return null;
       for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView({ block: "center" });
@@ -499,13 +500,13 @@ const FEATURES = {
     await p.evaluate(() => { window.riboVoice.say = (me, t, done) => { window.__said = t; setTimeout(done, 900); return true; }; });
     await tap(p, s, '[data-explainer="dcpd-collision-50"] .xspk'); await W(250); r = await open("dcpd-collision-50");
     const said = await p.evaluate(() => [window.__said, document.querySelector('[data-explainer="dcpd-collision-50"] .xsay').textContent]);
-    if (r.on !== "true" || !r.talk || r.saved !== true || !said[0] || said[0] !== said[1]) bad(`after Listen: ${JSON.stringify({ on: r.on, talk: r.talk, saved: r.saved, said: said[0] === said[1] })}`);
+    if (r.on !== "true" || !r.talk || r.saved || !said[0] || said[0] !== said[1]) bad(`after Listen: ${JSON.stringify({ on: r.on, talk: r.talk, saved: r.saved, said: said[0] === said[1] })}`);
     await W(1200); r = await open("dcpd-collision-50");
     if (r.talk) bad("the speaker still moves after the step was read");
-    await go(p, "#course"); r = await open("dcpd-collision-50");
-    if (r.on !== "true") bad("the Listen setting is not kept after a reload");
-    await tap(p, s, '[data-explainer="dcpd-collision-50"] .xspk'); await W(250); r = await open("dcpd-collision-50");
-    if (r.on !== "false" || r.saved !== false || r.talk) bad(`after a second tap: ${JSON.stringify(r)}`);
+    await p.reload(); await W(1200); r = await open("dcpd-collision-50");   // a real reload: going to the same #hash is not one
+    if (r.on !== "false") bad("Listen is still on after a reload: it must start off on every visit (task 361)");
+    await tap(p, s, '[data-explainer="dcpd-collision-50"] .xspk'); await W(250); await tap(p, s, '[data-explainer="dcpd-collision-50"] .xspk'); await W(250); r = await open("dcpd-collision-50");
+    if (r.on !== "false" || r.saved || r.talk) bad(`after a second tap: ${JSON.stringify(r)}`);
   },
   "Course: step-only explainers, and their link under an answer": async (p, s, bad) => {
     await go(p, "#course");
@@ -3497,6 +3498,42 @@ const FEATURES = {
       console.log(`      ${scheme}: ${r.n} pictures, smallest badge ${r.px.toFixed(1)} px, lowest letter contrast ${r.low.toFixed(1)}`);
     }
     await p.emulateMedia({ colorScheme: null });
+  },
+
+  "Explainers: nothing speaks without a Listen tap, and one sound at a time (task 361)": async (p, s, bad) => {
+    // a learner pressed Next step in "When the insurer cancels" and step 2 was read aloud with no tap: Listen had been saved on from another explainer,
+    // and a one-screen explainer further down read its steps as they lit up. Count every way the page can make a sound.
+    await p.addInitScript(() => { window.__spk = 0; window.__media = 0;
+      try { speechSynthesis.speak = u => { if ((u.text || "").trim()) window.__spk++; setTimeout(() => u.onstart && u.onstart({}), 10); setTimeout(() => u.onend && u.onend({}), 200); }; } catch (e) {}
+      const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (!/^data:/.test(this.src || "")) window.__media++; return pl.call(this).catch(() => {}); }; });
+    await go(p, "#course");
+    await p.evaluate(() => { store.set("ribo-xpl-voice-manual", true); store.set("ribo-xpl-voice", true); });   // as if Listen was used before this fix
+    await p.reload(); await W(1500);   // a real reload: going to the same #hash is not one
+    const sound = () => p.evaluate(() => ({ spk: __spk, media: __media, speaking: speechSynthesis.speaking, playing: [...document.querySelectorAll("audio,video")].filter(a => !a.paused).length }));
+    const open = id => p.evaluate(id => { const h = document.querySelector(`[data-explainer="${id}"]`); for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+      h.scrollIntoView({ block: "center" }); return (h.querySelector(".xspk") || { getAttribute: () => "" }).getAttribute("aria-pressed"); }, id);
+    if (await open("coinsurance-math") !== "false") bad("the one-screen explainer's Listen starts pressed");
+    await W(4000);   // its steps light up by themselves while in view
+    let r = await sound(); if (r.spk || r.media || r.speaking || r.playing) bad(`a one-screen explainer made a sound as its steps lit up: ${JSON.stringify(r)}`);
+    if (await open("cancel-notice") !== "false") bad("Listen starts pressed on the cancellation explainer");
+    for (let k = 0; k < 2; k++) { await tap(p, s, '[data-explainer="cancel-notice"] [data-x="next"]'); await W(600); }
+    r = await sound(); const at = await p.evaluate(() => document.querySelector('[data-explainer="cancel-notice"] .xn').textContent);
+    if (at !== "Step 3 of 7") bad(`after Next step twice: "${at}"`);
+    if (r.spk || r.media || r.speaking || r.playing) bad(`Next step made a sound with no Listen tap: ${JSON.stringify(r)}`);
+    // the learner's own tap: Listen reads this step; while it is on, Next step reads the next one; off again, Next step is silent
+    await tap(p, s, '[data-explainer="cancel-notice"] .xspk'); await W(800);
+    r = await sound(); if (!(r.spk + r.media)) bad("Listen did not read the step");
+    let n = r.spk + r.media; await tap(p, s, '[data-explainer="cancel-notice"] [data-x="next"]'); await W(800);
+    r = await sound(); if (r.spk + r.media <= n) bad("with Listen on, Next step did not read the next step");
+    await tap(p, s, '[data-explainer="cancel-notice"] .xspk'); await W(300); n = (await sound()); n = n.spk + n.media;
+    await tap(p, s, '[data-explainer="cancel-notice"] [data-x="next"]'); await W(800);
+    r = await sound(); if (r.spk + r.media > n || r.speaking) bad("with Listen off again, Next step still made a sound");
+    await p.reload(); await W(1500); if (await open("cancel-notice") !== "false") bad("Listen is pressed again after a reload");
+    await W(800); r = await sound(); if (r.spk || r.media) bad(`a sound after a reload with no tap: ${JSON.stringify(r)}`);
+    // one sound at a time: the Listen tab's recording starting stops Read to me
+    await tap(p, s, ".gfab").catch(() => {}); await W(400);
+    const g = await p.evaluate(() => { const on = guide.on; document.getElementById("audio").dispatchEvent(new Event("play")); return { was: on, now: guide.on }; });
+    if (g.was && g.now) bad("Read to me kept going when a Listen-tab recording started");
   },
 
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {

@@ -778,8 +778,8 @@ ${V?`<div class="xopt"><button type="button" class="xspk" data-x="voice" aria-la
   const el=k=>box.querySelector(`[data-x="${k}"]`),say=box.querySelector(".xsay"),num=box.querySelector(".xn"),more=box.querySelector(".xsmore");
   const fit=s=>window.STEPS&&STEPS.capFit?STEPS.capFit(s):[s,""];   // task 317: a step line over 35 words shows its leading sentences; the full line opens under Details
   let k=0,playing=false,timer=0,run=0;
-  const VK=x.manual?"ribo-xpl-voice-manual":"ribo-xpl-voice",voiceOn=()=>!!V&&store.get(VK,!x.manual);   // step-only explainers start muted
-  // task 267: the speaker button is the saved voice setting (pressed = the steps are read aloud); its waves move while a step is being read
+  let vo=false;const voiceOn=()=>!!V&&vo;   // task 361: off until this player's own Listen tap, and not saved: a step change, a reload or an opened panel never starts speech
+  // task 267: the speaker button is the voice setting (pressed = the steps are read aloud; task 361: for this player, until the page is left); its waves move while a step is being read
   const talk=v=>{const b=el("voice");if(b)b.classList.toggle("talking",!!v)};
   function draw(){pic.show(x.steps[k].on);const s=fit(x.steps[k].say);if(say.textContent!==s[0]){num.textContent=`Step ${k+1} of ${n}`;say.textContent=s[0];more.open=false;more.hidden=!s[1];more.lastElementChild.textContent=s[1]}
     if(el("play"))el("play").textContent=playing?"Pause":k===n-1?"Play all steps again":"Play all steps";
@@ -802,7 +802,7 @@ ${V?`<div class="xopt"><button type="button" class="xspk" data-x="voice" aria-la
   box.addEventListener("click",e=>{const b=e.target.closest("button[data-x]");if(!b)return;const a=b.dataset.x;
     if(a==="play"){if(playing){playing=false;quiet();draw();return}others();if(k===n-1)k=0;playing=true;go()}
     else if(a==="back")move(-1);else if(a==="next")move(1);else if(a==="panel")V.panel()
-    else if(a==="voice"){const on=!voiceOn();store.set(VK,on);if(on)others();if(playing||on)go();else{quiet();draw()}}});
+    else if(a==="voice"){const on=!voiceOn();vo=on;if(on)others();if(playing||on)go();else{quiet();draw()}}});
   box.addEventListener("keydown",e=>{if(e.altKey||e.ctrlKey||e.metaKey||!e.target.closest(".xctl"))return;
     if(e.key==="ArrowRight"){e.preventDefault();move(1)}else if(e.key==="ArrowLeft"){e.preventDefault();move(-1)}});
   const det=host.closest("details");for(let dd=det;dd;dd=dd.parentElement&&dd.parentElement.closest("details")){const D=dd;D.addEventListener("toggle",()=>{if(!D.open)stop()})}
@@ -824,7 +824,7 @@ function mountOne(host,box,x,pic,n){
   box.querySelector(".xstage").appendChild(pic.svg);host.appendChild(box);
   const sp=box.querySelector(".xone"),ss=[...sp.querySelectorAll(".sps")];
   ss.forEach((e,k)=>STEPS.setCap(e,`${k+1}. `,x.steps[k].say));   // task 317: fitted like a step caption
-  const VK="ribo-xpl-voice-manual",voiceOn=()=>!!V&&store.get(VK,false),spk=box.querySelector('[data-x="voice"]');
+  let vo=false;const voiceOn=()=>!!V&&vo,spk=box.querySelector('[data-x="voice"]');
   const talk=v=>{if(spk)spk.classList.toggle("talking",!!v)},mark=()=>{if(spk)spk.setAttribute("aria-pressed",String(voiceOn()))};
   const me={stop:()=>{if(V&&V.owner()===me)V.hush(me);talk(false)},again:()=>{}};players.push(me);
   const read=k=>{if(!voiceOn())return;players.forEach(p=>{if(p!==me)p.stop()});if(V.quietGuide)V.quietGuide();if(V.say(me,x.steps[k].say,()=>talk(false)))talk(true)};
@@ -833,7 +833,7 @@ function mountOne(host,box,x,pic,n){
   mark();
   box.addEventListener("click",e=>{const b=e.target.closest("button[data-x]");if(!b)return;
     if(b.dataset.x==="panel")V.panel();
-    else if(b.dataset.x==="voice"){const on=!voiceOn();store.set(VK,on);mark();if(on){read(sp.STEP.cur())}else me.stop()}});
+    else if(b.dataset.x==="voice"){const on=!voiceOn();vo=on;mark();if(on){read(sp.STEP.cur())}else me.stop()}});
   const det=host.closest("details");for(let dd=det;dd;dd=dd.parentElement&&dd.parentElement.closest("details")){const D=dd;D.addEventListener("toggle",()=>{if(!D.open)me.stop()})}
   if(x.quiz)quiz(box,x.quiz);
   foot(box,x);

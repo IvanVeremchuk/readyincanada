@@ -329,6 +329,9 @@ function soloSay(who,text,done){if(!synth)return false;if(guide.on)stopGuide();d
     TTS.rate(guide.rate);TTS.play([k],{onend:()=>{if(tok!==solo.token)return;solo.who=null;done()},onfail:()=>{if(tok===solo.token)one()},onblock:()=>{if(tok===solo.token)one()}})});
   return true}
 function soloHush(who){if(who&&solo.who!==who)return;solo.token++;if(solo.who){solo.who=null;quiet()}}
+// task 361: one sound at a time. Read to me and an explainer's Listen pause the page's recordings when they start; a recording
+// on the Listen tab starting (by a tap, or the headset's play key) stops them in turn
+document.addEventListener("play",e=>{if(!e.target.closest||!e.target.closest("#v-listen,#audio"))return;if(guide.on)stopGuide();if(solo.who&&solo.who.stop)solo.who.stop();soloHush()},true);
 if(synth)window.riboVoice={say:soloSay,hush:soloHush,owner:()=>solo.who,quietGuide:()=>{if(guide.on)stopGuide()},panel:()=>openVoice(vp.hidden),
   read:steps=>startGuide(steps,0),   // read a list of steps made elsewhere (the OAP 1 map's parts)
   dump:root=>(root?collect(root):guide.steps).map(s=>{const el=typeof s.el==="function"?s.el():s.el;let t=stepText(s);if(el&&s.kt&&el.querySelectorAll)el.querySelectorAll(".abx").forEach(x=>{t=t.replace(x.textContent,"")});
