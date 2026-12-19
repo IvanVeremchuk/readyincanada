@@ -107,8 +107,11 @@ function oneCard(g,key){if(g.length<2)return [g[0],[],""];
   const have=new Set(digs(c[1])),said=new Set(),extra=[],stem=w=>w.toLowerCase().replace(/(?:ing|ed|es|s)$/,"").slice(0,5),
     FILL=/^(?:what|that|with|from|this|they|their|them|when|where|which|there|then|than|your|have|each|every|also|only|must|never|except|exclud\w*|loss|cause|cover\w*|polic\w*)$/i,
     words=t=>(String(t).match(/[A-Za-z]{4,}/g)||[]).filter(w=>!FILL.test(w)).map(stem),mine=new Set(words(c[1]));
-  // a limit or exclusion said in words ("It excludes owned vehicles", "not a regulator") is a fact too, when most of its words are new
-  const rule=sn=>/\b(?:not|never|only|except|exclud\w*|must)\b/i.test(sn)&&(ws=>{const n=ws.filter(w=>!mine.has(w)).length;return n>=3&&n*2>ws.length})(words(sn));
+  // a fact said in words counts too: a contrast or "not" that tells two things apart (IBAO: "not a regulator") when it brings a new word,
+  // and a limit or exclusion ("It excludes owned vehicles and professional advice") when most of its words are new
+  const fresh=sn=>words(sn).filter(w=>!mine.has(w)).length,
+    rule=sn=>/\b(?:not|no|never|cannot|isn['’]t|doesn['’]t|don['’]t|aren['’]t|voluntary|unlike|vs\.?|versus|instead|rather than|but)\b/i.test(sn)&&fresh(sn)>=1||
+      /\b(?:only|except|exclud\w*|must)\b/i.test(sn)&&(n=>n>=3&&n*2>words(sn).length)(fresh(sn));
   // an abbreviation's spelled-out name (CAIA: Compulsory Automobile Insurance Act) leads the card when the card kept doesn't say it
   let lead="";if(/^[A-Z][A-Z&0-9 .-]+$/.test(key||"")&&/[A-Z].*[A-Z]/.test(key))g.forEach(o=>{if(lead||o===c)return;const m=/^([^.:]{6,80})[.:]\s/.exec(String(o[1]));
     if(m&&!nmT(c[1]).includes(nmT(m[1]))&&m[1].split(/[\s-]+/).filter(w=>/^[A-Z]/.test(w)).length>=2)lead=m[1]});

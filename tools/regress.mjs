@@ -3859,7 +3859,7 @@ const FEATURES = {
 
   // task 353 (one card per term): the Term tab for "deductible" showed the course glossary's card and the flashcard's card, both saying the same thing.
   // Every term (flashcards, glossary names and short names, every underlined word with its own meaning) opens at most one card per name; the card
-  // kept is the one with the cite, and another card's number, cite or exclusion is kept in it as one more line.
+  // kept is the one with the cite, and another card's number, cite, exclusion or contrast ("not a regulator") is kept in it as one more line.
   "Side panel: one card per term, the one with the cite, and no fact lost (task 353)": async (p, s, bad) => {
     await go(p, "#course"); await W(300);
     const r = await p.evaluate(() => {
@@ -3872,7 +3872,7 @@ const FEATURES = {
       for (const [k, f] of keys.values()) { SIDE.term(k, f); const n = cards().map(c => nm((c.querySelector("b") || {}).textContent || "")); if (n.some((x, j) => x && n.indexOf(x) !== j)) dup.push(k); }
       const one = (k, f) => { SIDE.term(k, f || ""); return cards().map(c => c.innerText.replace(/\s+/g, " ")); };
       const gm = k => (GLOSSARY.all().find(e => e.name === k || (e.alt || []).includes(k)) || {}).meaning || "";
-      const out = { n: keys.size, dup, ded: one("deductible", gm("Deductible")), mig: one("MIG", gm("MIG")), caia: one("CAIA", gm("CAIA")), cgl: one("CGL", gm("CGL")) };
+      const out = { n: keys.size, dup, ded: one("deductible", gm("Deductible")), mig: one("MIG", gm("MIG")), caia: one("CAIA", gm("CAIA")), cgl: one("CGL", gm("CGL")), ibao: one("IBAO", gm("IBAO")) };
       SIDE.close(); return out; });
     if (r.n < 300) bad(`only ${r.n} terms to check`);
     if (r.dup.length) bad(`${r.dup.length} terms show two cards with the same name: ${r.dup.slice(0, 8).join("; ")}`);
@@ -3880,6 +3880,7 @@ const FEATURES = {
     if (r.mig.length !== 1 || !/\$3,500/.test(r.mig[0])) bad(`"MIG" lost its $3,500 cap: ${JSON.stringify(r.mig).slice(0, 200)}`);
     if (r.caia.length !== 1 || !/Compulsory Automobile Insurance Act/.test(r.caia[0])) bad(`"CAIA" lost its name in full: ${JSON.stringify(r.caia).slice(0, 200)}`);
     if (r.cgl.length !== 1 || !/excludes owned vehicles/.test(r.cgl[0])) bad(`"CGL" lost its exclusion: ${JSON.stringify(r.cgl).slice(0, 200)}`);
+    if (r.ibao.length !== 1 || !/not a regulator/.test(r.ibao[0])) bad(`"IBAO" lost "not a regulator" (the trap: RIBO is the regulator): ${JSON.stringify(r.ibao).slice(0, 200)}`);
   },
 
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
