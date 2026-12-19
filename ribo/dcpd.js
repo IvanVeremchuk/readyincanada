@@ -45,7 +45,7 @@ const CSS=`.dx{--xbg:#0f1a1f;--xcard:#16252b;--xline:#24383f;--xtext:#e8f1f0;--x
 .dx .dxticks button.cur{background:#fff;color:var(--xbg);border-color:#fff}
 .dxrule{margin:12px 0 0;font-size:14.5px;line-height:1.35;color:var(--xmuted);text-align:center} .dxrule span{white-space:nowrap} .dxrule b.d{color:var(--xd)} .dxrule b.c{color:var(--xc)}
 .dxtotal{font-size:18px;color:var(--xmuted);margin-bottom:10px} .dxtotal b{color:var(--xtext);font-size:22px}
-.dxbar{position:relative;height:52px;display:flex;margin-bottom:76px}
+.dxbar{position:relative;height:52px;display:flex;margin-bottom:76px} .dx.nocuts .dxbar{margin-bottom:16px}
 .dxseg{position:relative;height:100%;transition:width .35s cubic-bezier(.3,.8,.3,1)} .dxseg.c{--c:var(--xc)} .dxseg.d{--c:var(--xd)}
 .dx .dxkeep{position:absolute;left:0;top:0;bottom:0;background:var(--c)} .dx .dxseg.c .dxkeep{border-radius:10px 0 0 10px} .dx .dxseg.d .dxkeep{border-left:2px solid var(--xbg)}
 .dx .dxseg.d.all .dxkeep{border-left:0;border-radius:10px 0 0 10px} .dx .dxseg.nocut.d .dxkeep,.dx .dxseg.nocut.c.all .dxkeep{border-top-right-radius:10px;border-bottom-right-radius:10px}
@@ -96,8 +96,9 @@ const how=n=>[`${n} pays only for what the other driver caused. The at-fault par
 const seg=(L,what)=>`<div class="dxseg ${L}"><button type="button" class="dxkeep" data-tip="${L}" aria-label="${what}'s part of the damage"></button><span class="dxhole"></span><button type="button" class="dxbit" data-tip="${L}d" aria-label="${what} deductible, cut off"></button><button type="button" class="dxtag" data-tip="${L}d"></button></div>`;
 
 /* ---- one picture ---- */
-function el(c){style();c=Object.assign({name:"DC-PD",auto:true},c);if(c.dc===undefined)c.dc=null;if(c.co===undefined)c.co=null;
-  const root=document.createElement("div");root.className="dx";root.dataset.noread="";root.dataset.noabbr="";root.dataset.nogloss="";   // its words are explained by its own tap lines: no underlines inside
+function el(c){style();c=Object.assign({auto:true},c);c.name="DC-PD";   // the site's spelling everywhere in the picture, whatever the question writes
+  if(c.dc===undefined)c.dc=null;if(c.co===undefined)c.co=null;
+  const root=document.createElement("div");root.className="dx"+(c.dc>0||c.co>0?"":" nocuts");root.dataset.noread="";root.dataset.noabbr="";root.dataset.nogloss="";   // its words are explained by its own tap lines: no underlines inside
   const stops=[0,25,50,75,100].concat(c.f).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b),N=esc(c.name);
   root.innerHTML=`<div class="dxf"><div class="dxfl"><span>Your fault</span><strong class="dxfv"></strong></div>
 <input class="dxrng" type="range" min="0" max="100" step="1" aria-label="Your fault, percent">
@@ -129,7 +130,7 @@ function el(c){style();c=Object.assign({name:"DC-PD",auto:true},c);if(c.dc===und
     if(rc.width&&rd.width&&rc.right+x+8>rd.left)td.style.transform=`translateX(${Math.min(0,b.right-rd.right)}px)`}
   function payCell(L,o){const p=P[L],mode=L==="c"?o.cMode:o.dMode,part=L==="c"?o.cDam:o.dDam,pay=L==="c"?o.cPay:o.dPay,nm=L==="c"?"Collision":c.name;
     p.className="dxpay "+L+(mode==="ded"?"":" "+mode);
-    p.querySelector(".dxpl").textContent=mode==="ded"?nm+" pays":mode==="none"?"No Collision: you pay":nm+" part";
+    p.querySelector(".dxpl").textContent=mode==="ded"?nm+" pays":mode==="none"?"No Collision: you pay":L==="c"?"Collision, if you bought it":nm+", before its deductible";
     const b=p.querySelector("b");b.textContent=money(mode==="ded"?pay:part);fit(b,38,22)}
   function showTip(){const o=now(),t=tip?tipOf(c,o,tip):null;root.dataset.tip=tip;
     root.querySelectorAll("[data-tip]").forEach(e=>e.classList.toggle("on",!!tip&&e.dataset.tip===tip));
@@ -155,7 +156,12 @@ function el(c){style();c=Object.assign({name:"DC-PD",auto:true},c);if(c.dc===und
     if(pinned&&tip===t.dataset.tip){tip="";pinned=false}else{tip=t.dataset.tip;pinned=true}showTip()});
   root.addEventListener("pointerover",e=>{const t=e.pointerType==="mouse"&&e.target.closest?e.target.closest("button[data-tip]"):null;if(t&&!pinned&&tip!==t.dataset.tip){tip=t.dataset.tip;showTip()}});
   root.addEventListener("pointerout",e=>{if(e.pointerType!=="mouse"||pinned||!tip)return;const to=e.relatedTarget&&e.relatedTarget.closest?e.relatedTarget.closest("button[data-tip]"):null;if(!to){tip="";showTip()}});
-  howB.addEventListener("click",()=>{const open=howL.hidden;howL.hidden=!open;howB.setAttribute("aria-expanded",String(open))});
+  howB.addEventListener("click",()=>{const open=howL.hidden;howL.hidden=!open;howB.setAttribute("aria-expanded",String(open));if(open)seen(howL)});
+  // the opened lines are brought into view, above any bar stuck to the bottom of the screen (the answer's Next bar on a phone)
+  function seen(e){e.scrollIntoView({block:"nearest"});const r=e.getBoundingClientRect();let lim=innerHeight;
+    document.elementsFromPoint(Math.max(2,Math.min(innerWidth-2,r.left+20)),innerHeight-6).forEach(n=>{for(;n&&n.nodeType===1&&n!==document.body&&!n.contains(root);n=n.parentElement){
+      const p=getComputedStyle(n).position;if(p==="sticky"||p==="fixed"){const t=n.getBoundingClientRect().top;if(t>innerHeight/2)lim=Math.min(lim,t)}}});
+    if(r.bottom>lim-8)window.scrollBy(0,r.bottom-lim+12)}
   // on a phone the picture also takes the side padding of the box it is in (never over its border)
   function bleed(){root.style.marginLeft=root.style.marginRight="";const card=root.closest(".qinl,.qcard,details.miss,.mrpicbox");
     if(card&&root.clientWidth<360){const r=root.getBoundingClientRect(),k=card.getBoundingClientRect(),cs=getComputedStyle(card),side=(gap,b)=>Math.min(18,Math.max(0,Math.floor(gap-parseFloat(b)-2)));
@@ -182,7 +188,7 @@ function forQ(q,d){if(!q||!q.o||q.a==null)return null;const noCol=/\bno collisio
   if(K.length===1){const k=K[0];c.ask=both&&eq(o.tot,k)&&!/\bcollision (coverage )?pay/i.test(q.q)?"t":eq(o.dPay,k)&&o.dMode==="ded"?"d":eq(o.cPay,k)&&o.cMode==="ded"?"c":both&&eq(o.tot,k)?"t":eq(o.you,k)?"y":null}
   else if(K.length===2&&both&&((eq(o.dPay,K[0])&&eq(o.cPay,K[1]))||(eq(o.dPay,K[1])&&eq(o.cPay,K[0]))))c.ask="dc";
   if(!c.ask)return null;
-  c.name=/DC-PD/.test(q.q+" "+(q.e||""))?"DC-PD":"DCPD";return c}
+  return c}
 // the same answer everywhere on the page (pics.js for the picture, explainers.js and recipes.js so no second DC-PD picture is offered): pics.js's own parse first
 function ofQ(q){let d=null;try{d=window.PICS&&PICS.parse?PICS.parse(q):null}catch(e){}return forQ(q,d&&d.kind==="fdr"?d.bar:d)}
 window.DCPD={el,forQ,ofQ,calc,money};

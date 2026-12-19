@@ -1809,7 +1809,7 @@ const FEATURES = {
         if (D != null && T(".dxpay.d b") !== DCPD.money(D)) out.bad.push(id + ": DC-PD pays " + T(".dxpay.d b"));
         if (C != null && T(".dxpay.c b") !== DCPD.money(C)) out.bad.push(id + ": Collision pays " + T(".dxpay.c b"));
         if (you != null && T(".dxyv") !== DCPD.money(you)) out.bad.push(id + ": you pay " + T(".dxyv"));
-        if (/\bshares?\b|proportion|Next step/i.test(x.textContent + ["d", "c", "dd", "cd"].map(k => { const t = x.DX.tipOf(k); return t.text + " " + t.sum; }).join(" "))) out.bad.push(id + ": says share, proportion or Next step"); });
+        if (/\bshares?\b|proportion|Next step|DCPD/i.test(x.textContent + ["d", "c", "dd", "cd"].map(k => { const t = x.DX.tipOf(k); return t.name + " " + t.text + " " + t.sum; }).join(" "))) out.bad.push(id + ": says share, proportion, Next step or DCPD (the site writes DC-PD)"); });
       return out; });
     if (d.bad.length) bad(d.bad.slice(0, 6).join("; "));
     if (d.n !== 27 || d.rule !== 12) bad(`${d.n} questions have the one-bar picture (27 expected), ${d.rule} of them under their rule's crash (12 expected)`);
@@ -1821,7 +1821,7 @@ const FEATURES = {
       for (const b of x.querySelectorAll(".dxticks button")) { b.click(); const v = +b.dataset.v, tag = v + "%: ", cD = 5000 * v / 100, dD = 5000 - cD, cut = 500 * v / 100, dut = 300 * (100 - v) / 100;
         if (x.dataset.f !== String(v) || T(".dxfv") !== v + "%" || +x.querySelector(".dxrng").value !== v || T(".dxticks .cur") !== String(v)) out.bad.push(tag + "the slider reads " + T(".dxfv"));
         if (x.querySelector(".dxseg.c").style.width !== v + "%" || x.querySelector(".dxseg.d").style.width !== (100 - v) + "%") out.bad.push(tag + "the bar is not split " + v + " / " + (100 - v));
-        if (T(".dxpay.c") !== "Collision pays" + m(cD - cut) || T(".dxpay.d") !== "DCPD pays" + m(dD - dut) || T(".dxyou") !== "You pay" + m(cut + dut)) out.bad.push(`${tag}${T(".dxpay.c")}, ${T(".dxpay.d")}, ${T(".dxyou")}`);
+        if (T(".dxpay.c") !== "Collision pays" + m(cD - cut) || T(".dxpay.d") !== "DC-PD pays" + m(dD - dut) || T(".dxyou") !== "You pay" + m(cut + dut)) out.bad.push(`${tag}${T(".dxpay.c")}, ${T(".dxpay.d")}, ${T(".dxyou")}`);
         for (const [L, c0, part] of [["c", cut, cD], ["d", dut, dD]]) { const sg = x.querySelector(".dxseg." + L), tg = sg.querySelector(".dxtag"), bit = sg.querySelector(".dxbit");
           if (c0 > 0) { if (!shown(tg) || tg.textContent !== "−" + m(c0)) out.bad.push(`${tag}the ${L} piece reads "${tg.textContent}", not −${m(c0)}`);
             if (Math.abs(parseFloat(bit.style.width) - c0 / part * 100) > 0.01 || Math.abs(parseFloat(sg.querySelector(".dxkeep").style.width) - (100 - c0 / part * 100)) > 0.01) out.bad.push(tag + "the " + L + " piece is not cut to scale off its own part");
@@ -1846,7 +1846,7 @@ const FEATURES = {
     if (st.at[25] !== "$1,125 $3,525 $350 −$125 −$225" || st.at[0] !== "$0 $4,700 $300 −$0 −$300" || st.at[100] !== "$4,500 $0 $500 −$500 −$0") bad(`at 25%: "${st.at[25]}"; at 0%: "${st.at[0]}"; at 100%: "${st.at[100]}"`);
     if (st.drag !== "50/50 100/100 0/0 75/75") bad(`a drag does not stop at the nearest stop: ${st.drag}`);
     if (st.cut !== "true,true") bad(`each deductible is not a red piece cut off its own part and dropped: ${st.cut}`);
-    if (st.fit.rule !== "Not your fault → DCPD. Your fault → Collision.") bad(`the fixed line reads "${st.fit.rule}"`);
+    if (st.fit.rule !== "Not your fault → DC-PD. Your fault → Collision.") bad(`the fixed line reads "${st.fit.rule}"`);
     if (st.fit.right > st.fit.vw + 1 || st.fit.wide || st.fit.low || st.fit.old || st.fit.read || st.fit.how !== "true false" || !/^Tap a part/.test(st.fit.hint) || st.fit.words > 22) bad(`the picture on the page: ${JSON.stringify(st.fit)}`);
     if (st.fit.tall > st.fit.vh) bad(`the picture is ${st.fit.tall}px tall: more than one screen (${st.fit.vh}px)`);
     // (3) the layers, at 75%: a tap on a part or a red piece shows the glossary's own line with its cite, and the sum; a second tap closes it
@@ -1854,8 +1854,8 @@ const FEATURES = {
       return { k: x.dataset.tip, hint: e.classList.contains("hint"), name: (e.querySelector(".dxtn") || {}).textContent || "", text: (e.querySelector(".dxtm") || {}).textContent || "", sum: (e.querySelector(".dxts") || {}).textContent || "", on: [...x.querySelectorAll(".on")].map(o => o.className.replace(" on", "")).join(),
         under: e.getBoundingClientRect().top >= x.querySelector(".dxbar").getBoundingClientRect().bottom && e.getBoundingClientRect().bottom <= x.querySelector(".dxpays").getBoundingClientRect().top + 1,
         G: { d: upTo(g("DC-PD"), "(OAP 1, 6.1)"), c: upTo(g("Collision or Upset"), "(OAP 1, 7.3)"), dd: first(g("Deductible")) + " " + g("DC-PD deductible"), cd: first(g("Deductible")) + " " + g("Collision deductible") } }; });
-    const LAY = [["d", ".dxseg.d .dxkeep", "DCPD.", "$5,000 × 25% = $1,250", /pays for your car.*\(OAP 1, 6\.4\.1\); only for an accident in Ontario where at least one other car involved is insured \(OAP 1, 6\.1\)\.$/], ["c", ".dxseg.c .dxkeep", "Collision.", "$5,000 × 75% = $3,750", /Collision pays only.*\(OAP 1, 7\.3\)\.$/],
-      ["cd", ".dxseg.c .dxtag", "Collision deductible.", "$500 × 75% = $375 comes off", /^The part of a claim you pay yourself\. When DC-PD also pays, it counts only at your at-fault % \(OAP 1, 7\.3\)\.$/], ["dd", ".dxseg.d .dxtag", "DCPD deductible.", "$300 × 25% = $75 comes off", /^The part of a claim you pay yourself\. .*not-at-fault % \(OAP 1, 6\.4\.2\)\.$/]];
+    const LAY = [["d", ".dxseg.d .dxkeep", "DC-PD.", "$5,000 × 25% = $1,250", /pays for your car.*\(OAP 1, 6\.4\.1\); only for an accident in Ontario where at least one other car involved is insured \(OAP 1, 6\.1\)\.$/], ["c", ".dxseg.c .dxkeep", "Collision.", "$5,000 × 75% = $3,750", /Collision pays only.*\(OAP 1, 7\.3\)\.$/],
+      ["cd", ".dxseg.c .dxtag", "Collision deductible.", "$500 × 75% = $375 comes off", /^The part of a claim you pay yourself\. When DC-PD also pays, it counts only at your at-fault % \(OAP 1, 7\.3\)\.$/], ["dd", ".dxseg.d .dxtag", "DC-PD deductible.", "$300 × 25% = $75 comes off", /^The part of a claim you pay yourself\. .*not-at-fault % \(OAP 1, 6\.4\.2\)\.$/]];
     for (const [k, sel, name, sum, re] of LAY) { await tap(p, s, "#t263 " + sel); await W(200); const t = await tipNow();
       if (t.k !== k || t.hint || t.name !== name || t.sum !== sum) bad(`a tap on ${sel}: "${t.name}" "${t.sum}" (${t.k}), not "${name}" "${sum}"`);
       if (t.text !== t.G[k] || !re.test(t.text) || t.text.split(/\s+/).length > 42) bad(`a tap on ${sel}: its line is not the glossary's own, with its cite: "${t.text}"`);
@@ -1870,7 +1870,7 @@ const FEATURES = {
       if (h1.k !== "d" || h1.sum !== "$5,000 × 25% = $1,250" || h2.k) bad(`a mouse over the DCPD part: "${h1.k}" "${h1.sum}", and after it leaves "${h2.k}"`); }
     await tap(p, s, "#t263 .dxhow"); await W(200);
     const how = await p.evaluate(() => { const x = document.querySelector("#t263 .dx"); return { open: !x.querySelector(".dxhowl").hidden && x.querySelector(".dxhow").getAttribute("aria-expanded") === "true", li: [...x.querySelectorAll(".dxhowl li")].map(l => l.textContent), tall: Math.round(x.getBoundingClientRect().height), vh: innerHeight }; });
-    if (!how.open || how.li.length !== 3 || how.li[0] !== "DCPD pays only for what the other driver caused. The at-fault part is paid only under Collision, if you bought it." || how.li[1] !== "Each deductible counts only at its own %: DCPD's × your not-at-fault %, Collision's × your at-fault %." || how.li[2] !== "You pay the deductible pieces yourself, and the at-fault part too if you have no Collision (OAP 1, 7.1.2).") bad(`"How it works": ${JSON.stringify(how)}`);
+    if (!how.open || how.li.length !== 3 || how.li[0] !== "DC-PD pays only for what the other driver caused. The at-fault part is paid only under Collision, if you bought it." || how.li[1] !== "Each deductible counts only at its own %: DC-PD's × your not-at-fault %, Collision's × your at-fault %." || how.li[2] !== "You pay the deductible pieces yourself, and the at-fault part too if you have no Collision (OAP 1, 7.1.2).") bad(`"How it works": ${JSON.stringify(how)}`);
     if (how.li.some(l => /\bshares?\b|proportion/i.test(l) || l.split(/\s+/).length > 22)) bad('"How it works" says share or proportion, or a line is long');
     await tap(p, s, "#t263 .dxhow"); await W(150); if (await p.evaluate(() => !document.querySelector("#t263 .dxhowl").hidden)) bad('a second tap did not close "How it works"');
     // other cards: the card's own % is a stop and the start; five-figure amounts fit; no Collision = you pay that part; a coverage the question leaves out shows no pay and no "You pay"
@@ -1883,8 +1883,18 @@ const FEATURES = {
       host.remove(); return out; });
     const wantBig = ["0 25 30* 50 75 100 | Not your fault → DC-PD. Your fault → Collision. | Collision pays$4,500 | DC-PD pays$10,850 | You pay$650 | −$300 | −$350 |  | $16,000 × 30% = $4,800 | true",
       "0 25 50 75* 100 | Not your fault → DC-PD. Your fault → Collision. | No Collision: you pay$9,000 | DC-PD pays$2,900 | You pay$9,100 | - | −$100 | nocut none | No Collision here: you pay this $9,000 | true",
-      "0 25* 50 75 100 | Not your fault → DC-PD. Your fault → Collision. | Collision part$2,000 | DC-PD pays$6,000 | - | - | - | nocut na | $8,000 × 25% = $2,000 | true"];
+      "0 25* 50 75 100 | Not your fault → DC-PD. Your fault → Collision. | Collision, if you bought it$2,000 | DC-PD pays$6,000 | - | - | - | nocut na | $8,000 × 25% = $2,000 | true"];
     big.forEach((b, k) => { if (b !== wantBig[k]) bad(`card ${k + 1}: ${b}`); });
+    // task 283: a card with no deductible to cut off (DC-PD with no deductible, Collision not given) keeps no empty room under the bar and says plainly
+    // what the at-fault part is; a card that has red pieces keeps the room; the picture writes DC-PD even when the card is named "DCPD"
+    const t283 = await p.evaluate(async () => { const host = document.createElement("div"); host.id = "t283"; document.querySelector("#v-practice").prepend(host); const out = [];
+      for (const c of [{ bill: 8000, f: 25, dc: 0, co: null, name: "DCPD" }, { bill: 8000, f: 25, dc: 500, co: null, name: "DCPD" }]) { const x = DCPD.el(Object.assign({ auto: false }, c)); host.appendChild(x); await new Promise(r => setTimeout(r, 350));
+        const gap = Math.round(x.querySelector(".dxtip").getBoundingClientRect().top - x.querySelector(".dxbar").getBoundingClientRect().bottom);
+        out.push({ gap, c: x.querySelector(".dxpay.c").textContent, d: x.querySelector(".dxpay.d").textContent, you: x.querySelector(".dxyou").hidden, old: /DCPD/.test(x.textContent + x.DX.tipOf("d").name + x.DX.tipOf("dd").name), tall: Math.round(x.getBoundingClientRect().height) }); x.remove(); }
+      host.remove(); return out; });
+    if (t283[0].gap > 24 || t283[0].c !== "Collision, if you bought it$2,000" || t283[0].d !== "DC-PD pays$6,000" || !t283[0].you) bad(`no Collision given, no deductible: a ${t283[0].gap}px gap under the bar; "${t283[0].c}", "${t283[0].d}"`);
+    if (t283[1].gap < 60 || t283[1].tall <= t283[0].tall) bad(`a card with a red piece lost the room for it (${t283[1].gap}px)`);
+    if (t283[0].old || t283[1].old) bad('the picture says "DCPD" (the site writes DC-PD)');
     // (4) under an answer in Practice (Mia: $8,000, 50%, $300 and $500): after the explanation, before Next; then the "?" panel holds the same one
     const a = await p.evaluate(() => { const q = MQ.find(q => /^Mia is 50% at fault/.test(q.q)); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
     if (a == null) return bad("Mia's question (50% at fault) not found");
@@ -1900,6 +1910,14 @@ const FEATURES = {
     await p.evaluate(() => document.querySelector("#quiz .fb > .qpic .dxseg.c .dxtag").scrollIntoView({ block: "center" })); await W(250); await tap(p, s, "#quiz .fb > .qpic .dxseg.c .dxtag"); await W(200);
     const ut = await p.evaluate(() => { const x = document.querySelector("#quiz .fb > .qpic .dx"); return x.querySelector(".dxtip .dxts").textContent + " | " + !!document.querySelector("#quiz .fb") + " | " + !!document.querySelector(".side.open, .glpanel.open"); });
     if (ut !== "$500 × 50% = $250 comes off | true | false") bad(`a tap on the red piece under Mia's answer: ${ut}`);
+    // task 283: "How it works", opened while its button sits at the very bottom of the screen, comes into view above the answer's bar (stuck to the bottom on a phone)
+    const hv = await p.evaluate(async () => { const x = document.querySelector("#quiz .fb > .qpic .dx"), b = x.querySelector(".dxhow"), l = x.querySelector(".dxhowl"), bar = document.querySelector("#quiz .fb .nextrow");
+      b.scrollIntoView({ block: "end" }); await new Promise(r => setTimeout(r, 200)); b.click(); await new Promise(r => setTimeout(r, 600));
+      const r = l.getBoundingClientRect(), stuck = getComputedStyle(bar).position === "sticky", lim = Math.min(innerHeight, stuck ? bar.getBoundingClientRect().top : innerHeight);
+      const mid = document.elementFromPoint(r.left + 30, r.bottom - 6), out = { open: !l.hidden, bottom: Math.round(r.bottom), lim: Math.round(lim), top: Math.round(r.top), onTop: !!mid && l.contains(mid), stuck };
+      b.click(); return out; });
+    if (!hv.open || hv.bottom > hv.lim + 1 || hv.top < 0 || !hv.onTop) bad(`"How it works" opens out of view or behind the answer's bar: ${JSON.stringify(hv)}`);
+    if (isPhone(s) && !hv.stuck) bad("on a phone the answer's bar is not stuck to the bottom, so the check above proves nothing");
     await p.evaluate(() => document.querySelector("#quiz .qtext .qhelp").scrollIntoView({ block: "center" })); await W(200); await tap(p, s, "#quiz .qhelp"); await W(700);
     const h = await p.evaluate(() => { const c = document.querySelector("#quiz .qcard"), e = c.querySelector(".qinl"), x = e && e.querySelector(".dx"), b = x && x.getBoundingClientRect(), k = e && e.getBoundingClientRect();
       return { inPanel: !!x, copies: c.querySelectorAll(".dx").length, inside: !!x && b.left >= k.left - 1 && b.right <= k.right + 1, wide: document.scrollingElement.scrollWidth > innerWidth + 1, you: x ? x.querySelector(".dxyou").textContent : "",
