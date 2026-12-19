@@ -1853,12 +1853,12 @@ const FEATURES = {
     const tipNow = () => p.evaluate(() => { const x = document.querySelector("#t263 .dx"), e = x.querySelector(".dxtip"), g = n => GLOSSARY.find(n).meaning, upTo = (m, c) => m.slice(0, m.indexOf(c) + c.length) + ".", first = m => m.split(";")[0] + ".";
       return { k: x.dataset.tip, hint: e.classList.contains("hint"), name: (e.querySelector(".dxtn") || {}).textContent || "", text: (e.querySelector(".dxtm") || {}).textContent || "", sum: (e.querySelector(".dxts") || {}).textContent || "", on: [...x.querySelectorAll(".on")].map(o => o.className.replace(" on", "")).join(),
         under: e.getBoundingClientRect().top >= x.querySelector(".dxbar").getBoundingClientRect().bottom && e.getBoundingClientRect().bottom <= x.querySelector(".dxpays").getBoundingClientRect().top + 1,
-        G: { d: upTo(g("DC-PD"), "(OAP 1, 6.4.1)"), c: upTo(g("Collision or Upset"), "(OAP 1, 7.3)"), dd: first(g("Deductible")) + " " + g("DC-PD deductible"), cd: first(g("Deductible")) + " " + g("Collision deductible") } }; });
-    const LAY = [["d", ".dxseg.d .dxkeep", "DCPD.", "$5,000 × 25% = $1,250", /pays for your car.*\(OAP 1, 6\.4\.1\)\.$/], ["c", ".dxseg.c .dxkeep", "Collision.", "$5,000 × 75% = $3,750", /Collision pays only.*\(OAP 1, 7\.3\)\.$/],
-      ["cd", ".dxseg.c .dxtag", "Collision deductible.", "$500 × 75% = $375 comes off", /^The part of a claim you pay yourself\. .*at-fault % \(OAP 1, 7\.3\)\.$/], ["dd", ".dxseg.d .dxtag", "DCPD deductible.", "$300 × 25% = $75 comes off", /^The part of a claim you pay yourself\. .*not-at-fault % \(OAP 1, 6\.4\.2\)\.$/]];
+        G: { d: upTo(g("DC-PD"), "(OAP 1, 6.1)"), c: upTo(g("Collision or Upset"), "(OAP 1, 7.3)"), dd: first(g("Deductible")) + " " + g("DC-PD deductible"), cd: first(g("Deductible")) + " " + g("Collision deductible") } }; });
+    const LAY = [["d", ".dxseg.d .dxkeep", "DCPD.", "$5,000 × 25% = $1,250", /pays for your car.*\(OAP 1, 6\.4\.1\); only for an accident in Ontario where at least one other car involved is insured \(OAP 1, 6\.1\)\.$/], ["c", ".dxseg.c .dxkeep", "Collision.", "$5,000 × 75% = $3,750", /Collision pays only.*\(OAP 1, 7\.3\)\.$/],
+      ["cd", ".dxseg.c .dxtag", "Collision deductible.", "$500 × 75% = $375 comes off", /^The part of a claim you pay yourself\. When DC-PD also pays, it counts only at your at-fault % \(OAP 1, 7\.3\)\.$/], ["dd", ".dxseg.d .dxtag", "DCPD deductible.", "$300 × 25% = $75 comes off", /^The part of a claim you pay yourself\. .*not-at-fault % \(OAP 1, 6\.4\.2\)\.$/]];
     for (const [k, sel, name, sum, re] of LAY) { await tap(p, s, "#t263 " + sel); await W(200); const t = await tipNow();
       if (t.k !== k || t.hint || t.name !== name || t.sum !== sum) bad(`a tap on ${sel}: "${t.name}" "${t.sum}" (${t.k}), not "${name}" "${sum}"`);
-      if (t.text !== t.G[k] || !re.test(t.text) || t.text.split(/\s+/).length > 40) bad(`a tap on ${sel}: its line is not the glossary's own, with its cite: "${t.text}"`);
+      if (t.text !== t.G[k] || !re.test(t.text) || t.text.split(/\s+/).length > 42) bad(`a tap on ${sel}: its line is not the glossary's own, with its cite: "${t.text}"`);
       if (!t.under) bad(`a tap on ${sel}: the line is not under the bar`); if (!t.on) bad(`a tap on ${sel}: nothing is marked`); }
     await p.evaluate(() => document.querySelector("#t263 .dxseg.d .dxbit").click()); await W(150);   // the same thing again (its red piece): closed
     const shut = await tipNow(); if (shut.k || !shut.hint || shut.on) bad(`a second tap did not close the line: ${JSON.stringify([shut.k, shut.hint, shut.on])}`);
@@ -1870,8 +1870,8 @@ const FEATURES = {
       if (h1.k !== "d" || h1.sum !== "$5,000 × 25% = $1,250" || h2.k) bad(`a mouse over the DCPD part: "${h1.k}" "${h1.sum}", and after it leaves "${h2.k}"`); }
     await tap(p, s, "#t263 .dxhow"); await W(200);
     const how = await p.evaluate(() => { const x = document.querySelector("#t263 .dx"); return { open: !x.querySelector(".dxhowl").hidden && x.querySelector(".dxhow").getAttribute("aria-expanded") === "true", li: [...x.querySelectorAll(".dxhowl li")].map(l => l.textContent), tall: Math.round(x.getBoundingClientRect().height), vh: innerHeight }; });
-    if (!how.open || how.li.length !== 3 || how.li[0] !== "DCPD pays only for what the other driver caused. The at-fault part is paid only under Collision." || how.li[1] !== "Each deductible counts only at its own %: DCPD's × your not-at-fault %, Collision's × your at-fault %." || how.li[2] !== "You pay the two deductible pieces yourself.") bad(`"How it works": ${JSON.stringify(how)}`);
-    if (how.li.some(l => /\bshares?\b|proportion/i.test(l) || l.split(/\s+/).length > 18)) bad('"How it works" says share or proportion, or a line is long');
+    if (!how.open || how.li.length !== 3 || how.li[0] !== "DCPD pays only for what the other driver caused. The at-fault part is paid only under Collision, if you bought it." || how.li[1] !== "Each deductible counts only at its own %: DCPD's × your not-at-fault %, Collision's × your at-fault %." || how.li[2] !== "You pay the deductible pieces yourself, and the at-fault part too if you have no Collision (OAP 1, 7.1.2).") bad(`"How it works": ${JSON.stringify(how)}`);
+    if (how.li.some(l => /\bshares?\b|proportion/i.test(l) || l.split(/\s+/).length > 22)) bad('"How it works" says share or proportion, or a line is long');
     await tap(p, s, "#t263 .dxhow"); await W(150); if (await p.evaluate(() => !document.querySelector("#t263 .dxhowl").hidden)) bad('a second tap did not close "How it works"');
     // other cards: the card's own % is a stop and the start; five-figure amounts fit; no Collision = you pay that part; a coverage the question leaves out shows no pay and no "You pay"
     const big = await p.evaluate(async () => { const host = document.getElementById("t263"); host.innerHTML = ""; const out = [];
@@ -1929,6 +1929,28 @@ const FEATURES = {
       RECIPES.close(); return out; });
     if (rc.bad.length) bad(rc.bad.slice(0, 5).join("; "));
     if (!rc.five) bad("recipe 5 lost its stepped picture or its Next step");
+  },
+
+  // task 280: "share" and "proportion" are gone from the mock explanations (outside a quoted answer, which is the option's own text),
+  // from the step captions, labels and wrong-answer notes, and from three glossary lines; the words used are the last-look page's
+  "No 'share' or 'proportion' in mock explanations, step captions or the glossary's fault, contribution and loss assessment lines": async (p, s, bad) => {
+    await go(p, "#practice"); await W(500);
+    const r = await p.evaluate(() => { const BAN = /\bshar(e|es|ed|ing)\b|proportion/i, out = { bad: [], n: 0, steps: 0 };
+      for (const f of ["exam1", "exam2", "exam3", "exam4", "exam5", "gaps"]) window.RIBO_MOCKS[f].q.forEach((q, i) => { out.n++;
+        if (BAN.test(q.e.replace(/“[^”]*”/g, "“”"))) out.bad.push(`${f} Q${i + 1}: its explanation says share or proportion`); });
+      Object.entries(window.MATHSTEPS).forEach(([k, v]) => { out.steps++;
+        v.steps.forEach(st => { if (BAN.test(st.cap)) out.bad.push(k + ": caption: " + st.cap.slice(0, 50)); (st.parts || []).forEach(x => { if (BAN.test(x.label)) out.bad.push(k + ": label " + x.label); }); });
+        Object.values(v.wrongWhy || {}).forEach(t => { if (BAN.test(t)) out.bad.push(k + ": wrong-answer note: " + t.slice(0, 50)); }); });
+      ["Fault %", "Contribution", "Loss assessment"].forEach(n => { const e = GLOSSARY.find(n); if (!e || BAN.test(e.meaning)) out.bad.push("glossary: " + n); });
+      const has = (f, i, t) => { if (!window.RIBO_MOCKS[f].q[i].e.includes(t)) out.bad.push(`${f} Q${i + 1} lost "${t}"`); };
+      has("exam1", 4, "DC-PD pays only the not-at-fault part (OAP 1 s. 6.4.2)"); has("exam1", 3, "the 80% sets the insurance required, not how much of the loss is paid");
+      has("exam4", 60, "DC-PD pays her not-at-fault part, less the deductible at that same % (OAP 1 s. 6.4.2)"); has("exam1", 65, "B's part is $500,000 / $2,500,000 = 1/5");
+      if (!window.RIBO_MOCKS.exam5.q[60].o.some(o => /far out of proportion to the work/.test(o))) out.bad.push("mock 5 Q61: an option's own words changed");   // options are left as they are
+      const el = missEl(window.RIBO_MOCKS.exam1.q[4], null, false); const ex = el.querySelector(".mbody .ex").textContent; out.page = /DC-PD pays only the not-at-fault part/.test(ex) && !BAN.test(ex);   // the explanation itself; the "How to think" steps beside it are another file's text
+      return out; });
+    if (r.n < 500 || r.steps !== 121) bad(`${r.n} mock questions and ${r.steps} step sets were checked`);
+    if (r.bad.length) bad(r.bad.slice(0, 6).join("; "));
+    if (!r.page) bad("mock 1 Q5's explanation still says share on the page");
   },
 
   // task 272: the 40 longest mock explanations were cut to the rule, the sum and one short line per wrong answer;

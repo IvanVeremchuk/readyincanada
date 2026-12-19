@@ -83,15 +83,15 @@ const upTo=(m,cite)=>{const i=m.indexOf(cite);return i<0?m:m.slice(0,i+cite.leng
 const first=m=>m?m.split(";")[0].trim().replace(/\.?$/,"."):"";
 const pc=v=>v+"%";
 function tipOf(c,o,k){const B=money(c.bill);
-  if(k==="d")return {name:c.name,text:upTo(gl("DC-PD"),"(OAP 1, 6.4.1)"),sum:`${B} × ${pc(o.d)} = ${money(o.dDam)}`};
+  if(k==="d")return {name:c.name,text:upTo(gl("DC-PD"),"(OAP 1, 6.1)"),sum:`${B} × ${pc(o.d)} = ${money(o.dDam)}`};
   if(k==="c")return {name:"Collision",text:upTo(gl("Collision or Upset"),"(OAP 1, 7.3)"),sum:o.cMode==="none"?`No Collision here: you pay this ${money(o.cDam)}`:`${B} × ${pc(o.f)} = ${money(o.cDam)}`};
   if(k==="dd")return {name:c.name+" deductible",text:(first(gl("Deductible"))+" "+gl("DC-PD deductible")).trim(),sum:`${money(c.dc)} × ${pc(o.d)} = ${money(o.dDed)} comes off`};
   if(k==="cd")return {name:"Collision deductible",text:(first(gl("Deductible"))+" "+gl("Collision deductible")).trim(),sum:`${money(c.co)} × ${pc(o.f)} = ${money(o.cDed)} comes off`};
   return null}
 // "How it works": the site's own lines (recipe 1's trap and the Course's DC-PD line; the night-before line on deductibles; the policy's example in the Laws page)
-const how=n=>[`${n} pays only for what the other driver caused. The at-fault part is paid only under Collision.`,
+const how=n=>[`${n} pays only for what the other driver caused. The at-fault part is paid only under Collision, if you bought it.`,
   `Each deductible counts only at its own %: ${n}'s × your not-at-fault %, Collision's × your at-fault %.`,
-  `You pay the two deductible pieces yourself.`];
+  `You pay the deductible pieces yourself, and the at-fault part too if you have no Collision (OAP 1, 7.1.2).`];
 
 const seg=(L,what)=>`<div class="dxseg ${L}"><button type="button" class="dxkeep" data-tip="${L}" aria-label="${what}'s part of the damage"></button><span class="dxhole"></span><button type="button" class="dxbit" data-tip="${L}d" aria-label="${what} deductible, cut off"></button><button type="button" class="dxtag" data-tip="${L}d"></button></div>`;
 
