@@ -57,7 +57,7 @@ function build(){dlg=document.createElement("dialog");dlg.className="xday";dlg.s
   </ul>
   <h3>In the room</h3>
   <ul>
-    <li><b>Phone, smartwatch, bag and hat</b> go in your vehicle or the exam storage before you sit down, with devices fully powered off.${C("Rule 3.4")} No books, notes, earplugs or headphones.${C("Rule 2.3")}</li>
+    <li><b>Phone, smartwatch, bag and hat</b> go in your vehicle or the exam storage before you sit down, with devices fully powered off.${C("Rule 3.4")} A religious or cultural head covering that is essential can stay on.${C("Rule 2.17")} No books, notes, earplugs or headphones.${C("Rule 2.3")}</li>
     <li><b>Tools:</b> only what's in the exam interface, such as the online calculator.${C("Rule 2.4")} RIBO's Consolidated Examinee Resource is available for reference throughout.${C("Level 1 page")}</li>
     <li><b>Breaks:</b> you can't leave the room in the first 30 minutes.${C("Rule 3.3")} A washroom break needs a proctor's permission, and your timer keeps running.${C("Rule 3.7")}</li>
   </ul>

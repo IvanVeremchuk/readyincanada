@@ -3319,6 +3319,26 @@ const FEATURES = {
     if (!/^Older recording: rules 4, 6/.test(pl.on || "") || !pl.off) bad(`the player's note: ${JSON.stringify(pl)}`);
   },
 
+  "Night before, last look and exam day keep the rule's condition (task 338)": async (p, s, bad) => {
+    // "if asked" is the policy's claim duty (OAP 1 s. 5.4.2, 6.5, 7.5); Statutory Condition 6 (1) (c) has no "if asked"
+    await p.goto(BASE + "night-before.html"); await W(500);
+    const nb = await p.evaluate(() => [...document.querySelectorAll("tr")].map(r => [...r.cells].map(c => c.textContent.trim())).find(r => /^Statutory declaration/.test(r[0])) || null);
+    if (!nb || nb[2] !== "OAP 1 s. 5.4.2, 6.5, 7.5") bad(`night-before: the declaration row cites ${JSON.stringify(nb)}`);
+    await p.goto(BASE + "last-look.html"); await W(500);
+    const ll = await p.evaluate(() => ({ d: (document.getElementById("l50-7") || {}).textContent || "", pb: (document.getElementById("l50-36") || {}).textContent || "" }));
+    if (/Stat\. Cond\. 6 \(1\) \(c\)/.test(ll.d) || !/only if the insurer asks.*\(OAP 1 s\. 5\.4\.2, 6\.5, 7\.5;/.test(ll.d)) bad(`last look, the declaration line: ${ll.d.slice(0, 160)}`);
+    if (!/Principal Broker, once appointed/.test(ll.pb) || !/s\. 3\.3 to 3\.5, 6\.1\)/.test(ll.pb)) bad(`last look, the Principal Broker line: ${ll.pb.slice(0, 160)}`);
+    await go(p, "#examday"); await W(500);
+    const t = await p.evaluate(() => (document.querySelector("dialog.xday") || document.body).innerText.replace(/\s+/g, " "));
+    if (!/A religious or cultural head covering that is essential can stay on\.\s*\(Rule 2\.17\)/.test(t)) bad("Exam day: no Rule 2.17 head-covering line after the bag-and-hat rule");
+    // every "why it's wrong" note in a worked answer names an option its question still has
+    const ww = await p.evaluate(() => { const opts = {}; Q.forEach(q => opts[qid(q.q)] = q.o); Object.values(SETS).forEach(x => (x.q || []).forEach(q => opts[qid(q.q)] = q.o));
+      const out = []; let n = 0; Object.entries(window.MATHSTEPS || {}).forEach(([id, m]) => { if (!m.wrongWhy || !opts[id]) return;
+        Object.keys(m.wrongWhy).forEach(k => { n++; if (!opts[id].includes(k)) out.push(`${id}: "${k}"`); }); }); return { n, out }; });
+    if (ww.n < 20) bad(`only ${ww.n} wrong-answer notes found`);
+    if (ww.out.length) bad(`wrong-answer notes for options the question no longer has: ${ww.out.slice(0, 5).join("; ")}`);
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
