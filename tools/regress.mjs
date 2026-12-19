@@ -2992,6 +2992,32 @@ const FEATURES = {
     if (!e.none) bad("a task not started from Today still shows a Next button");
   },
 
+  "Listen: older recordings say so, and the rules fixed since are listed (task 322)": async (p, s, bad) => {
+    await go(p, "#listen"); await W(300);
+    const r = await p.evaluate(() => { const L = document.getElementById("lold"), li = L ? [...L.querySelectorAll("li")] : [], lt = x => x.textContent.replace(x.querySelector("small").textContent, "").trim();
+      const note = f => { const b = document.querySelectorAll("#tracks .trk")[TRACKS.findIndex(t => t.f.startsWith(f))];
+        const e = b && b.querySelector(".told"); return e ? e.textContent : ""; };
+      return { sum: L ? L.querySelector("summary").textContent : "", n: li.length, noCite: li.filter(x => !/\((Reg\. 991|OAP 1|SABS|Exam Rules|Lesson 4)[^)]*\)/.test(lt(x)) && !/^OPCF/.test(lt(x))).map(x => lt(x).slice(0, 50)), abbr: L ? L.querySelectorAll("abbr,.abx").length : -1,
+        t16: note("16-"), t00: note("00-"), t01: note("01-"), t27: note("27-"), t08: note("08-"), short: li.every(x => lt(x).split(/\s+/).length <= 30),
+        banned: li.filter(x => /\b(share|proportion)/i.test(x.textContent)).length, sw: document.documentElement.scrollWidth - innerWidth }; });
+    if (!/Older recordings\..*Nov 30 to Dec 17.*The site's text wins/.test(r.sum)) bad(`the Listen tab does not say the recordings are older: "${r.sum.slice(0, 120)}"`);
+    if (r.n !== 13) bad(`${r.n} changed rules listed, not 13`);
+    if (r.noCite.length) bad(`a changed rule without its section: ${r.noCite.join(" | ")}`);
+    if (!r.short) bad("a changed rule runs over 30 words");
+    if (r.abbr) bad(`${r.abbr} abbreviations expanded inside the list (it is data-noabbr, to stay short)`);
+    if (r.banned) bad('"share" or "proportion" in the list');
+    if (r.t16 !== "Older recording: rules 4, 6, 7, 8, 9 changed (list above)") bad(`track 16's note: "${r.t16}"`);
+    if (r.t08 !== "Older recording: rules 11, 13 changed (list above)") bad(`track 08's note: "${r.t08}"`);
+    if (r.t27 !== "Older recording: some rules changed; the site's text wins") bad(`track 27's note: "${r.t27}"`);
+    if (r.t01 !== "Older wording: the site's text wins") bad(`track 01's note: "${r.t01}"`);
+    if (r.t00) bad(`track 00 is marked though it is fine: "${r.t00}"`);
+    if (r.sw > 1) bad(`the Listen tab scrolls sideways (${r.sw}px)`);
+    // the player says it too
+    const pl = await p.evaluate(() => { const a = document.getElementById("audio"); a.play = () => Promise.resolve(); play(TRACKS.findIndex(t => t.f.startsWith("16-"))); a.pause();
+      const e = document.getElementById("nowOld"); const o = { on: !e.hidden && e.textContent }; play(0); a.pause(); o.off = e.hidden; return o; });
+    if (!/^Older recording: rules 4, 6/.test(pl.on || "") || !pl.off) bad(`the player's note: ${JSON.stringify(pl)}`);
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
