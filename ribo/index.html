@@ -80,6 +80,7 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 :is(.diagram,.faults) .lane{stroke:var(--card);stroke-width:2;stroke-dasharray:8 6}
 :is(.diagram,.faults) .carA{fill:var(--c-auto)} :is(.diagram,.faults) .carB{fill:var(--muted)}
 :is(.diagram,.faults) .ctxt{fill:var(--card);font:700 13px var(--display)}
+.faults .crole{fill:var(--ink);font:600 10px var(--display)}   /* task 385d: each car's role, so the picture reads without the letters */
 :is(.diagram,.faults) .arr{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:4 4}
 .diagram .soil{fill:var(--line)} .diagram .bsmt{fill:var(--paper);stroke:var(--ink);stroke-width:2}
 .diagram .pipe{fill:none;stroke:var(--muted);stroke-width:5;stroke-linecap:round}
@@ -385,6 +386,15 @@ g.rd-badge circle{stroke:var(--accent);stroke-width:5}
 @media (prefers-reduced-motion:reduce){.node{transition:none}}
 /* picture under each answer */
 .qfig{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--paper);display:flex;flex-direction:column;gap:8px;min-width:0}
+/* task 385h: an overview of tiles under a question lights the tile(s) the question tests, and dims the rest */
+.qfig .qdim{opacity:.38}
+.qfig .mgrid{display:grid;grid-template-columns:minmax(72px,.8fr) 1fr 1fr;gap:6px;font-size:13px;line-height:1.3}
+.qfig .mgrid>div{border:1px solid var(--line);border-radius:8px;padding:6px 7px;min-width:0}
+.qfig .mgrid .mh{border:0;font-weight:700;color:var(--muted);font-size:12px;padding:2px 4px}
+.qfig .mgrid b{display:block;font-size:15px}
+.qfig .mcap{font-size:12px;color:var(--muted);margin:0}
+.qfig .qhit{outline:2.5px solid var(--accent);outline-offset:2px;border-radius:8px;position:relative}
+.qfig .qhitl{display:block;width:max-content;font:800 11px/1.2 var(--body,system-ui,sans-serif);letter-spacing:.05em;text-transform:uppercase;color:var(--paper);background:var(--accent);border-radius:999px;padding:2px 8px;margin:0 0 4px}
 .qfig .path{font:600 13px var(--body);color:var(--muted)} .qfig .path b{color:var(--accent)}
 .qfig .figt{margin-top:2px}
 .qfig .legend div{font-size:14px}
@@ -582,8 +592,8 @@ body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock
 @keyframes ftglow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--coral) 45%,transparent)}}
 @keyframes ftbeat{50%{opacity:.45}}
 .fread.nudge b{color:var(--coral);animation:ftbeat 1.8s ease-in-out infinite}
-#next.nudge{animation:ftglow 1.8s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.fread.nudge b,#next.nudge{animation:none} #next.nudge{box-shadow:0 0 0 2px var(--coral)}}
+#next.nudge,#qNext.nudge{animation:ftglow 1.8s ease-in-out infinite}   /* task 385b: the top › arrow pulses with the bottom Next */
+@media (prefers-reduced-motion:reduce){.fread.nudge b,#next.nudge,#qNext.nudge{animation:none} #next.nudge,#qNext.nudge{box-shadow:0 0 0 2px var(--coral)}}
 .chip.sw{display:inline-flex;align-items:center;gap:8px}
 .chip.sw::before{content:"";flex:none;width:24px;height:14px;border-radius:999px;background:var(--line);background-image:radial-gradient(circle at 7px 7px,var(--card) 4.5px,transparent 5px)}
 .chip.sw[aria-pressed="true"]::before{background-color:var(--card);background-image:radial-gradient(circle at 17px 7px,var(--accent) 4.5px,transparent 5px)}
@@ -893,7 +903,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     <details class="lesson"><summary><h3>3. Personal auto (OAP 1)</h3><span class="w">Auto · 25% of the exam</span></summary><div class="body">
 <h4 class="figt">OAP 1 on one page: zoom in to any part</h4>
 <div data-explainer="oap-map"></div>
-<div class="onemin"><h4>In one minute</h4><ul><li>The OAP 1 is the same policy for every Ontario car. It is split into numbered Sections. Sections 3 to 7 are the coverages: 3 Liability, 4 Accident Benefits, 5 Uninsured Automobile, 6 DCPD, 7 your own car.</li><li>DCPD pays your car for the part you didn't cause.</li><li>Fault (who caused it, in %) comes from the Fault Determination Rules: pictures of common crashes, set in a regulation. Example: the car that rear-ends another is 100% at fault.</li><li>Since July 1, 2026 only medical, rehab and attendant care (paying someone to look after you) benefits are mandatory (every policy must have them).</li></ul></div>
+<div class="onemin"><h4>In one minute</h4><ul><li>The OAP 1 is the same policy for every Ontario car. It is split into numbered Sections. Sections 3 to 7 are the coverages: 3 Liability, 4 Accident Benefits, 5 Uninsured Automobile, 6 DCPD, 7 your own car.</li><li>DCPD pays your car for the part you didn't cause.</li><li>Fault (who caused it, in %) comes from the Fault Determination Rules: pictures of common crashes, set in a regulation. Example: the car that hits the car in front from behind (rear-ends it) is 100% at fault.</li><li>Since July 1, 2026 only medical, rehab and attendant care (paying someone to look after you) benefits are mandatory (every policy must have them).</li></ul></div>
 <h4 class="figt">Which section pays for what</h4>
     <div class="diagram">
       <svg viewBox="0 0 400 230" role="img" xmlns="http://www.w3.org/2000/svg">
@@ -944,23 +954,23 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Rear-end: the following car is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
         <rect x="92" y="62" width="40" height="20" rx="4" class="carB"/><rect x="38" y="62" width="40" height="20" rx="4" class="carA"/>
-        <path d="M14 72 L32 72" class="arr"/><text x="58" y="77" class="ctxt" text-anchor="middle">B</text><text x="112" y="77" class="ctxt" text-anchor="middle">A</text></svg>
+        <path d="M14 72 L32 72" class="arr"/><text x="58" y="77" class="ctxt" text-anchor="middle">B</text><text x="112" y="77" class="ctxt" text-anchor="middle">A</text><text x="58" y="103" class="crole" text-anchor="middle">B, behind</text><text x="112" y="103" class="crole" text-anchor="middle">A, in front</text></svg>
         <figcaption><b>Rear-end</b> B hits A from behind, same lane: <b>B 100%</b>, A 0% (Reg. 668, s. 6 (2)).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Lane change: the car changing lanes is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
         <rect x="96" y="62" width="40" height="20" rx="4" class="carB"/><rect x="50" y="34" width="40" height="20" rx="4" class="carA" transform="rotate(14 70 44)"/>
-        <path d="M70 50 Q92 60 100 64" class="arr"/><text x="66" y="49" class="ctxt" text-anchor="middle">B</text><text x="116" y="77" class="ctxt" text-anchor="middle">A</text></svg>
+        <path d="M70 50 Q92 60 100 64" class="arr"/><text x="66" y="49" class="ctxt" text-anchor="middle">B</text><text x="116" y="77" class="ctxt" text-anchor="middle">A</text><text x="70" y="14" class="crole" text-anchor="middle">B, changing lanes</text><text x="116" y="103" class="crole" text-anchor="middle">A, in its lane</text></svg>
         <figcaption><b>Lane change</b> B moves into A's lane: <b>B 100%</b>, A 0% (s. 10 (4)).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Left turn: B drives north in the right lane and turns left across the path of A, who drives south. B is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="58" y="0" width="44" height="110" class="road"/><rect x="0" y="34" width="160" height="42" class="road"/>
         <rect x="82" y="74" width="16" height="28" rx="3" class="carA"/><path d="M90 72 Q90 45 48 45" class="arr"/>
         <rect x="62" y="10" width="16" height="28" rx="3" class="carB"/><path d="M70 40 L70 62" class="arr"/>
-        <text x="90" y="93" class="ctxt" text-anchor="middle">B</text><text x="70" y="28" class="ctxt" text-anchor="middle">A</text></svg>
+        <text x="90" y="93" class="ctxt" text-anchor="middle">B</text><text x="70" y="28" class="ctxt" text-anchor="middle">A</text><text x="105" y="96" class="crole" text-anchor="start">B, turning</text><text x="105" y="18" class="crole" text-anchor="start">A, straight</text></svg>
         <figcaption><b>Left turn</b> B turns left in front of A, who is coming straight toward B: <b>B 100%</b>, A 0% (s. 12 (5)).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Parked car hit: the parked car is 0 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><rect x="0" y="82" width="160" height="10" class="curb"/>
         <rect x="92" y="60" width="40" height="20" rx="4" class="carB"/><rect x="34" y="40" width="40" height="20" rx="4" class="carA"/>
-        <path d="M76 52 L92 62" class="arr"/><text x="54" y="55" class="ctxt" text-anchor="middle">B</text><text x="112" y="75" class="ctxt" text-anchor="middle">A</text></svg>
+        <path d="M76 52 L92 62" class="arr"/><text x="54" y="55" class="ctxt" text-anchor="middle">B</text><text x="112" y="75" class="ctxt" text-anchor="middle">A</text><text x="54" y="14" class="crole" text-anchor="middle">B, moving</text><text x="112" y="104" class="crole" text-anchor="middle">A, parked</text></svg>
         <figcaption><b>Parked car</b> B hits A, which is parked: <b>B 100%</b>, A 0% (s. 17 (1)).</figcaption></figure>
     </div>
     <p class="cap fdrtop"><a href="#" data-open-law="fdr" data-at="lw-fdr-top">The 6 most tested crashes, animated: who is at fault ›</a></p>
@@ -1034,7 +1044,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
           <tr><td>Section 4</td><td>Accident benefits (no-fault). Pays for your own injuries, whoever caused the crash. Details are in the SABS regulation.</td></tr>
           <tr><td>Section 5</td><td>Uninsured automobile. Covers injury caused by an uninsured or unidentified driver, and damage to your car by an identified uninsured driver.</td></tr>
           <tr><td>Section 6</td><td>DCPD (direct compensation, property damage). Your own insurer pays for your car to the extent you are <b>not at fault</b>, for collisions in Ontario with another insured vehicle. You can opt out with OPCF 49.</td></tr>
-          <tr><td>Section 7</td><td>Loss or damage to your own car. Options: <b>All Perils</b>, or <b>Collision/Upset</b> plus <b>Comprehensive</b>, or <b>Specified Perils</b> (named perils only, e.g. fire, theft, hail).</td></tr>
+          <tr><td>Section 7</td><td>Loss or damage to your own car. Options: <b>All Perils</b>, or <b>Collision or Upset</b> plus <b>Comprehensive</b>, or <b>Specified Perils</b> (named perils only, e.g. fire, theft, hail).</td></tr>
         </tbody>
       </table></div>
       <div class="note"><b>July 1, 2026 change:</b> only <b>medical, rehabilitation and attendant care</b> accident benefits stay mandatory ($65,000 combined for non-catastrophic injuries, $1,000,000 for catastrophic). Income replacement, non-earner, caregiver, death and funeral and the other benefits became optional. Optional benefits apply only to the named insured, spouse, dependants and listed drivers. Auto insurance is now first payer for medical and rehab (not medication), ahead of workplace and individual health plans (SABS). Exam items may still be updating, so read FSRA's summary and check which version your exam provider tests.</div>
@@ -1061,7 +1071,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
         </tbody>
       </table></div>
       <ul>
-        <li><b>Fault Determination Rules</b> (R.R.O. 1990, Reg. 668) set fault from diagrams, not from what drivers say. Rear-ending a car in the same lane = 100% at fault. Chain reactions and lane changes have their own rules.</li>
+        <li><b>Fault Determination Rules</b> (R.R.O. 1990, Reg. 668) set fault from diagrams, not from what drivers say. Hitting the car in front from behind, in the same lane (a rear-end) = 100% at fault. Chain reactions and lane changes have their own rules.</li>
         <li><b>DCPD math</b>: payment = (damage − DCPD deductible) × (100% − your fault %). The deductible counts only at your not-at-fault % (OAP 1, 6.4.2). The at-fault part is paid only under Collision or All Perils, minus its deductible at your at-fault % (7.3).</li>
         <li><b>Statutory conditions</b>: report material changes, cooperate on claims, file proof of loss on time.</li>
         <li><b>Cancelling</b>: you can cancel at any time (OAP 1, 1.7.1). After the policy has run more than <b>60 days</b>, the insurer can cancel only if: you didn't pay the premium; you gave false facts about the car, to the insurer's harm; you knowingly gave false information, or left out information, that the application asked for; or the risk changed in an important way (materially). In the first 60 days it can cancel only for a reason it has filed with FSRA (1.7.2).</li>
@@ -1310,9 +1320,9 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 </ol>
 <h4 class="figt">OHIP limit outside Canada</h4>
 <div class="split" role="img" aria-label="Out of 365 days, up to 212 days may be spent away from Ontario">
- <span class="s-warn" style="flex:212">up to 212 days away</span><span class="s-ok" style="flex:153">in Ontario</span>
+ <span class="s-warn" style="flex:212">up to 212 days away</span><span class="s-ok" style="flex:153">153 days in Ontario</span>
 </div>
-<p class="cap">Away more than 212 days in 12 months can cost OHIP coverage, and most travel medical policies need valid OHIP.</p>
+<p class="cap">OHIP needs 153 days in Ontario in any 12 months: away more than about 212 days can cost OHIP, and most travel medical policies need valid OHIP (ontario.ca).</p>
 <div class="traps"><h4>Exam traps</h4><ul><li>A medication <b>dose change</b> can make a condition unstable.</li><li>Wrong answers on the health questions form (questionnaire) can <b>cancel coverage (void it)</b>.</li><li>Advisory in place <b>before</b> departure → related claims excluded.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="trv">Practice questions: Travel</button></div><h4 class="figt details-h">The details</h4>
 
       <ul>
@@ -1470,23 +1480,23 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Rear-end: the following car is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
         <rect x="92" y="62" width="40" height="20" rx="4" class="carB"/><rect x="38" y="62" width="40" height="20" rx="4" class="carA"/>
-        <path d="M14 72 L32 72" class="arr"/><text x="58" y="77" class="ctxt" text-anchor="middle">B</text><text x="112" y="77" class="ctxt" text-anchor="middle">A</text></svg>
+        <path d="M14 72 L32 72" class="arr"/><text x="58" y="77" class="ctxt" text-anchor="middle">B</text><text x="112" y="77" class="ctxt" text-anchor="middle">A</text><text x="58" y="103" class="crole" text-anchor="middle">B, behind</text><text x="112" y="103" class="crole" text-anchor="middle">A, in front</text></svg>
         <figcaption><b>Rear-end</b> B hits A from behind, same lane: <b>B 100%</b>, A 0% (Reg. 668, s. 6 (2)).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Lane change: the car changing lanes is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><line x1="0" y1="55" x2="160" y2="55" class="lane"/>
         <rect x="96" y="62" width="40" height="20" rx="4" class="carB"/><rect x="50" y="34" width="40" height="20" rx="4" class="carA" transform="rotate(14 70 44)"/>
-        <path d="M70 50 Q92 60 100 64" class="arr"/><text x="66" y="49" class="ctxt" text-anchor="middle">B</text><text x="116" y="77" class="ctxt" text-anchor="middle">A</text></svg>
+        <path d="M70 50 Q92 60 100 64" class="arr"/><text x="66" y="49" class="ctxt" text-anchor="middle">B</text><text x="116" y="77" class="ctxt" text-anchor="middle">A</text><text x="70" y="14" class="crole" text-anchor="middle">B, changing lanes</text><text x="116" y="103" class="crole" text-anchor="middle">A, in its lane</text></svg>
         <figcaption><b>Lane change</b> B moves into A's lane: <b>B 100%</b>, A 0% (s. 10 (4)).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Left turn: B drives north in the right lane and turns left across the path of A, who drives south. B is 100 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="58" y="0" width="44" height="110" class="road"/><rect x="0" y="34" width="160" height="42" class="road"/>
         <rect x="82" y="74" width="16" height="28" rx="3" class="carA"/><path d="M90 72 Q90 45 48 45" class="arr"/>
         <rect x="62" y="10" width="16" height="28" rx="3" class="carB"/><path d="M70 40 L70 62" class="arr"/>
-        <text x="90" y="93" class="ctxt" text-anchor="middle">B</text><text x="70" y="28" class="ctxt" text-anchor="middle">A</text></svg>
+        <text x="90" y="93" class="ctxt" text-anchor="middle">B</text><text x="70" y="28" class="ctxt" text-anchor="middle">A</text><text x="105" y="96" class="crole" text-anchor="start">B, turning</text><text x="105" y="18" class="crole" text-anchor="start">A, straight</text></svg>
         <figcaption><b>Left turn</b> B turns left in front of A, who is coming straight toward B: <b>B 100%</b>, A 0% (s. 12 (5)).</figcaption></figure>
       <figure><svg viewBox="0 0 160 110" role="img" aria-label="Parked car hit: the parked car is 0 percent at fault" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="20" width="160" height="70" class="road"/><rect x="0" y="82" width="160" height="10" class="curb"/>
         <rect x="92" y="60" width="40" height="20" rx="4" class="carB"/><rect x="34" y="40" width="40" height="20" rx="4" class="carA"/>
-        <path d="M76 52 L92 62" class="arr"/><text x="54" y="55" class="ctxt" text-anchor="middle">B</text><text x="112" y="75" class="ctxt" text-anchor="middle">A</text></svg>
+        <path d="M76 52 L92 62" class="arr"/><text x="54" y="55" class="ctxt" text-anchor="middle">B</text><text x="112" y="75" class="ctxt" text-anchor="middle">A</text><text x="54" y="14" class="crole" text-anchor="middle">B, moving</text><text x="112" y="104" class="crole" text-anchor="middle">A, parked</text></svg>
         <figcaption><b>Parked car</b> B hits A, which is parked: <b>B 100%</b>, A 0% (s. 17 (1)).</figcaption></figure>
     </div>
     <p class="cap fdrtop"><a href="#" data-open-law="fdr" data-at="lw-fdr-top">The 6 most tested crashes, animated: who is at fault ›</a></p>
@@ -1902,21 +1912,21 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     d.querySelector("button").onclick=function(){d.remove()};var sb=document.querySelector(".searchbar");if(sb)sb.after(d);else document.body.prepend(d)});
 })();
 </script>
-<script src="questions.js?v=29"></script>
+<script src="questions.js?v=30"></script>
 <script src="laws/sabs-play.js?v=4"></script>
 <script src="laws/fsra-play.js?v=3"></script>
-<script src="laws/fdr-play.js?v=4"></script>
+<script src="laws/fdr-play.js?v=5"></script>
 <script src="laws/rib-play.js?v=5"></script>
 <script src="laws/reg991-play.js?v=6"></script>
 <script src="laws/drill-play.js?v=5"></script>
-<script src="mock/exam1.js?v=13"></script>
+<script src="mock/exam1.js?v=14"></script>
 <script src="mock/exam2.js?v=12"></script>
 <script src="mock/exam3.js?v=10"></script>
 <script src="mock/exam4.js?v=9"></script>
 <script src="mock/exam5.js?v=11"></script>
 <script src="mock/gaps.js?v=10"></script>
 <script src="tracks.js?v=8"></script>
-<script src="bookdeck.js?v=4"></script>
+<script src="bookdeck.js?v=5"></script>
 <script src="recipes.js?v=6"></script>
 <script>
 const DOMAINS={gen:"General",auto:"Auto",hab:"Habitational",com:"Commercial",trv:"Travel"};
@@ -2165,8 +2175,9 @@ function ftTick(){const want=ftWaiting()&&!$("#practiceUI").hidden&&(!ft.armed||
 function ftDraw(){ftSave();const el=$("#ftime");if(!el)return;const on=ftActive();if(el.hidden===on)el.hidden=!on;
   const nr=$("#quiz .nextrow"),rd=nr&&nr.querySelector(".fread"),reading=on&&fx.deck===deck&&fx.i===i&&picks[i]!=null&&nr;
   if(!reading&&rd){rd.remove();const n=$("#next");if(n)n.classList.remove("nudge")}
+  const qn=$("#qNext");if(!reading&&qn&&qn.classList.contains("nudge"))qn.classList.remove("nudge");   // the top arrow is not redrawn with the question
   if(reading){let r=rd;if(!r){r=document.createElement("span");r.className="fread";r.setAttribute("role","timer");r.setAttribute("aria-label","Time to read the answer");r.title="Time to read the answer. Next always works.";r.innerHTML='<small>Read</small> <b></b>';nr.appendChild(r)}
-    const l=fx.end-Date.now(),t=ftFmt(l),b=r.querySelector("b"),z=l<=0,n=$("#next");if(b.textContent!==t)b.textContent=t;r.classList.toggle("nudge",z);if(n)n.classList.toggle("nudge",z)}
+    const l=fx.end-Date.now(),t=ftFmt(l),b=r.querySelector("b"),z=l<=0,n=$("#next");if(b.textContent!==t)b.textContent=t;r.classList.toggle("nudge",z);if(n)n.classList.toggle("nudge",z);if(qn)qn.classList.toggle("nudge",z&&!!n)}
   if(!on)return;
   const l=ftLeft(),c=el.querySelector(".fclock"),t=ftFmt(l);if(c.textContent!==t)c.textContent=t;el.classList.toggle("low",l<15000);
   const m=el.querySelector(".fmath"),mt=ftActive()&&picks[ft.hi]==null&&ft.hi<deck.length&&ftMath(deck[ft.hi])?"\u23F8 math: take your time":"";if(m.textContent!==mt)m.textContent=mt;m.hidden=!mt;
@@ -2646,19 +2657,55 @@ function cloneFig(title){const nodes=figNodes(title);if(!nodes||!nodes.length)re
     c.querySelectorAll("[aria-labelledby]").forEach(e=>e.removeAttribute("aria-labelledby"));if(c.id)c.removeAttribute("id");frag.appendChild(c)});
   return frag}
 const figSeen=new Map();   // in a Practice round, each picture shows once (under the first question that matches it)
-function addFigLink(host,q,collapsed){const r=ruleFor(q);if(!r)return;const [,title,path,node]=r;
+/* task 385h: an overview of tiles shows under a question only with the tile(s) it tests lit: the section its explanation cites, else the
+   right answer's numbers ($1,000,000 is "$1M"), else a tile whose own name the question uses. No tile: no picture. */
+const FIGTILES=".nums>div,.faults>figure,.pgrid>div,.cgl>div,.chan>div,.pkgin>div";
+const figNorm=t=>String(t||"").replace(/\s+/g," ").replace(/\$(\d+(?:\.\d+)?)M\b/g,(m,n)=>"$"+(+n*1e6).toLocaleString("en-US")).replace(/\$(\d+)K\b/g,(m,n)=>"$"+(+n*1e3).toLocaleString("en-US"));
+function figKeys(q){const a=q.o[q.a],e=q.e||"";
+  const cites=[...e.matchAll(/\bs\. (\d+(?:\.\d+)* ?\(\d+\)(?: ?\([a-z]\))?)|\b(\d\.\d+\.\d+)\b/g)].map(m=>(m[1]||m[2]).replace(/\s+/g," ")).slice(0,2);
+  const nums=[...figNorm(a).matchAll(/\$[\d,]+|\b\d+ (?:days?|hours?|weeks?)\b|\b\d+%/g)].map(m=>m[0].replace(/s\b/,""));
+  return {cites,nums,text:(q.q+" "+a).toLowerCase()}}
+function figTiles(box,q){const tiles=[...box.querySelectorAll(FIGTILES)];if(tiles.length<2)return true;const k=figKeys(q);
+  const tx=t=>{const w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT),a=[];let n;while((n=w.nextNode()))a.push(n.nodeValue);return figNorm(a.join(" "))},head=t=>((t.querySelector("b,strong,h4,h5,figcaption b")||t).textContent||"").replace(/\s+/g," ").trim().toLowerCase();
+  let hit=k.cites.length?tiles.filter(t=>k.cites.some(c=>{const re=new RegExp("(^|[^\\d.])"+c.replace(/[.()]/g,"\\$&").replace(/ /g," ?")+"(?![\\d.])");return re.test(tx(t))})):[];
+  if(!hit.length&&k.nums.length)hit=tiles.filter(t=>k.nums.some(n=>tx(t).replace(/s\b/g,"").includes(n)));
+  if(!hit.length)hit=tiles.filter(t=>{const h=head(t);return h.length>3&&k.text.includes(h)});
+  // a lettered box ("Coverage B" lights box B; the stem's letter when the answer names none), else an item the tile lists, named in the answer
+  if(!hit.length){const an=q.o[q.a].toLowerCase(),L=(an.match(/\bcoverage ([a-f])\b/)||(q.q.match(/\bCoverage ([A-F])\b/g)||[]).length===1&&q.q.match(/\bCoverage ([A-F])\b/)||String(q.e||"").split(/Why not/)[0].match(/\bCoverage ([A-F])\b/)||[])[1];
+    if(L)hit=tiles.filter(t=>head(t)===L.toLowerCase());
+    if(!hit.length){const A=" "+an.replace(/&/g,"and")+" ";hit=tiles.filter(t=>{const sp=t.querySelector("span");if(!sp)return false;
+      return sp.textContent.toLowerCase().replace(/&/g,"and").replace(/[()]/g," · ").split(/·|,/).map(x=>x.trim().split(/\s+/).slice(0,3).join(" ")).some(x=>x.length>=3&&new RegExp("[^a-z0-9]"+x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"[^a-z0-9]").test(A))})}}
+  if(!hit.length||hit.length===tiles.length)return false;
+  tiles.forEach(t=>{if(hit.includes(t)){t.classList.add("qhit");const l=document.createElement("span");l.className="qhitl";l.textContent="This question";t.prepend(l)}else t.classList.add("qdim")});
+  return true}
+/* task 385i: the medical, rehab and attendant care limits as 2 x 2 (checked on e-Laws, SABS current from July 1, 2026): rows not catastrophic /
+   catastrophic; columns the standard (s. 18 (3)) and what can be bought (s. 28 (1)). The cell with the right answer's amount is lit. */
+function medGrid(q){const a=figNorm(q.o[q.a]),st=q.q.toLowerCase(),d=document.createElement("div");
+  const C=[["n","s","$65,000","","s. 18 (3) (a)"],["c","s","$1,000,000","","s. 18 (3) (b)"],
+    ["n","o","$130,000","or $1,000,000 with no time limit","s. 28 (1) paras. 3, 4"],["c","o","$2,000,000","with no time limit; or a separate $1,000,000","s. 28 (1) paras. 4, 5"]];
+  const amt=c=>(c[2]+" "+c[3]).match(/\$[\d,]+/g)||[],has=c=>amt(c).some(m=>a.includes(m));let hit=C.filter(has);
+  if(hit.length>1){const row=/not (a )?catastrophic|non-catastrophic/.test(st)?"n":/catastrophic/.test(st)?"c":"",col=/optional|buy|bought|para\. ?[345]/.test(st)?"o":/standard/.test(st)?"s":"";
+    hit=hit.filter(c=>(!row||c[0]===row)&&(!col||c[1]===col))}
+  const cell=c=>`<div class="${hit.includes(c)?"qhit":hit.length?"qdim":""}">${hit.includes(c)?'<span class="qhitl">This question</span>':""}<b>${c[2]}</b>${c[3]?c[3]+" ":""}<small>(${c[4]})</small></div>`;
+  d.innerHTML=`<div class="mgrid"><div class="mh"></div><div class="mh">Standard (SABS s. 18 (3))</div><div class="mh">Optional, can be bought (SABS s. 28 (1))</div>
+    <div class="mh">Not catastrophic</div>${cell(C[0])}${cell(C[2])}<div class="mh">Catastrophic</div>${cell(C[1])}${cell(C[3])}</div>
+    <p class="mcap">Medical, rehabilitation and attendant care together, for one accident. All amounts plus HST.</p>`;return d}
+function addFigLink(host,q,collapsed){const r=ruleFor(q);if(!r)return;let [,title,path,node]=r;
+  let fig=cloneFig(title);if(fig&&!figTiles(fig,q))return;   // a tiled overview with no tile for this question: no picture
+  const mt=fig&&fig.querySelector(".qhit");if(mt&&/attendant care: non-cat/.test(mt.textContent)){fig=medGrid(q);title="Medical, rehab and attendant care limits"}
   if(!collapsed){const by=figSeen.get(title);if(by&&by!==q.id)return;figSeen.set(title,q.id)}
   const box=document.createElement(collapsed?"details":"div");box.className="qfig"+(collapsed?" mockfig":"");
   if(collapsed){const sm=document.createElement("summary");sm.textContent="Show the picture";box.appendChild(sm)}
   const p=document.createElement("div");p.className="path";p.innerHTML="Where this fits: <b></b>";p.querySelector("b").textContent=path;box.appendChild(p);
   const t=document.createElement("h4");t.className="figt";t.textContent=title;box.appendChild(t);
-  const fig=cloneFig(title);if(fig)box.appendChild(fig);
+  if(fig)box.appendChild(fig);
   // the picture's own source button must not look like the question's: a small "Source for this picture" link
   box.querySelectorAll(".srcbtn").forEach(sb=>{sb.classList.add("figsrc");const sm=sb.querySelector("small");sb.textContent="Source for this picture ";if(sm)sb.appendChild(sm)});
   const acts=document.createElement("div");acts.className="acts";
   const b=document.createElement("button");b.type="button";b.className="figlink";b.textContent="Open the big picture →";
   b.onclick=()=>{if(window.SIDE){SIDE.big(node,b);return}location.hash="#map";setTimeout(()=>{bigSelect(node);$("#big").scrollIntoView({block:"start"})},80)};acts.appendChild(b);box.appendChild(acts);
-  host.appendChild(box);if(window.FIGMAP)FIGMAP.wire(box,q,path)}   // task 265: the map's boxes show their glossary line; the question's part glows
+  host.appendChild(box);if(window.FIGMAP)FIGMAP.wire(box,q,path);
+  if(box.querySelector(".qhit"))box.querySelectorAll(".fon").forEach(e=>e.classList.remove("fon"))}   // one highlight: the lit "This question" tile   // task 265: the map's boxes show their glossary line; the question's part glows
 
 /* ---------- mock score chart ---------- */
 function drawMockChart(){const box=$("#pChart");const ms=log.mocks.slice(-12);if(!ms.length){box.innerHTML="";return}
@@ -2964,11 +3011,11 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 </script>
 <script src="topics.js?v=32"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=27"></script>
-<script src="side.js?v=17"></script>
+<script src="extras.js?v=28"></script>
+<script src="side.js?v=18"></script>
 <script src="opcf.js?v=10"></script>
 <script src="source.js?v=21"></script>
-<script src="cites.js?v=11"></script>
+<script src="cites.js?v=12"></script>
 <script src="realdocs.js?v=3"></script>
 <script src="votes.js?v=3"></script>
 <script src="cardpics.js?v=1"></script>
@@ -2979,27 +3026,27 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="finalplan.js?v=2"></script>
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=38"></script>
-<script src="think.js?v=12"></script>
-<script src="hard.js?v=1"></script>
-<script src="gloss.js?v=8"></script>
+<script src="think.js?v=13"></script>
+<script src="hard.js?v=2"></script>
+<script src="gloss.js?v=9"></script>
 <script src="figmap.js?v=2"></script>
 <script src="steps.js?v=16"></script>
 <script src="quarters.js?v=2"></script>
-<script src="concepts.js?v=22"></script>
+<script src="concepts.js?v=23"></script>
 <script src="mathsteps.js?v=6"></script>
 <script src="procsteps.js?v=3"></script>
 <script src="icons.js?v=5"></script>
-<script src="dcpd.js?v=5"></script>
+<script src="dcpd.js?v=6"></script>
 <script src="penmap.js?v=2"></script>
 <script src="pics.js?v=27"></script>
 <script src="laws/laws.js?v=6"></script>
 <script src="laws/ui.js?v=1"></script>
 <script src="laws/oap.js?v=5"></script>
-<script src="laws/oap2.js?v=1"></script>
+<script src="laws/oap2.js?v=2"></script>
 <script src="laws/rib.js?v=4"></script>
 <script src="laws/reg991.js?v=5"></script>
 <script src="laws/sabs.js?v=6"></script>
-<script src="laws/fdr.js?v=12"></script>
+<script src="laws/fdr.js?v=13"></script>
 <script src="laws/fsra.js?v=2"></script>
 </body>
 </html>

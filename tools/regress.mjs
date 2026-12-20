@@ -888,7 +888,7 @@ const FEATURES = {
     await W(700);
     const sd = await p.evaluate(() => { const side = document.querySelector("#side"); return { open: !!side && !side.hidden, h: (document.querySelector("#sideT") || {}).textContent, src: ((side || document).querySelector(".termsrc") || {}).textContent || "", body: ((side || document).querySelector(".sidebody") || {}).textContent || "" }; });
     if (!sd.open || sd.h !== "Collision") bad(`tapping Collision didn't open its Term panel: ${JSON.stringify(sd).slice(0, 160)}`);
-    else { if (!/7\.1\.2/.test(sd.src)) bad(`Collision panel has no "See it in OAP 1 (s. 7.1.2)": '${sd.src}'`); if (!/tips over/.test(sd.body)) bad("Collision panel has no meaning"); }
+    else { if (!/7\.1\.2/.test(sd.src)) bad(`Collision panel has no "See it in OAP 1 (s. 7.1.2)": '${sd.src}'`); if (!/tips (or rolls )?over/.test(sd.body)) bad("Collision panel has no meaning"); }
   },
 
   "Cards: Numbers and OPCF sources": async (p, s, bad) => {
@@ -1973,7 +1973,7 @@ const FEATURES = {
     const tipNow = () => p.evaluate(() => { const x = document.querySelector("#t263 .dx"), e = x.querySelector(".dxtip"), g = n => GLOSSARY.find(n).meaning, upTo = (m, c) => m.slice(0, m.indexOf(c) + c.length) + ".", first = m => m.split(";")[0] + ".";
       return { k: x.dataset.tip, hint: e.classList.contains("hint"), name: (e.querySelector(".dxtn") || {}).textContent || "", text: (e.querySelector(".dxtm") || {}).textContent || "", sum: (e.querySelector(".dxts") || {}).textContent || "", on: [...x.querySelectorAll(".on")].map(o => o.className.replace(" on", "")).join(),
         under: e.getBoundingClientRect().top >= x.querySelector(".dxbar").getBoundingClientRect().bottom && e.getBoundingClientRect().bottom <= x.querySelector(".dxpays").getBoundingClientRect().top + 1,
-        G: { d: upTo(g("DC-PD"), "(OAP 1, 6.1)"), c: upTo(g("Collision or Upset"), "(OAP 1, 7.3)"), dd: first(g("Deductible")) + " " + g("DC-PD deductible"), cd: first(g("Deductible")) + " " + g("Collision deductible") } }; });
+        G: { d: upTo(g("DC-PD"), "(OAP 1, 6.1)"), c: upTo(g("Collision or Upset"), "(OAP 1, 7.3)").replace(/^Upset means[^.]*\.\s*/, ""), dd: first(g("Deductible")) + " " + g("DC-PD deductible"), cd: first(g("Deductible")) + " " + g("Collision deductible") } }; });
     const LAY = [["d", ".dxseg.d .dxkeep", "DC-PD.", "$5,000 × 25% = $1,250", /pays for your car.*\(OAP 1, 6\.4\.1\); only for an accident in Ontario where at least one other car involved is insured \(OAP 1, 6\.1\)\.$/], ["c", ".dxseg.c .dxkeep", "Collision.", "$5,000 × 75% = $3,750", /Collision pays only.*\(OAP 1, 7\.3\)\.$/],
       ["cd", ".dxseg.c .dxtag", "Collision deductible.", "$500 × 75% = $375 comes off", /^The part of a claim you pay yourself\. When DC-PD also pays, it counts only at your at-fault % \(OAP 1, 7\.3\)\.$/], ["dd", ".dxseg.d .dxtag", "DC-PD deductible.", "$300 × 25% = $75 comes off", /^The part of a claim you pay yourself\. .*not-at-fault % \(OAP 1, 6\.4\.2\)\.$/]];
     for (const [k, sel, name, sum, re] of LAY) { await tap(p, s, "#t263 " + sel); await W(200); const t = await tipNow();
@@ -3090,9 +3090,11 @@ const FEATURES = {
     const f9 = await p.evaluate(() => { const all = Q.concat(MQ), by = id => all.find(q => qid(q.q) === id), kindOf = id => { const q = by(id), d = q && PICS.parse(q); return q ? (d ? d.kind + " " + (d.sk ? d.sk.s : "") : "none") : "missing"; };
       const fdr = all.filter(q => { const d = PICS.parse(q); return d && d.kind === "fdr"; }).length;
       const math = all.map(q => PICS.figure(q)).filter(f => f && (f.dataset.kind === "steps" || f.dataset.kind === "dcpd") && f.dataset.fdr && f.querySelector(".pfdr svg")).length;
-      const want = { "15p257n": "fdr 8", "5622r7": "fdr 19 (a)", "1mprt8m": "fdr 18 (b)", "i4glk7": "fdr 9 (3)", "4z9ueb": "fdr 9 (4)", "infqmf": "fdr 6 (2)" }, got = {};
+      const want = { "15p257n": "fdr 8", "5622r7": "fdr 19 (a)", "1mprt8m": "fdr 18 (b)", "1i8r97l": "fdr 9 (3)", "4z9ueb": "fdr 9 (4)", "1d4jyj9": "fdr 6 (2)",
+        // task 385d: four questions now use the law's own letters (B hits A), so each one draws its crash
+        "1rllpvl": "fdr 6 (2)", "1fsfe37": "fdr 10 (4)", "5efbw5": "fdr 15 (2)", "11e523r": "fdr 14 (2)" }, got = {};
       for (const id of Object.keys(want)) got[id] = kindOf(id);
-      const rev = ["ycqqfn", "dzpmtw", "1nkjhze", "1alrmjr", "52o141"].filter(id => /^fdr/.test(kindOf(id)));
+      const rev = ["52o141"].filter(id => /^fdr/.test(kindOf(id)));
       const m = by("176em1h"), mf = m && PICS.figure(m);
       return { fdr, math, want, got, rev, m176: mf ? mf.dataset.kind + " " + (mf.dataset.fdr || "") + " " + !!mf.querySelector(".pfdr svg") : "none" }; });
     console.log(`      fault-rule crashes: ${f9.fdr}, math pictures with a crash: ${f9.math}`);
@@ -3338,7 +3340,7 @@ const FEATURES = {
   // two sums link their recipe picture; and on a phone no blank band sits above the tabs when the title is hidden
   "Practice explanations cut short: rule, sum, one line per wrong answer, a recipe link where one fits; no blank band above the tabs": async (p, s, bad) => {
     await go(p, "#practice"); await W(500);
-    const IDS = ["xqvwe4","1yfjj5b","6o0u7x","13l6v1c","1dxv73i","28n4q6","2g3ykq","ni21r9","fzzpl6","1b0x2lw","1i5ohps","6a44ql","11vwuki","1aqjn7q","1x51btq","l21xqx","4oj0q0","q9cb3y","opdubq","1pf8c9e","1fpet9u","1vmb5jc","v51nwt","12kwhgq","rt6x7w","12ya8ie","f768xa","ktnkqv","508pnb","1ofouul","1if0gq","cecm9c","lqroy0","1vejht4","ycqqfn","u566c5","1o0ug5h","1hvpjnj","hzd9p0","nf3sez"];
+    const IDS = ["xqvwe4","1yfjj5b","6o0u7x","hyrqlt","1dxv73i","28n4q6","2g3ykq","ni21r9","fzzpl6","1b0x2lw","1i5ohps","6a44ql","11vwuki","1aqjn7q","1x51btq","l21xqx","4oj0q0","q9cb3y","opdubq","1pf8c9e","1fpet9u","1vmb5jc","v51nwt","1rllpvl","rt6x7w","12ya8ie","f768xa","ktnkqv","508pnb","1ofouul","1if0gq","cecm9c","lqroy0","1vejht4","1fsfe37","u566c5","1o0ug5h","1hvpjnj","hzd9p0","nf3sez"];
     const MR = { fzzpl6: 3, "1x51btq": 1 };
     const r = await p.evaluate(([IDS, MR]) => { const out = { bad: [], n: 0, words: 0, links: 0, dx: 0 }, words = t => t.trim().split(/\s+/).length;
       IDS.forEach(id => { const q = Q.find(x => x.id === id); if (!q) { out.bad.push(id + ": not found"); return; } out.n++; out.words += words(q.e);
@@ -3365,7 +3367,7 @@ const FEATURES = {
     if (!/Premiums are trust money \(RIB Act, s\. 32 \(1\)\)/.test(f286.tr)) bad("trust account: premiums as trust money should cite RIB Act s. 32 (1)");
     if (!t286.b || /RIBO/.test(t286.b) || !/s\. 16 \(4\), para\. 4/.test(t286.be) || !/s\. 15 \(1\), para\. 16/.test(t286.be)) bad(`coworker question: right answer "${t286.b}"; the explanation needs Reg. 991 s. 16 (4) para. 4 and s. 15 (1) para. 16`);
     // under an answer in Practice: the main part and one line per wrong answer
-    const a = await p.evaluate(() => { const q = Q.find(x => x.id === "13l6v1c"); setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
+    const a = await p.evaluate(() => { const q = Q.find(x => x.id === "hyrqlt"); setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
     await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
     const v = await p.evaluate(() => { const fb = document.querySelector("#quiz .fb"); return { lines: fb.querySelectorAll(".wnl li").length, main: (fb.querySelector(".explain span") || {}).textContent || "", wide: document.scrollingElement.scrollWidth > innerWidth + 1 }; });
     if (v.lines !== 3 || /Why not/.test(v.main) || !v.main || v.wide) bad(`under the answer: ${v.lines} lines for the wrong answers, main part "${v.main.slice(0, 90)}"`);
@@ -3681,7 +3683,7 @@ const FEATURES = {
   // and nearer its own car than any other. Seen first in Practice: a chain-reaction question, "Step by step", step 1 (s. 9 (3)).
   "Fault pictures: every car has a clear letter badge": async (p, s, bad) => {
     await go(p, "#practice");
-    const q = await p.evaluate(() => { const q = Q.concat(MQ).find(q => /^Three cars are moving in the same lane\. B rear-ends A, then C rear-ends B/.test(q.q)); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
+    const q = await p.evaluate(() => { const q = Q.concat(MQ).find(q => /^Three cars are moving in the same lane: A in front, B behind A, C behind B\. B hits the back of A/.test(q.q)); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
     if (q == null) return bad("no chain-reaction question (A, B and C all moving)");
     await tap(p, s, `#quiz .opts .opt[data-oi="${q}"]`); await W(600);
     const check = () => p.evaluate(() => {
@@ -4293,6 +4295,176 @@ const FEATURES = {
     h.out.forEach(x => bad("hard word " + x));
   },
 
+  // task 385: a learner read the Collision or Upset card and asked what "upset" is. The card and the coverage tip say it first; the word alone
+  // is a hard word; every line of a Practice question that names it (not the answer buttons, which hold no underlines) opens that meaning;
+  // and a person who is upset is never given a car's meaning.
+  "Upset: the Collision or Upset card says what upset is, and the word opens it everywhere (task 385)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => { const W = ms => new Promise(ok => setTimeout(ok, ms)), out = { miss: [], seen: 0 };
+      const g = GLOSSARY.find("Collision or Upset"); out.card = g && g.meaning; out.hard = (HARDWORDS.find("upset") || {}).meaning;
+      for (const q of Q.filter(q => /upset/i.test(q.q + q.o.join(" ") + (q.e || "")))) {
+        topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); await W(200);
+        document.querySelectorAll("#quiz .opts .opt")[q.a].click(); await W(500); out.seen++;
+        const w = document.createTreeWalker(document.getElementById("quiz"), NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) { if (!/upset/i.test(n.nodeValue)) continue; const el = n.parentElement;
+          if (el.closest("abbr,svg,button,a,summary")) continue;
+          const blk = el.closest(".qtext,li,p") || el.parentElement;
+          if (![...blk.querySelectorAll("abbr.ab")].some(a => /tips or rolls over/.test(a.dataset.mean || ""))) out.miss.push(q.id + ": " + n.nodeValue.trim().slice(0, 50)); } }
+      const d = document.createElement("p"); d.textContent = "Medical payments don't pay for a lawsuit because she was upset by the event.";
+      document.getElementById("quiz").appendChild(d); GLOSSLINK.run(d); await W(200);
+      out.person = [...d.querySelectorAll("abbr")].filter(a => /upset/i.test(a.textContent)).length; d.remove();
+      return out; });
+    if (!/^Upset means your car tips or rolls over/.test(r.card || "")) bad(`the Collision or Upset card doesn't start with what upset is: ${String(r.card).slice(0, 80)}`);
+    if (!/tips or rolls over/.test(r.hard || "")) bad(`"upset" is not a hard word: ${r.hard}`);
+    if (r.seen < 8) bad(`only ${r.seen} questions name upset`);
+    if (r.miss.length) bad(`${r.miss.length} lines name upset with no underline that opens its meaning: ` + r.miss.slice(0, 6).join("; "));
+    if (r.person) bad("a person who is upset got the car meaning");
+    // the coverage tip on the page says it too
+    const tip = await p.evaluate(() => { const a = [...document.querySelectorAll("abbr.cv")].find(a => /Collision/.test(a.textContent)); return a ? a.dataset.mean : null; });
+    if (tip && !/^Upset means your car tips or rolls over/.test(tip)) bad(`the Collision or Upset tip: ${tip.slice(0, 80)}`);
+  },
+
+  // task 385b: when the reading clock reaches 0, the top › arrow (beside the counter and the clock) pulses with the bottom Next, the same
+  // animation and timing; reduced motion gives both a still ring. Pressing either one moves on, and neither still pulses.
+  "Practice: the top › arrow pulses with Next when the reading clock ends (task 385b)": async (p, s, bad) => {
+    let now = Date.parse("2026-12-19T15:00:00Z");
+    await p.clock.setFixedTime(new Date(now));
+    const clk = async sec => { now += sec * 1000; await p.clock.setFixedTime(new Date(now)); await W(400); };
+    await go(p, "#practice");
+    await p.evaluate(() => { deck = Q.filter(q => !ftMath(q)).slice(0, 4); i = 0; right = 0; render(); }); await W(400);
+    // the arrow sits at the top of the question; on a phone the page has scrolled down to the answer, so look at it where it is
+    const st = () => p.evaluate(() => { const q = $("#qNext"), n = $("#next"), a = getComputedStyle(q), b = n ? getComputedStyle(n) : null, y = scrollY; q.scrollIntoView({ block: "center", behavior: "instant" }); const r = q.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); scrollTo({ top: y, behavior: "instant" });
+      return { top: q.classList.contains("nudge"), bot: !!n && n.classList.contains("nudge"), anim: [a.animationName, b && b.animationName], dur: [a.animationDuration, b && b.animationDuration],
+        ring: [a.boxShadow, b && b.boxShadow], i, on: r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && !q.closest("[hidden]") && !!top && q.contains(top) }; });
+    const toEnd = async () => { const a = await p.evaluate(() => deck[i].a); await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(300);
+      let r = await st(); if (r.top || r.bot) bad("a pulse before the reading clock ends: " + JSON.stringify(r));
+      await clk((await p.evaluate(() => fx.len)) * 60 + 1); return st(); };
+    for (const how of ["the top arrow", "Next"]) {
+      let r = await toEnd();
+      if (!r.top || !r.bot) bad(`at 0:00 (then pressing ${how}): top arrow pulses ${r.top}, Next pulses ${r.bot}`);
+      if (r.anim[0] === "none" || r.anim[0] !== r.anim[1] || r.dur[0] !== r.dur[1]) bad("the top arrow and Next don't pulse alike: " + JSON.stringify({ anim: r.anim, dur: r.dur }));
+      if (!r.on) bad("the pulsing top arrow is off screen or hidden");
+      if (how === "Next") {
+        await p.emulateMedia({ reducedMotion: "reduce" }); await W(200); const c = await st();
+        if (c.anim.join() !== "none,none" || !/2px/.test(c.ring[0]) || c.ring[0] !== c.ring[1]) bad("reduced motion: expected no pulse and the same still ring on both: " + JSON.stringify(c));
+        await p.emulateMedia({ reducedMotion: "no-preference" }); }
+      const at = r.i;
+      await tap(p, s, how === "Next" ? "#next" : "#qNext"); await W(500);
+      r = await st();
+      if (r.i !== at + 1) bad(`pressing ${how} did not move on`);
+      if (r.top || r.bot) bad(`after pressing ${how} something still pulses: top ${r.top}, Next ${r.bot}`); }
+  },
+
+  // task 385d: a learner saw "Car A rear-ends Car B: Car A 100%" over a picture saying "B hits A from behind: B 100%". The site follows the
+  // law's own letters (Reg. 668: "B" hits "A" from behind). For every fault-rule question with car letters that shows a picture (its own
+  // crash sketch, or the "at a glance" figure's case for the section it cites), the car at fault in the key or explanation is the car at
+  // fault in the picture.
+  "Fault pictures: the car at fault in the picture is the car at fault in the question (task 385d)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => {
+      const fig = [...document.querySelectorAll("#v-course .faults figcaption")].map(c => ({ sec: ((c.textContent.match(/s\. (\d+ \(\d+\))\)/) || [])[1]), at: ((c.innerHTML.match(/<b>([AB]) 100%<\/b>/) || [])[1]) }));
+      const keyAt = q => { const a = q.o[q.a];
+        let m = a.match(/\b(?:[Cc]ar )?([AB])(?:'s driver)?(?: is)?,? 100%/); if (m) return m[1];
+        m = (q.e || "").match(/\((?:Car |car )?([AB])\) is 100%|\b(?:Car |car )([AB])(?:'s driver)? is 100(?:%| per cent) at fault/); return m ? m[1] || m[2] : null; };
+      const out = { checked: 0, miss: [], fig };
+      for (const q of Q.concat(MQ)) {
+        if (!/\b668\b|Fault Determination/i.test((q.s || "") + " " + (q.e || "") + " " + q.q) || !/\b(?:[Cc]ar )[AB]\b/.test(q.q)) continue;
+        const k = keyAt(q); if (!k) continue;
+        let pic = null, what = "";
+        const d = PICS.parse(q);
+        if (d && d.sk && d.sk.f) { const at = Object.keys(d.sk.f).filter(x => d.sk.f[x] === 100); if (at.length === 1) { pic = at[0]; what = "sketch s. " + d.sk.s; } }
+        else { const rr = ruleFor(q); if (rr && /at a glance/i.test(rr[1])) { const sec = ((q.e || "").match(/s\. (\d+ \(\d+\))/) || [])[1], c = fig.find(f => f.sec === sec); if (c && c.at) { pic = c.at; what = "figure s. " + sec; } } }
+        if (!pic) continue;
+        out.checked++; if (pic !== k) out.miss.push(`${q.id} (${what}): question ${k} at fault, picture ${pic}: ${q.q.slice(0, 50)}`); }
+      return out; });
+    console.log(`      fault-rule questions with a picture checked: ${r.checked}`);
+    if (r.fig.length < 4 || r.fig.some(f => !f.sec || !f.at)) bad("the at-a-glance figure's cases can't be read: " + JSON.stringify(r.fig));
+    if (r.checked < 8) bad(`only ${r.checked} fault-rule questions with a picture were checked`);
+    if (r.miss.length) bad(`${r.miss.length} pictures put the fault on the other car: ` + r.miss.slice(0, 6).join("; "));
+    // the figure's cars say their role, so it reads without the letters
+    const roles = await p.evaluate(() => [...document.querySelectorAll("#v-course .faults figure")].map(f => [...f.querySelectorAll(".crole")].map(t => t.textContent).join(" / ")));
+    if (roles.length < 4 || roles.some(x => !/^B, .+ \/ A, .+$/.test(x))) bad("the at-a-glance cars lack their role words: " + JSON.stringify(roles));
+  },
+
+  // task 385f: a learner saw "catastrophic impairment" underlined in a picture, but "impairment" plain in the question, and selecting it
+  // said "No meaning saved yet". A word with a meaning anywhere opens it everywhere, in every form (plural, capital, alone): every glossary or
+  // hard word in a question, its options, its explanation and its picture is underlined, or a selection of it opens that same meaning.
+  "Dotted words: a word with a meaning opens it everywhere, in every form (task 385f)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async ph => { const W = ms => new Promise(ok => setTimeout(ok, ms)), out = { n: 0, words: 0, under: 0, miss: [], diff: [] };
+      const look = (w, ctx) => SIDE.lookup ? SIDE.lookup(w, ctx) : null, rx = GLOSSLINK.rx ? GLOSSLINK.rx() : null; if (!rx) return { none: 1 };
+      const BLK = el => el.closest(".sp,.explain,.qtext,.opt,.mbody,.legend,.wn") || el.closest("p,li,td,th,dd,figcaption,div");
+      const qs = Q.filter((q, k) => !ph || k % 6 === 0);
+      for (const q of qs) { topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); await W(60);
+        const o = document.querySelectorAll("#quiz .opts .opt")[q.a]; if (!o) continue; o.click(); await W(250); out.n++;
+        const w = document.createTreeWalker(document.getElementById("quiz"), NodeFilter.SHOW_TEXT); let t;
+        while ((t = w.nextNode())) { const el = t.parentElement; if (!el || el.closest("script,style,svg,.k,.sr,.abx,.abtip,.yours,.fread,.qctr")) continue;
+          const ab = el.closest("abbr.ab"); if (ab) { out.under++; continue; }
+          const bt = (BLK(el) || el).textContent; rx.lastIndex = 0; let m;
+          while ((m = rx.exec(t.nodeValue))) { if (!GLOSSLINK.gateOk(m[1], bt)) continue; out.words++;
+            const e = look(m[0], bt); if (!e) out.miss.push(`${q.id}: "${m[0]}"`); } } }
+      // an underlined word and the same word selected open the same meaning (first 40 kinds)
+      const seen = new Set(); for (const a of document.querySelectorAll("abbr.ab.gl")) { const k = a.textContent.toLowerCase(); if (seen.has(k) || seen.size > 40) continue; seen.add(k);
+        const e = look(a.textContent, (BLK(a) || a).textContent); if (!e || e.meaning !== a.dataset.mean) out.diff.push(`"${a.textContent}"`); }
+      return out; }, isPhone(s));
+    if (r.none) return bad("no shared lookup (SIDE.lookup, GLOSSLINK.rx)");
+    console.log(`      ${r.n} questions: ${r.under} underlined words, ${r.words} plain words with a meaning`);
+    if (r.n < (isPhone(s) ? 60 : 400)) bad(`only ${r.n} questions were checked`);
+    if (r.miss.length) bad(`${r.miss.length} words with a meaning open nothing when selected: ` + r.miss.slice(0, 8).join("; "));
+    if (r.diff.length) bad(`underlined and selected give a different meaning: ` + r.diff.slice(0, 8).join("; "));
+    // the learner's case, by a real selection: "impairment" in the stem, and "impairments" in an option, open impairment's meaning
+    const sel = async (word, where) => { await p.evaluate(() => { SIDE.term("Complaints Committee", ""); }); await W(300); if (isPhone(s)) { await p.evaluate(() => SIDE.close()); await W(250); }
+      const ok = await p.evaluate(([word, where]) => { const box = document.querySelector(where), w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) { const k = n.nodeValue.search(new RegExp("\\b" + word + "\\b")); if (k >= 0) { const r = document.createRange(); r.setStart(n, k); r.setEnd(n, k + word.length); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return true; } } return false; }, [word, where]);
+      if (!ok) { bad(`no "${word}" in ${where}`); return null; }
+      await W(450); if (isPhone(s)) { await p.evaluate(() => SIDE.open("term")); await W(450); }
+      const v = await p.evaluate(() => document.querySelector("#side .sidebody").textContent.replace(/\s+/g, " ").trim()); await p.evaluate(() => { getSelection().removeAllRanges(); SIDE.close(); }); await W(200); return v; };
+    await p.evaluate(() => { const q = Q.find(q => /catastrophic-only caregiver coverage and renews in September 2026/.test(q.q)); topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelectorAll("#quiz .opts .opt")[q.a].click(); });
+    await W(700);
+    for (const [w, where] of [["impairment", "#quiz .qtext"], ["impairments", "#quiz .opts"]]) { const v = await sel(w, where);
+      if (v != null && (!/loss or problem in body or mind/i.test(v) || /No meaning saved yet|Complaints Committee/.test(v))) bad(`selecting "${w}" (${where}): ${v.slice(0, 120)}`); }
+  },
+
+  // task 385h: under a $1,000,000 question a learner got "Deadlines and numbers", ten tiles with the matching one not lit. Every question
+  // with a picture: the picture holds what the question tests. A course overview of tiles lights the tile(s) with the cited section or the
+  // right answer's number, under a "This question" label, and dims the rest (or is not shown); a one-figure picture with a number in the
+  // right answer shows that number; the question's own drawn picture (made from its numbers) is checked the same way.
+  "Pictures: every picture under a question shows what it tests (task 385h)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const norm = t => String(t || "").replace(/\s+/g, " ").replace(/\$(\d+(?:\.\d+)?)M\b/g, (m, n) => "$" + (+n * 1e6).toLocaleString("en-US")).replace(/\$(\d+)K\b/g, (m, n) => "$" + (+n * 1e3).toLocaleString("en-US"));
+      const out = { pics: 0, course: 0, tiled: 0, own: 0, miss: [] };
+      // the tested number: one in the right answer that the stem doesn't give; none for a computed answer (a bare number from the stem's
+      // own numbers: a picture of the method can't hold its result, so its topic is the stem's); an OPCF number in the answer is tested too
+      const NUM = /\$[\d,]+(?:\.\d+)?|\b\d+ (?:days?|hours?|weeks?)\b|\b\d+%/g;
+      // a NOT / EXCEPT question tests that its answer is the odd one out: the picture names one of its words ("jailing": "no jail"), or
+      // the picture is the stem's own topic (its title's long words are in the stem: "business interruption")
+      const STOP = /^(that|this|with|from|have|they|their|them|than|then|when|which|while|what|only|also|into|because|would|could|should|does|were|been|being|other|some|more|most|under|after|before|about|over|for|the|and|not|any|its|his|her|own|one)$/;
+      for (const q of Q.concat(MQ)) { const a = norm(q.o[q.a]), st = norm(q.q), stn = (st.match(/\d[\d,]*/g) || []).length;
+        const computed = /^\s*(?:\$[\d,]+(?:\.\d+)?|\d+(?: days?)?|\d+%)\s*$/.test(a) && stn >= 2;
+        const odd = /\b(NOT|EXCEPT)\b/.test(q.q) ? [...new Set((a.toLowerCase().match(/[a-z]{4,}/g) || []).filter(w => !STOP.test(w)).map(w => "~" + w.slice(0, 4)))] : [];
+        const topic = el => { const t = el.querySelector && el.querySelector(".figt"); const ws = t ? (t.textContent.toLowerCase().match(/[a-z]{5,}/g) || []) : []; return odd.length && ws.filter(w => st.toLowerCase().includes(w)).length >= 2; };
+        const nums = computed ? [] : odd.length ? odd : [...a.matchAll(NUM)].map(m => m[0].replace(/s\b/, "")).concat([...a.matchAll(/\b\d{2,3}\b(?!,)/g)].map(m => m[0])).filter(n => !st.replace(/s\b/g, "").includes(n)).concat([...a.matchAll(/\bOPCF (\d{1,2}[A-Z]?)\b/g)].map(m => m[1]));
+        const txt = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), a = []; let n; while ((n = w.nextNode())) a.push(n.nodeValue); return a.join(" "); };
+        const has = (el, want) => { const t = norm(txt(el)).replace(/s\b/g, ""), tl = t.toLowerCase(); return want.some(n => n[0] === "~" ? new RegExp("\\b" + n.slice(1)).test(tl) : t.includes(n)); };
+        const host = document.createElement("div"); addFigLink(host, q, true); const cf = host.querySelector(".qfig");
+        if (cf) { out.pics++; out.course++; const tiles = cf.querySelectorAll(".qhit, .qdim");
+          if (tiles.length) { out.tiled++; const lit = [...cf.querySelectorAll(".qhit")]; if (!lit.length) out.miss.push(`${q.id}: no tile lit`);
+            else if (nums.length && !lit.some(t => has(t, nums)) && !/s\. \d|\d\.\d\.\d/.test(q.e || "")) out.miss.push(`${q.id}: the lit tile lacks ${nums[0]}`); }
+          else if (nums.length && !has(cf, nums) && !topic(cf)) out.miss.push(`${q.id} (${cf.querySelector(".figt").textContent}): no ${nums[0]} in it`); }
+        let own = null; try { own = PICS.figure(q); } catch (e) {}
+        if (own) { out.pics++; out.own++; if (nums.length && !has(own, nums)) out.miss.push(`${q.id} (own ${own.dataset.kind || "picture"}): no ${nums[0]} in it`); } }
+      return out; });
+    console.log(`      pictures: ${r.pics} (course ${r.course}, of them tiled ${r.tiled}; drawn for the question ${r.own})`);
+    if (r.pics < 100) bad(`only ${r.pics} pictures were checked`);
+    if (r.miss.length) bad(`${r.miss.length} pictures don't show what the question tests: ` + r.miss.slice(0, 10).join("; "));
+    // the learner's question: the $65K / $1M tile is lit with "This question", the other tiles dimmed
+    const one = await p.evaluate(() => { const q = Q.concat(MQ).find(q => /^For a catastrophic impairment, what is the standard combined limit/.test(q.q)); if (!q) return null;
+      const h = document.createElement("div"); addFigLink(h, q, true); const lit = [...h.querySelectorAll(".qhit")].map(t => t.textContent.replace(/\s+/g, " ").trim()); return { lit, dim: h.querySelectorAll(".qdim").length, fig: !!h.querySelector(".qfig"), all: (h.querySelector(".mgrid") || h).textContent.replace(/\s+/g, " ") }; });
+    // task 385i: it is the 2 x 2 of limits, standard and optional (SABS s. 18 (3), s. 28 (1)), with only the catastrophic standard cell lit
+    if (!one || !one.fig || one.lit.length !== 1 || !/^This question\s*\$1,000,000\s*\(s\. 18 \(3\) \(b\)\)/.test(one.lit[0]) || one.dim !== 3
+      || !["$65,000", "$130,000", "$2,000,000", "no time limit", "s. 28 (1)"].every(x => one.all.includes(x))) bad("the $1,000,000 question's picture: " + JSON.stringify(one));
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
@@ -4441,7 +4613,7 @@ const FEATURES = {
     await tap(p, s, `#quiz .opts .opt[data-oi="${pick}"]`); await W(600);
     const st = () => p.evaluate(() => { const f = document.querySelector("#quiz .qfig"); if (!f) return null; const ps = [...f.querySelectorAll(".fmk")], d = f.querySelector(".figdef"), nm = x => (x.querySelector("b")||x).textContent.trim();
       const last = Math.max(...ps.map(x => x.getBoundingClientRect().bottom));
-      return { n: ps.length, on: ps.filter(x => x.classList.contains("fon")).map(nm), sel: ps.filter(x => x.getAttribute("aria-pressed") === "true").map(nm), why: ps.filter(x => x.classList.contains("fwhy")).map(nm),
+      return { n: ps.length, on: ps.filter(x => x.classList.contains("fon") || x.classList.contains("qhit")).map(nm), /* task 385h: a lit "This question" tile is the glow */ sel: ps.filter(x => x.getAttribute("aria-pressed") === "true").map(nm), why: ps.filter(x => x.classList.contains("fwhy")).map(nm),
         btn: ps.every(x => x.getAttribute("role") === "button" && x.tabIndex === 0), def: d && !d.hidden ? d.textContent : "", below: d && !d.hidden ? d.getBoundingClientRect().top >= last : null,
         full: d && !d.hidden ? d.getBoundingClientRect().width / (f.clientWidth - 2 * parseFloat(getComputedStyle(f).paddingLeft)) : 0, lines: document.querySelectorAll("#quiz .wnl li.fwl").length }; });
     const gl = name => p.evaluate(n => { for (const d of TOPICS) for (const g of d.groups) for (const it of g.items) if (it[1] === n) return `${it[1]}: ${it[2]}`; return null; }, name);

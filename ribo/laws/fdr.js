@@ -400,7 +400,7 @@ function LOT(){let s=`<rect width="360" height="240" class="${P}lot"/>`+rc(0,90,
     [[x-34,x],[x+40,x+74]].forEach(([a,b])=>[8,32,56,80,160,184,208,232].forEach(y=>{s+=ln(a,y,b,y,"stall")}))});
   return s+lab(150,112,"thoroughfare",{z:11})+lab(84,46,"feeder lane",{z:10,r:-90})+lab(244,46,"feeder lane",{z:10,r:-90})}
 add({k:"16-2",g:"lot",s:"16 (2)",t:"On a thoroughfare",f:F0,
- cap:"On a thoroughfare, fault is set as if the thoroughfare were a road. Shown: B rear-ends A, as in s. 6 (2).",why:"A thoroughfare counts as a road, so the rear-end rule applies.",
+ cap:"On a thoroughfare, fault is set as if the thoroughfare were a road. Shown: B, behind A, hits the back of A (rear-ends it), as in s. 6 (2).",why:"A thoroughfare counts as a road, so the rear-end rule applies.",
  ill:"Illustration: 16 (2) itself gives no split; the rear-end case shown uses s. 6 (2).",
  d:()=>({bg:LOT(),cars:[car("A",[[150,135],[200,135]],{b:[10,34]}),car("B",[[20,135],[168,135]],{b:[-30,34]})],hits:[[184,135]]})});
 add({k:"16-3",g:"lot",s:"16 (3)",t:"Out of a feeder lane",f:F100,game:1,

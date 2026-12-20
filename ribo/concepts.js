@@ -141,6 +141,16 @@ const ABQ={iv680i:["mandatory-core","optional-rule"],ni21r9:["income-replacement
 const ABQX={ni21r9:["The cap is the amount of the optional benefit the client bought, not a dollar figure set in the SABS.","SABS s. 7 (1)",[3]],
  "1epv3kv":["For the para. 3, 4 and 5 options, no attendant care benefit is payable for a minor injury.","SABS s. 28 (6)",[2]]};
 const abq=q=>{try{return typeof qid==="function"?ABQ[qid(q.q)]:null}catch(e){return null}};
+/* task 385g: the renewal question tests which impairments the caregiver and housekeeping coverage pays for, so it shows that, from the
+   FSRA July 2026 Q&A only: before, catastrophic impairment only; now optional, the standard covers all impairments; three choices at renewal.
+   Two kinds of impairment, not their sizes: the Q&A gives no figure. Purple: what is covered, and the choice that answers the question. */
+const ABQS={ydjd0p:()=>[
+ {cap:"Before July 1, 2026: mandatory; the standard paid only for a catastrophic impairment, and other impairments were an optional buy-up (FSRA Q&A)",
+  html:'<div class="abbd">BEFORE JULY 1, 2026</div>'+row([["Catastrophic impairment: in the standard","a"],["Other impairments: only if bought","pot"]])},
+ {cap:"From July 1, 2026: they are optional, and the new standard covers all impairments (FSRA Q&A)",
+  html:'<div class="abbd">OPTIONAL since July 1, 2026</div>'+row([["All impairments: paid, catastrophic or not","a"]])},
+ {cap:"At renewal she can keep the same coverage, choose the new all-impairment standard, or decline it (FSRA Q&A)",
+  html:'<div class="abbd">AT RENEWAL: 3 CHOICES</div>'+row([["Keep the same coverage","pot"],["Choose the all-impairment standard","a"],["Decline it","pot"]])}]};
 /* task 317: short captions (35 words or fewer) for the card lines that are longer. The full line in ABL stays as checked and opens under "Details". */
 const ABS={"income-replacement":"Income replacement is paid weekly: the lesser of 70% of gross weekly income (less other income replacement assistance) and the optional benefit's amount. The first week is not paid. (SABS ss. 6, 7 (1)–(2))",
  "irb-test":"Income replacement for the first 104 weeks needs a substantial inability to do your own job; after that, a complete inability to do any job you are suited for. (SABS s. 6 (1), (2) (b))",
@@ -154,7 +164,7 @@ const abList=a=>a?`<details class="spm"><summary>The ${a.length} cases</summary>
 function abSteps(q){const ids=abq(q),st=[{cap:"Since July 1, 2026, only medical, rehabilitation and attendant care stay mandatory; the other accident benefits are optional (SABS s. 2 (1.0.1))",html:abGrid(-1)}],seen=new Set();
   const xs=[];for(const id of ids){const L=ABL[id];st.push({cap:`${L[1]} (${L[2]})`,short:ABS[id],html:abChip(L[4])+abList(L[5])+abGrid(L[3])});
     const X=ABX[id];if(X&&!seen.has(X[3]||id)){seen.add(X[3]||id);xs.push({cap:`${X[0]} (${X[1]})`,html:abGrid(X[2])})}}
-  st.push(...xs);
+  const QS=ABQS[qid(q.q)];if(QS)st.push(...QS());else st.push(...xs);   // a question's own steps replace the general "changed" step
   const Y=ABQX[qid(q.q)];if(Y)st.push({cap:`${Y[0]} (${Y[1]})`,html:abGrid(Y[2])});
   return st}
 {const c2=document.createElement("style");c2.textContent=`.sp .abbd{display:inline-block;font:800 11px/1.2 var(--body,system-ui,sans-serif);letter-spacing:.06em;border:1.5px solid currentColor;border-radius:999px;padding:2px 8px;margin:2px 0 4px;color:var(--ink)} .sp .abchip{display:inline-block;font:700 13px/1.2 var(--body,system-ui,sans-serif);border-radius:6px;padding:3px 8px;margin:0 0 6px;background:var(--ink);color:var(--card,#fff)}`;document.head.appendChild(c2)}

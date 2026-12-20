@@ -163,7 +163,10 @@ function glossEntry(t){if(!window.GLOSSARY)return null;const e=GLOSSARY.find(t);
   return ks.has(n)||ks.has(n.replace(/s$/,""))||ks.has(n.replace(/es$/,""))?e:null}
 /* task 380: a word the glossary doesn't have may be a hard word (hard.js) with a plain meaning; else the tab says no meaning is saved yet */
 const hardOf=t=>window.HARDWORDS?HARDWORDS.find(t):null;
-function selView(sel){const e=glossEntry(sel.t)||hardOf(sel.t);
+// task 385f: a selected word opens what its dotted line opens anywhere: the glossary, a hard word, or a short form the underlines use
+const lookup=(t,ctx)=>{const g=window.GLOSSLINK&&GLOSSLINK.gateOk;if(g&&!g(String(t||"").trim(),ctx))return null;return (g?GLOSSLINK.entry(t,ctx):null)||glossEntry(t)||hardOf(t)};   // the underline's own entry first, so both open the same card
+const ctxOf=el=>{const b=el&&el.closest?el.closest(".sp,.explain,.qtext,.opt,.mbody,.legend,.wn")||el.closest("p,li,td,th,dd,figcaption,div"):null;return b?b.textContent:""};
+function selView(sel){const e=lookup(sel.t,ctxOf(sel.el));
   if(e)termView(sel.t,e.meaning,sel.el);else if(glossLine(sel.t)||deckCards(sel.t).length)termView(sel.t,"",sel.el);else termView(sel.t,"",sel.el,true)}
 function opcfView(){head.textContent="Endorsements (OPCF)";
   if(window.OPCFREF&&OPCFREF.list){body.innerHTML=OPCFREF.list();return}
@@ -264,7 +267,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!side.hidden)close(
    question is gone (Next) is not left on show as if it belonged to the new one */
 let selT=0,down=false;
 function selCheck(){clearTimeout(selT);selT=setTimeout(()=>{if(side.hidden||down)return;const sel=selNow();
-  if(sel){if(lastTerm&&lastTerm[0]===sel.t&&lastTerm[2]===sel.el)return;if(tab==="term")selView(sel);else{const e=glossEntry(sel.t)||hardOf(sel.t);lastTerm=[sel.t.replace(/['’]s$/,""),e?e.meaning:"",sel.el,!e&&!glossLine(sel.t)&&!deckCards(sel.t).length]}return}
+  if(sel){if(lastTerm&&lastTerm[0]===sel.t&&lastTerm[2]===sel.el)return;if(tab==="term")selView(sel);else{const e=lookup(sel.t,ctxOf(sel.el));lastTerm=[sel.t.replace(/['’]s$/,""),e?e.meaning:"",sel.el,!e&&!glossLine(sel.t)&&!deckCards(sel.t).length]}return}
   if(tab==="term"&&lastTerm&&!live(lastTerm))termEmpty()},250)}
 document.addEventListener("selectionchange",selCheck);
 document.addEventListener("pointerdown",e=>{if(!e.target.closest||!e.target.closest("#side"))down=true},true);
@@ -300,5 +303,5 @@ document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;co
   t.textContent=a.textContent.trim()+": "+m;t.dataset.hov="1";t.hidden=false;const r=a.getBoundingClientRect();
   t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left))+"px";t.style.top=(r.bottom+scrollY+6)+"px"},true);
 
-window.SIDE={open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),docs:(key,from)=>open("docs",key,from),el:side};
+window.SIDE={lookup,open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),docs:(key,from)=>open("docs",key,from),el:side};
 })();

@@ -67,6 +67,7 @@ const CSS=`.dx{--xbg:#0f1a1f;--xcard:#16252b;--xline:#24383f;--xtext:#e8f1f0;--x
 .dxts{display:block;margin-top:4px;font-weight:800} .dxtip[data-k=dd] .dxts,.dxtip[data-k=cd] .dxts{color:var(--xred)}
 .dxpays{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end} .dxpay{min-width:0;font-size:17px;line-height:1.2;color:var(--c)} .dxpl{display:block} .dxpay.c{--c:var(--xc)} .dxpay.d{--c:var(--xd);text-align:right}
 .dxpay b{display:inline-block;white-space:nowrap;font-size:38px;line-height:1.1;margin-top:2px} .dxpay.na{--c:var(--xmuted)} .dxpay.none{--c:var(--xred)}
+.dxtot{text-align:center;font-size:17px;color:var(--ink);padding-top:8px} .dxtot b{font-size:22px;margin-left:6px} .dxtot[hidden]{display:none}   /* task 385h: a question that asks for the total sees it */
 .dxyou{text-align:center;font-size:22px;color:var(--xmuted);padding-top:14px;border-top:1px solid var(--xline)} .dxyou b{color:var(--xred);font-size:30px;margin-left:6px} .dxyou[hidden]{display:none}
 .dxmore{text-align:center} .dx .dxhow{min-height:44px;padding:0 14px;border:1px solid var(--xline);border-radius:22px;color:var(--xmuted);font-size:15px;font-weight:700}
 .dx .dxhow::after{content:"";display:inline-block;width:7px;height:7px;margin:0 0 3px 9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
@@ -85,7 +86,7 @@ const first=m=>m?m.split(";")[0].trim().replace(/\.?$/,"."):"";
 const pc=v=>v+"%";
 function tipOf(c,o,k){const B=money(c.bill);
   if(k==="d")return {name:c.name,text:upTo(gl("DC-PD"),"(OAP 1, 6.1)"),sum:`${B} × ${pc(o.d)} = ${money(o.dDam)}`};
-  if(k==="c")return {name:"Collision",text:upTo(gl("Collision or Upset"),"(OAP 1, 7.3)"),sum:o.cMode==="none"?`No Collision here: you pay this ${money(o.cDam)}`:`${B} × ${pc(o.f)} = ${money(o.cDam)}`};
+  if(k==="c")return {name:"Collision",text:upTo(gl("Collision or Upset"),"(OAP 1, 7.3)").replace(/^Upset means[^.]*\.\s*/,""),sum:o.cMode==="none"?`No Collision here: you pay this ${money(o.cDam)}`:`${B} × ${pc(o.f)} = ${money(o.cDam)}`};
   if(k==="dd")return {name:c.name+" deductible",text:(first(gl("Deductible"))+" "+gl("DC-PD deductible")).trim(),sum:`${money(c.dc)} × ${pc(o.d)} = ${money(o.dDed)} comes off`};
   if(k==="cd")return {name:"Collision deductible",text:(first(gl("Deductible"))+" "+gl("Collision deductible")).trim(),sum:`${money(c.co)} × ${pc(o.f)} = ${money(o.cDed)} comes off`};
   return null}
@@ -109,6 +110,7 @@ function el(c){style();c=Object.assign({auto:true},c);c.name="DC-PD";   // the s
 <div class="dxbar">${seg("c","Collision")}${seg("d",N)}</div>
 <div class="dxtip hint" role="status"></div>
 <div class="dxpays"><div class="dxpay c"><span class="dxpl"></span><b></b></div><div class="dxpay d"><span class="dxpl"></span><b></b></div></div></div>
+<div class="dxtot" hidden>Together they pay<b class="dxtv"></b></div>
 <div class="dxyou">You pay<b class="dxyv"></b></div>
 <div class="dxmore"><button type="button" class="dxhow" aria-expanded="false">How it works</button><ol class="dxhowl" hidden>${how(N).map(t=>`<li>${t}</li>`).join("")}</ol></div>
 <div class="dxcite">${esc(c.cite||"OAP 1 s. 6.4.2; s. 7.3")}</div>`;
@@ -142,6 +144,7 @@ function el(c){style();c=Object.assign({auto:true},c);c.name="DC-PD";   // the s
     $(".dxfv").textContent=v+"%";root.querySelectorAll(".dxticks button").forEach(b=>b.classList.toggle("cur",+b.dataset.v===v));
     setSeg("c",o.cDam,o.cDed,o.cMode,v===100);setSeg("d",o.dDam,o.dDed,o.dMode,v===0);payCell("c",o);payCell("d",o);
     const y=$(".dxyou");y.hidden=o.you==null;$(".dxyv").textContent=o.you==null?"":money(o.you);
+    const tt=$(".dxtot"),both=(o.cPay||0)>0&&(o.dPay||0)>0;tt.hidden=!(c.ask==="t"&&both);$(".dxtv").textContent=c.ask==="t"&&both?money(o.tot):"";
     if(tip&&((tip==="cd"&&!(o.cMode==="ded"&&o.cDed>0))||(tip==="dd"&&!(o.dMode==="ded"&&o.dDed>0))||(tip==="c"&&!(o.cDam>0))||(tip==="d"&&!(o.dDam>0)))){tip="";pinned=false}
     showTip();tags();
     if(animate){root.classList.remove("go");void root.offsetWidth;root.classList.add("go")}}

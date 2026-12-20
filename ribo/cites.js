@@ -102,7 +102,7 @@ function show(a){const x=info(a);clearTimeout(hideT);
     pop.addEventListener("click",e=>{if(e.target.closest("button")&&popFor)open(popFor)})}
   const go=x.pdf?"Open in the document":window.SOURCE&&SOURCE.lawMatch&&SOURCE.lawMatch(x.L,a.dataset.sec)?"Open in Laws":"";
   const pic=sketch(x.L,a.dataset.sec);   // a picture of the rule (pics.js), when there is one: no gap when there isn't
-  pop.innerHTML=`<p class="ct">${x.head}</p>${pic?`<div class="citepic">${pic}</div>`:""}${x.c?`<b>${esc(x.c.title||"")}</b><p>${esc(x.c.summary||"")}</p>`:""}${go?`<button type="button">${go}</button>`:""}`;
+  pop.innerHTML=`<p class="ct">${x.head}</p>${pic?`<div class="citepic">${pic}</div>`:""}${x.c?`<b>${esc(x.c.title||"")}</b>${String(x.c.summary||"").split("\n").map(l=>`<p>${esc(l)}</p>`).join("")}`:""}${go?`<button type="button">${go}</button>`:""}`;
   popFor=a;pop.hidden=false;const r=a.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
   let left=Math.min(Math.max(10,r.left),innerWidth-pw-10),top=r.bottom+6;if(top+ph>innerHeight-10)top=Math.max(10,r.top-ph-6);
   pop.style.left=left+"px";pop.style.top=top+"px"}

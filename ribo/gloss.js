@@ -51,16 +51,17 @@ const STOP=new Set(["building","equipment","stock","registered","limit","premium
   "a zoomable map","floaters","contents","dwelling","occurrence","one accident","two policies","overland","sewer","ground water","fault"]);
 const PART=new Set(["peril","hazard","burglary","robbery","obligee","surety","claims-made","first-party","third-party"]);
 const GATE={required:/co-?insurance|coinsurance/i,carried:/co-?insurance|coinsurance/i,   // everyday words: only where co-insurance is the subject
+  upset:/\b(collision|cars?|automobiles?|vehicles?|trucks?|rolls?|tips?|ditch|OAP)\b/i,   // a car that tips over, never a person who is upset
   // words with a second meaning in the question bank: the auto policy's line only where the block is about it (task 276)
   // pro rata: an auto policy's refund when it is cancelled, not two policies paying by their limits and not a general billing term; cancellation: an auto policy's (the block says OAP, auto or car), never a trip's or a home policy's; certificate: the policy's own "Certificate", not a certificate of insurance or of registration
   "pro rata":/^(?=[\s\S]*(cancel|refund))[\s\S]*(OAP|\bauto(mobile)?\b|\bcars?\b)/i,"pro-rata":/^(?=[\s\S]*(cancel|refund))[\s\S]*(OAP|\bauto(mobile)?\b|\bcars?\b)/i,cancellation:/^(?![\s\S]*\b(trip|travel))[\s\S]*(OAP|\bauto(mobile)?\b|\bcars?\b)/i,certificate:/Certificate of Automobile Insurance|[a-z,] Certificate\b(?! of )/};
 const gateOf=w=>{const k=w.toLowerCase();return GATE[k]||GATE[k.replace(/s$/,"")]||GATE[k.replace(/es$/,"")]};   // plurals use their singular's gate
-const SKIP="h1,h2,h3,h4,h5,svg,script,style,textarea,input,select,option,abbr,a,button,label,summary,nav,code,title,.sr,.abx,.abtip,.qfig,.figdef,.fgb,.spx,.opts[data-noabbr],#fcard,#v-laws,#v-sources,[data-nogloss],.wy,.k";
+const SKIP="h1,h2,h3,h4,h5,svg,script,style,textarea,input,select,option,abbr,a,button,label,summary,nav,code,title,.sr,.cvsr,.abx,.abtip,.qfig,.figdef,.fgb,.spx,.opts[data-noabbr],#fcard,#v-laws,#v-sources,[data-nogloss],.wy,.k";
 const WHOLE=".sp,.explain,.qtext,.opt,.mbody,.legend,.wn";   // a picture, an explanation, a question or one answer is one block
 const BLOCK="p,li,td,th,dd,figcaption,div";
 let FORMS=null,RE=null;
 const bare=t=>String(t||"").replace(/\s*\([^)]*\)/g,"").trim();
-function build(){FORMS=new Map();
+function build(){FORMS=new Map();BARE=null;
   // forms: the name, its words after "Name:", a glossary topic's own label (think.js keys are codes, not words); a name that pairs two
   // terms gives each part that is itself a term: "Replacement cost vs ACV" (two words or more), "Burglary, robbery" (only the PART list)
   GLOSSARY.all().forEach(e=>{const fs=[];const nm=e.name,a=/:\s*(.+)$/.exec(nm);fs.push(bare(nm.replace(/:.*$/,"")));if(a)fs.push(bare(a[1]));if(e.src==="topics")e.alt.forEach(x=>fs.push(bare(x)));
@@ -77,8 +78,11 @@ function build(){FORMS=new Map();
   const keys=[...FORMS.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/'/g,"['’]").replace(/-/g,"[- ]?"));
   RE=new RegExp("(?<![\\w-])("+keys.join("|")+")(?:s|es)?(?![\\w-])","gi")}
 const seen=new WeakMap();
+let BARE=null;   // keys without hyphens or spaces: "DCPD deductible" is "DC-PD deductible" (the match allows either)
 function entryOf(m){const k=m.toLowerCase().replace(/’/g,"'");if(FORMS.has(k))return FORMS.get(k);
-  for(const x of [k.replace(/es$/,""),k.replace(/s$/,""),k.replace(/ /g,"-"),k.replace(/-/g," "),k.replace(/-/g,"")])if(FORMS.has(x))return FORMS.get(x);return null}
+  for(const x of [k.replace(/es$/,""),k.replace(/s$/,""),k.replace(/ /g,"-"),k.replace(/-/g," "),k.replace(/-/g,"")])if(FORMS.has(x))return FORMS.get(x);
+  if(!BARE){BARE=new Map();FORMS.forEach((e,x)=>{const b=x.replace(/[- ]/g,"");if(!BARE.has(b))BARE.set(b,e)})}
+  for(const x of [k,k.replace(/es$/,""),k.replace(/s$/,"")]){const b=x.replace(/[- ]/g,"");if(BARE.has(b))return BARE.get(b)}return null}
 function doText(tn){const p=tn.parentElement;if(!p||p.closest(SKIP))return;if(p.closest("#mockUI")&&!p.closest("details.miss,.mres"))return;
   const s=tn.nodeValue;if(!s||s.length<4)return;RE.lastIndex=0;if(!RE.test(s))return;RE.lastIndex=0;
   const block=p.closest(WHOLE)||p.closest(BLOCK)||p,bt=block.textContent;let done=seen.get(block);if(!done){done=new Set();seen.set(block,done)}
@@ -97,5 +101,8 @@ function start(){const g=[...document.querySelectorAll("details.lesson")].find(d
   new MutationObserver(ms=>ms.forEach(m=>{if(m.type==="attributes"){if(!m.target.hasAttribute("data-noabbr"))soon(m.target);return}
     m.addedNodes.forEach(x=>{if(x.nodeType===1||x.nodeType===3)soon(x)})})).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-noabbr"]})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
-window.GLOSSLINK={run,forms:()=>{if(!RE)build();return FORMS}};
+// entry(word, its block's text): what its dotted line opens there; a gated everyday word ("required", "upset") only where its gate holds
+const gateOk=(w,bt)=>{const g=gateOf(w)||gateOf(w.replace(/es$|s$/,""));return !g||g.test(bt||"")};
+window.GLOSSLINK={run,forms:()=>{if(!RE)build();return FORMS},rx:()=>{if(!RE)build();return new RegExp(RE.source,"gi")},gateOk,
+  entry:(t,bt)=>{if(!RE)build();t=String(t||"").trim().replace(/\s+/g," ");return gateOk(t,bt)?entryOf(t):null}};
 })();
