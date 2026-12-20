@@ -3356,7 +3356,7 @@ const FEATURES = {
     if (r.n !== 40) bad(`${r.n} of the 40 questions found`);
     if (r.bad.length) bad(r.bad.slice(0, 8).join("; "));
     if (r.links + r.dx !== 2) bad(`${r.links} recipe links and ${r.dx} DC-PD pictures for the 2 recipe sums`);
-    if (r.words > 3190) bad(`the 40 explanations are ${r.words} words together (4,411 before the cut; 3,064 after it, then tasks 286 and 292 added the law's conditions to five of them)`);
+    if (r.words > 3225) bad(`the 40 explanations are ${r.words} words together (4,411 before the cut; 3,064 after it, then tasks 286 and 292 added the law's conditions to five of them, and task 390 the two lines a learner asked for on the friend's car)`);
     // task 286: two right answers say only what the law or the wording backs
     const t286 = await p.evaluate(() => { const v = Q.find(x => /^A homeowner leaves on a 6-week trip/.test(x.q)), b = Q.find(x => /^A broker finds out a coworker is using client premiums/.test(x.q));
       return { v: v && v.o[v.a], ve: v && v.e, b: b && b.o[b.a], be: b && b.e }; });
@@ -4463,6 +4463,23 @@ const FEATURES = {
     // task 385i: it is the 2 x 2 of limits, standard and optional (SABS s. 18 (3), s. 28 (1)), with only the catastrophic standard cell lit
     if (!one || !one.fig || one.lit.length !== 1 || !/^This question\s*\$1,000,000\s*\(s\. 18 \(3\) \(b\)\)/.test(one.lit[0]) || one.dim !== 3
       || !["$65,000", "$130,000", "$2,000,000", "no time limit", "s. 28 (1)"].every(x => one.all.includes(x))) bad("the $1,000,000 question's picture: " + JSON.stringify(one));
+  },
+
+  // task 390: a learner asked of "A client drives a friend's car occasionally": does my own Collision cover it, and who pays for the
+  // friend's car? The Correct box and the picture each say both: no Loss or Damage goes with you (OAP 1, 2.2.3), and the friend's own DC-PD
+  // pays the part the driver didn't cause, for a crash in Ontario with another insured car (6.1, 6.2).
+  "Friend's car: the answer says there is no Collision from your policy, and who pays for the friend's car (task 390)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => { const q = Q.find(q => /drives a friend's car occasionally/.test(q.q)); if (!q) return null; topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render();
+      document.querySelectorAll("#quiz .opts .opt")[q.a].click(); await new Promise(ok => setTimeout(ok, 900)); const t = el => el ? el.textContent.replace(/\s+/g, " ") : "";
+      return { e: t(document.querySelector("#quiz .explain")), fig: t(document.querySelector("#quiz .whyfig")), sp: t(document.querySelector("#quiz .sp")), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+    if (!r) return bad("no friend's-car question");
+    for (const [where, t] of [["Correct box", r.e], ["picture", r.fig]]) {
+      if (!/No Collision|✗ Collision/.test(t) || !/not on the 2\.2\.3 list/.test(t)) bad(`${where}: no line saying your own policy has no Collision for the friend's car`);
+      if (!/(friend claims under (the friend's|their) own DC-PD for|friend's own DC-PD pays) the part the driver didn't cause/.test(t) || !/in Ontario with another insured car/.test(t) || !/6\.1, 6\.2/.test(t)) bad(`${where}: no line saying who pays for the friend's car`); }
+    // the step picture "Your policy in a friend's car" (task 374b) says both too
+    if (!/No Collision/.test(r.sp) || !/friend's own DC-PD pays the part the driver didn't cause, in Ontario with another insured car/.test(r.sp)) bad("step picture: no Collision line or no line on who pays for the friend's car: " + r.sp.slice(0, 200));
+    if (r.sw > r.iw + 1) bad(`sideways scroll ${r.sw}/${r.iw}`);
   },
 
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
