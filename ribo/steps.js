@@ -1,7 +1,7 @@
 /* Step pictures (task 179): one idea per step, a numbered plain-words caption above each step's picture.
    Task 261: one idea = one screen. Every step is on the screen together and they light up in turn by themselves once the picture
    is in view (future steps faded, past steps stay), the answer last and big; "Play again" runs it once more. No "Step x of n", no Back / Next.
-   Shapes are HTML boxes (labels inside, 14 px+, bars 46 px tall), full column width. Two party colours (A purple, B coral),
+   Shapes are HTML boxes (labels inside, 14 px+, bars 46 px tall), full column width. Two party colours (A purple, B amber; coral only for a wrong pick),
    grey for the pot. CSS transitions only; with reduced motion every step shows at once.
    Used by pics.js (typed pictures) and for step data written per question: {steps:[{cap,parts:[{label,value,who}]}],answer,wrongWhy}. */
 (function(){
@@ -18,7 +18,7 @@ const css=`.sp{margin:12px 0 0;background:var(--card);border:1px solid var(--lin
 .sp .sps.cur .spc{color:var(--accent)}
 .sp .sprow{display:flex;width:100%;gap:3px;min-height:46px}
 .sp .spx{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;border-radius:7px;padding:2px 4px;font:700 14px/1.2 var(--body,system-ui,sans-serif);overflow:hidden;overflow-wrap:anywhere;word-break:normal;-webkit-hyphens:auto;hyphens:auto;box-sizing:border-box;transition:background-color .35s ease}
-.sp .wa{background:#7a5bd0;color:#fff} .sp .wb{background:#e06c52;color:#fff} .sp .wp{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--ink)}
+.sp .wa{background:#7a5bd0;color:#fff} .sp .wb{background:#e06c52;color:#fff} .sp .whoB{background:var(--warn);color:var(--paper)} .sp .wp{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--ink)}
 .sp .wn{background:transparent;color:var(--ink);border:2px dashed color-mix(in srgb,var(--muted) 70%,transparent)}
 .sp .spk{font-size:14px;color:var(--muted);margin:4px 0 0}
 .sp .spm{margin:-2px 0 6px} .sp .spm>summary{display:inline-block;list-style:none;cursor:pointer;font:700 14px/1.2 var(--body,system-ui,sans-serif);color:var(--accent);padding:9px 14px 9px 0;-webkit-tap-highlight-color:transparent}
@@ -37,9 +37,9 @@ const css=`.sp{margin:12px 0 0;background:var(--card);border:1px solid var(--lin
 .sp .spot{margin:0 0 6px;font-weight:700;font-size:14px}
 .sp .sptag{display:inline-block;margin-left:4px;padding:0 6px;border-radius:6px;background:var(--accent);color:#fff;font-size:12px;font-weight:700}
 .sp .spo .sprow,.sp .spo .spx{min-height:30px}
-.sp .sps.cur .spshort .spx.wb,.sp.all .spshort .spx.wb{animation:spown 1.6s ease .4s both}
-@keyframes spown{from{background:#7a5bd0}to{background:#e06c52}}
-@media (prefers-reduced-motion:reduce){.sp .spshort .spx.wb{animation:none}}
+.sp .sps.cur .spshort .spx.whoB,.sp.all .spshort .spx.whoB{animation:spown 1.6s ease .4s both}
+@keyframes spown{from{background:#7a5bd0}to{background:var(--warn)}}
+@media (prefers-reduced-motion:reduce){.sp .spshort .spx.whoB{animation:none}}
 .sp.all .sps,.sp.all .spa{opacity:1}
 .sp .spdom{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:9px;background:color-mix(in srgb,var(--muted) 18%,var(--card));border:2px solid var(--line);font:700 15px/1.25 var(--body,system-ui,sans-serif);color:var(--ink)}
 .sp .spdom svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
@@ -52,7 +52,7 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 
 const gcd=(a,b)=>b?gcd(b,a%b):a;
 /* ---------- shapes ---------- */
-const W={a:"wa",b:"wb",pot:"wp",none:"wn"};
+const W={a:"wa",b:"whoB",x:"wb",pot:"wp",none:"wn"};   // b: the second party (amber); x: a wrong pick (coral, task 374g)
 // a row of boxes, each as wide as its value (min 14% so a label fits); parts: [{label, v, who}]
 function bar(parts,o={}){const tot=o.total||parts.reduce((s,p)=>s+(+p.v||0),0)||1,few=parts.filter(p=>p.label).length<=3;
   return `<div class="sprow">${parts.map(p=>`<div class="spx ${W[p.who]||"wp"}" style="flex:${Math.max(o.min==null?.14:o.min,(+p.v||0)/tot).toFixed(3)} 1 0${few&&p.label?`;min-width:${Math.min(150,8*String(p.label).length+10)}px`:""}">${esc(p.label)}</div>`).join("")}</div>`}
@@ -104,7 +104,7 @@ function render(spec){const el=document.createElement("div");el.className="sp";e
     const last=cur===n-1;if(ans)ans.classList.toggle("fut",!last);if(why)why.classList.toggle("fut",!last)},spec.ms)}
 
 /* step data written per question: {steps:[{cap,parts:[{label,value,who}]}],answer,wrongWhy:{optionText:line}}
-   who: insurer or A = purple, client or B = coral, pot = grey. A step whose caption shows % and no $ has its values in percent:
+   who: insurer or A = purple, client or B = amber, pot = grey. A step whose caption shows % and no $ has its values in percent:
    a share that splits into 10 or fewer equal pieces is drawn as pieces (25% = 1 of 4 boxes); other values as bars, each part its own bar. */
 const ROLE={insurer:"a",A:"a",client:"b",B:"b",pot:"pot"};
 const money=v=>"$"+Math.round(v).toLocaleString("en-CA");
@@ -126,7 +126,7 @@ const fmt=v=>"$"+Math.round(v).toLocaleString("en-CA");
 const pc=v=>Math.round(v*100)+"%";
 /* task 266: what the clause is, before step 1: the site's own lines only (think.js: the clause, insurance required; the course glossary's
    co-insurance line: its formula and its example), and both outcomes side by side, the question's own case marked; the short case's owner
-   piece turns coral while the step is lit. Returns null if any of those lines is missing. */
+   piece turns amber while the step is lit. Returns null if any of those lines is missing. */
 function clauseStep(ok){const TT=(window.THINK&&THINK.terms)||{},cl=TT.coins,rq=TT.required;let line=null;
   try{TOPICS.forEach(d=>{if(d.d==="hab")d.groups.forEach(g=>g.items.forEach(it=>{if(!line&&it[1]==="Co-insurance")line=it[2]}))})}catch(e){}
   if(!cl||!rq||!line)return null;
@@ -136,7 +136,7 @@ function clauseStep(ok){const TT=(window.THINK&&THINK.terms)||{},cl=TT.coins,rq=
   const tag=`<span class="sptag">this question</span>`;
   return {cap:`What the clause is: ${cl[1]}`,html:`<p class="spk">${esc(rq[0])} = ${esc(rq[1])}. ${esc(formula)}</p><div class="spcl2">`+
     `<div class="spo${ok===true?" this":""}"><p class="spot">Carried at least the required${ok===true?tag:""}</p>${bar([{label:"",v:1,who:"a"}])}<p class="spk">No penalty: the whole loss is paid, never more than the limit.</p></div>`+
-    `<div class="spo spshort${ok===false?" this":""}"><p class="spot">Carried less than the required${ok===false?tag:""}</p>${pieces(den,k=>k<n?"a":"b",()=>"")}<p class="spk">${esc(ex)} Purple: the insurer · coral: the owner.</p></div></div>`+
+    `<div class="spo spshort${ok===false?" this":""}"><p class="spot">Carried less than the required${ok===false?tag:""}</p>${pieces(den,k=>k<n?"a":"b",()=>"")}<p class="spk">${esc(ex)} Purple: the insurer · amber: the owner.</p></div></div>`+
     `<p class="spk">Source: general principle (not in the exam book); formula sheet, co-insurance.</p>`}}
 const T={
 coins(d){const V=d.V,R=d.R,C=d.C,L=d.L,D=d.D,what=d.rebuild?"rebuild cost":"value",P=Math.round(d.p*100),st=[];
@@ -151,7 +151,7 @@ coins(d){const V=d.V,R=d.R,C=d.C,L=d.L,D=d.D,what=d.rebuild?"rebuild cost":"valu
     return {steps:st,ms}}
   const g=gcd(Math.round(C),Math.round(R)),n=Math.round(C)/g,den=Math.round(R)/g,insurer=C/R*L;
   if(den<=12){st.push({cap:`${fmt(C)} ÷ ${fmt(R)} = ${n}/${den}: cut the ${fmt(L)} loss into ${den} equal pieces of ${fmt(L/den)}`,html:pieces(den,()=>"pot",()=>fmt(L/den))});
-    st.push({cap:`The insurer pays ${n} piece${n>1?"s":""} = ${fmt(insurer)}; the owner pays the other ${den-n} = ${fmt(L-insurer)}`,html:pieces(den,k=>k<n?"a":"b",k=>fmt(L/den))+note("purple: the insurer · coral: the owner's penalty")})}
+    st.push({cap:`The insurer pays ${n} piece${n>1?"s":""} = ${fmt(insurer)}; the owner pays the other ${den-n} = ${fmt(L-insurer)}`,html:pieces(den,k=>k<n?"a":"b",k=>fmt(L/den))+note("purple: the insurer · amber: the owner's penalty")})}
   else{st.push({cap:`The insurer pays ${fmt(C)} ÷ ${fmt(R)} = ${pc(C/R)} of the loss: ${pc(C/R)} × ${fmt(L)} = ${fmt(insurer)}`,html:bar([{label:`insurer ${fmt(insurer)}`,v:insurer,who:"a"},{label:`owner ${fmt(L-insurer)}`,v:L-insurer,who:"b"}])})}
   if(d.cap)st.push({cap:`But never more than the ${fmt(C)} limit: paid ${fmt(C)}`,html:bar([{label:`limit ${fmt(C)}`,v:C,who:"a"},{label:`owner ${fmt(L-C)}`,v:L-C,who:"b"}])});
   else if(D&&d.after)st.push({cap:`Then the ${fmt(D)} deductible comes off: ${fmt(insurer)} − ${fmt(D)} = ${fmt(d.paid)}`,html:bar([{label:`paid ${fmt(d.paid)}`,v:d.paid,who:"a"},{label:`deductible ${fmt(D)}`,v:D,who:"b"}])});
@@ -184,7 +184,7 @@ equity(d){const rows=d.ded.concat([[`Floor for a ${d.corp?"corporation or partne
 refund(d){const m=d.P/d.T;return {steps:[
   {cap:`${fmt(d.P)} for ${d.T} months = ${fmt(m)} a month`,html:pieces(d.T,()=>"pot",()=>"")},
   {cap:`${d.U} months were used: the insurer keeps ${d.U} × ${fmt(m)} = ${fmt(m*d.U)}`,html:pieces(d.T,k=>k<d.U?"b":"pot",()=>"")},
-  {cap:`The insurer cancelled: the other ${d.T-d.U} months come back, pro rata: ${d.T-d.U} × ${fmt(m)} = ${fmt(d.r)}`,html:pieces(d.T,k=>k<d.U?"b":"a",()=>"")+note("coral: used · purple: refunded")}]}},
+  {cap:`The insurer cancelled: the other ${d.T-d.U} months come back, pro rata: ${d.T-d.U} × ${fmt(m)} = ${fmt(d.r)}`,html:pieces(d.T,k=>k<d.U?"b":"a",()=>"")+note("amber: used · purple: refunded")}]}},
 burden(){const box=(h,lines,who)=>`<div class="sprow"><div class="spx ${W[who]}" style="flex:1 1 0;flex-direction:column;align-items:flex-start;text-align:left;padding:10px">${lines.map((l,i)=>`<span${i?"":` style="font-size:15px"`}>${esc(l)}</span>`).join("")}</div></div>`;
   return {steps:[
     {cap:"Named perils: only the causes on a short list are covered",html:box(0,["Named perils","fire · wind · theft · …","The INSURED must prove a listed peril caused the loss."],"a")},
@@ -235,7 +235,7 @@ const WK=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const NP={vvxqtf:3,"6o0u7x":3,"1ylm3l9":3,"75p010":1,"1b54h5d":3,wf4rlf:3,hf5w1a:1,"8r1mgy":1};
 const npOf=q=>typeof qid==="function"&&q&&q.q?NP[qid(q.q)]||0:0;
 // the rung the question is about in the answer colour; the rung of a wrong pick (pk) in the second colour
-const npRow=(on,up,pk=[])=>`<div class="sprow">${["1st miss","2nd miss","3rd miss"].map((t,k)=>`<div class="spx ${W[k>up?"none":k===on-1?"a":pk.includes(k)?"b":"pot"]}" style="flex:1 1 0;min-width:0">${t}</div>`).join("")}</div>`;
+const npRow=(on,up,pk=[])=>`<div class="sprow">${["1st miss","2nd miss","3rd miss"].map((t,k)=>`<div class="spx ${W[k>up?"none":k===on-1?"a":pk.includes(k)?"x":"pot"]}" style="flex:1 1 0;min-width:0">${t}</div>`).join("")}</div>`;
 const npSteps=(on,pk)=>[
   {cap:"1st missed payment: a written notice, 10 days in person, by courier or electronically (if you agreed), 30 by registered mail. Paying what you owe plus a fee in time stops it (OAP 1 1.7.3)",html:npRow(on,0,pk)},
   {cap:"2nd missed payment in the same policy term: the same notice again. Paying in time still stops the cancellation (OAP 1 1.7.3)",html:npRow(on,1,pk)},
@@ -251,7 +251,7 @@ function calSteps(d){
   if(d.type==="quarter"){const inQ=k=>k>=d.qs&&k<=d.qe;return {steps:[
     {cap:`The risk is placed in ${MON[d.mo]}`,html:strip(k=>k===d.mo?"b":"pot")},
     {cap:`${MON[d.mo]} is in the ${MSH[d.qs]}–${MSH[d.qe]} quarter, which ends ${d.qend}`,html:strip(k=>k===d.mo?"b":inQ(k)?"a":"pot")},
-    {cap:`Add 30 days after ${d.qend}: due ${d.due}`,html:strip(k=>k===d.mo?"b":k===d.dm?"a":inQ(k)?"pot":"none")+note(`coral: placed · purple: due ${d.due}`)}],answer:`Due ${d.due}`}}
+    {cap:`Add 30 days after ${d.qend}: due ${d.due}`,html:strip(k=>k===d.mo?"b":k===d.dm?"a":inQ(k)?"pot":"none")+note(`amber: placed · purple: due ${d.due}`)}],answer:`Due ${d.due}`}}
   if(d.type==="date"){const cells=[];for(let k=0;k<=d.n;k++){const [m,dd]=addDays(d.mo,d.d,k);cells.push({t:`${MSH[m]} ${dd}`,k})}
     const g=f=>grid(cells.map(c=>({t:c.t,who:f(c.k)})));return {steps:[
     {cap:`Day 0 is ${MON[d.mo]} ${d.d}`,html:g(k=>k===0?"b":"none")},
@@ -275,7 +275,7 @@ function calSteps(d){
 /* ---------- process scenes (who does what, and by when): figures, an arrow with an envelope, day boxes, the answer ----------
    data: {actors:[{name,role}], steps:[{cap,from,to,item,days}], answer, cite, pictureIt}; every fact comes from the question's own
    explanation and cite. role: committee (3 heads over a box with its name) or a person: broker, insurer, client, person. */
-const RC={committee:"#7a5bd0",broker:"#e06c52",insurer:"#2b8a7e",client:"#c98a10",person:"#5b7083",court:"#3d4f8f",regulator:"#8a4f9e"};
+const RC={committee:"#7a5bd0",broker:"#3b5bdb",insurer:"#2b8a7e",client:"#c98a10",person:"#5b7083",court:"#3d4f8f",regulator:"#8a4f9e"};
 const lines2=(t,max,n=2)=>{const w=String(t).split(/\s+/),out=[""];for(const x of w){const c=out[out.length-1];if(!c||(c+" "+x).length<=max)out[out.length-1]=c?c+" "+x:x;else out.push(x)}
   if(out.length>n)out.splice(n-1,out.length,out.slice(n-1).join(" "));return out};
 const fits=(ls,max)=>ls.every(l=>l.length<=max);

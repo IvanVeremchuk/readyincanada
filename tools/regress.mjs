@@ -3227,7 +3227,7 @@ const FEATURES = {
     await tap(p, s, `#quiz .opts .opt[data-oi="${k}"]`); await W(600);
     const r = await p.evaluate(() => { const sp = [...document.querySelectorAll("#quiz .fb .sp")].find(e => e.querySelector(".spcl2")); if (!sp) return null; sp.STEP.go(sp.STEP.n - 1);
       const s0 = sp.querySelector(".sps"), cap = s0.querySelector(".spc").textContent, os = [...s0.querySelectorAll(".spo")];
-      return { cap, want: "1. What the clause is: " + THINK.terms.coins[1], n: os.length, mark: os.map(o => o.classList.contains("this") + ":" + !!o.querySelector(".sptag")), short: os[1] && [os[1].querySelectorAll(".spx.wa").length, os[1].querySelectorAll(".spx.wb").length],
+      return { cap, want: "1. What the clause is: " + THINK.terms.coins[1], n: os.length, mark: os.map(o => o.classList.contains("this") + ":" + !!o.querySelector(".sptag")), short: os[1] && [os[1].querySelectorAll(".spx.wa").length, os[1].querySelectorAll(".spx.whoB").length],   /* the owner's piece: amber since task 374g */
         formula: s0.textContent.includes(THINK.terms.required[0] + " = " + THINK.terms.required[1]) && /Payment = carried ÷ required × loss/.test(s0.textContent), src: /Source: general principle \(not in the exam book\); formula sheet, co-insurance\./.test(s0.textContent),
         steps: sp.STEP.n, words: /Step \d+ of|Next step/.test(sp.textContent) }; });
     if (!r) return bad("no clause picture under the answer");
@@ -4556,6 +4556,41 @@ const FEATURES = {
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 
+  // task 374g (HQ): coral means one thing in the step pictures, the wrong pick. Math pictures' second party (B, client, owner) is amber,
+  // a wrong pick's rung or line is coral, the do / don't "Not OK" side stays coral, a process scene's broker is not coral.
+  "Coral means the wrong pick: math pictures' second party in amber (task 374g)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const all = Q.concat(MQ), out = [], CORAL = /224, 108, 82/, put = f => { document.body.appendChild(f); return f; };
+      const bg = e => e ? getComputedStyle(e).backgroundColor : "", warn = getComputedStyle(document.body).getPropertyValue("--warn").trim();
+      // math pictures (step data): a second party in amber, never coral; the wrong pick's line in the coral box
+      let n = 0; for (const id of Object.keys(MATHSTEPS)) { if (n >= 8) break; const q = all.find(x => qid(x.q) === id), m = MATHSTEPS[id];
+        if (!q || !m.steps.some(st => (st.parts || []).some(pt => /^(client|B)$/.test(pt.who)))) continue;
+        const k = q.o.findIndex((o, j) => j !== q.a && m.wrongWhy && m.wrongWhy[o]), f0 = PICS.figure(q, k < 0 ? null : k); if (!f0 || f0.dataset.kind !== "steps") continue; const f = put(f0); n++;
+        const sp = f.querySelector(".sp"), B = sp && sp.querySelector(".spx.whoB"), W = sp && [...sp.querySelectorAll(".spx")].filter(x => CORAL.test(bg(x)));
+        if (!B) out.push(`${id}: no amber box for the second party`); else if (CORAL.test(bg(B))) out.push(`${id}: the second party is coral`);
+        if (W && W.length) out.push(`${id}: ${W.length} coral box(es) with no wrong pick: ${W.map(x => x.textContent).join(" | ").slice(0, 60)}`);
+        const w = sp && sp.querySelector(".spw"); if (k >= 0 && (!w || !CORAL.test(getComputedStyle(w).borderLeftColor))) out.push(`${id}: the wrong pick's line is not in the coral box`);
+        f.remove(); }
+      if (n < 3) out.push(`only ${n} math pictures with a second party were found`);
+      // the second party's colour is the palette's amber
+      const t = document.createElement("div"); t.style.color = warn; document.body.appendChild(t); const amber = getComputedStyle(t).color; t.remove();
+      const any = all.find(q => { const m = MATHSTEPS[qid(q.q)], f = m && m.steps.some(st => (st.parts || []).some(pt => /^(client|B)$/.test(pt.who))) && PICS.figure(q); return f && f.dataset.kind === "steps"; }), af = any && put(PICS.figure(any));
+      if (af) { const B = af.querySelector(".spx.whoB"); if (!B || bg(B) !== amber) out.push(`the second party is ${bg(B)}, not the palette's amber ${amber}`); af.remove(); }
+      // a wrong pick's rung: coral (non-payment, task 360b)
+      const nq = all.find(q => qid(q.q) === "1ylm3l9"), nf = nq && put(PICS.figure(nq, nq.o.indexOf("10 days")));
+      const rung = nf && [...nf.querySelectorAll(".spx")].find(x => /miss$/.test(x.textContent) && x.classList.contains("wb"));
+      if (!rung || !CORAL.test(bg(rung))) out.push(`non-payment: the wrong pick's rung is ${rung ? bg(rung) : "missing"}`); if (nf) nf.remove();
+      // do / don't: the Not OK side stays coral
+      const dq = all.find(q => qid(q.q) === "1nosogy"), df = dq && put(PICS.figure(dq)), no = df && df.querySelector(".cfplay > :last-child .spx");
+      if (!no || !CORAL.test(bg(no))) out.push(`do / don't: Not OK is ${no ? bg(no) : "missing"}, not coral`); if (df) df.remove();
+      // process scenes: the broker's figure is not coral
+      const pq = all.find(q => qid(q.q) === "1duscy"), pf = pq && put(PICS.figure(pq));
+      if (!pf || /#e06c52/i.test([...pf.querySelectorAll(".spsvg")].map(x => x.innerHTML).join(""))) out.push("a process scene still draws a figure in coral"); if (pf) pf.remove();
+      // no step picture's note names coral for anything but the pick
+      const ci = all.find(q => STEPS.calParse(q)), cf = ci && put(PICS.figure(ci)); if (cf && /coral:/.test(cf.textContent)) out.push("a calendar note still says coral"); if (cf) cf.remove();
+      return out; });
+    r.forEach(bad);
+  },
   // task 374e: item 12 on task 357's crash picture and every typed picture: a wrong pick gets its own why-not line in the coral box; when the
   // pick is the split of the related rule the fault picture compares (s. 17 (1), parked: A 0%, B 100%), that rule's step is ringed coral.
   "Wrong pick in coral on fault-rule and other typed pictures (task 374e)": async (p, s, bad) => {

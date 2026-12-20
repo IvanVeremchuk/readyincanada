@@ -531,7 +531,7 @@ const C=[
 {id:"rate",title:"PRO RATA = insurer cancels · SHORT RATE = insured cancels",
  test:q=>/short[- ]rate|pro[- ]?rata/i.test(txt(q))&&/\bcancel/i.test(q.q),
  steps:()=>{const P=k=>S.pieces(12,k,()=>"");return [
-  {cap:"A year of premium as 12 equal pieces; the policy is cancelled halfway",html:P(k=>k<6?"b":"pot")+S.note("coral: the months already used")},
+  {cap:"A year of premium as 12 equal pieces; the policy is cancelled halfway",html:P(k=>k<6?"b":"pot")+S.note("amber: the months already used")},
   {cap:"The insurer cancels: PRO RATA, “proportionate” (OAP 1's word): you pay only for the days you were covered. Every unused piece comes back, except a minimum premium shown on the Certificate (OAP 1, 1.7.2)",short:"The insurer cancels: PRO RATA. You pay only for the days you were covered (OAP 1, 1.7.2)",html:P(k=>k<6?"b":"a")+S.note("purple: back to the client")},
   {cap:"The insured cancels: SHORT RATE, the earned premium plus the insurer's handling costs (OAP 1, 1.7.1). Less comes back, and never a minimum premium shown on the Certificate",short:"The insured cancels: SHORT RATE, the earned premium plus the insurer's handling costs (OAP 1, 1.7.1). Less comes back",html:P(k=>k<6?"b":k===6?"pot":"a")+S.note("grey: handling costs (a sketch, not a rate) · purple: back to the client")}]}},
 
