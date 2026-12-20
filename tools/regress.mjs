@@ -4592,10 +4592,20 @@ const FEATURES = {
         const f = ICONS.find(n, law)[0]; if (f && f.hook) { SIDE.open("term", [n, f.hook], box); t = body().textContent; if (body().querySelector(".sidemiss") || !t.includes(f.hook.slice(0, 30)) && !/From the .*(glossary|flashcards)/.test(t)) out.bad.push(`"${n}" tapped: ${t.trim().slice(0, 60)}`); } }
       // "CEO" is FSRA's in the RIB Act and RIBO's own in the By-Law
       const ceo = l => { box.textContent = `the CEO (${l})`; SIDE.selView({ t: "CEO", el: box }); return body().textContent; }; topic = "all";
-      if (!/head of FSRA/.test(ICONS.mean("CEO", null)) || !/By-Law calls/.test(ICONS.mean("RIBO's CEO", null))) out.bad.push("the two CEOs have the wrong meanings"); void ceo;
-      out.un = ICONS.mean("Unlicensed insurer", null); out.none = ICONS.mean("banana", null); box.remove(); SIDE.close(); return out; });
+      if (!/head of FSRA/.test(ICONS.mean("CEO", null)) || !/the Council appoints/.test(ICONS.mean("RIBO's CEO", null))) out.bad.push("the two CEOs have the wrong meanings"); void ceo;
+      out.means = ICONS.means; out.un = ICONS.mean("Unlicensed insurer", null); out.none = ICONS.mean("banana", null); box.remove(); SIDE.close(); return out; });
     r.bad.slice(0, 10).forEach(m => bad(m)); if (r.n < 150) bad(`only ${r.n} names checked`); if (r.none) bad("a word with no icon got a body's meaning");
     if (!/not licensed under the Insurance Act.*told the risks.*in writing.*s\. 10 \(1\)/.test(r.un)) bad(`"Unlicensed insurer" says: ${r.un}`);
+    // each section a meaning cites is on the site's own law page, and the cited lines say what the meaning says: it once cited s. 9 (1) for s. 10 (2)
+    const fs = await import("node:fs"), page = f => [...fs.readFileSync(new URL(`../ribo/laws/${f}.js`, import.meta.url), "utf8").matchAll(/"((?:[^"\\]|\\.){12,700})","(?:s\. )?(\d[^"]{0,30})"/g)].map(m => [m[2].replace(/\s/g, ""), m[1]]), LAW = { "RIB Act": page("rib"), "Reg. 991": page("reg991") };
+    const SAYS = { committee: /must set up.*Qualification and Registration.*Complaints.*Discipline.*may add others/, "committee-complaints": /investigates complaints[\s\S]*refer/, "committee-discipline": /hears[\s\S]*Penalties/, "committee-qrc": /decides who is eligible.*exams.*training/, "board-inquiry": /board of inquiry/, broker: /unless registered/, "broker-principal": /names an individual broker[\s\S]*Directs and supervises/,
+      investigator: /appoint investigators of misconduct or incompetence/, "court-div": /appeal to the Divisional Court/, "court-superior": /order to comply[\s\S]*not be paid out[\s\S]*trustee/, council: /board of directors[\s\S]*8 individual members elected.*3 non-members/, "fsra-ceo": /examines RIBO's affairs every year and reports to the Minister/, manager: /appoints the Manager[\s\S]*issues or renews a certificate[\s\S]*registers[\s\S]*written complaints/i,
+      "insurer-unlicensed": /the client consented in writing.*licensed insurers at reasonable rates or on the form needed/, lgic: /3 non-members appointed by the Lieutenant Governor/, minister: /annual report/ };
+    let cited = 0; for (const [k, t] of Object.entries(r.means)) { const m = /\((RIB Act|Reg\. 991) (s\. .+)\)\.$/.exec(t); if (!m) { if (/\bs\. ?\d/.test(t)) bad(`${k}: its section can't be read`); if (SAYS[k]) bad(`${k} cites no section`); continue; } let lines = "", sec = "";
+      for (const part of m[2].split(", ")) { if (part.startsWith("s. ")) sec = /^s\. ([\d.]+)/.exec(part)[1]; const c = (part.startsWith("s. ") ? part.slice(3) : sec + part).replace(/\s/g, ""), hit = LAW[m[1]].filter(([x]) => x === c || x.startsWith(c + "(") || x.startsWith(c + ",") || x.startsWith(c + "-") ); cited++;
+        if (!hit.length) bad(`${k} cites ${m[1]} s. ${c}, which is not on the law page`); lines += hit.map(x => x[1]).join("\n") + "\n"; }
+      if (!SAYS[k]) bad(`${k} cites a section this check doesn't compare`); else if (!SAYS[k].test(lines)) bad(`${k}: ${m[2]} doesn't say that on the law page`); }
+    if (cited < 22) bad(`only ${cited} cited sections compared`); console.log(`      ${cited} cited sections compared with the law pages`);
     // the real way: select the words on the page with the Term tab open
     await p.evaluate(() => { const q = Q.concat(MQ).find(q => PROCSTEPS[qid(q.q)] && PROCSTEPS[qid(q.q)].actors.some(a => a.name === "Unlicensed insurer")); topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelectorAll("#quiz .opts .opt")[q.a].click(); }); await W(700);
     await p.evaluate(() => { SIDE.open("term"); const l = [...document.querySelectorAll("#quiz .sp *")].filter(e => !e.closest("svg") && !e.children.length && /unlicensed insurer/i.test(e.textContent)).concat([...document.querySelectorAll("#quiz .qtext, #quiz .explain")]);
@@ -4606,17 +4616,17 @@ const FEATURES = {
   },
 
   // task 394: an arrow said "form" where the caption said "extra exams or extra training". The word on an arrow names what its caption sends
-  // (or an earlier one, when the caption says "it"), and it stands clear of the two figures beside it. The learner's question: "The Council" in a "Why not" line has its icon and dotted line.
+  // (or another caption of the same picture: "it", "on RIBO's application"), and it stands clear of the two figures beside it. The learner's question: "The Council" in a "Why not" line has its icon and dotted line.
   "Step pictures: the word on an arrow fits its caption and its space (task 394)": async (p, s, bad) => {
     await go(p, "#practice");
     const r = await p.evaluate(async () => { const out = { n: 0, bad: [] }, W = ms => new Promise(ok => setTimeout(ok, ms)), all = Q.concat(MQ);
-      const FIT = { form: /\bforms?\b/i, application: /appl(y|ies|ication)/i, records: /record/i, bond: /bond/i, address: /address/i, request: /request/i, "exams or training": /exams.*training/i };
-      for (const [id, v] of Object.entries(PROCSTEPS)) v.steps.forEach((st, k) => { if (FIT[st.item] && !FIT[st.item].test(v.steps.slice(0, k + 1).map(x => x.cap).join(" "))) out.bad.push(`${id} step ${k + 1}: "${st.item}" on the arrow, but the caption says "${st.cap.slice(0, 70)}"`); });
+      const FIT = { form: /\bforms?\b/i, application: /appl(y|ies|ication)/i, records: /record/i, "bond required": /bond/i, address: /address/i, request: /request|asks/i, "exams or training": /exams.*training/i };
+      for (const [id, v] of Object.entries(PROCSTEPS)) v.steps.forEach((st, k) => { if (FIT[st.item] && !FIT[st.item].test(v.steps.map(x => x.cap).join(" "))) out.bad.push(`${id} step ${k + 1}: "${st.item}" on the arrow, but the caption says "${st.cap.slice(0, 70)}"`); });
       const box = document.createElement("div"); box.style.cssText = "position:absolute;left:0;top:0;width:340px"; document.body.append(box);
       for (const id of Object.keys(PROCSTEPS)) { const q = all.find(q => qid(q.q) === id), f = q && PICS.figure(q); if (!f) continue; box.replaceChildren(f); await W(0);
-        for (const v of f.querySelectorAll('.spsvg svg[aria-label]')) { const env = v.querySelector('g[transform] rect[width="30"]'); if (!env) continue; out.n++;
+        for (const v of f.querySelectorAll('.spsvg svg[aria-label]')) { const env = v.querySelector("g.spit"); if (!env) continue; out.n++;
           const T = [...v.querySelectorAll("text.spf")], hide = v.closest(".sps"), was = hide && hide.style.display; if (hide) hide.style.display = "block";
-          const vb = v.viewBox.baseVal, ex = +/translate\(([\d.]+)/.exec(env.parentNode.getAttribute("transform"))[1] + 15, lab = T.find(t => +t.getAttribute("x") === ex); if (!lab) { out.bad.push(id + ": an envelope with no word"); continue; }
+          const vb = v.viewBox.baseVal, ex = +env.dataset.x, lab = T.find(t => +t.getAttribute("x") === ex); if (!lab) { out.bad.push(id + ": an envelope with no word"); continue; }
           const a = lab.getBBox(); if (!a.width) { out.bad.push(id + ": a word that can't be measured"); continue; }
           if (a.x < 0 || a.x + a.width > vb.width || a.y + a.height > vb.height + 2) out.bad.push(`${id}: "${lab.textContent}" is cut off`);
           for (const o of [...T.filter(t => t !== lab), ...v.querySelectorAll('rect[width="120"],rect[width="32"]')]) { const b = o.getBBox(), w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
@@ -4660,6 +4670,61 @@ const FEATURES = {
       b.remove(); scrollTo({ top: 0, behavior: "instant" }); return out; });
     [...new Set(r.bad)].slice(0, 8).forEach(m => bad(m)); for (const [k, n] of Object.entries(r.clear)) if (n < 3) bad(`"${k}" is clear of the floating buttons at only ${n} scroll positions`);
     console.log("      clear scroll positions: " + JSON.stringify(r.clear));
+  },
+  // task 397: a certificate travelled to the applicant under "No certificate is issued", a court's decision went to the court, and a cancelled
+  // registration arrived like mail. An arrow means something goes from one to the other: it names what goes, and it never carries a document
+  // under a caption that says nothing is sent, or that something ends or stays where it is.
+  "Step pictures: an arrow never sends what its caption says is not sent (task 397)": async (p, s, bad) => {
+    await go(p, "#practice");
+    for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme });
+      const r = await p.evaluate(async () => { const out = { n: 0, steps: 0, still: 0, bad: [] }, all = Q.concat(MQ), W = ms => new Promise(ok => setTimeout(ok, ms));
+        const STILL = /\bno \w+ (?:is|was|are|were) (?:issued|sent|given|served)|\b(?:does|do|did|is|are|was|were)(?: not|n't) (?:report|issue|send|serve|file|notify|give)|\bnot (?:issued|sent|served|reported)|\bfail(?:s|ed|ing) to (?:report|send|notify|file)|registration expires|cancel the registration|suspension takes effect|keeps the records|examines the records|direct that it not be referred/i;
+        const WORD = { notice: /noti(ce|fy|fi)/i, policy: /policy/i, "return": /\breturn\b/i, money: /pays/i, report: /report/i, cheque: /cheque/i, request: /request|asks/i, statement: /statement/i, decision: /deci|confirm|affirm|direct/i, order: /order|direct|appoint|revoke|suspend/i,
+          referral: /refer/i, complaint: /complaint/i, appeal: /appeal/i, application: /appl(y|ies|ication)/i, records: /record/i, address: /address/i, proof: /showing/i, submissions: /submissions/i, explanation: /explanation/i, "bond required": /require a surety bond/i, "exams or training": /exams.*training/i,
+          "no report": /not report/i, "certificate not issued": /no certificate is issued/i, "registration expires": /registration expires/i, "registration cancelled": /cancel the registration/i, "certificate suspended": /suspension/i };
+        for (const [id, v] of Object.entries(PROCSTEPS)) v.steps.forEach((st, k) => { out.steps++; const say = m => out.bad.push(`${id} step ${k + 1}: ${m}`);
+          if (st.item) { if (!WORD[st.item]) say(`"${st.item}" is a word this check doesn't know`); else if (!WORD[st.item].test(v.steps.map(x => x.cap).join(" "))) say(`"${st.item}" is in no caption`); }
+          if (STILL.test(st.cap)) { out.still++; if (st.item && !st.mode) say(`"${st.item}" travels, but the caption says "${st.cap.slice(0, 60)}"`); } });
+        // who sends to whom: [id, step, from, to]
+        for (const [id, k, f, t] of [["1eq606e", 3, "Divisional Court", null], ["ntsd9x", 4, "Discipline Committee", null], ["144rfp0", 3, "Qualification and Registration Committee", "Applicant"], ["1570zns", 3, "RIBO Council", "Brokerage"], ["1duh72v", 3, "Principal broker", null]]) { const st = PROCSTEPS[id].steps[k - 1]; if (st.from !== f || st.to !== t) out.bad.push(`${id} step ${k}: goes from ${st.from} to ${st.to}`); }
+        // the drawing itself
+        const box = document.createElement("div"); box.style.cssText = "position:absolute;left:0;top:0;width:340px"; document.body.append(box);
+        for (const id of Object.keys(PROCSTEPS)) { const q = all.find(q => qid(q.q) === id), f = q && PICS.figure(q); if (!f) continue; box.replaceChildren(f); await W(0);
+          for (const v of f.querySelectorAll(".spsvg svg[aria-label]")) { out.n++; const cap = v.getAttribute("aria-label"), go = v.querySelector(".sparw"), it = v.querySelector(".spit"), x = v.querySelector(".spx0"), say = m => out.bad.push(`${id}: ${m}: "${cap.slice(0, 60)}"`);
+            if (go && !it) say("an arrow with nothing on it"); if (go && STILL.test(cap)) say("an arrow carries a document"); if (go && x) say("a crossed-out document travels");
+            if (it && !go && !v.querySelector(".spstop") && !/kept|off/.test((PROCSTEPS[id].steps.find(st => st.cap === cap) || {}).mode)) say("a document with no arrow"); } }
+        box.remove(); return out; });
+      [...new Set(r.bad)].slice(0, 12).forEach(m => bad(scheme + ": " + m)); if (r.n < 120 || r.still < 12) bad(`too little was checked: ${r.n} drawings, ${r.still} captions where nothing is sent`); console.log(`      ${scheme}: ${r.steps} steps, ${r.n} drawings, ${r.still} where nothing is sent`); }
+    // the first learner case, on the page: the arrow stops, its envelope is crossed out, and the cross stands out from the card
+    for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme });
+      await p.evaluate(() => { const q = Q.concat(MQ).find(q => qid(q.q) === "144rfp0"); topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click(); }); await W(500);
+      const v = await p.evaluate(() => { const g = [...document.querySelectorAll("#quiz .spsvg svg")].find(v => /No certificate is issued/.test(v.getAttribute("aria-label"))); if (!g) return null; const x = g.querySelector(".spx0"), lum = c => { const a = c.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2]; };
+        let bg = "rgb(255,255,255)"; for (let e = g; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (/^rgb\(/.test(c)) { bg = c; break; } } const [a, b] = x ? [lum(getComputedStyle(x).stroke), lum(bg)].sort((m, n) => n - m) : [0, 0];
+        return { x: !!x, go: !!g.querySelector(".sparw"), stop: !!g.querySelector(".spstop"), word: [...g.querySelectorAll("text")].map(t => [...t.querySelectorAll("tspan")].map(z => z.textContent).join(" ")).join("|"), c: (a + .05) / (b + .05), wide: document.documentElement.scrollWidth > innerWidth + 1 }; });
+      if (!v) bad(scheme + ": the picture is not on the page"); else { if (v.go || !v.stop || !v.x || !/certificate not issued/.test(v.word)) bad(`${scheme}: "No certificate is issued" shows ${JSON.stringify(v)}`); if (v.c < 4.5) bad(`${scheme}: the cross is faint (${v.c.toFixed(1)})`); if (v.wide) bad(scheme + ": sideways scroll"); } }
+    await p.emulateMedia({ colorScheme: null });
+  },
+
+  // task 397: RIBO itself has an icon, not its Council's, Manager's or a committee's, and none where "RIBO" is only part of another name.
+  "Icons: RIBO has its own icon, but not as part of another name (task 397)": async (p, s, bad) => {
+    await go(p, "#practice");
+    for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme });
+      const r = await p.evaluate(async ph => { const out = { bad: [], n: 0, icons: 0, lines: 0, crowd: 0, worst: "" }, W = ms => new Promise(ok => setTimeout(ok, ms)), keys = t => ICONS.find(t, "RIB Act").map(h => h.key).join();
+        for (const [t, k] of [["RIBO requires it", "ribo"], ["Report it to RIBO.", "ribo"], ["RIBO licenses brokers", "ribo,broker"], ["the RIB Act says", ""], ["the RIBO exam", ""], ["RIBO Level 1", ""], ["RIBO's Level 1 exam", ""], ["RIBO's Council", "council"], ["RIBO Council", "council"], ["RIBO's Manager", "manager"], ["RIBO's CEO", "manager"],
+          ["the RIBO Discipline Committee", "committee-discipline"], ["RIBO's Consolidated By-Law No. 3", ""], ["a RIBO licence", ""], ["the Council of RIBO", "council"], ["RIBO's rules", ""]]) if (keys(t) !== k) out.bad.push(`"${t}" gets "${keys(t)}", not "${k}"`);
+        const svgs = ["ribo", "council", "manager", "committee", "committee-discipline", "committee-complaints", "committee-qrc"].map(k => ICONS.svg(k)); if (svgs.some(x => !x) || new Set(svgs).size !== svgs.length) out.bad.push("RIBO's icon is missing or the same as another");
+        const qs = Q.concat(MQ).filter(q => /\bRIBO\b/.test(q.o.join(" ") + q.e)).filter((q, k) => k % (ph ? 3 : 2) === 0);
+        for (const q of qs) { topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); await W(20); out.n++; if (document.querySelector("#quiz .bico")) out.bad.push(q.id + ": an icon before the answer");
+          document.querySelectorAll("#quiz .opts .opt")[(q.a + 1) % q.o.length].click(); await W(230); const ctx = (q.s || "") + " " + (q.e || "");
+          for (const e of document.querySelectorAll("#quiz .opts .opt, #quiz .explain > b, #quiz .explain > span, #quiz .wnl li")) { const c = e.cloneNode(true); c.querySelectorAll(".abx,.yours,.k,.wk,.wy").forEach(x => x.replaceWith("")); const want = ICONS.find(c.textContent, ctx).some(h => h.key === "ribo") ? 1 : 0, got = e.querySelectorAll('.bico[data-key="ribo"]').length; out.lines++; out.icons += got;
+            if (got !== want) out.bad.push(`${q.id}: ${got} RIBO icons, not ${want}: "${c.textContent.trim().slice(0, 60)}"`);
+            // crowding: icons on one row of text
+            const rows = {}; e.querySelectorAll(".bico").forEach(b => { const y = Math.round(b.getBoundingClientRect().top / 12); rows[y] = (rows[y] || 0) + 1; }); const m = Math.max(0, ...Object.values(rows)); if (m > out.crowd) { out.crowd = m; out.worst = q.id + ": " + c.textContent.trim().slice(0, 60); } }
+          if (document.documentElement.scrollWidth > innerWidth + 1) out.bad.push(q.id + ": sideways scroll"); }
+        return out; }, isPhone(s));
+      [...new Set(r.bad)].slice(0, 10).forEach(m => bad(scheme + ": " + m)); if (r.n < 25 || r.icons < 25) bad(`too little was checked: ${r.n} questions, ${r.icons} icons`);
+      console.log(`      ${scheme}: ${r.n} questions, ${r.lines} lines, ${r.icons} RIBO icons; most icons on one row: ${r.crowd} (${r.worst})`); }
+    await p.emulateMedia({ colorScheme: null });
   },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star

@@ -18,6 +18,9 @@ const EXTRA={   // same stroke style: police (for deadlines), a clock (hours) an
 const BY={};DATA.rows.forEach(r=>{BY[r.name]={name:r.name,key:r.key,hook:r.hook,cite:r.cite,svg:DATA.B[r.name].svg}});
 const KEY={};Object.values(BY).forEach(b=>KEY[b.key]=b);
 KEY.police={name:"Police",key:"police",svg:EXTRA.police,hook:"",cite:""};   // an icon, no memory hook (task 393)
+// task 397: RIBO itself: a seal with a ribbon (it licenses brokers); not the Council's table, the Manager's clipboard or a committee's heads
+EXTRA.ribo=S('<circle cx="12" cy="9" r="5.5"/><path d="M9.7 9.1l1.6 1.6 3-3.2"/><path d="M8.6 13.6 7 21l5-2.6L17 21l-1.6-7.4"/>');
+KEY.ribo={name:"RIBO",key:"ribo",svg:EXTRA.ribo,hook:"",cite:""};
 /* one colour per party: police blue, insurers green, RIBO and its committees purple, clients coral; brokers teal, government slate, courts brown */
 const GROUP={police:"police",insurer:"insurer","insurer-unlicensed":"insurer",client:"client",broker:"broker","broker-principal":"broker",adjuster:"insurer",
   council:"ribo",manager:"ribo",committee:"ribo","committee-complaints":"ribo","committee-discipline":"ribo","committee-qrc":"ribo","board-inquiry":"ribo",investigator:"ribo",
@@ -34,7 +37,7 @@ AL["clients"]="Client / insured";AL["members of the public"]=AL["member of the p
 AL["FSRA's Chief Executive Officer"]="FSRA's Chief Executive Officer";AL["FSRA's CEO"]="FSRA's Chief Executive Officer";AL["members"]="Broker (registered insurance broker, member)";AL["CEO"]="FSRA's Chief Executive Officer";
 // task 393: other names of a party that has an icon. They get the icon only (PLAIN): a memory hook is written for the first name, and the
 // dotted line of "named insured" and "policyholder" stays the glossary's
-const PLAINAL={"police":"police","named insured":"client","named insureds":"client","insureds":"client","policyholder":"client","policyholders":"client","insurance company":"insurer","insurance companies":"insurer"};
+const PLAINAL={"police":"police","RIBO":"ribo","named insured":"client","named insureds":"client","insureds":"client","policyholder":"client","policyholders":"client","insurance company":"insurer","insurance companies":"insurer"};
 Object.keys(PLAINAL).forEach(n=>AL[n]=n);AL["adjusters"]=AL["insurance adjusters"]=AL["adjuster"];
 const SHORT=new Set(["Council","Manager","member","members","CEO","Minister"]);   // case-sensitive (HQ's note); the rest match any case
 const names=Object.keys(AL).sort((a,b)=>b.length-a.length);
@@ -42,6 +45,8 @@ const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/ /g,"\\s+");
 const RE=new RegExp("(?<![\\w'’-])("+names.map(esc).join("|")+")(?=['’]s\\b|[^\\w'’-]|$)","gi");   // a possessive ("the insurer's") still counts
 const ADJ=/^\s+(person|persons|people|car|cars|automobile|vehicle|property|value|amount|loss|risk|party|parties|driver|drivers|interest)\b/i;   // "the insured car": an adjective, not the client
 const POLADJ=/^\s+(report(?!\s+accidents)|reporting|station|deadline)\b/i;   // "a police report": a paper, not the party; "police report accidents" is the party
+// "RIBO" as part of another name or thing ("RIBO exam", "RIBO Level 1", "RIBO's Council", "a RIBO licence"): no icon of its own
+const RIBOPART=/^(?:['’]s)?\s+(?:(?:Consolidated|continuing|2025|new|own|written)\s+)?(?:Act|By-?Laws?|Council|Manager|CEO|Chief|Complaints?|Discipline|Qualification|Registration|committees?|boards?|investigat\w*|Level|exams?|examination|licen[cs](?:e|ed|ee|ees|ing)|members?|brokers?|brokerages?|principal|rules?|approvals?|numbers?|endorsements?|documents?|reporting|notice|listing|elected|annual|applications?|certificates?|website|offices?|standards?|handbook|course|training|education|fund|fees?)\b/i;
 const NOTMEMBER=/(family|council|committee|panel|board|public|household|staff|team)\s*$/i;   // "family member", "Council member": not a broker
 const isBylaw=ctx=>/By-?Law/i.test(ctx||"");
 function keyFor(name,role,ctx){name=String(name||"").trim();
@@ -57,27 +62,28 @@ function hookFor(k,name){const b=KEY[k];if(!b||!b.hook||PLAINAL[String(name||"")
 /* task 394: what each body is, in plain words. The hook helps you remember it; this says what it is. The Term tab shows it when the glossary and
    the flashcards have no line for the name ("Unlicensed insurer"). Every name above ends at one of these keys, so none is left without one. */
 const MEAN={
- committee:"A RIBO committee. There are three: Qualification and Registration, Complaints, and Discipline (RIB Act s. 12 (1)).",
- "committee-complaints":"The RIBO committee that looks into written complaints about members. It can send a matter to the Discipline Committee (RIB Act s. 16).",
- "committee-discipline":"The RIBO committee that hears cases against members and decides the penalty (RIB Act s. 18).",
+ committee:"A RIBO committee. The Act requires three kinds: Qualification and Registration, Complaints, and Discipline. The Council may add others (RIB Act s. 12 (1)).",
+ "committee-complaints":"The RIBO committee that looks into written complaints about members. It can send a matter to the Discipline Committee (RIB Act s. 16 (1), (2)).",
+ "committee-discipline":"The RIBO committee that hears cases against members and decides the penalty (RIB Act s. 18 (2), (5)).",
  "committee-qrc":"The RIBO committee that decides who is eligible for a certificate. It can require extra exams or training (RIB Act s. 13 (2)).",
- "board-inquiry":"A group the Council may appoint to look into whether a member is incapacitated (RIB Act s. 20).",
+ "board-inquiry":"A group the Council may appoint to look into whether a member is incapacitated (RIB Act s. 20 (1)).",
  broker:"A person registered with RIBO to act as an insurance broker for the public (RIB Act s. 2 (1)).",
- "broker-principal":"The broker a firm names to be in charge of its brokers (Reg. 991 s. 7.2).",
+ "broker-principal":"The broker a firm names to direct and supervise its business (Reg. 991 s. 7.2 (1), (2) (f)).",
  client:"The person or business the insurance is for.",
  adjuster:"The person who looks into a claim and works out what should be paid.",
- investigator:"A person the Manager appoints to look into a member's conduct (RIB Act s. 25).",
+ investigator:"A person the Manager appoints to look into possible misconduct or incompetence (RIB Act s. 25 (1)).",
  "court-div":"The court that hears appeals from the Discipline Committee and the Qualification and Registration Committee (RIB Act s. 21 (1)).",
- "court-superior":"The court RIBO asks for an order: to make a person comply, freeze property or appoint a trustee (RIB Act s. 23, s. 24).",
+ "court-superior":"The court RIBO asks for an order: to make a person comply, freeze property or appoint a trustee (RIB Act s. 23, s. 24 (1), (2)).",
  "court-small":"A court for small money claims.",
- council:"RIBO's governing body and board of directors: 8 elected members and 3 appointed non-members (RIB Act s. 6).",
+ council:"RIBO's governing body and board of directors: 8 elected members and 3 appointed non-members (RIB Act s. 6 (1), (2)).",
  fsra:"Ontario's regulator of insurance companies and agents. The RIB Act calls it the Authority.",
- "fsra-ceo":"The head of FSRA. Looks into RIBO's affairs every year and reports to the Minister (RIB Act s. 9 (1)).",
- manager:"The person the Council appoints to issue certificates, keep the register and receive written complaints (RIB Act s. 8 (2), s. 13, s. 16). RIBO's By-Law calls this person the CEO.",
+ "fsra-ceo":"The head of FSRA. Looks into RIBO's affairs every year and reports to the Minister (RIB Act s. 10 (2)).",
+ manager:"The person the Council appoints to issue certificates, keep the register and receive written complaints (RIB Act s. 8 (2), s. 13 (1), (5), s. 16 (1) (a)).",
  insurer:"An insurance company. It takes the premium and pays covered claims.",
  "insurer-unlicensed":"An insurer not licensed under the Insurance Act. A broker may use one only if the client is told the risks and agrees in writing, and licensed insurers can't give enough insurance at reasonable rates or on the form needed (Reg. 991 s. 10 (1)).",
  lgic:"The Ontario government when it makes appointments, such as the 3 non-members of RIBO's Council (RIB Act s. 6 (2)).",
  minister:"Ontario's Minister of Finance. Gets RIBO's annual report (RIB Act s. 10 (1)).",
+ ribo:"Registered Insurance Brokers of Ontario, the body that licenses and disciplines insurance brokers.",
  police:"Officers who enforce the law. They take reports of accidents."};
 // mean(name, the element it stands in): "" for a name with no icon. A bare "insured" is an adjective to the icons, but selected it is the client
 function mean(name,el){const n=String(name||"").trim().replace(/['’]s$/,"").replace(/\s+/g," "),b=el&&el.closest?ctxOf(el)+" "+(el.closest(".sp,.explain,.qtext,.opt,.mbody")||el).textContent:"";
@@ -91,6 +97,7 @@ function find(text,ctx){const out=[];RE.lastIndex=0;let m;
     if(/^members?$/i.test(al)&&(!/RIB Act|Reg\.? 991|By-?Law/i.test(ctx||"")||NOTMEMBER.test(text.slice(0,m.index))||/^\s+of the (public|Facility)/i.test(after)))continue;
     if(/insured$/i.test(al)&&ADJ.test(after))continue;
     if(al==="police"&&POLADJ.test(after))continue;
+    if(al==="RIBO"&&(w!=="RIBO"||RIBOPART.test(after)||/(Council|Manager|CEO|Committee)\s+of\s+$/i.test(text.slice(0,m.index))))continue;
     if(/^Council$/.test(al)&&(/Canadian\s+$/i.test(text.slice(0,m.index))||/^\s+of\b/.test(after)))continue;   // the Canadian Council of Insurance Regulators is not RIBO's
     const k=keyFor(w,null,ctx);if(!k||!KEY[k])continue;
     const lead=(w.match(/^(the|an?)\s+/i)||[""])[0];   // the icon goes right before the name, after "the"
@@ -136,7 +143,9 @@ function inline(root){if(root.dataset.ico||!root.isConnected||root.closest("[dat
   let cut=false;root.querySelectorAll("abbr.gl").forEach(a=>{const t=x=>x&&x.nodeType===3?x.nodeValue:"",b=t(a.previousSibling).slice(-60),s=b.length,e=s+a.textContent.length;
     if(find(b+a.textContent+t(a.nextSibling).slice(0,60),ctx).some(h=>h.hook&&h.start<=s&&h.end>=e&&h.end-h.start>e-s)){a.replaceWith(a.textContent);cut=true}});if(cut)root.normalize();
   // names the abbreviation helper already wrapped (FSRA): an icon before them, and the hook added to their tooltip
-  root.querySelectorAll("abbr.ab").forEach(a=>{if(a.closest(SKIPI))return;const nx=a.nextSibling,f=find(a.textContent+(nx&&nx.nodeType===3?nx.nodeValue.slice(0,40):""),ctx)[0];if(!f||f.start!==0||f.end!==a.textContent.replace(/['’]s$/,"").length)return;   // "FSRA's" too, but in "FSRA's Chief Executive Officer" the icon is the officer's, below
+  root.querySelectorAll("abbr.ab").forEach(a=>{if(a.closest(SKIPI))return;let nx=a.nextSibling;if(nx&&nx.nodeType===1&&nx.matches(".abx"))nx=nx.nextSibling;   // past the spelled-out name: "RIBO (Registered …)'s Council"
+    const pv=a.previousSibling,b=pv&&pv.nodeType===3?pv.nodeValue.slice(-40):"",f=find(b+a.textContent+(nx&&nx.nodeType===3?nx.nodeValue.slice(0,40):""),ctx).find(h=>h.start===b.length);   // with the words before it: "The Manager of RIBO"
+    if(!f||f.end-f.start!==a.textContent.replace(/['’]s$/,"").length)return;   // "FSRA's" too, but in "FSRA's Chief Executive Officer" the icon is the officer's, below
     if(first(a,f))a.before(mkIcon(f.key));if(f.hook&&!a.dataset.hook){a.dataset.hook="1";const m=abMean(a);abMean(a,(m?m+". ":"")+f.hook)}});
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest(SKIPI+",abbr")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}),list=[];let n;while((n=w.nextNode()))list.push(n);
   for(const tn of list){const s=tn.nodeValue,hits=find(s,ctx).filter(h=>first(tn.parentElement,h));if(!hits.length)continue;
@@ -208,7 +217,7 @@ function hook(){if(!window.XPL||!XPL.qlink||XPL.qlink._icons)return false;const 
   XPL.qlink=function(host,q){const r=orig.apply(this,arguments);try{placeChips(host,q)}catch(e){}return r};XPL.qlink._icons=true;return true}
 if(!hook())addEventListener("DOMContentLoaded",hook);
 
-window.ICONS={BODY_ICONS:BY,aliases:AL,names,mean,find,keyFor,forActor,svg,color,chips,hook:hookFor,RULES,police:EXTRA.police,clock:EXTRA.clock,calendar:EXTRA.calendar};
+window.ICONS={BODY_ICONS:BY,aliases:AL,names,mean,means:MEAN,find,keyFor,forActor,svg,color,chips,hook:hookFor,RULES,police:EXTRA.police,clock:EXTRA.clock,calendar:EXTRA.calendar};
 function fillWho(){document.querySelectorAll("i.wk[data-k]").forEach(e=>{if(e.firstChild)return;const k=e.dataset.k;e.innerHTML=svg(k);e.setAttribute("aria-hidden","true");const c=color(k);if(c)e.style.color=c})}
 const start=()=>{fillWho();flush()};if(document.readyState==="loading")addEventListener("DOMContentLoaded",start);else start();
 })();

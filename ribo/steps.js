@@ -273,6 +273,9 @@ function calSteps(d){
     {cap:`Day ${d.n} is the last day`,html:g(k=>k===0?"b":k===d.n?"a":"pot")}]}}
 
 /* ---------- process scenes (who does what, and by when): figures, an arrow with an envelope, day boxes, the answer ----------
+   An arrow means something goes from one to the other, so it always carries a named item (task 397). mode says when nothing travels:
+   "stopped" (not sent: the arrow stops at a bar, the envelope is crossed out), "off" (no longer in force: the paper crossed out, no arrow),
+   "kept" (held, looked at or decided there: the paper, no arrow).
    data: {actors:[{name,role}], steps:[{cap,from,to,item,days}], answer, cite, pictureIt}; every fact comes from the question's own
    explanation and cite. role: committee (3 heads over a box with its name) or a person: broker, insurer, client, person. */
 const RC={committee:"#7a5bd0",broker:"#3b5bdb",insurer:"#2b8a7e",client:"#c98a10",person:"#5b7083",court:"#3d4f8f",regulator:"#8a4f9e"};
@@ -283,16 +286,19 @@ const tl=(x,y,ls,cls,fill)=>`<text x="${x}" y="${y}" text-anchor="middle" class=
 function figure(x,a){const c=RC[a.role]||RC.person;
   if(a.role==="committee"){let ls=lines2(a.name,15);if(!fits(ls,15))ls=lines2(a.name.replace(/ Committee$/,"").replace(/ and /g," & "),15);/* the three heads already say "committee" */return [-20,0,20].map(dx=>`<circle cx="${x+dx}" cy="14" r="8" fill="${c}"/>`).join("")+`<rect x="${x-60}" y="25" width="120" height="44" rx="9" fill="${c}"/>`+tl(x,ls.length>1?43:52,ls,"spf","#fff")}
   const ls=lines2(a.name,14,3);return `<circle cx="${x}" cy="14" r="11" fill="${c}"/><rect x="${x-16}" y="28" width="32" height="38" rx="10" fill="${c}"/>`+tl(x,84,ls,"spf")}
-const ENV=(x,y)=>`<g transform="translate(${x-15} ${y-10})"><rect width="30" height="20" rx="3" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><path d="M1 2 L15 12 L29 2" fill="none" stroke="var(--ink)" stroke-width="2"/></g>`;
+const ENV=(x,y)=>`<g class="spit" data-x="${x}" transform="translate(${x-15} ${y-10})"><rect width="30" height="20" rx="3" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><path d="M1 2 L15 12 L29 2" fill="none" stroke="var(--ink)" stroke-width="2"/></g>`;
+const PAPER=(x,y)=>`<g class="spit" data-x="${x}" transform="translate(${x-11} ${y-13})"><rect width="22" height="27" rx="2" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><path d="M5 8 H17 M5 13 H17 M5 18 H13" fill="none" stroke="var(--ink)" stroke-width="2"/></g>`;
+const CROSS=(x,y)=>`<path class="spx0" d="M${x-19} ${y-13} L${x+19} ${y+13} M${x+19} ${y-13} L${x-19} ${y+13}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" fill="none"/>`;
 function scene(actors,st){const by=n=>n==null?null:actors.find(a=>a.name===n),f=by(st.from),t=by(st.to);
   // the arrow runs between the two figures; with no sender (or no receiver) named, it comes from (or goes to) nothing
-  const L=58,R=242,arrow=(x1,x2)=>`<path d="M${x1} 47 H${x2-10}" stroke="var(--ink)" stroke-width="3" fill="none"/><path d="M${x2-12} 40 L${x2} 47 L${x2-12} 54 Z" fill="var(--ink)"/>`,
+  const L=58,R=242,stay=st.mode==="off"||st.mode==="kept",
+    arrow=(x1,x2)=>stay?"":st.mode==="stopped"?`<path class="spstop" d="M${x1} 47 H${x2-12}" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 5" fill="none"/><path d="M${x2-8} 36 V58" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>`:`<path class="sparw" d="M${x1} 47 H${x2-10}" stroke="var(--ink)" stroke-width="3" fill="none"/><path d="M${x2-12} 40 L${x2} 47 L${x2-12} 54 Z" fill="var(--ink)"/>`,
     il=st.item?lines2(st.item,11):[],iy=il.some(l=>l.length>9)?84:72,   // a long word ("application") goes lower, clear of the committee boxes beside it (task 394)
-    item=x=>st.item?ENV(x,30)+tl(x,iy,il,"spf"):"";
+    item=x=>st.item?(stay?PAPER:ENV)(x,stay?38:30)+(st.mode==="off"||st.mode==="stopped"?CROSS(x,stay?38:30):"")+tl(x,iy,il,"spf"):"";
   let svg="";
-  if(f&&t&&f!==t)svg=figure(L,f)+figure(R,t)+arrow(L+60,R-58)+item(150);
+  if(f&&t&&f!==t)svg=figure(L,f)+figure(R,t)+(st.item?arrow(L+60,R-58):"")+item(150);
   else if(t&&!f)svg=(st.item?arrow(8,R-58)+item(92):"")+figure(R,t);
-  else if(f&&!t)svg=figure(L,f)+(st.item?arrow(L+60,296)+item(208):"");
+  else if(f&&!t)svg=figure(L,f)+(st.item?stay?item(150):st.mode==="stopped"?arrow(L+60,230)+item(170):arrow(L+60,296)+item(208):"");
   else if(f)svg=figure(150,f);
   const pic=svg?`<div class="spsvg"><svg viewBox="0 0 300 ${Math.max(76,il.length?iy+16*(il.length-1)+6:0,...[f,t].filter(Boolean).map(a=>a.role==="committee"?76:84+16*(lines2(a.name,14,3).length-1)+6))}" role="img" aria-label="${esc(st.cap)}">${svg}</svg></div>`:"";
   let cal="";if(st.days>0&&st.days<=60){const n=st.days,cells=[];for(let k=1;k<=n;k++)cells.push({t:String(k),who:k===n?"a":"pot"});cal=`<p class="spk" style="margin:6px 0 2px">${n} ${st.banking?"banking days":"days"}</p>`+grid(cells)}
