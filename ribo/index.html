@@ -208,6 +208,10 @@ details.mtap>summary::before{content:"▸ "} details.mtap[open]>summary::before{
 #v-course .branches{margin-top:4px}
 /* abbreviations */
 abbr.ab{text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px;cursor:help}
+/* task 380: the dotted line promises a meaning. Inside a button, a link or a lesson heading a tap does that control's own job, so no dotted
+   line there (an answered option still opens its words); and the short box and the law and part pop-ups open above the side panel */
+:is(button:not(.opt),a[href],summary) abbr.ab{text-decoration:none;cursor:inherit}
+body .abtip,body .lwpop,body .pwpop{z-index:80}
 .abx{font-weight:400;font-size:.88em;color:var(--muted)}
 button .abx,.node .abx{font-size:.85em}
 .btn .abx,.node.sel .abx,.chip[aria-pressed="true"] .abx{color:inherit;opacity:.8}
@@ -216,7 +220,7 @@ button .abx,.node .abx{font-size:.85em}
 #pTiles .tsub{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted)}
 .wkl{display:flex;flex-direction:column;gap:10px} .wkrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(80px,1fr) auto auto;align-items:center;gap:10px} .wkrow .wkn small{color:var(--muted)} .wkrow .track{height:10px;background:var(--line);border-radius:5px;overflow:hidden} .wkrow .track i{display:block;height:100%;background:var(--accent)} .wkrow .track i.low{background:var(--bad)} .wkrow .btn{min-height:40px;padding:6px 12px;font-size:14px}
 @media (max-width:640px){.wkrow{grid-template-columns:1fr auto;gap:6px 10px} .wkrow .track{grid-column:1/-1;grid-row:2} .wkrow .btn{grid-column:1/-1}} .abxset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;font-size:14px;color:var(--muted)}
-.abtip{position:absolute;z-index:60;max-width:min(320px,calc(100vw - 16px));background:var(--ink);color:var(--paper);font-size:14px;line-height:1.35;padding:7px 10px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.abtip{position:absolute;z-index:60;pointer-events:none;max-width:min(320px,calc(100vw - 16px));background:var(--ink);color:var(--paper);font-size:14px;line-height:1.35;padding:7px 10px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 /* read-aloud guide */
 .gfab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--accent);color:var(--paper);font:700 15px var(--body);padding:11px 16px 11px 13px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
 .gfab svg{width:22px;height:22px;fill:currentColor}
@@ -2960,10 +2964,10 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 </script>
 <script src="topics.js?v=32"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=26"></script>
-<script src="side.js?v=16"></script>
+<script src="extras.js?v=27"></script>
+<script src="side.js?v=17"></script>
 <script src="opcf.js?v=10"></script>
-<script src="source.js?v=20"></script>
+<script src="source.js?v=21"></script>
 <script src="cites.js?v=11"></script>
 <script src="realdocs.js?v=3"></script>
 <script src="votes.js?v=3"></script>
@@ -2976,14 +2980,15 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=38"></script>
 <script src="think.js?v=12"></script>
-<script src="gloss.js?v=7"></script>
+<script src="hard.js?v=1"></script>
+<script src="gloss.js?v=8"></script>
 <script src="figmap.js?v=2"></script>
 <script src="steps.js?v=16"></script>
 <script src="quarters.js?v=2"></script>
 <script src="concepts.js?v=22"></script>
 <script src="mathsteps.js?v=6"></script>
 <script src="procsteps.js?v=3"></script>
-<script src="icons.js?v=4"></script>
+<script src="icons.js?v=5"></script>
 <script src="dcpd.js?v=5"></script>
 <script src="penmap.js?v=2"></script>
 <script src="pics.js?v=27"></script>

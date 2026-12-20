@@ -164,7 +164,7 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   const fresh=!shown||shown.doc!==doc||!b.contains(shown.pages[0]);if(fresh)await build(b,doc);
   shown.pre=pre;
   const back=!book&&(fresh||reopen)&&(reopen||!(link&&!pre))?readPlace(doc):null;   // go back to where the reader last read
-  const n=b.querySelector(".srcnote");
+  const n=b.querySelector(".srcnote");if(!n)return;   // task 380: the panel moved on to another tab while the document loaded
   if(pre&&NOSRC[cur])n.textContent=`No document for this question: ${reasonFor(cur)}. The OAP 1 is below.`;
   else if(pre)n.textContent=link?"This question has a link to the document. Answer it first; then the matching part is highlighted here.":`No document link for this question yet${reasonFor(cur)?` (${reasonFor(cur)})`:""}. The whole document is below.`;
   else if(link)n.textContent=cur.startsWith("cite:")?`${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}: highlighted below.`:`Highlighted: the part this item teaches (${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}).`;

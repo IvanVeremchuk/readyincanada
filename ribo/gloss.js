@@ -39,7 +39,7 @@ window.GLOSSARY={find,all:()=>(LIST||build()).slice(),norm,reset:()=>{LIST=BY=nu
 })();
 
 /* Glossary words in the text (task 266): the first use of each glossary term in a block (a paragraph, a list line, an explanation, a picture's
-   caption) gets the dotted underline; hover shows the glossary's own line (title), a tap shows it in the site's tip (extras.js). Never inside
+   caption) gets the dotted underline; hover shows the glossary's own line in the site's tip (data-mean, side.js), a tap opens it in the side panel. Never inside
    a heading, button, link, abbreviation, a question's answers before they are answered, a mock exam in progress, the flashcards, the law
    texts, the "Where this fits" maps (their own meanings) or the glossary itself. Everyday words with a glossary entry (Building, Limit, ...)
    and names the abbreviation helper or the auto coverages already explain are left alone. */
@@ -70,6 +70,8 @@ function build(){FORMS=new Map();
       if(!FORMS.has(k))FORMS.set(k,e);
       if(/[^s]s$/.test(k)&&k.length>5&&!FORMS.has(k.slice(0,-1)))FORMS.set(k.slice(0,-1),e)})});   // "Statutory conditions" also names "statutory condition"
   ["required","carried"].forEach(k=>{const e=GLOSSARY.all().find(x=>x.name==="Insurance "+k);if(e)FORMS.set(k,e)});
+  // task 380: the hard words (hard.js), each form once; a glossary word keeps its own entry
+  if(window.HARDWORDS)HARDWORDS.forms().forEach(([k,e])=>{if(!FORMS.has(k))FORMS.set(k,e)});
   // the short way the text often says a term whose entry has the full name (task 266 list): the same glossary line
   [["income replacement","Income Replacement Benefit"],["catastrophic","Catastrophic impairment"]].forEach(([k,n])=>{const e=GLOSSARY.all().find(x=>bare(x.name.replace(/^.*:\s*/,"")).toLowerCase()===n.toLowerCase()||bare(x.name).toLowerCase()===n.toLowerCase());if(e&&!FORMS.has(k))FORMS.set(k,e)});
   const keys=[...FORMS.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/'/g,"['’]").replace(/-/g,"[- ]?"));
@@ -84,7 +86,7 @@ function doText(tn){const p=tn.parentElement;if(!p||p.closest(SKIP))return;if(p.
   while((m=RE.exec(s))){const w=m[0],e=entryOf(m[1]);if(!e||done.has(e))continue;const g=gateOf(m[1]);if(g&&!g.test(bt))continue;
     if(bt.includes(e.meaning.slice(0,30)))continue;   // the glossary line itself is here
     if(/^coverage [a-h]$/i.test(m[1])&&e.d==="hab"&&/\bCGL\b/.test(bt))continue;   // a CGL coverage letter, not a home one
-    frag.append(s.slice(last,m.index));const a=document.createElement("abbr");a.className="ab gl";a.title=e.meaning;a.dataset.g=e.name;a.textContent=w;frag.append(a);
+    frag.append(s.slice(last,m.index));const a=document.createElement("abbr");a.className="ab gl";abMean(a,e.meaning);a.dataset.g=e.name;a.textContent=w;frag.append(a);
     last=m.index+w.length;done.add(e);any=true}
   if(!any)return;frag.append(s.slice(last));tn.replaceWith(frag)}
 function run(root){if(!root)return;if(!RE)build();if(root.nodeType===3){doText(root);return}if(root.nodeType!==1||(root.closest&&root.closest(SKIP)))return;

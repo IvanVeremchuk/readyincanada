@@ -750,7 +750,7 @@ const FEATURES = {
   "Terms: every dotted term opens its meaning, also inside an answered option": async (p, s, bad) => {
     await go(p, "#course");
     const seen = {}, empty = [];
-    const collect = async where => { const r = await p.evaluate(() => [...document.querySelectorAll("abbr.ab")].filter(a => !a.closest("#side")).map(a => [a.textContent.trim(), a.title || ""]));
+    const collect = async where => { const r = await p.evaluate(() => [...document.querySelectorAll("abbr.ab")].filter(a => !a.closest("#side")).map(a => [a.textContent.trim(), a.dataset.mean || ""]));
       r.forEach(([t, f]) => { if (!f.trim()) empty.push(`${t} (${where})`); else seen[t + "|" + f] = [t, f, where]; }); };
     await p.evaluate(() => document.querySelectorAll("details.lesson").forEach(d => { d.open = true; })); await W(1500);
     await collect("lessons");
@@ -1296,7 +1296,7 @@ const FEATURES = {
     if (!t.open || t.head !== "aggregate" || !t.body.includes(agg.slice(0, 60))) bad(`after selecting "aggregate" the panel shows ${JSON.stringify(t).slice(0, 160)}`);
     // a selection with no entry: that word and "not in the glossary", not the word before
     await select("aggregate", "fraud included"); await W(700); t = await panel();
-    if (t.head !== "fraud included" || !/isn't in the course glossary/.test(t.body) || t.body.includes(agg.slice(0, 40))) bad(`a word with no entry shows ${JSON.stringify(t).slice(0, 160)}`);
+    if (t.head !== "fraud included" || !/No meaning saved yet for 'fraud included'/.test(t.body) || t.body.includes(agg.slice(0, 40))) bad(`a word with no entry shows ${JSON.stringify(t).slice(0, 160)}`);
     // a tap on the underlined "aggregate" (Why not the others) shows it too; a trip to OPCFs and back keeps it
     await p.evaluate(() => getSelection().removeAllRanges());
     const ab = await p.evaluate(() => { const a = [...document.querySelectorAll("#quiz .fb abbr.gl")].find(a => a.dataset.g === "Aggregate limit"); if (!a) return false; a.scrollIntoView({ block: "center" }); a.id = "aggTap"; return true; });
@@ -1562,7 +1562,7 @@ const FEATURES = {
       const pre = document.querySelectorAll("#quiz .qtext .bico, #quiz .opts .bico").length, qt0 = document.querySelector("#quiz .qtext").textContent;
       document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click(); await W(600);
       const keys = [...document.querySelectorAll("#quiz .bico")].map(b => b.dataset.key);
-      const hooks = [...document.querySelectorAll("#quiz abbr[data-hook]")].map(a => a.title);
+      const hooks = [...document.querySelectorAll("#quiz abbr[data-hook]")].map(a => a.dataset.mean);
       const chips = [...document.querySelectorAll("#quiz .fb .dlchip")].map(c => ({ rule: c.dataset.rule, t: c.textContent }));
       const dl = document.querySelector("#quiz .fb .dlchips"), prev = dl && dl.previousElementSibling, placed = !!prev && prev.matches(".explain, .srcbtn");   // right under the explanation (and its source button)
       const qtSame = document.querySelector("#quiz .qtext").textContent === qt0;
@@ -1888,7 +1888,7 @@ const FEATURES = {
       const WATCH = new Set(NEW.map(x => x[0]).concat("Trip cancellation", "Catastrophic impairment"));   // other glossary words in a test line do not matter
       [...box.children].forEach((q, i) => { const a = [...q.querySelectorAll("abbr.gl")].find(x => WATCH.has(x.dataset.g)), got = a ? a.dataset.g : "", want = T[i][1];
         if (got !== want) out.bad.push(`"${T[i][0].slice(0, 44)}…" links "${got}", not "${want}"`);
-        else if (a && a.title !== GLOSSARY.find(want).meaning) out.bad.push(want + ": the link's line is not the glossary's"); });
+        else if (a && a.dataset.mean !== GLOSSARY.find(want).meaning) out.bad.push(want + ": the link's line is not the glossary's"); });
       box.remove(); return out; }, NEW);
     if (r.bad.length) bad(r.bad.slice(0, 8).join("; "));
   },
@@ -3244,8 +3244,8 @@ const FEATURES = {
   "Glossary words: underlined with their meaning, tap shows it": async (p, s, bad) => {
     await go(p, "#course");
     const c = await p.evaluate(() => { document.querySelectorAll("details").forEach(d => d.open = true); return new Promise(r => setTimeout(() => {
-      const gl = [...document.querySelectorAll("abbr.gl")], all = GLOSSARY.all();
-      r({ n: gl.length, broken: gl.filter(a => !a.title || !all.some(e => e.name === a.dataset.g && e.meaning === a.title)).map(a => a.textContent).slice(0, 5),
+      const gl = [...document.querySelectorAll("abbr.gl")], all = GLOSSARY.all().concat(window.HARDWORDS ? HARDWORDS.forms().map(f => f[1]) : []);   // task 380: hard words too
+      r({ n: gl.length, broken: gl.filter(a => !a.dataset.mean || !all.some(e => e.name === a.dataset.g && e.meaning === a.dataset.mean)).map(a => a.textContent).slice(0, 5),
         wrongPlace: gl.filter(a => a.closest("h1,h2,h3,h4,button,a,summary,.qfig,.figdef,[data-nogloss]")).map(a => a.textContent).slice(0, 5),
         twice: [...new Set(gl.map(a => a.parentElement.closest("p,li,td")))].filter(b => b && new Set([...b.querySelectorAll("abbr.gl")].map(a => a.dataset.g)).size !== b.querySelectorAll("abbr.gl").length).length }) }, 600)); });
     if (c.n < 150) bad(`only ${c.n} glossary words underlined in the Course`);
@@ -3263,7 +3263,7 @@ const FEATURES = {
     await p.evaluate(() => document.querySelector("#quiz .fb .explain abbr.gl").scrollIntoView({ block: "center" }));
     await tap(p, s, "#quiz .fb .explain abbr.gl"); await W(300);
     // a tap opens the word's meaning in the side panel (side.js), with the glossary's own line
-    const t = await p.evaluate(() => { const a = document.querySelector("#quiz .fb .explain abbr.gl"), sd = document.getElementById("side"); return { open: !!sd && !sd.hidden && sd.getClientRects().length > 0, has: !!sd && sd.textContent.replace(/\s+/g, " ").includes(a.title.slice(0, 60)), word: a.textContent }; });
+    const t = await p.evaluate(() => { const a = document.querySelector("#quiz .fb .explain abbr.gl"), sd = document.getElementById("side"); return { open: !!sd && !sd.hidden && sd.getClientRects().length > 0, has: !!sd && sd.textContent.replace(/\s+/g, " ").includes(a.dataset.mean.slice(0, 60)), word: a.textContent }; });
     if (!t.open || !t.has) bad(`a tap on "${t.word}" does not open its glossary line: ${JSON.stringify(t)}`);
   },
   // task 275 (phone QA of d411d18): a tap in the middle of a map box that holds an abbreviation updates the strip (no side panel);
@@ -3929,7 +3929,7 @@ const FEATURES = {
       const keys = new Map(), add = (k, f) => { const x = k + "\u0000" + (f || ""); if (k && !keys.has(x)) keys.set(x, [k, f || ""]); };
       Object.values(DECKS).forEach(d => (d.c || []).forEach(c => add(String(c[0]), "")));
       if (window.GLOSSARY) GLOSSARY.all().forEach(e => { add(e.name, e.meaning); (e.alt || []).forEach(a => add(a, e.meaning)); });
-      document.querySelectorAll("abbr.ab,abbr.gl").forEach(a => add(a.textContent.trim(), a.title || (a.dataset.g && (GLOSSARY.all().find(e => e.name === a.dataset.g) || {}).meaning) || ""));
+      document.querySelectorAll("abbr.ab,abbr.gl").forEach(a => add(a.textContent.trim(), a.dataset.mean || (a.dataset.g && (GLOSSARY.all().find(e => e.name === a.dataset.g) || {}).meaning) || ""));
       const nm = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, "").replace(/s$/, ""), cards = () => [...document.querySelectorAll("#side .sidebody .sidecard")];
       const dup = [];
       for (const [k, f] of keys.values()) { SIDE.term(k, f); const n = cards().map(c => nm((c.querySelector("b") || {}).textContent || "")); if (n.some((x, j) => x && n.indexOf(x) !== j)) dup.push(k); }
@@ -4161,6 +4161,125 @@ const FEATURES = {
     }
     if (seen.length < (isPhone(s) ? 3 : 20)) bad(`only ${seen.length} questions had a "See it in the law" button`);
     if (miss.length) bad(`${miss.length} of ${seen.length} law links light the wrong line: ` + miss.slice(0, 8).join("; "));
+  },
+
+  // task 380: a dotted underline promises a meaning, anywhere: the page, the side panel, Details and explainers. In each view every element that
+  // really draws a dotted line (its computed style) must be a kind that opens something: an abbreviation, glossary or coverage word with its
+  // meaning, a cite, a law page's term, an explainer's line. None may sit inside a button, link or lesson heading, where a tap does that
+  // control's own job. Then a few of each kind per view are tapped where they are on the screen, as a finger or a mouse does: a tip, a law
+  // pop-up or the panel must show it, on top. A word inside the panel opens on the Term tab, with a Back button to the view it came from.
+  "Dotted words: every underline opens its meaning, on the page and in the panel (task 380)": async (p, s, bad) => {
+    await go(p, "#course");
+    const seen = {};
+    for (const [name, open] of Object.entries(VIEWS380)) {
+      const inPanel = name.startsWith("panel");
+      const items = await list380(p, open, inPanel);
+      const dead = items.filter(it => it.why);
+      if (dead.length) bad(`${name}: ${dead.length} of ${items.length} underlined words open nothing: ${dead.slice(0, 6).map(it => `'${it.w}' [${it.cls}] ${it.why}`).join("; ")}`);
+      // a sample: the first and the last of each kind (a word in the panel is its own kind)
+      const by = {}; items.filter(it => !it.why).forEach(it => (by[it.kind] = by[it.kind] || []).push(it));
+      for (const [kind, l] of Object.entries(by)) { seen[(inPanel ? "panel " : "") + kind] = (seen[(inPanel ? "panel " : "") + kind] || 0) + l.length;
+        const no = []; for (const it of [...new Set([l[0], l[l.length - 1]])]) { const r = await tap380(p, s, open, inPanel, it); if (r !== "ok") no.push(`'${it.w}' [${it.cls}] ${r}`); }
+        if (no.length) bad(`${name}: tapped ${kind}: ${no.join("; ")}`); }
+    }
+    // every kind was found and tried somewhere
+    for (const k of ["abbr.ab", "abbr.gl", "abbr.cv", "a.cite", ".lwterm", "[data-pw]", "panel abbr.gl"]) if (!seen[k]) bad(`no underlined ${k} found in any view`);
+    // in the panel: a word in a law section opens on the Term tab; Back returns to the same section, at the same place
+    await p.evaluate(() => { SIDE.close(); location.hash = "#course"; SOURCE.law("reg991", "14"); }); await W(1200);
+    const at = await p.evaluate(() => { const b = document.querySelector("#side .sidebody"), a = b && [...b.querySelectorAll("abbr.gl")].pop(); if (!a) return null;
+      a.scrollIntoView({ block: "center", behavior: "instant" }); const r = a.getBoundingClientRect(); return { w: a.textContent.trim(), x: r.left + Math.min(r.width / 2, 10), y: r.top + r.height / 2, h: document.getElementById("sideT").textContent, top: b.scrollTop }; });
+    if (!at) return bad("no glossary word in Reg. 991 s. 14 in the panel");
+    if (isPhone(s)) await p.touchscreen.tap(at.x, at.y); else await p.mouse.click(at.x, at.y); await W(600);
+    const t = await p.evaluate(() => ({ h: document.getElementById("sideT").textContent, tab: (document.querySelector('#side [data-stab][aria-selected="true"]') || {}).dataset?.stab,
+      back: (document.querySelector("#side .sidebody .sideret") || {}).textContent || "", n: document.querySelector("#side .sidebody").textContent.length }));
+    if (t.tab !== "term" || t.h.toLowerCase() !== at.w.toLowerCase().replace(/['’]s$/, "") || t.n < at.w.length + 20) bad(`tapping '${at.w}' in Reg. 991 s. 14 in the panel: ${JSON.stringify(t)}`);
+    if (!/^← Back to Reg\. 991, s\. 14/.test(t.back)) bad(`no Back button to the law section on the Term tab: '${t.back}'`);
+    else { await tap(p, s, "#side .sidebody .sideret"); await W(700);
+      const b = await p.evaluate(() => ({ h: document.getElementById("sideT").textContent, top: document.querySelector("#side .sidebody").scrollTop }));
+      if (b.h !== at.h || Math.abs(b.top - at.top) > 4) bad(`Back went to '${b.h}' at ${b.top}px, expected '${at.h}' at ${at.top}px`); }
+  },
+
+  // task 380: a word with our own tip (the short box, a law page's term pop-up, an explainer line's pop-up, a cite's box) carries no title, and
+  // no ancestor of it does (an svg <title> counts): the browser's own tooltip showed the same words under ours, read twice. On a mouse, hovering
+  // a word (in an answered option, on the page, in the panel) shows exactly one tip.
+  "No double tooltips: a word with our tip has no title (task 380)": async (p, s, bad) => {
+    await go(p, "#course");
+    for (const [name, open] of Object.entries(VIEWS380)) {
+      const inPanel = name.startsWith("panel");
+      await p.evaluate(() => { if (window.SIDE) SIDE.close(); }); await open(p); await W(700);
+      const t = await p.evaluate(inPanel => { const root = inPanel ? document.querySelector("#side .sidebody") : document.querySelector(".view:not([hidden])"); if (!root) return { n: 0, out: ["no view"] };
+        const els = [...root.querySelectorAll("abbr.ab,.lwterm[data-tip],[data-pw],a.cite")].filter(e => inPanel || !e.closest("#side")), out = [];
+        els.forEach(e => { let t = e.closest("[title]");
+          if (!t) for (let x = e; x && x !== document.body; x = x.parentElement) if (x.namespaceURI === "http://www.w3.org/2000/svg" && [...x.children].some(c => c.tagName === "title")) { t = x; break; }
+          if (t) out.push(`'${e.textContent.trim().slice(0, 30)}' [${e.tagName.toLowerCase()}.${String(e.getAttribute("class") || "").trim().split(/\s+/).join(".")}${t === e ? "" : " in a titled " + t.tagName.toLowerCase()}]`); });
+        return { n: els.length, out: [...new Set(out)] }; }, inPanel);
+      if (t.out.length) bad(`${name}: ${t.out.length} of ${t.n} words with our tip also have a title: ${t.out.slice(0, 5).join("; ")}`);
+    }
+    if (isPhone(s)) return;
+    // hovering: one tip, and nothing under the pointer with a title (the live bug: the shield icon's "insurer" in an answered option)
+    const hov = async (sel, where) => { const at = await p.evaluate(sel => { const a = document.querySelector(sel); if (!a) return null; a.scrollIntoView({ block: "center", behavior: "instant" });
+        const r = a.getBoundingClientRect(); return { x: r.left + Math.min(r.width / 2, 10), y: r.top + r.height / 2 }; }, sel);
+      if (!at) return bad(`${where}: no word to hover (${sel})`);
+      await p.mouse.move(1, 1); await W(150); await p.mouse.move(at.x, at.y, { steps: 3 }); await W(400);
+      const r = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y), vis = el => !el.hidden && getComputedStyle(el).display !== "none" && el.getBoundingClientRect().height > 0;
+        return { tips: [...document.querySelectorAll(".abtip,#lwpop,#pwpop,.citepop")].filter(vis).map(t => t.textContent.slice(0, 40)), title: e && e.closest("[title]") ? e.closest("[title]").getAttribute("title").slice(0, 40) : "" }; }, [at.x, at.y]);
+      if (r.tips.length !== 1 || r.title) bad(`${where}: hovering shows ${r.tips.length} tips of ours ${JSON.stringify(r.tips)}${r.title ? " and the browser's title '" + r.title + "'" : ""}`); };
+    await p.evaluate(() => { location.hash = "#practice"; }); await W(500);
+    // an answered question with a body name (its icon and hook) in an option and a cite in the explanation, like the live bug's
+    const found = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+      for (const q of Q.filter(q => /\binsurers?\b/i.test(q.o.join(" "))).slice(0, 40)) { topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render();
+        document.querySelectorAll("#quiz .opts .opt")[q.a].click(); await W(500);
+        if (document.querySelector("#quiz .opts abbr[data-hook]") && document.querySelector("#quiz .explain a.cite")) return q.id; } return null; });
+    if (!found) bad("no answered question with a body name in an option and a cite in the explanation");
+    await hov("#quiz .opts abbr[data-hook]", "an answered option's body name");
+    await hov("#quiz .explain abbr.ab", "an explanation's word");
+    await p.evaluate(() => { SOURCE.law("reg991", "14"); }); await W(1200);
+    await hov("#side .sidebody abbr.gl", "a word in the panel");
+    await p.evaluate(() => { SIDE.close(); }); await W(300);
+    await hov("#quiz .explain a.cite", "a cite in the explanation");
+    await p.evaluate(() => XPL.openExplainer("oap-map")); await W(1200);
+    await p.evaluate(() => { const b = document.querySelector('#xplList [data-xid="oap-map"] .omj'); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }); await W(500);
+    await hov('#xplList [data-xid="oap-map"] .ompanel li[data-pw]', "an OAP 1 map line");
+    await p.evaluate(() => LAWS.open("oap")); await W(1800);
+    await hov("#v-laws .lwterm[data-tip]", "a law page's term");
+  },
+
+  // task 380: the Term tab follows a selected word, and never leaves the last card up. A hard word the glossary doesn't have (hard.js: divulge)
+  // shows its plain meaning; a word with no meaning at all says so. The live bug: "divulge" selected in the answer to a question on code rule 5
+  // left "Complaints Committee" on the tab.
+  "Term tab: a hard word or a word with no entry never leaves an old card (task 380)": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => { const q = Q.find(q => /\bdivulge\b/.test(q.e)); topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelectorAll("#quiz .opts .opt")[q.a].click(); });
+    await W(900);
+    // select a word in the explanation, as a long press or a double-click does; on a phone the panel covers the page, so it opens after
+    const pick = async word => {
+      await p.evaluate(() => { SIDE.term("Complaints Committee", ""); }); await W(400);
+      if (isPhone(s)) { await p.evaluate(() => SIDE.close()); await W(300); }
+      const ok = await p.evaluate(word => { const ex = document.querySelector("#quiz .explain"), w = document.createTreeWalker(ex, NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) { const k = n.nodeValue.search(new RegExp("\\b" + word + "\\b")); if (k >= 0) { const r = document.createRange(); r.setStart(n, k); r.setEnd(n, k + word.length);
+          const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); return true; } } return false; }, word);
+      if (!ok) { bad(`no '${word}' in the explanation`); return null; }
+      await W(500); if (isPhone(s)) { await p.evaluate(() => SIDE.open("term")); await W(500); }
+      return p.evaluate(() => ({ head: document.getElementById("sideT").textContent, body: document.querySelector("#side .sidebody").textContent.replace(/\s+/g, " ").trim() })); };
+    const d = await pick("divulge");
+    if (d && (d.head !== "divulge" || !/reveal/i.test(d.body) || /Complaints Committee/.test(d.body))) bad(`selecting 'divulge': ${JSON.stringify(d).slice(0, 200)}`);
+    const n = await pick("authorizes");
+    if (n && (n.head !== "authorizes" || !n.body.includes("No meaning saved yet for 'authorizes'") || /Complaints Committee/.test(n.body))) bad(`selecting a word with no entry: ${JSON.stringify(n).slice(0, 200)}`);
+    await p.evaluate(() => { getSelection().removeAllRanges(); SIDE.close(); }); await W(300);
+    // the hard word is underlined in the explanation, and a tap on it opens its plain meaning
+    const at = await p.evaluate(() => { const a = [...document.querySelectorAll("#quiz .explain abbr.gl")].find(a => /^divulge$/i.test(a.textContent)); if (!a) return null;
+      a.scrollIntoView({ block: "center" }); const r = a.getBoundingClientRect(); return { x: r.left + Math.min(r.width / 2, 10), y: r.top + r.height / 2, mean: a.dataset.mean }; });
+    if (!at) return bad("'divulge' is not underlined in the explanation");
+    await W(300); if (isPhone(s)) await p.touchscreen.tap(at.x, at.y); else await p.mouse.click(at.x, at.y); await W(700);
+    const t = await p.evaluate(() => ({ head: (document.getElementById("sideT") || {}).textContent, body: (document.querySelector("#side .sidebody") || {}).textContent || "" }));
+    if (t.head !== "divulge" || !t.body.includes(at.mean.replace(/\.$/, ""))) bad(`tapping 'divulge': ${JSON.stringify(t).slice(0, 200)}`);
+    // every hard word's meaning: 3 to 8 words, none of the banned ones, never a second card for a glossary word
+    const h = await p.evaluate(() => { const out = []; HARDWORDS.list().forEach(([w, m]) => { if (typeof m !== "string") return; const n = m.split(/\s+/).length;
+        if (n < 3 || n > 8) out.push(`${w}: ${n} words`); if (/\bshare|\bproportion|computer voice|printable/i.test(m)) out.push(`${w}: a banned word`);
+        const g = GLOSSARY.find(w); if (g && GLOSSARY.norm(g.name).replace(/s$/, "") === GLOSSARY.norm(w).replace(/s$/, "")) out.push(`${w}: the glossary has it (${g.name})`); });
+      return { n: HARDWORDS.list().length, out }; });
+    if (h.n < 40) bad(`only ${h.n} hard words`);
+    h.out.forEach(x => bad("hard word " + x));
   },
 
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
@@ -4828,7 +4947,7 @@ const FEATURES = {
       await p.evaluate(() => { const sd = document.getElementById("side"), c = sd && sd.querySelector(".sideclose"); if (c && !sd.hidden) c.click();   // the side panel comes back open after a reload; on a phone it covers the question
         const q = Q.find(x => x.id === "k6aypw"); setMode("practice"); deck = [q]; i = 0; answered = false; render(); document.querySelector("#quiz .qtext").scrollIntoView({ block: "center" }); });
       await W(500);
-      const has = await p.evaluate(g => { const a = document.querySelector(`#quiz .qtext abbr.gl[data-g="${g}"]`); return a ? a.title : null; }, g);
+      const has = await p.evaluate(g => { const a = document.querySelector(`#quiz .qtext abbr.gl[data-g="${g}"]`); return a ? a.dataset.mean : null; }, g);
       if (!has || !re.test(has)) { bad(`"${g}" in the question is not underlined with its glossary line: ${has}`); continue; }
       // tap the word's first line box: a two-word term can wrap on a phone, and the middle of its box is then empty space
       const at = await p.evaluate(g => { const a = document.querySelector(`#quiz .qtext abbr.gl[data-g="${g}"]`); a.scrollIntoView({ block: "center" }); const c = a.getClientRects()[0]; return { x: c.left + Math.min(c.width / 2, 12), y: c.top + c.height / 2 }; }, g);
@@ -5199,6 +5318,80 @@ const FEATURES = {
     if (await p.$("#side .sidebody .umapd")) bad("See the map shows on another term");
   },
 };
+
+/* task 380: the views where dotted words are checked, and how to list and tap them (from the dead-underline sweep) */
+const VIEWS380 = {
+  "course, every lesson open": async p => { await p.evaluate(() => { location.hash = "#course"; document.querySelectorAll("#v-course details").forEach(d => { d.open = true; }); }); },
+  "practice, answered, every Details open": async p => { await p.evaluate(() => { location.hash = "#practice"; }); await W(400);
+    await p.evaluate(() => { const q = Q.find(q => /RIBO|deductible|OPCF/.test(q.q + q.e)); topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render();
+      document.querySelectorAll("#quiz .opts .opt")[(q.a + 1) % q.o.length].click(); document.querySelectorAll("#v-practice details").forEach(d => { d.open = true; }); }); },
+  "laws, every law and its Details open": async p => { await p.evaluate(() => { location.hash = "#laws"; }); await W(600);
+    for (const k of [0, 1]) { await p.evaluate(() => document.querySelectorAll("#v-laws details").forEach(d => { d.open = true; })); await W(500); } },   // twice: a law page is built when it opens
+  "explainer: OAP 1 map, a part open": async p => { await p.evaluate(() => XPL.openExplainer("oap-map")); await W(1200);
+    await p.evaluate(() => { const box = document.querySelector('#xplList [data-xid="oap-map"]'); if (!box) return;
+      const l = box.querySelector(".omlist [data-l]");   // a phone shows the map as a list: a tile opens its part right under it
+      if (l && l.offsetParent) { if (l.getAttribute("aria-expanded") !== "true") l.click(); return; }
+      const b = box.querySelector(".omj"); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }); await W(500); },   // a second tap would close the part
+  "panel: law Reg. 991 s. 14": async p => { await p.evaluate(() => { location.hash = "#course"; SOURCE.law("reg991", "14"); }); },
+  "panel: Term": async p => { await p.evaluate(() => { location.hash = "#course"; SIDE.term("Deductible", ""); }); },
+  "panel: OPCFs": async p => { await p.evaluate(() => { location.hash = "#course"; SIDE.opcf(); }); },
+  "panel: Big picture": async p => { await p.evaluate(() => { location.hash = "#course"; SIDE.open(); document.querySelector('#side [data-stab="big"]').click(); }); },
+  "panel: Source": async p => { await p.evaluate(() => { location.hash = "#course"; SIDE.open(); document.querySelector('#side [data-stab="src"]').click(); }); },
+  "panel: Real docs": async p => { await p.evaluate(() => { location.hash = "#course"; SIDE.open(); document.querySelector('#side [data-stab="docs"]').click(); }); },
+};
+// every element in the view (or the panel) that draws a dotted line, marked with a key that survives a redraw; why: what makes it dead, if anything
+async function list380(p, open, inPanel, again) {
+  if (!again) { await p.evaluate(() => { if (window.SIDE) SIDE.close(); }); await open(p); await W(inPanel ? 900 : 700); }
+  return p.evaluate(inPanel => {
+    const root = inPanel ? document.querySelector("#side .sidebody") : document.querySelector(".view:not([hidden])"); if (!root) return [];
+    const out = [], seen = new Set();
+    root.querySelectorAll("*").forEach(e => { if (!inPanel && e.closest("#side")) return; const cs = getComputedStyle(e);
+      const dotted = (cs.textDecorationLine.includes("underline") && cs.textDecorationStyle === "dotted") || (cs.borderBottomStyle === "dotted" && parseFloat(cs.borderBottomWidth) > 0);
+      if (!dotted || (e.parentElement && e.parentElement.closest("abbr,.lwterm,[data-pw]")) || e.closest('[aria-hidden="true"]')) return;   // aria-hidden: a card's hidden face
+      const r = e.getBoundingClientRect(); if (!r.width || !r.height || cs.visibility === "hidden" || cs.display === "none") return;
+      const w = e.textContent.replace(/\s+/g, " ").trim(), pe = e.parentElement, ctl = e.closest("button:not(.opt):not(.lwterm),a[href],summary");
+      const k = e.tagName + "." + e.className + "|" + w.toLowerCase() + "|" + (pe ? pe.tagName + "." + pe.className : "") + "|" + (ctl || {}).tagName; if (!w || seen.has(k)) return; seen.add(k);
+      const key = "u" + [...k].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36); e.dataset.ul380 = key;
+      const kind = e.matches("a.cite") ? "a.cite" : e.matches(".lwterm") ? ".lwterm" : e.matches("[data-pw]") ? "[data-pw]" : e.matches("abbr.ab.gl") ? "abbr.gl" : e.matches("abbr.ab.cv") ? "abbr.cv" : e.matches("abbr.ab") ? "abbr.ab" : "";
+      const why = !kind ? "is not a word that opens anything" : kind.startsWith("abbr") && !(e.dataset.mean || e.title || "").trim() ? "has no meaning"   /* a title counts here: the next block forbids it */
+        : kind.startsWith("abbr") && ctl ? `sits inside a ${ctl.tagName.toLowerCase()}, where a tap does that control's job`
+        : kind === ".lwterm" && !e.dataset.tip ? "has no tip" : kind === "[data-pw]" && !e.dataset.pw ? "has no line" : "";
+      out.push({ k: key, w, kind, why, cls: e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).join(".") : "") }); });
+    return out; }, inPanel);
+}
+// tap one word where it is on the screen (it is brought into view, its Details opened); "ok" if its meaning then shows on top
+async function tap380(p, s, open, inPanel, it) {
+  await list380(p, open, inPanel); await p.evaluate(() => new Promise(r => requestIdleCallback(() => r(), { timeout: 3000 }))); await list380(p, open, inPanel, true);
+  await p.evaluate(() => { document.querySelectorAll(".abtip").forEach(t => { t.hidden = true; }); for (const id of ["lwpop", "pwpop"]) { const x = document.getElementById(id); if (x) x.hidden = true; } });
+  const ok = await p.evaluate(([inPanel, k]) => { const root = inPanel ? document.querySelector("#side .sidebody") : document.querySelector(".view:not([hidden])");
+    const e = root && root.querySelector(`[data-ul380="${k}"]`); if (!e) return false;
+    let opened = 0; for (let d = e.parentElement && e.parentElement.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) if (!d.open) { d.open = true; opened++; }
+    return opened + 1; }, [inPanel, it.k]);
+  if (!ok) return "is gone after the view is drawn again";
+  if (ok > 1) await W(400);   // its Details' own toggle handler first (on a phone, lesson 3's parts close the others and scroll the open one up)
+  await p.evaluate(([inPanel, k]) => { const root = inPanel ? document.querySelector("#side .sidebody") : document.querySelector(".view:not([hidden])");
+    const e = root && root.querySelector(`[data-ul380="${k}"]`); if (e) e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); }, [inPanel, it.k]);
+  await p.waitForFunction(([inPanel, k]) => { const root = inPanel ? document.querySelector("#side .sidebody") : document.querySelector(".view:not([hidden])");
+    const e = root && root.querySelector(`[data-ul380="${k}"]`); if (!e) return true; const y = e.getBoundingClientRect().top, same = window.__ul380 === y; window.__ul380 = y; return same; }, [inPanel, it.k], { polling: 100, timeout: 3000 }).catch(() => {});
+  if (!isPhone(s)) { const xy = await p.evaluate(([inPanel, k]) => { const root = inPanel ? document.querySelector("#side .sidebody") : document.querySelector(".view:not([hidden])");
+      const e = root && root.querySelector(`[data-ul380="${k}"]`); if (!e) return null; const r = e.getClientRects()[0] || e.getBoundingClientRect(); return [r.left + Math.min(r.width / 2, 10), r.top + r.height / 2]; }, [inPanel, it.k]);
+    if (xy) { await p.mouse.move(xy[0], xy[1], { steps: 2 }); await W(250); } }   // the pointer goes to the word first: a hover pop-up from the last one closes
+  const pt = await p.evaluate(([inPanel, k]) => { const root = inPanel ? document.querySelector("#side .sidebody") : document.querySelector(".view:not([hidden])");
+    const e = root.querySelector(`[data-ul380="${k}"]`); if (!e) return null; const r = e.getClientRects()[0] || e.getBoundingClientRect(), x = r.left + Math.min(r.width / 2, 10), y = r.top + r.height / 2;
+    const top = document.elementFromPoint(x, y); return { x, y, on: !!top && (top === e || e.contains(top)), by: top ? top.tagName.toLowerCase() + (top.id ? "#" + top.id : "") + (typeof top.className === "string" && top.className ? "." + top.className.split(" ")[0] : "") : "", in: y > 0 && y < innerHeight && x > 0 && x < innerWidth }; }, [inPanel, it.k]);
+  if (!pt) return "is gone after scrolling to it";
+  if (!pt.in) return "can't be brought on screen";
+  if (!pt.on) return "is covered by " + pt.by;
+  if (isPhone(s)) await p.touchscreen.tap(pt.x, pt.y); else { await p.mouse.move(pt.x, pt.y); await p.mouse.click(pt.x, pt.y); }
+  const shown = await p.waitForFunction(([w, kind]) => { const nz = t => String(t || "").toLowerCase().replace(/['’]s\b/g, "").replace(/[^a-z0-9]/g, "");
+    const vis = el => { if (!el || el.hidden) return false; const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) return false; const r = el.getBoundingClientRect(); if (!r.width || !r.height) return false;
+      const t = document.elementFromPoint(Math.min(innerWidth - 2, Math.max(1, r.left + r.width / 2)), Math.min(innerHeight - 2, Math.max(1, r.top + Math.min(r.height / 2, 10)))); return !!t && (el === t || el.contains(t)); };
+    if ([...document.querySelectorAll(".abtip,#lwpop,#pwpop,.citepop")].filter(vis).some(t => t.textContent.trim().length > 3)) return true;
+    const sd = document.getElementById("side"), head = document.getElementById("sideT"), body = document.querySelector("#side .sidebody");
+    if (sd && !sd.hidden && head && nz(head.textContent).includes(nz(w).slice(0, 12)) && body.textContent.trim().length > w.length + 8) return true;
+    return kind === "a.cite" && sd && !sd.hidden && !!document.querySelector('#side [data-stab="src"][aria-selected="true"]') && body.textContent.trim().length > 40; }, [it.w, it.kind], { polling: 100, timeout: 2000 }).then(() => true).catch(() => false);
+  return shown ? "ok" : "opens nothing on top";
+}
 
 /* ---------- helpers and the shared checks ---------- */
 async function go(p, hash) { await p.goto(BASE + hash); await W(1200); }

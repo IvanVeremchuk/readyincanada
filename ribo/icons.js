@@ -96,12 +96,12 @@ function inline(root){if(root.dataset.ico||!root.isConnected||root.closest("[dat
   const ctx=ctxOf(root),seen=new Set();
   // names the abbreviation helper already wrapped (FSRA): an icon before them, and the hook added to their tooltip
   root.querySelectorAll("abbr.ab").forEach(a=>{if(a.closest(SKIPI))return;const f=find(a.textContent,ctx)[0];if(!f||f.start!==0||f.end!==a.textContent.length)return;
-    if(!seen.has(f.key)){a.before(mkIcon(f.key));seen.add(f.key)}if(!a.dataset.hook){a.dataset.hook="1";a.title=(a.title?a.title+". ":"")+f.hook}});
+    if(!seen.has(f.key)){a.before(mkIcon(f.key));seen.add(f.key)}if(!a.dataset.hook){a.dataset.hook="1";const m=abMean(a);abMean(a,(m?m+". ":"")+f.hook)}});
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest(SKIPI+",abbr")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}),list=[];let n;while((n=w.nextNode()))list.push(n);
   for(const tn of list){const s=tn.nodeValue,hits=find(s,ctx).filter(h=>!seen.has(h.key));if(!hits.length)continue;
     const frag=document.createDocumentFragment();let last=0;
     for(const h of hits){if(seen.has(h.key))continue;seen.add(h.key);   // one icon per body per block
-      const a=document.createElement("abbr");a.className="ab";a.dataset.hook="1";a.title=h.hook;a.textContent=s.slice(h.start,h.end);
+      const a=document.createElement("abbr");a.className="ab";a.dataset.hook="1";abMean(a,h.hook);a.textContent=s.slice(h.start,h.end);
       frag.append(s.slice(last,h.start),mkIcon(h.key),a);last=h.end}
     frag.append(s.slice(last));tn.replaceWith(frag)}
   root.dataset.ico="1"}

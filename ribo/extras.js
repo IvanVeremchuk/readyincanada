@@ -78,6 +78,9 @@ const _bs=bigSelect;bigSelect=function(id,quiet){_bs(id,quiet);const c=$("#bigpa
 if(typeof bigSel!=="undefined")bigSelect(bigSel||"broker",true);
 
 /* ================= abbreviations: spell them out everywhere ================= */
+/* task 380: an underlined word's meaning is kept in data-mean (and aria-description, for screen readers), never in a title: a title made the
+   browser's own tooltip show under the site's tip, the same words twice. abMean(el) reads it; abMean(el, text) sets it. */
+window.abMean=(el,t)=>{if(t===undefined)return el&&el.dataset?el.dataset.mean||"":"";el.dataset.mean=t;el.setAttribute("aria-description",t);return t};
 const ABBR={"RIB Act":"Registered Insurance Brokers Act","RIBO":"Registered Insurance Brokers of Ontario","FSRA":"Financial Services Regulatory Authority of Ontario",
  "CCIR":"Canadian Council of Insurance Regulators","CISRO":"Canadian Insurance Services Regulatory Organizations","IBAO":"Insurance Brokers Association of Ontario",
  "IBC":"Insurance Bureau of Canada","OAP 1":"Ontario Automobile Policy","OAP 4":"Ontario Garage Automobile Policy","OAP":"Ontario Automobile Policy",
@@ -102,7 +105,7 @@ function processText(tn){const p=tn.parentElement;if(!p||p.closest(SKIP))return;
   const frag=document.createDocumentFragment(),noexp=!!p.closest(NOEXP);let last=0,m;
   while((m=ABRE.exec(s))){const ab=m[2],at=m.index+m[1].length,full=fullOf(ab);if(!full)continue;
     frag.append(s.slice(last,at));
-    const el=document.createElement("abbr");el.className="ab";el.title=full;el.textContent=ab;frag.append(el);
+    const el=document.createElement("abbr");el.className="ab";abMean(el,full);el.textContent=ab;frag.append(el);
     let after=s.slice(at+ab.length);const before=s.slice(0,at),key=ab.replace(/ ?\d.*$/,"");
     const poss=after.match(/^['’]s\b/);if(poss){el.textContent=ab+poss[0];after=after.slice(poss[0].length);ABRE.lastIndex+=poss[0].length}
     const explained=/^\s*\(/.test(after)||/\(\s*$/.test(before)||/^:\s*\w/.test(after)&&btext.includes(full.slice(0,18).toLowerCase())||btext.includes(full.toLowerCase());
@@ -151,7 +154,7 @@ function coverTerms(root){if(!root||(root.nodeType!==1&&root.nodeType!==3))retur
     const block=p.closest(BLOCK)||p,ctx=(p.closest(".explain,.xpl,.xtool,#fcard,.qcard,section,details,article,table")||block).textContent;
     if(!CVCTX.test(block.textContent.replace(CVRE,""))&&!CVCTX.test(ctx.replace(/\bComprehensive\b/g,"")))return;
     const frag=document.createDocumentFragment();let last=0,m;CVRE.lastIndex=0;
-    while((m=CVRE.exec(s))){frag.append(s.slice(last,m.index));const a=document.createElement("abbr");a.className="ab cv";a.title=COVER[m[1]];a.textContent=m[1];frag.append(a);last=m.index+m[0].length}
+    while((m=CVRE.exec(s))){frag.append(s.slice(last,m.index));const a=document.createElement("abbr");a.className="ab cv";abMean(a,COVER[m[1]]);a.textContent=m[1];frag.append(a);last=m.index+m[0].length}
     frag.append(s.slice(last));tn.replaceWith(frag)})}
 processTree(document.body);noticeKeys(document.body);coverTerms(document.body);mo.observe(document.body,{childList:true,subtree:true});
 /* spell each abbreviation out once per screen: in each visible tab (and the side panel) only the first visible spell-out shows;
@@ -172,7 +175,7 @@ document.addEventListener("toggle",abxSoon,true);addEventListener("hashchange",a
 // tap an abbreviation (outside buttons) to see its full name
 const tip=document.createElement("div");tip.className="abtip";tip.hidden=true;document.body.appendChild(tip);
 document.addEventListener("click",e=>{const a=e.target.closest("abbr.ab");if(!a||a.closest("button")){tip.hidden=true;return}
-  tip.textContent=a.textContent+": "+a.title;tip.hidden=false;const r=a.getBoundingClientRect();
+  tip.textContent=a.textContent+": "+abMean(a);tip.hidden=false;const r=a.getBoundingClientRect();
   tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,r.left))+"px";tip.style.top=(r.bottom+window.scrollY+6)+"px"});
 addEventListener("scroll",()=>{tip.hidden=true},{passive:true});
 

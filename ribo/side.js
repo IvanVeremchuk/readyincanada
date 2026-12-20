@@ -122,10 +122,10 @@ function oneCard(g,key){if(g.length<2)return [g[0],[],""];
 function termView(word,full,src,miss){
   const key=word.replace(/['’]s$/,"").trim();lastTerm=[key,full,src||null,!!miss];
   head.textContent=key;
-  if(miss){body.innerHTML=`<p>This isn't in the course glossary.</p>`+PROMPT;return}
+  if(miss){body.innerHTML=`<div class="sidecard sidemiss"><b>${esc(key)}</b><div class="what">No meaning saved yet for '${esc(key)}'.</div></div>`+PROMPT;return}   // task 380: never the last card
   // a "full" longer than any spelled-out abbreviation is a meaning (Collision etc.): shown once, in its card below
   const gl=glossLine(key);
-  let h=!gl&&full&&full.toLowerCase()!==key.toLowerCase()&&full.length<=70?`<p class="sidefull">${esc(full)}</p>`:"";
+  let h=!gl&&full&&full.toLowerCase()!==key.toLowerCase()&&full.length<=70&&!(window.HARDWORDS&&HARDWORDS.find(key))?`<p class="sidefull">${esc(full)}</p>`:"";
   const glCard=`<div class="sidecard sidegloss"><b>${esc(key)}</b><div class="what">${esc(gl)}</div><span class="sidenote">From the course glossary</span></div>`;
   const nums=opcfNums(key);
   if(nums.length){
@@ -138,7 +138,8 @@ function termView(word,full,src,miss){
     const dc=deckCards(key).filter(c=>!gl||!gl.toLowerCase().startsWith(String(c[1]).toLowerCase().replace(/[.\s]+$/,"")));   // a card that only spells out the glossary's first words: said once
     const cards=[];if(gl)cards.push([key,gl,"From the course glossary",1]);
     dc.forEach(c=>cards.push([c[0],c[1],`From the ${c[2]} flashcards`]));
-    if(!dc.length&&full&&!(gl&&(full.length<=70||gl.toLowerCase().startsWith(full.toLowerCase()))))cards.push([key,full,""]);
+    const hw=window.HARDWORDS&&HARDWORDS.find(key),plain=!!hw&&hw.src==="hard"&&hw.meaning===full;   // task 380: a hard word's plain meaning
+    if(!dc.length&&full&&!(gl&&(full.length<=70||gl.toLowerCase().startsWith(full.toLowerCase()))))cards.push([key,full,plain?"In plain words":""]);
     const groups=new Map();cards.forEach(c=>{const k=nmT(c[0]);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c)});
     groups.forEach(g=>{const [c,extra,lead]=oneCard(g,key);
       h+=`<div class="sidecard${c[3]?" sidegloss":""}"><b>${esc(c[0])}</b>${lead?`<div class="what sidelead">${esc(lead)}</div>`:""}<div class="what">${esc(c[1])}</div>${extra.map(x=>`<div class="what sidex">${esc(x)}</div>`).join("")}${c[2]?`<span class="sidenote">${esc(c[2])}</span>`:""}</div>`});
@@ -160,7 +161,9 @@ function selNow(){const s=getSelection&&getSelection();if(!s||s.isCollapsed||!s.
 function glossEntry(t){if(!window.GLOSSARY)return null;const e=GLOSSARY.find(t);if(!e)return null;const nm=GLOSSARY.norm,n=nm(t),bare=x=>String(x).replace(/\s*\([^)]*\)/g,"").trim();
   const ks=new Set();[e.name].concat(e.alt||[]).forEach(k=>{[k,bare(k),(/:\s*(.+)$/.exec(k)||[])[1],(/·\s*(.+)$/.exec(k)||[])[1]].forEach(x=>{if(x){ks.add(nm(x));ks.add(nm(bare(x)))}})});
   return ks.has(n)||ks.has(n.replace(/s$/,""))||ks.has(n.replace(/es$/,""))?e:null}
-function selView(sel){const e=glossEntry(sel.t);
+/* task 380: a word the glossary doesn't have may be a hard word (hard.js) with a plain meaning; else the tab says no meaning is saved yet */
+const hardOf=t=>window.HARDWORDS?HARDWORDS.find(t):null;
+function selView(sel){const e=glossEntry(sel.t)||hardOf(sel.t);
   if(e)termView(sel.t,e.meaning,sel.el);else if(glossLine(sel.t)||deckCards(sel.t).length)termView(sel.t,"",sel.el);else termView(sel.t,"",sel.el,true)}
 function opcfView(){head.textContent="Endorsements (OPCF)";
   if(window.OPCFREF&&OPCFREF.list){body.innerHTML=OPCFREF.list();return}
@@ -171,7 +174,8 @@ function bigView(node){head.textContent="The big picture";body.innerHTML="";
   if(typeof bigSelect==="function")bigSelect(node||bigNode||(typeof bigSel!=="undefined"&&bigSel)||"broker",true);
   body.scrollTop=0}
 
-function show(t,arg,from){if(t!=="big")giveBigBack();tab=t;
+let curArg=null;
+function show(t,arg,from){if(t!=="big")giveBigBack();tab=t;curArg=arg;
   side.querySelectorAll("[data-stab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.stab===t)));
   if(t==="term"){const sel=!arg&&selNow();if(sel)selView(sel);else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}
   else if(t==="opcf")opcfView();
@@ -260,7 +264,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!side.hidden)close(
    question is gone (Next) is not left on show as if it belonged to the new one */
 let selT=0,down=false;
 function selCheck(){clearTimeout(selT);selT=setTimeout(()=>{if(side.hidden||down)return;const sel=selNow();
-  if(sel){if(lastTerm&&lastTerm[0]===sel.t&&lastTerm[2]===sel.el)return;if(tab==="term")selView(sel);else{const e=glossEntry(sel.t);lastTerm=[sel.t.replace(/['’]s$/,""),e?e.meaning:"",sel.el,!e&&!glossLine(sel.t)&&!deckCards(sel.t).length]}return}
+  if(sel){if(lastTerm&&lastTerm[0]===sel.t&&lastTerm[2]===sel.el)return;if(tab==="term")selView(sel);else{const e=glossEntry(sel.t)||hardOf(sel.t);lastTerm=[sel.t.replace(/['’]s$/,""),e?e.meaning:"",sel.el,!e&&!glossLine(sel.t)&&!deckCards(sel.t).length]}return}
   if(tab==="term"&&lastTerm&&!live(lastTerm))termEmpty()},250)}
 document.addEventListener("selectionchange",selCheck);
 document.addEventListener("pointerdown",e=>{if(!e.target.closest||!e.target.closest("#side"))down=true},true);
@@ -269,19 +273,31 @@ addEventListener("keyup",selCheck,true);addEventListener("click",selCheck);
 // leaving for another tab puts the map back where it lives
 addEventListener("hashchange",()=>{if(location.hash==="#map"&&tab==="big")close()});
 
+/* task 380: every dotted word opens its meaning. A word inside the panel (a law section, an OPCF, a real document, a card) opens on the
+   Term tab with a Back button to the view it came from, at the same place. The meaning is in data-mean, never a title (extras.js: abMean). */
+const mean=a=>window.abMean?abMean(a):"";
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("#side .sidebody abbr.ab");if(!a||a.closest("button,a[href],summary"))return;
+  e.preventDefault();e.stopImmediatePropagation();const t=document.querySelector(".abtip");if(t)t.hidden=true;   /* immediate: the word leaves the page below, and the page's handler must not open it again */
+  const back={t:tab,arg:tab==="term"&&lastTerm?[lastTerm[0],lastTerm[1]]:curArg,y:body.scrollTop,name:head.textContent.trim()};
+  show("term",[a.textContent.trim(),mean(a)],null);
+  const b=document.createElement("button");b.type="button";b.className="sideback sideret";b.textContent="← Back to "+(back.name||"the text");
+  b.onclick=()=>{show(back.t,back.arg);requestAnimationFrame(()=>requestAnimationFrame(()=>{body.scrollTop=back.y}))};   /* after the view's own scroll (source.js) */
+  body.prepend(b);head.focus({preventScroll:true})},true);
 /* A tap on an underlined word opens its meaning. Inside an answer option it must NOT pick that option. */
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("abbr.ab");if(!a||a.closest("#side"))return;
   const btn=a.closest("button,a[href],summary");if(btn&&!btn.matches(".opt"))return;   // other buttons and links keep working as before
   e.preventDefault();e.stopPropagation();const t=document.querySelector(".abtip");if(t)t.hidden=true;
-  open("term",[a.textContent,a.title],btn||a)},true);
+  open("term",[a.textContent,mean(a)],btn||a)},true);
 /* task 252: an answered option is a disabled button, and a browser sends no click, mouse or hover event into one, so its terms looked tappable
-   but did nothing. Pointer events still arrive: a tap (down and up on the same term) opens its meaning; a mouse over it shows the short box. */
+   but did nothing. Pointer events still arrive: a tap (down and up on the same term) opens its meaning. */
 let downAb=null;const abIn=e=>{const a=e.target.closest&&e.target.closest("abbr.ab");return a&&!a.closest("#side")&&a.closest("button:disabled,[disabled]")?a:null};
 document.addEventListener("pointerdown",e=>{downAb=abIn(e)},true);
-document.addEventListener("pointerup",e=>{const a=abIn(e);if(!a||a!==downAb)return;downAb=null;e.preventDefault();const t=document.querySelector(".abtip");if(t)t.hidden=true;open("term",[a.textContent,a.title],a.closest("button")||a)},true);
-document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const a=abIn(e),t=document.querySelector(".abtip");if(!t)return;
-  if(!a){if(t.dataset.dis){t.hidden=true;delete t.dataset.dis}return}
-  t.textContent=a.textContent+": "+a.title;t.dataset.dis="1";t.hidden=false;const r=a.getBoundingClientRect();
+document.addEventListener("pointerup",e=>{const a=abIn(e);if(!a||a!==downAb)return;downAb=null;e.preventDefault();const t=document.querySelector(".abtip");if(t)t.hidden=true;open("term",[a.textContent,mean(a)],a.closest("button")||a)},true);
+/* a mouse over any word with a meaning (on the page, in the panel, in an answered option) shows the short box: the only tip it gets (task 380) */
+document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const t=document.querySelector(".abtip");if(!t)return;
+  const a=e.target.closest&&e.target.closest("abbr.ab"),m=a&&mean(a);
+  if(!m){if(t.dataset.hov){t.hidden=true;delete t.dataset.hov}return}
+  t.textContent=a.textContent.trim()+": "+m;t.dataset.hov="1";t.hidden=false;const r=a.getBoundingClientRect();
   t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left))+"px";t.style.top=(r.bottom+scrollY+6)+"px"},true);
 
 window.SIDE={open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),docs:(key,from)=>open("docs",key,from),el:side};
