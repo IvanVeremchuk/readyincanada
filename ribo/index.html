@@ -584,6 +584,10 @@ body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock
 .chip.sw::before{content:"";flex:none;width:24px;height:14px;border-radius:999px;background:var(--line);background-image:radial-gradient(circle at 7px 7px,var(--card) 4.5px,transparent 5px)}
 .chip.sw[aria-pressed="true"]::before{background-color:var(--card);background-image:radial-gradient(circle at 17px 7px,var(--accent) 4.5px,transparent 5px)}
 .ftout .rowbtns{margin-top:12px}
+/* task 382: "New version, tap to update", low on the screen, clear of the round Read to me button on the right */
+.swbar{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:95;max-width:calc(100vw - 96px);min-height:44px;padding:10px 16px;border:0;border-radius:999px;
+  background:var(--accent);color:#fff;font:600 15px/1.2 inherit;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer}
+.swbar:disabled{opacity:.8;cursor:default}
 .ftout .ftrules{margin:8px 0 0;padding-left:1.2em} .ftout .ftrules li{margin:2px 0}
 .ctrrow{flex-wrap:wrap;align-items:center}
 .mockhead .mrow{flex-wrap:wrap}.mockhead .mrow>.eyebrow{white-space:nowrap}
@@ -2939,7 +2943,20 @@ function keyUsed(){store.set("ribo-keyhint",true)}
   folds.forEach(d=>d.addEventListener("toggle",()=>{if(!d.open||wideNow())return;folds.forEach(o=>{if(o!==d&&o.open)o.open=false});setTimeout(()=>underNav(d),30)}))})();
 buildFilters();if(!restoreRound())start();drawScores();mockBanner();route();
 if(savedMock()&&document.body.dataset.tab==="practice"){mockResumeSaved();setTimeout(mockToCard,300)}   // a reload during a mock opens on the mock, not on a Practice question
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* task 382: a tab left open keeps running the version it loaded. Look for a new one on load and each time the tab comes back; when one is
+   in, a small bar offers it. It never reloads by itself: the learner may be mid-answer (the round and the focus timer are saved anyway).
+   A check made by the load itself shows no bar: this page's files already came fresh from the network (sw.js is network-first). */
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had=!!navigator.serviceWorker.controller;let asked=false;
+  navigator.serviceWorker.register("sw.js").then(reg=>{
+    const offer=()=>{if(!had||!asked||document.getElementById("swbar"))return;const b=document.createElement("button");b.id="swbar";b.type="button";b.className="swbar";
+      b.textContent="New version, tap to update";b.setAttribute("aria-live","polite");
+      b.onclick=()=>{b.disabled=true;b.textContent="Updating…";const w=reg.waiting;
+        if(w){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload(),{once:true});w.postMessage("skip");setTimeout(()=>location.reload(),4000)}else location.reload()};
+      document.body.appendChild(b)};
+    const watch=w=>{if(!w)return;const f=()=>{if(w.state==="installed"||w.state==="activated")offer()};f();w.addEventListener("statechange",f)};
+    reg.addEventListener("updatefound",()=>watch(reg.installing));
+    const look=()=>{if(document.visibilityState!=="visible")return;asked=true;if(reg.waiting)offer();reg.update().catch(()=>{})};
+    document.addEventListener("visibilitychange",look);addEventListener("focus",look);addEventListener("online",look)}).catch(()=>{})}
 </script>
 <script src="topics.js?v=32"></script>
 <script src="tts.js?v=1"></script>

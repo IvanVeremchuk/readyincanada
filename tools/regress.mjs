@@ -4091,6 +4091,45 @@ const FEATURES = {
     if (mk.ours || mk.vis || mk.run) bad("the mock exam shows or runs the focus timer: " + JSON.stringify(mk));
   },
 
+  // task 382: a tab left open finds the new version when it comes back, offers it in a bar, and never reloads by itself.
+  // Its own small server (a free port) serves this site with a test cache name and a marker, so it can swap vN to vN+1 under an open tab.
+  "Updates: a tab left open offers the new version with a tap, and never reloads by itself (task 382)": async (p, s, bad) => {
+    const http = await import("node:http"), fs = await import("node:fs"), path = await import("node:path"), url = await import("node:url");
+    const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..");
+    let ver = 1;
+    const srv = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, "http://x").pathname), f = path.join(root, u.endsWith("/") ? u + "index.html" : u);
+      if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+      let b = fs.readFileSync(f); const ext = path.extname(f), type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".pdf": "application/pdf" }[ext] || "application/octet-stream";
+      if (u === "/ribo/sw.js") b = Buffer.from(String(b).replace(/ribo-prep-v\d+/, "ribo-prep-vtest" + ver));
+      if (u === "/ribo/" || u === "/ribo/index.html") b = Buffer.from(String(b).replace("<head>", `<head><meta name="swtest" content="${ver}">`));
+      r.writeHead(200, { "content-type": type, "cache-control": "no-cache" }); r.end(b); });
+    await new Promise(ok => srv.listen(0, "127.0.0.1", ok));
+    const ctx = await p.context().browser().newContext({ ...SCREENS[s], serviceWorkers: "allow", timezoneId: "America/Toronto" });
+    try {
+      const q = await ctx.newPage(), home = `http://127.0.0.1:${srv.address().port}/ribo/#practice`;
+      const mark = () => q.evaluate(() => (document.querySelector('meta[name="swtest"]') || {}).content);
+      await q.goto(home); await q.waitForFunction(() => navigator.serviceWorker.ready.then(() => true), null, { timeout: 15000 });
+      await q.reload(); await q.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 }); await W(800);
+      if (await q.$("#swbar")) bad("the update bar shows with no new version");
+      await q.evaluate(() => { window.__same = 1; });
+      ver = 2;   // the site changes under the open tab
+      await q.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange"));
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); document.dispatchEvent(new Event("visibilitychange")); });
+      const shown = await q.waitForSelector("#swbar", { timeout: 15000 }).then(() => true).catch(() => false);
+      if (!shown) bad("coming back to the tab after an update: no \"New version, tap to update\" bar");
+      else {
+        const bar = await q.evaluate(() => { const b = document.getElementById("swbar"), r = b.getBoundingClientRect(); return { t: b.textContent, r: [r.left, r.right, r.top, r.bottom].map(Math.round), w: innerWidth, h: innerHeight, top: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b }; });
+        if (bar.t !== "New version, tap to update") bad(`the bar says "${bar.t}"`);
+        if (bar.r[0] < 0 || bar.r[1] > bar.w || bar.r[3] > bar.h || !bar.top) bad("the update bar is cut off or covered: " + JSON.stringify(bar));
+        await W(1500);
+        if ((await q.evaluate(() => window.__same)) !== 1 || (await mark()) !== "1") bad("the page reloaded by itself after an update");
+        await Promise.all([q.waitForNavigation({ timeout: 15000 }).catch(() => {}), q.click("#swbar")]); await W(1200);
+        const after = await q.evaluate(async () => ({ m: (document.querySelector('meta[name="swtest"]') || {}).content, caches: await caches.keys(), bar: !!document.getElementById("swbar") }));
+        if (after.m !== "2" || !after.caches.includes("ribo-prep-vtest2") || after.caches.includes("ribo-prep-vtest1") || after.bar) bad("a tap on the bar does not give the new version: " + JSON.stringify(after));
+      }
+    } finally { await ctx.close(); srv.close(); }
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

@@ -1,5 +1,5 @@
 // Offline support: keeps the app and question bank on the phone. Audio and video stream from the network and are never stored.
-const CACHE = "ribo-prep-v267";
+const CACHE = "ribo-prep-v268";
 const TTS = "ribo-tts-v1";   // read-aloud clips that were played once, and the list of clips; kept across site updates, never downloaded ahead
 const TTS_MAX = 1000;         // about 40 MB; past this the oldest 200 go
 const TTS_HOST = "audio.readyincanada.com";   // where the clips live; on a test computer they come from this site's own /tts/
@@ -12,6 +12,9 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== TTS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+
+// task 382: an open tab's "New version, tap to update" asks a waiting version to take over now
+self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); });
 
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
