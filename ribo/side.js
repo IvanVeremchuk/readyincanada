@@ -200,16 +200,19 @@ const minW=()=>Math.min(320,innerWidth),maxW=()=>Math.round(innerWidth*.75);
    read at the same height on the screen. */
 const colW=()=>{const w=document.querySelector(".wrap");return w&&parseFloat(getComputedStyle(w).maxWidth)||860};
 const pageW=()=>document.documentElement.clientWidth||innerWidth;
-const defW=()=>innerWidth>=1100?Math.round(Math.max(400,Math.min(640,pageW()-colW()))):Math.round(Math.min(maxW(),Math.max(320,innerWidth*.45,Math.min(480,innerWidth))));
+const inBook=()=>document.body.dataset.tab==="book"&&wide();let bookW=null;   // task 401: the Exam book page gives the document the room the list doesn't need
+const defW=()=>inBook()?Math.round(Math.min(1000,Math.max(innerWidth-440,innerWidth*.58))):innerWidth>=1100?Math.round(Math.max(400,Math.min(640,pageW()-colW()))):Math.round(Math.min(maxW(),Math.max(320,innerWidth*.45,Math.min(480,innerWidth))));
 const clampW=w=>Math.round(Math.min(maxW(),Math.max(minW(),w)));
 let sideW=null;try{const v=+localStorage.getItem(WKEY);if(v>0)sideW=v}catch(e){}
+const myW=()=>inBook()?bookW:sideW;
 function setW(w,save){const px=clampW(w==null?defW():w);document.documentElement.style.setProperty("--sidew",px+"px");
   document.documentElement.style.setProperty("--sidepush",Math.min(px,Math.max(0,2*px+colW()-pageW()))+"px");   // the centred column's right edge stops at the panel
   grip.setAttribute("aria-valuemin",minW());grip.setAttribute("aria-valuemax",maxW());grip.setAttribute("aria-valuenow",px);
-  if(save){sideW=w==null?null:px;try{w==null?localStorage.removeItem(WKEY):localStorage.setItem(WKEY,px)}catch(e){}}
+  if(save&&inBook())bookW=w==null?null:px;
+  else if(save){sideW=w==null?null:px;try{w==null?localStorage.removeItem(WKEY):localStorage.setItem(WKEY,px)}catch(e){}}
   return px}
 const resized=()=>dispatchEvent(new CustomEvent("ribo-sideresize"));
-setW(sideW);addEventListener("resize",()=>setW(sideW));
+setW(myW());addEventListener("resize",()=>setW(myW()));
 /* keep(fn, el): run fn (it changes the page's width) and scroll so that el, or the line being read, stays at the same height on the screen */
 function readingEl(from){const ok=e=>e&&e.nodeType===1&&e.isConnected&&e!==document.body&&e!==document.documentElement&&!e.matches(".wrap,main")&&!e.closest("#side")&&e.getClientRects().length;
   if(ok(from)){const b=from.closest("p,li,.qcard,.fb,details,section")||from;return ok(b)?b:from}
@@ -257,7 +260,7 @@ side.addEventListener("keydown",e=>{if(/^(Arrow|Page|Home$|End$| $)/.test(e.key)
 side.addEventListener("pointerdown",e=>{if(!e.target.closest(".sidetabs,.sidepeek"))unpin()});
 
 function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;
-    keep(()=>{setW(sideW);side.hidden=false;document.body.classList.add("sideopen")},readingEl(opener));tabsIn();headH();pinned=wide()}
+    keep(()=>{setW(myW());side.hidden=false;document.body.classList.add("sideopen")},readingEl(opener));tabsIn();headH();pinned=wide()}
   show(t,arg,from);head.focus({preventScroll:true})}
 function close(){if(side.hidden)return;giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
   if(opener&&opener.isConnected&&opener.focus)opener.focus({preventScroll:true});opener=null}
@@ -307,5 +310,5 @@ document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;co
   t.textContent=a.textContent.trim()+": "+m;t.dataset.hov="1";t.hidden=false;const r=a.getBoundingClientRect();
   t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left))+"px";t.style.top=(r.bottom+scrollY+6)+"px"},true);
 
-window.SIDE={lookup,selView,open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),docs:(key,from)=>open("docs",key,from),el:side};
+window.SIDE={lookup,selView,open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),fit:()=>setW(myW()),docs:(key,from)=>open("docs",key,from),el:side};
 })();

@@ -5,10 +5,10 @@
    No give-aways: question stems and answer options get links only after the answer (mock exams: only on the review).
    Data: src/cites-<law>.json ({law, sec, title, summary, quote?}); src/terms-oap.json for the Term panel. */
 (function(){
-const LAWS={oap:{name:"OAP 1",doc:"oap1"},sabs:{name:"SABS"},fdr:{name:"Fault Determination Rules (Reg. 668)"},rib:{name:"RIB Act"},reg991:{name:"Reg. 991"}};
+const LAWS={oap:{name:"OAP 1",doc:"oap1"},sabs:{name:"SABS"},fdr:{name:"Fault Determination Rules (Reg. 668)"},rib:{name:"RIB Act"},reg991:{name:"Reg. 991"},bylaw:{name:"By-Law No. 3"}};
 const IDX={};let TERMS={},ready=null;
 const norm=s=>String(s).toLowerCase().replace(/\s+/g,"");
-function load(){return ready=ready||Promise.all(Object.keys(LAWS).map(l=>fetch("src/cites-"+l+".json").then(r=>r.ok?r.json():[]).catch(()=>[])))
+function load(){return ready=ready||Promise.all(Object.keys(LAWS).filter(l=>l!=="bylaw").map(l=>fetch("src/cites-"+l+".json").then(r=>r.ok?r.json():[]).catch(()=>[])))
   .then(ls=>{ls.flat().forEach(c=>{if(c&&c.law&&c.sec)IDX[c.law+"|"+norm(c.sec)]=c});return fetch("src/terms-oap.json").then(r=>r.ok?r.json():{}).catch(()=>({}))})
   .then(t=>{TERMS=t||{}})}
 function find(law,sec){let k=norm(sec);
@@ -95,12 +95,12 @@ const watch=()=>mo.observe(document.body,{childList:true,subtree:true});
 const fine=matchMedia("(hover: hover) and (pointer: fine)");
 let pop=null,popFor=null,hideT=0;
 function info(a){const L=a.dataset.law,c=find(L,a.dataset.sec),D=LAWS[L]||{name:L},whole=/^section/i.test(a.dataset.sec);
-  return {L,c,head:`${D.name}, ${whole?a.dataset.sec:"s. "+a.dataset.sec}`,pdf:L==="oap"}}
+  return {L,c,head:`${D.name}, ${whole||/^stat/i.test(a.dataset.sec)?a.dataset.sec:"s. "+a.dataset.sec}`,pdf:L==="oap"}}
 function show(a){const x=info(a);clearTimeout(hideT);
   if(!pop){pop=document.createElement("div");pop.className="citepop";pop.setAttribute("role","tooltip");pop.setAttribute("data-noabbr","");pop.setAttribute("data-nocite","");document.body.appendChild(pop);
     pop.addEventListener("mouseenter",()=>clearTimeout(hideT));pop.addEventListener("mouseleave",()=>{hideT=setTimeout(hide,250)});
     pop.addEventListener("click",e=>{if(e.target.closest("button")&&popFor)open(popFor)})}
-  const go=x.pdf?"Open in the document":window.SOURCE&&SOURCE.lawMatch&&SOURCE.lawMatch(x.L,a.dataset.sec)?"Open in Laws":"";
+  const go=x.pdf?"Open in the document":x.L==="bylaw"?"Where to read it":window.SOURCE&&SOURCE.lawMatch&&SOURCE.lawMatch(x.L,a.dataset.sec)?"Open in Laws":"";
   const pic=sketch(x.L,a.dataset.sec);   // a picture of the rule (pics.js), when there is one: no gap when there isn't
   pop.innerHTML=`<p class="ct">${x.head}</p>${pic?`<div class="citepic">${pic}</div>`:""}${x.c?`<b>${esc(x.c.title||"")}</b>${String(x.c.summary||"").split("\n").map(l=>`<p>${esc(l)}</p>`).join("")}`:""}${go?`<button type="button">${go}</button>`:""}`;
   popFor=a;pop.hidden=false;const r=a.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
@@ -112,6 +112,7 @@ function sketch(L,sec){try{const s=typeof window.picForCite==="function"&&picFor
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function open(a){const x=info(a);
   if(x.pdf&&window.SOURCE&&SOURCE.cite){hide();SOURCE.cite("oap1",a.dataset.sec,x.c&&x.c.quote);return}
+  if(x.L==="bylaw"&&window.SOURCE&&SOURCE.official){hide();SOURCE.official("bylaw",a.dataset.sec,a.isConnected?a:null);return}   // task 401: RIBO's by-laws aren't on this site: their official page
   if(window.SOURCE&&SOURCE.law&&SOURCE.law(x.L,a.dataset.sec,a.isConnected?a:null)){hide();return}   // its Laws-tab text, in the side panel
   if(a.isConnected)show(a)}   // the Laws tab has no rule for it: the box stays, with no button
 // the Laws tab itself, at that law (Reg. 668: the crash player shows the cited rule); "Go to the Laws tab" in the side panel
@@ -124,7 +125,7 @@ document.addEventListener("mouseout",e=>{const a=e.target.closest&&e.target.clos
 document.addEventListener("focusin",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a)show(a)});
 document.addEventListener("click",e=>{const a=e.target.closest("a.cite");
   if(!a){if(pop&&!pop.hidden&&!e.target.closest(".citepop"))hide();return}
-  e.preventDefault();if(fine.matches||popFor===a)open(a);else show(a)},true);
+  e.preventDefault();if(fine.matches||popFor===a||a.closest("#v-night td,#v-last td"))open(a);else show(a)},true);   // a section number in a night table opens with one tap (task 401)
 // task 252: inside an answered option (a disabled button) no click or mouse event arrives, only pointer events: the same tap and hover from those
 let downC=null;const cIn=e=>{const a=e.target.closest&&e.target.closest("a.cite");return a&&a.closest("button:disabled,[disabled]")?a:null};
 document.addEventListener("pointerdown",e=>{downC=cIn(e)},true);

@@ -495,7 +495,7 @@ code,.mono{font-family:var(--mono);font-size:.88em}
 .fact b{display:block;font:700 22px/1.1 var(--display);font-variant-numeric:tabular-nums}
 .fact span{font-size:14px;color:var(--muted)}
 nav.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:28px 0 20px;border-bottom:1px solid var(--line)}
-nav.tabs a{padding:10px 14px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+nav.tabs a{padding:10px 8px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
 nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
 nav.tabs a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 section.view{display:flex;flex-direction:column;gap:18px}
@@ -667,6 +667,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     <a href="#listen">Listen</a>
     <a href="#progress">Progress</a>
     <a href="#laws">Laws</a>
+    <a href="#book">Exam book</a>
     <a href="#sources">Sources</a>
   </nav>
   <div class="searchbar"><label for="q" class="sr">Search</label><input id="q" type="search" placeholder="Search: 44R, DCPD, subrogation…" autocomplete="off"><div id="qres" class="qres" hidden></div></div>
@@ -1856,6 +1857,12 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     <div class="nbody"><p>Loading…</p></div>
     <p class="nprint" data-noread><a href="last-look.html">Print or PDF</a></p>
   </section>
+  <section class="view" id="v-book" data-noabbr hidden>
+    <div class="bkhead"><h2>Exam book</h2><p>In the order of RIBO's exam book. Click a line to open its page. <a href="https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf" target="_blank" rel="noopener">The whole book on ribo.com (PDF)</a></p></div>
+    <div class="bkfind"><input type="search" placeholder="Filter: cancel, trust, 5.3…" aria-label="Filter the list" autocomplete="off" spellcheck="false"></div>
+    <div class="bklist"></div><p class="bknone" role="status" hidden>No line has that. Try a shorter word.</p>
+    <p class="bkcred">OAP 1: © King's Printer for Ontario, 2026. Reproduced unchanged for free, non-commercial study. Not the official version; official source: <a href="https://www.fsrao.ca/oap-1-ontario-automobile-policy-owners-policy" target="_blank" rel="noopener">FSRA</a>.</p>
+  </section>
   <section class="view" id="v-sources" hidden>
     <p class="cap">Each link opens the official page in a new tab; this site stays open in this one.</p>
     <div class="res">
@@ -1952,7 +1959,7 @@ const mistakes=()=>{const seen=new Set(),out=[];Q.concat(MQ).forEach(q=>{if(!see
 const unseen=q=>!stats[q.id];
 
 /* tabs */
-const views=["plan","course","map","cards","practice","listen","progress","laws","sources","night","last"];
+const views=["plan","course","map","cards","practice","listen","progress","laws","sources","night","last","book"];
 let lastView=null;
 function route(){const h=location.hash.replace("#","");const v=views.includes(h)?h:"plan";
   if(lastView&&lastView!==v)window.scrollTo(0,0);lastView=v;document.body.dataset.tab=v;
@@ -3015,16 +3022,17 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="topics.js?v=32"></script>
 <script src="tts.js?v=1"></script>
 <script src="extras.js?v=29"></script>
-<script src="side.js?v=19"></script>
+<script src="side.js?v=20"></script>
 <script src="opcf.js?v=12"></script>
-<script src="source.js?v=22"></script>
-<script src="cites.js?v=12"></script>
+<script src="source.js?v=23"></script>
+<script src="cites.js?v=13"></script>
 <script src="realdocs.js?v=3"></script>
 <script src="votes.js?v=3"></script>
 <script src="cardpics.js?v=1"></script>
 <script src="calc.js?v=9"></script>
 <script src="examday.js?v=5"></script>
-<script src="night.js?v=2"></script>
+<script src="night.js?v=3"></script>
+<script src="book.js?v=1"></script>
 <script src="mock/weak.js?v=2"></script>
 <script src="finalplan.js?v=2"></script>
 <script src="feedback.js?v=2"></script>

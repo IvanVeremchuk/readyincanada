@@ -4726,6 +4726,101 @@ const FEATURES = {
       console.log(`      ${scheme}: ${r.n} questions, ${r.lines} lines, ${r.icons} RIBO icons; most icons on one row: ${r.crowd} (${r.worst})`); }
     await p.emulateMedia({ colorScheme: null });
   },
+  // task 401: the Exam book page. Every row opens the right document at the right section: for OAP 1 the section is read from the PDF itself (the
+  // numbers in its left margin), not from the site's own data, and every number in the row's words has to be in that section.
+  "Exam book: every row opens its section, highlighted and on screen (task 401)": async (p, s, bad) => {
+    await go(p, "#book"); await settle(p, 4000, () => !!window.BOOK && !!document.querySelector("#v-book .bkrow"));
+    const r = await p.evaluate(async ph => { const W = ms => new Promise(r => setTimeout(r, ms)), out = { bad: [], pdf: 0, law: 0, link: [], nums: 0, slow: 0 }, $ = q => document.querySelector(q), bad = m => out.bad.push(m);
+      const at0 = f => new URL("vendor/pdfjs/" + f, location.href).href, L = await import(at0("pdf.min.mjs")); L.GlobalWorkerOptions.workerSrc = at0("pdf.worker.min.mjs"); const d = await L.getDocument({ url: "docs/OAP1-EN.pdf", isEvalSupported: false }).promise;
+      const sq = t => t.normalize("NFKC").replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—‑]/g, "-").replace(/\s+/g, "").toLowerCase();
+      // the PDF as one string, with the section each character belongs to
+      let all = "", marksAt = [], pageAt = [], sec = "", cond = "", sub = ""; const text = {};
+      for (let n = 8; n <= 66; n++) { const tc = await (await d.getPage(n)).getTextContent(); pageAt.push([all.length, n]); let sect8 = n >= 58, edge = true;
+        for (const it of tc.items) { const t = (it.str || "").trim(); if (!t) { if (it.hasEOL) edge = true; continue; }
+          if (edge || it.transform[4] < 130) { let m;
+            if (!sect8 && (m = /^(\d\.\d+(?:\.\d+)?)(?:\s|$)/.exec(t)) && it.transform[4] < 110) { sec = m[1]; marksAt.push([all.length, sec]); }
+            else if (sect8 && n > 57) { if (it.transform[4] < 100 && (m = /^(\d+(?:\.1)?)\.?(?:\s|$)/.exec(t)) && !/^Page/.test(t)) { if (+m[1] >= +cond && +m[1] <= Math.floor(+cond || 0) + 1.1) { cond = m[1]; sub = ""; marksAt.push([all.length, "Stat. Cond. " + cond]); } }
+              if ((m = /^(?:\d+(?:\.1)?\.?\s*)?\((\d+(?:\.\d+)?)\)(?=$|\s*[A-Z])/.exec(t)) && cond && +m[1] > (+sub || 0)) { sub = m[1]; marksAt.push([all.length, `Stat. Cond. ${cond} (${sub})`]); } } }
+          all += sq(it.str); edge = !!it.hasEOL; } }
+      const last = (l, at) => { let v = ""; for (const [a, x] of l) { if (a > at) break; v = x; } return v; };
+      const own = k => { const o = marksAt.findIndex(m => m[1] === k); if (o < 0) return null; let e = o + 1; const inK = x => x === k || x.startsWith(k + ".") && !/^Stat/.test(k) || x.startsWith(k + " ("); while (e < marksAt.length && inK(marksAt[e][1])) e++; return [marksAt[o][0], e < marksAt.length ? marksAt[e][0] : all.length]; };
+      const WORD = { 1: "one", 2: "two", 3: "three", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 15: "fifteen", 21: "twenty-one", 30: "thirty", 60: "sixty", 90: "ninety" };
+      const numsIn = (w, t) => (w.replace(/[a-z]+ Act|OAP \d|#\d/gi, "").match(/\d[\d,]*(?:\.\d+)?/g) || []).filter(x => { out.nums++; const v = x.replace(/,/g, ""), u = t.replace(/(\d),(?=\d{3})/g, "$1"); return !new RegExp("(^|[^\\d])" + v + "(?!\\d)").test(u) && !(WORD[v] && u.includes(WORD[v])) && !(v === "5" && u.includes("fifth")) && !(v === "1" && u.includes("withinayear")) && !(x === "4" && /oneofthefollowingreasons/.test(u)); });
+      const vis = () => { const b = $("#side .sidebody").getBoundingClientRect(), n = $("#side .lwr .srcnote"), z = [...document.querySelectorAll("#side .srczoom")].find(x => x.offsetHeight), top = n ? n.getBoundingClientRect().bottom : z ? Math.max(b.top, z.getBoundingClientRect().bottom) : b.top; return { top, bottom: b.bottom, left: b.left, right: b.right }; };
+      for (const [k, w] of BOOK.rows.entries()) { const name = `${w.words} | ${BOOK.label(w) || w.law}`, pdf = w.law === "oap" || w.law === "stat"; BOOK.open(k, w.b); const t0 = performance.now(), Z = () => [...document.querySelectorAll(pdf ? "#side .srchl.cur" : "#side .lwrcur")];
+        const want = w.law === "stat" ? w.sec : "s. " + w.sec, head = () => $("#sideT").textContent;
+        const fine = () => { if (!pdf && !/^(rib|reg991)$/.test(w.law)) return !!$("#side .srcoff a"); const h = Z(), v = vis(); if (!h.length || !head().endsWith(want)) return false; const a = h[0].getBoundingClientRect(); return a.height > 0 && a.top >= v.top - 1 && a.top <= v.top + (v.bottom - v.top) * .6 && a.left >= v.left - 2 && a.right <= v.right + 2; };
+        let ok = 0; while (ok < 3 && performance.now() - t0 < 5000) { ok = fine() ? ok + 1 : 0; await W(25); }   // three looks in a row: it stays there
+        out.slow = Math.max(out.slow, Math.round(performance.now() - t0)); if (ok < 3) { const a = Z()[0], v = vis(); bad(`${name}: not open and on screen (${head()}; ${a ? Math.round(a.getBoundingClientRect().top - v.top) + "px" : "nothing highlighted"})`); continue; }
+        if (!w.b.matches('[aria-current="true"]') || document.querySelectorAll("#v-book .bkrow[aria-current]").length !== 1) bad(name + ": the row isn't the only one marked");
+        if (pdf) { out.pdf++; const q = w.quote || w.law === "stat" && (CITES.find("oap", w.sec) || {}).quote || "", o = own(w.sec), pg = +Z()[0].closest(".srcpage").dataset.n; if (!o) { bad(`${name}: the PDF has no section ${w.sec}`); continue; }
+          const at = q ? all.indexOf(sq(q), w.law === "stat" ? pageAt[50][0] : 0) : o[0]; if (at < 0) { bad(`${name}: its words are not in the PDF`); continue; }
+          const in8 = last(marksAt, at), lim = w.law === "stat" && !/\(/.test(w.sec) ? in8 === w.sec || in8.startsWith(w.sec + " (") : at >= o[0] && at < o[1]; if (!lim) bad(`${name}: lands in ${in8}`);
+          if (last(pageAt, at) !== pg) bad(`${name}: highlighted on page ${pg}, the section's words are on page ${last(pageAt, at)}`);
+          const miss = numsIn(w.words, all.slice(...(o[1] > o[0] ? o : [at, at + 900]))); if (miss.length) bad(`${name}: ${miss.join(", ")} not in that section`); }
+        else if (/^(rib|reg991)$/.test(w.law)) { out.law++; const ref = Z().map(e => e.querySelector(".lwrsec").textContent).join(" ; "), [, n, par] = /^([\d.]+)\s*(\(.+)?$/.exec(w.sec), range = new RegExp("(^|[^\\d.])" + n.replace(".", "\\.") + "(?![\\d.]*\\d)");
+          if (!range.test(ref) || par && !ref.replace(/\s/g, "").includes(par.replace(/\s/g, ""))) bad(`${name}: lights ${ref}`);
+          const txt = Z().map(e => e.tagName === "H4" ? e.parentNode.textContent : e.textContent).join(" ").toLowerCase(), miss = numsIn(w.words, txt); if (miss.length) bad(`${name}: ${miss.join(", ")} not in the lines it lights`);
+          const nt = $("#side .srcnote"); if (!/Plain English, not the official text/.test(nt.textContent) || !nt.querySelector('a[href^="https://www.ontario.ca/laws/"]')) bad(name + ": no label or no e-Laws link"); }
+        else { const a = $("#side .srcoff a"); out.link.push(name); if (!/^https:\/\/www\.(ribo\.com|ontario\.ca)\//.test(a.href) || a.target !== "_blank" || $("#side .sidebody").textContent.trim().length < 30) bad(name + ": no official link"); } }
+      return out; }, isPhone(s));
+    r.bad.slice(0, 14).forEach(bad); if (r.pdf < 90 || r.law < 60 || r.link.length < 10 || r.nums < 50) bad(`too little was checked: ${r.pdf} PDF rows, ${r.law} law rows, ${r.link.length} link rows, ${r.nums} numbers`);
+    console.log(`      ${r.pdf} rows in the PDF, ${r.law} on the law pages, ${r.link.length} with a link only; ${r.nums} numbers compared; slowest ${r.slow} ms`);
+  },
+  "Exam book: list, filter, arrow keys, Back, light and dark (task 401)": async (p, s, bad) => {
+    const ph = isPhone(s); await go(p, "#plan"); if (!(await p.$('nav.tabs a[href="#book"]'))) return bad("no Exam book in the main nav");
+    const rows = await p.evaluate(() => new Set([...document.querySelectorAll("nav.tabs a")].map(a => Math.round(a.getBoundingClientRect().top))).size); if (rows > (ph ? 2 : 1)) bad(`the menu takes ${rows} rows`);
+    await tap(p, s, 'nav.tabs a[href="#book"]'); await settle(p, 4000, () => document.querySelectorAll("#v-book .bkrow").length > 100);
+    const order = await p.evaluate(() => [...document.querySelectorAll("#v-book h3")].map(h => h.textContent.replace(/:.*/, "")).join("|"));
+    if (order !== "OAP 1, Section 1|OAP 1, Section 2|OAP 1, Section 3|OAP 1, Section 4|OAP 1, Section 5|OAP 1, Section 6|OAP 1, Section 7|OAP 1, Section 8|RIBO By-Laws No. 1 and 2|RIBO By-Law No. 3|Reg. 990|O. Reg. 308/98|Reg. 991|RIB Act") bad("the list isn't in the exam book's order: " + order);
+    const wild = await p.evaluate(() => { const key = r => r.law === "oap" ? r.sec.split(".") : r.sec.replace(/^Stat\. Cond\. /, "").match(/\d+(?:\.\d+)?|[a-z]/g) || [], cmp = (a, b) => { for (let k = 0; k < Math.max(a.length, b.length); k++) { const x = a[k] ?? "", y = b[k] ?? ""; if (x !== y) return x === "" ? -1 : y === "" ? 1 : /\d/.test(x) && /\d/.test(y) ? x - y : x < y ? -1 : 1; } return 0; }; return BOOK.rows.filter((r, k) => k && BOOK.rows[k - 1].g === r.g && cmp(key(BOOK.rows[k - 1]), key(r)) > 0).map(r => r.words); }); if (wild.length) bad("out of order: " + wild.join("; "));
+    const opened = () => p.evaluate(() => { const s = document.getElementById("side"), c = document.querySelector("#v-book .bkrow[aria-current]"); return { open: !s.hidden, t: document.getElementById("sideT").textContent, row: c ? BOOK.label(BOOK.rows[+c.dataset.k]) : "", y: scrollY }; });
+    const until = async (t, what) => { const ok = await settle(p, 5000, t => { const s = document.getElementById("side"); return !s.hidden && document.getElementById("sideT").textContent.endsWith(t) && !!document.querySelector("#side :is(.srchl.cur,.lwrcur,.srcoff)"); }, t); const o = await opened(); if (!o.open || !o.t.endsWith(t)) bad(`${what}: shows "${o.t}", open ${o.open}`); return o; };
+    if (!ph) { await until("s. 1.1", "on arrival the first row");
+      const g = await p.evaluate(() => { const a = document.querySelector("#v-book .bkrow").getBoundingClientRect(), b = document.getElementById("side").getBoundingClientRect(), n = document.querySelector("nav.tabs").getBoundingClientRect(); return { gap: b.left - a.right, w: b.width, list: a.width, under: n.bottom - b.top }; });
+      if (g.gap < 0 || g.w < 500 || g.list < 250 || g.under > 8) bad("list and document are not side by side: " + JSON.stringify(g)); }
+    else if ((await opened()).open) bad("on a phone the list should be the page, with nothing over it");
+    // nothing else on the page
+    const extra = await p.evaluate(() => [...document.querySelectorAll(".wrap > h1, .eyebrow, .searchbar, .gfab, .nightcard, .facts, #side .sidetabs, #side .srcbar, #side .srcmean, #side .srcquote")].filter(e => e.getClientRects().length).map(e => e.className || e.tagName)); if (extra.length) bad("also on the page: " + extra.join(", "));
+    // filter
+    const type = async t => { await p.fill("#v-book .bkfind input", t); await W(60); return p.evaluate(() => [...document.querySelectorAll("#v-book .bkrow")].filter(b => !b.hidden).map(b => b.textContent)); };
+    const c = await type("cancel 30 days"); if (c.length < 3 || c.some(t => !/cancel/i.test(t) || !/30/.test(t))) bad(`filter "cancel 30 days": ${c.join(" / ")}`);
+    const n = await type("s. 5.3"); if (n.length < 4 || n.some(t => !/\b5\.3/.test(t))) bad(`filter "s. 5.3": ${n.join(" / ")}`);
+    const big = await type("25000"); if (big.length !== 2) bad(`filter "25000" finds ${big.length}`);
+    const z = await type("zzz"); if (z.length || !(await p.isVisible("#v-book .bknone"))) bad("no message when nothing matches");
+    const heads = await p.evaluate(() => [...document.querySelectorAll("#v-book h3")].filter(h => h.getClientRects().length).length); if (heads) bad(heads + " headings left with no rows");
+    if (!ph) { // arrow keys walk the rows that are left, from the filter box and from the list; quick presses end on the last one
+      await type("theft"); const th = await p.evaluate(() => BOOK.rows.filter(r => !r.b.hidden).map(BOOK.label)); await p.focus("#v-book .bkfind input"); await p.keyboard.press("ArrowDown"); await until(th[0], "arrow down from the filter");
+      if (await p.evaluate(() => document.activeElement.matches(".bkfind input")) !== true) bad("the filter box lost the cursor"); await type("");
+      await p.click('#v-book .bkrow:has-text("Report an accident")'); await until("s. 1.4.4", "a click"); await p.keyboard.press("ArrowDown"); await until("s. 1.4.5", "arrow down"); await p.keyboard.press("ArrowUp"); await until("s. 1.4.4", "arrow up");
+      for (let k = 0; k < 7; k++) await p.keyboard.press("ArrowDown"); await until("s. 1.6.3", "seven quick presses");
+      const look = await p.evaluate(async () => { await new Promise(r => setTimeout(r, 500)); const h = document.querySelector("#side .srchl.cur"), b = document.querySelector("#side .sidebody").getBoundingClientRect(), r = h && h.getBoundingClientRect(); return !!r && r.top >= b.top && r.top < b.bottom; }); if (!look) bad("after quick presses the highlight is not on screen");
+      // from the PDF to a law and back, without waiting
+      await p.evaluate(() => { const f = (l, x) => BOOK.rows.findIndex(r => r.law === l && r.sec === x); BOOK.open(f("oap", "7.8")); BOOK.open(f("rib", "14 (3)")); }); await until("s. 14 (3)", "a law right after the PDF"); await W(500); if (await p.evaluate(() => !!document.querySelector("#side .srcpage"))) bad("the PDF took the panel back from the law");
+      await p.goto(p.url().replace(/#.*/, "#practice")); await W(200); if ((await opened()).open) bad("the document stays open on another tab"); if (await p.evaluate(() => document.querySelector("#side .sideclose").textContent) !== "Close") bad("the panel's Close button keeps the page's label");
+      await go(p, "#book"); await until("s. 14 (3)", "coming back: the last row"); }
+    else { await type(""); for (const how of ["button", "browser"]) { await p.evaluate(() => { BOOK.rows.find(r => r.sec === "5.3.5").b.scrollIntoView({ block: "center" }); document.activeElement.blur(); }); await W(150);
+        await p.evaluate(() => { document.querySelectorAll("[data-t401]").forEach(x => delete x.dataset.t401); const b = BOOK.rows.find(r => r.sec === "5.3.5").b; b.dataset.t401 = "1"; b.addEventListener("click", () => { window.__y = scrollY; }, { capture: true, once: true }); }); await tap(p, s, "#v-book [data-t401]"); await until("s. 5.3.5", "a tap"); await W(350); const y = await p.evaluate(() => window.__y);
+        const b = await p.evaluate(() => { const r = document.getElementById("side").getBoundingClientRect(), c = document.querySelector("#side .sideclose"), k = c.getBoundingClientRect(); return { full: r.left <= 0 && r.top <= 0 && r.right >= innerWidth - 1 && r.bottom >= innerHeight - 1, t: c.textContent, h: k.height, top: k.top, side: document.querySelector("#side .sidebody").scrollWidth - innerWidth }; }); if (!b.full || b.side > 1 || !/Back to the list/.test(b.t) || b.h < 40 || b.top > 80) bad("phone document: " + JSON.stringify(b));
+        if (how === "button") await tap(p, s, "#side .sideclose"); else await p.goBack(); await settle(p, 1500, () => document.getElementById("side").hidden); await W(150);
+        const a = await opened(); if (a.open || !(await p.evaluate(() => location.hash === "#book")) || Math.abs(a.y - y) > 2 || a.row !== "s. 5.3.5") bad(`Back (${how}): ${JSON.stringify(a)}, was at ${y}`); } }
+    for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme }); await W(120);
+      const l = await p.evaluate(() => { const lum = c => { const m = c.match(/[\d.]+/g).map(Number), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); }, bg = lum(getComputedStyle(document.body).backgroundColor.startsWith("rgba(0, 0, 0, 0") ? getComputedStyle(document.documentElement).backgroundColor : getComputedStyle(document.body).backgroundColor), ratio = e => { const a = lum(getComputedStyle(e).color); return (Math.max(a, bg) + .05) / (Math.min(a, bg) + .05); };
+        const b = [...document.querySelectorAll("#v-book .bkrow")], cut = b.filter(x => x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().height < 40).length; return { t: ratio(b[5]), sec: ratio(b[5].querySelector("span")), cut, wide: document.documentElement.scrollWidth > innerWidth + 1 }; });
+      if (l.t < 7 || l.sec < 4.5 || l.cut || l.wide) bad(`${scheme}: ${JSON.stringify(l)}`); }
+    await p.emulateMedia({ colorScheme: null });
+  },
+  // task 401: in the night page's tables every section number opens the panel with one click or tap
+  "Night before: every section number in the tables opens with one tap (task 401)": async (p, s, bad) => {
+    await go(p, "#night"); await settle(p, 4000, () => document.querySelectorAll("#v-night td a.cite").length > 40);
+    if (!(await p.$('#v-night .nbody a[href="#book"]'))) bad("the exam book line has no link to the Exam book page");
+    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), out = { bad: [], n: 0 }, tds = [...document.querySelectorAll("#v-night tr.nrow")].map(t => t.cells[2]).filter(Boolean);
+      tds.forEach(td => { const c = td.cloneNode(true); c.querySelectorAll("a.cite,.abx").forEach(x => x.remove()); const left = c.textContent.replace(/OAP 1|Reg\. 991|By-Law No\. 3/g, ""); if (/\d/.test(left)) out.bad.push(`no link: "${td.textContent.trim()}" (left: ${left.trim()})`); });
+      for (const a of tds.flatMap(td => [...td.querySelectorAll("a.cite")])) { const want = a.dataset.sec.replace(/^Section /, ""); SIDE.close(); a.scrollIntoView({ block: "center" }); await W(30); a.click(); const t0 = performance.now(), T = document.getElementById("sideT"), S = document.getElementById("side");
+        const ok = () => !S.hidden && (T.textContent + (S.querySelector(".srcqsec") || {}).textContent).includes(want) && !!S.querySelector(".srchl.cur,.lwrcur,.srcoff a,.srcquote"); while (!ok() && performance.now() - t0 < 4000) await W(20); out.n++; if (!ok()) out.bad.push(`${a.textContent} (${a.dataset.law}): ${S.hidden ? "nothing opens" : `shows "${T.textContent}"`}`); }
+      SIDE.close(); return out; });
+    [...new Set(r.bad)].slice(0, 12).forEach(bad); if (r.n < 40) bad(`only ${r.n} section numbers`); console.log(`      ${r.n} section numbers opened`);
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

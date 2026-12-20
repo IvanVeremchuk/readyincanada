@@ -46,7 +46,7 @@ body.inmock .srcwrap .srckey,body.inmock .srcwrap .srctip{display:none}
 .lwrlist ul{margin:0;padding:0;list-style:none}
 .lwrlist li{margin:2px 0;padding:6px 8px 6px 10px;border-radius:8px;font-size:15px;line-height:1.45}
 .lwrlist .sub{margin-left:12px} .lwrlist .sub h4{font-size:15px}
-.lwrlist li.lwrcur{background:rgba(255,190,0,.30);box-shadow:inset 4px 0 0 rgba(222,150,0,.95)}
+.lwrlist :is(li,h4).lwrcur{background:rgba(255,190,0,.30);box-shadow:inset 4px 0 0 rgba(222,150,0,.95)}
 .lwrsec{white-space:nowrap;font:600 12.5px var(--mono);color:var(--muted)}
 .lwrlist li.lwrpic{padding:4px 0} .lwrpic svg{display:block;width:100%;max-width:440px;height:auto}
 .srctoast{position:sticky;bottom:8px;margin:8px 0 0;padding:12px 14px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--accent);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:15px;line-height:1.45}
@@ -107,7 +107,7 @@ async function locate(m){if(m.at)return m.at;if(found[m.id+"|"+m.quote])return f
     if(at>=0){const span={};for(let c=at;c<at+q.length;c++){const i=t.owner[c],r=t.pos[c];const sp=span[i]||(span[i]=[1e9,-1,true]);if(r<0)sp[2]=false;else{sp[0]=Math.min(sp[0],r);sp[1]=Math.max(sp[1],r)}}
       return found[m.id+"|"+m.quote]={page:n,items:[...new Set(t.owner.slice(at,at+q.length))],span}}}
   return found[m.id+"|"+m.quote]={page:0,items:[]}}
-async function onPage(doc,n){const out=[];for(const [id,list] of Object.entries(BY))for(const m of list)if(m.doc===doc&&(!id.startsWith("cite:")||id===cur)){const f=await locate(m);if(f.page===n)out.push({id,m,f})}return out}
+async function onPage(doc,n){const out=[],only=document.body.dataset.tab==="book";for(const [id,list] of Object.entries(BY))for(const m of list)if(m.doc===doc&&(!only||id===cur)&&(!id.startsWith("cite:")||id===cur)){const f=await locate(m);if(f.page===n)out.push({id,m,f})}return out}
 
 /* ---------- reading memory: per document, on this device ----------
    Saved only after the reader scrolls through 3 or more pages by hand (wheel, touch, keys, the scroll bar).
@@ -133,6 +133,7 @@ async function goRead(r){const S=shown;if(!S)return false;const el=S.pages[r.p-1
   await paint(r.p);body.scrollTop+=el.getBoundingClientRect().top-body.getBoundingClientRect().top+(r.f||0)*el.getBoundingClientRect().height;jumped();return true}
 
 /* ---------- view: the whole document; pages are drawn when they scroll near and dropped when far ---------- */
+const isBook=()=>document.body.dataset.tab==="book";let vt=0,gt=0;   // isBook: the Exam book page (book.js) shows the document only; vt, gt: the newest view and the newest jump win (quick arrow keys there)
 let cur=null,body=null,headEl=null,shown=null,want=null;   // shown: {doc, d, pages:[div], io, pre}
 const panelOpen=()=>{const s=$("#side");return !!(s&&!s.hidden&&s.querySelector('[data-stab="src"][aria-selected="true"]')&&body)};
 function reasonFor(id){   // why an item has no document link, when we can tell
@@ -145,7 +146,8 @@ function reasonFor(id){   // why an item has no document link, when we can tell
   const law={fdr:"reg668",rib:"ribact",reg991:"reg991",sabs:"sabs"}[q.law];
   if(law&&DOCS[law]&&!DOCS[law].file)return `${DOCS[law].short||law} isn't hosted here as a PDF`;
   return ""}
-async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
+async function view(head,b,ref,opt){const my=++vt;headEl=head;body=b;await load();if(my!==vt)return;opt=opt||{};
+  if(ref&&typeof ref==="object"&&ref.link)return linkView(head,b,ref.link,ref.sec);   // nothing of it on this site: one line with its official page
   if(ref&&typeof ref==="object"&&ref.law)return lawView(head,b,ref.law,ref.sec);   // a law with no PDF here: its Laws-tab text
   if(ref===undefined&&!opt.pre&&lawShown&&!document.body.classList.contains("inmock"))return lawView(head,b,lawShown.law,lawShown.sec);   // the Source tab again: the same Laws text
   const reopen=ref===undefined&&!opt.pre;   // the Source tab, or the pane opened again with no target
@@ -162,6 +164,7 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   const D=DOCS[doc];head.textContent=link&&!pre?`${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}`:(D.short||doc);
   headLink=link&&!pre?{text:head.textContent,page:0}:null;
   const fresh=!shown||shown.doc!==doc||!b.contains(shown.pages[0]);if(fresh)await build(b,doc);
+  if(my!==vt)return;
   shown.pre=pre;
   const back=!book&&(fresh||reopen)&&(reopen||!(link&&!pre))?readPlace(doc):null;   // go back to where the reader last read
   const n=b.querySelector(".srcnote");if(!n)return;   // task 380: the panel moved on to another tab while the document loaded
@@ -180,16 +183,16 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   b.querySelectorAll(".srcquote").forEach(x=>x.remove());let qc=null;
   if(link&&!pre&&link.quote){qc=document.createElement("div");qc.className="srcquote";const lb=document.createElement("b"),bq=document.createElement("blockquote"),sc=document.createElement("span");
     lb.textContent=`The ${D.short||doc} says:`;bq.textContent=`“${link.quote}”`;sc.className="srcqsec";sc.textContent=`${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}`;qc.append(lb,bq,sc);n.after(qc)}
-  await refresh();if(book&&bookTop){bookTop=false;b.scrollTop=0;jumped()}
+  await refresh();if(my!==vt)return;if(book&&bookTop){bookTop=false;b.scrollTop=0;jumped()}
   if(back){if(qc)qc.remove();n.append(` Back where you were reading: page ${back.p}.`);
     if(link&&!pre){const g=document.createElement("button");g.type="button";g.className="srcopen srchere";g.textContent="Show the highlighted part";
       g.onclick=async()=>{const f=await locate(link);if(f.page)await goPage(f.page,true)};n.append(" ",g)}
     await goRead(back)}
-  else if(link&&!pre){const f=await locate(link);if(f.page){if(headLink)headLink.page=f.page;
+  else if(link&&!pre){const f=await locate(link);if(my!==vt)return;if(f.page){if(headLink)headLink.page=f.page;
     if(qc){qc.querySelector(".srcqsec").textContent+=` · page ${f.page} of the PDF`;const g=document.createElement("button");g.type="button";g.className="srcqgo";g.textContent="Show it on the page ↓";g.onclick=()=>goPage(f.page,true);qc.appendChild(g)}
     const r=readPlace(doc);if(r&&Math.abs(r.p-f.page)>1){const g=document.createElement("button");g.type="button";g.className="srcopen srcback";g.textContent=`Back to where you were reading (page ${r.p})`;
       g.onclick=()=>goRead(readPlace(doc)||r);n.append(" ",g)}   // a link is a short look: the saved place stays one tap away
-    if(qc&&innerWidth<=640){b.scrollTop=0;jumped();paint(f.page)}else await goPage(f.page,true)}}   // phones open at the readable quote; the page is one tap away
+    if(qc&&innerWidth<=640&&!isBook()){b.scrollTop=0;jumped();paint(f.page)}else await goPage(f.page,true)}}   // phones open at the readable quote; the page is one tap away
   if(!b._srcScroll){b._srcScroll=true;hands(b);let q=false;b.addEventListener("scroll",()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;followHead();tracked()})},{passive:true})}}
 
 /* the header names the section shown: the item's own while its page is in view, otherwise the section of the page in view */
@@ -214,7 +217,8 @@ async function build(b,doc){const D=DOCS[doc];if(shown&&shown.io)shown.io.discon
     <p class="srccred">${D.title}.${D.version?` Version: ${D.version}.`:""} ${D.credit||""} ${D.official?`<a href="${D.official}" target="_blank" rel="noopener">${D.officialName||"official source"}</a>.`:""} <a href="#" onclick="window.VOTES&&VOTES.exportFile();return false">Export my votes and gaps</a>.</p>
     <div class="srcpages"><p class="srcload">Opening the document…</p></div></div>`;
   const d=await getDoc(doc),vp1=(await d.getPage(1)).getViewport({scale:1});
-  const wrap=b.querySelector(".srcpages");wrap.innerHTML="";const pages=[];
+  const wrap=b.querySelector(".srcpages");if(!wrap)return;wrap.innerHTML="";   // a law took the panel while the document opened
+  const pages=[];
   for(let n=1;n<=d.numPages;n++){const el=document.createElement("div");el.className="srcpage";el.dataset.n=n;el.style.aspectRatio=`${vp1.width} / ${vp1.height}`;
     el.setAttribute("aria-label",`Page ${n} of ${d.numPages}`);el.onclick=e=>tapPage(el,e);wrap.appendChild(el);pages.push(el)}
   const io=new IntersectionObserver(es=>es.forEach(en=>{const k=+en.target.dataset.n;if(en.isIntersecting)paint(k);else unpaint(k)}),{root:b,rootMargin:"900px 0px"});
@@ -235,8 +239,10 @@ function setZoom(b,z){const w=b.querySelector(".srcwrap"),S=shown;if(!w||!S)retu
   w.classList.toggle("z2",z===2);w.querySelectorAll(".srczoom [data-z]").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.z===z)));
   S.pages.forEach(el=>{el._gen=(el._gen||0)+1;el.innerHTML="";el._done=null;el._vp=null;el._marks=null});goPage(n).then(()=>{for(let k=n-2;k<=n+2;k++)if(k>=1&&k<=S.pages.length&&k!==n)paint(k)})}
 async function goPage(n,toMark){const S=shown;if(!S)return;const el=S.pages[n-1];if(!el)return;
-  const jump=y=>{body.scrollTop+=el.getBoundingClientRect().top-body.getBoundingClientRect().top+y-70};
-  jump(0);jumped();const y=await paint(n);if(toMark&&y!==null)jump(y);jumped()}
+  const my=++gt,jump=y=>{body.scrollTop+=el.getBoundingClientRect().top-body.getBoundingClientRect().top+y-(isBook()?120:70)};
+  jump(0);jumped();let y=await paint(n);
+  for(let k=0;k<5&&toMark&&y===null&&my===gt;k++)y=await marks(n);   // the scroll above can start a second redraw of this page, and the older of two gives no place to go to
+  if(my!==gt)return;if(toMark&&y!==null)jump(y);jumped()}
 
 async function paint(n){const S=shown;if(!S)return null;const el=S.pages[n-1];if(!el)return null;
   if(!el._done)el._done=(async()=>{const g=el._gen||0,L=await pdfjs(),p=await S.d.getPage(n);
@@ -262,7 +268,7 @@ async function marks(n){const S=shown,el=S&&S.pages[n-1];if(!el||!el._vp)return 
       Object.assign(h.style,{left:r.x*100+"%",top:r.y*100+"%",width:r.w*100+"%",height:r.h*100+"%"});el.appendChild(h);if(cls==="cur"&&(top===null||r.y<top))top=r.y})}
   el._marks=list;el._rect=rect;el._t=t;return top===null?null:top*el.clientHeight}
 
-function tapPage(el,e){if(!el._rect||document.body.classList.contains("inmock"))return;   // the exam book: taps do nothing
+function tapPage(el,e){if(!el._rect||isBook()||document.body.classList.contains("inmock"))return;   // the exam book: taps do nothing
   const b=el.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
   const hit=(el._marks||[]).find(k=>x>=k.r.x-.01&&x<=k.r.x+k.r.w+.01&&y>=k.r.y-.005&&y<=k.r.y+k.r.h+.005);
   if(hit){openItem(hit.id);return}
@@ -337,9 +343,19 @@ async function heading(doc,sec){const d=await getDoc(doc),whole=/^section\s*\d/i
 async function landing(ref,sec,quote){await load();if(sec===undefined){const h=(BY[ref]||[]).filter(x=>DOCS[x.doc]&&DOCS[x.doc].file),l=h.find(x=>!FRONT.test(String(x.sec||"").trim()))||h[0];
     return l?{page:(await locate(l)).page,sec:l.sec,start:await rulesStart(l.doc)}:null}
   let f=quote?await locate({id:"cite:"+ref+":"+sec,doc:ref,sec,quote}):{page:0};if(!f.page)f=await heading(ref,sec);return {page:f.page,sec,start:await rulesStart(ref)}}
-async function cite(doc,sec,quote){await load();const id="cite:"+doc+":"+sec;
+async function cite(doc,sec,quote,still){await load();const id="cite:"+doc+":"+sec+(quote?":"+quote.slice(0,60):"");   // the quote too: one section can have several (task 401). still: false once another row was picked
   if(!BY[id]){const m={id,doc,sec,quote:quote||""};if(!quote)m.at=await heading(doc,sec);else{const f=await locate(m);if(!f.page)m.at=await heading(doc,sec)}BY[id]=[m]}
-  cur=id;window.SIDE&&SIDE.source(id)}
+  if(still&&!still())return;cur=id;window.SIDE&&SIDE.source(id)}
+
+/* the official page of each law: all that this site can show of the last four (RIBO's by-laws need its written consent) */
+const RES="https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf",ELAW="https://www.ontario.ca/laws/";
+const OFFICIAL={rib:["RIB Act",ELAW+"statute/90r19"],reg991:["Reg. 991",ELAW+"regulation/900991"],fdr:["Reg. 668",ELAW+"regulation/900668"],sabs:["SABS",ELAW+"regulation/100034"],
+  bylaw:["By-Law No. 3",RES],bylaw12:["By-Laws No. 1 and 2",RES],reg990:["Reg. 990 (Exemptions)",ELAW+"regulation/900990"],reg308:["O. Reg. 308/98 (Composition of Council)",ELAW+"regulation/980308"]};
+function offLink(k,t){const a=document.createElement("a");a.href=OFFICIAL[k][1];a.target="_blank";a.rel="noopener";a.textContent=t;return a}
+function linkView(head,b,k,sec){if(shown&&shown.io)shown.io.disconnect();shown=null;headLink=null;lawShown=null;const O=OFFICIAL[k],at=O[0]+(sec?", s. "+sec:"");head.textContent=at;
+  b.innerHTML='<div class="srcwrap srcoff"><p class="srcnote" role="status"></p></div>';const n=b.querySelector(".srcnote");
+  n.append(`${at} isn't on this site. Read it in `,offLink(k,O[1]===RES?"RIBO's exam book (PDF, opens in a new tab)":"e-Laws (opens in a new tab)"),".");b.scrollTop=0}
+function official(k,sec,from){if(!OFFICIAL[k]||!window.SIDE)return false;SIDE.source({link:k,sec},from);return true}
 
 /* ---------- Laws text: a law with no PDF here (RIB Act, Reg. 991, Reg. 668, SABS) shows its Laws-tab rule list in this pane,
    scrolled to the cited section with its rules highlighted: the same words as the Laws tab's maps, each rule with its section.
@@ -367,9 +383,10 @@ function refs(str){
 function lawMatch(law,sec){const P=lawParts(law),C=refs(sec)[0];if(!P||!C)return null;let best=-1,rows=[],deep=true;
   P.forEach((p,pi)=>[...(p.lines||[]),...(p.ex||[])].forEach((a,li)=>{for(const r of refs(a[1])){if(r.n!==C.n)continue;let k=0;while(k<r.t.length&&k<C.t.length&&r.t[k]===C.t[k])k++;
     if(k<Math.min(r.t.length,C.t.length))continue;const sc=k*2+(r.t.length===C.t.length?1:0);if(sc>best){best=sc;rows=[];deep=true}if(sc===best){rows.push(pi+"."+li);if(r.t.length<=C.t.length)deep=false}break}}));
+  // (on the Exam book page a cite like "s. 7.2 (2)" lights its own rules, `inside`)
   // the cite is wider than every rule that matches it ("s. 14" or "s. 16 (4)" over its numbered rules): light the heading of its part, not
   // every rule. A rule wider than the cite ("s. 19" for "s. 19 (a)") holds it, and is lit.
-  if(rows.length&&best%2===0&&deep)return {rows:[],heads:[...new Set(rows.map(r=>+r.split(".")[0]))]};
+  if(rows.length&&best%2===0&&deep)return {rows:[],heads:[...new Set(rows.map(r=>+r.split(".")[0]))],inside:rows};
   return rows.length?{rows}:null}
 const lawName=law=>{const D=DOCS[LAWDOC[law]];return (D&&D.short)||{rib:"RIB Act",reg991:"Reg. 991",fdr:"Reg. 668",sabs:"SABS"}[law]||law};
 const secLabel=sec=>{sec=String(sec||"").trim();return !sec?"":/^(ss?\.|section|rule)/i.test(sec)?sec:"s. "+sec};
@@ -377,8 +394,8 @@ let lawShown=null;   // the Laws text this pane shows, so the Source tab comes b
 function docPick(sel){return Object.entries(DOCS).filter(([k,x])=>!x.citeOnly).map(([k,x])=>{const host=x.file&&!x.pending,L=DOCLAW[k],v=host?k:L&&lawParts(L)?"law:"+L:"";
   return `<option value="${v}"${v&&v===sel?" selected":""}${v?"":" disabled"}>${x.short||k}${host?"":v?" (Laws text)":" (not hosted)"}</option>`}).join("")}
 function pickDoc(b,v){if(/^law:/.test(v)){lawView(headEl,b,v.slice(4),null);return}want=v;cur=null;shown=null;lawShown=null;view(headEl,b,null)}
-async function lawView(head,b,law,sec){await load();headEl=head;body=b;if(shown&&shown.io)shown.io.disconnect();shown=null;headLink=null;lawShown={law,sec};
-  const P=lawParts(law)||[],m=sec?lawMatch(law,sec):null,hit=new Set(m?m.rows:[]),heads=new Set(m&&m.heads||[]),name=lawName(law),es=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+async function lawView(head,b,law,sec){const my=++vt;await load();if(my!==vt)return;headEl=head;body=b;if(shown&&shown.io)shown.io.disconnect();shown=null;headLink=null;lawShown={law,sec};
+  const P=lawParts(law)||[],m0=sec?lawMatch(law,sec):null,m=m0&&isBook()&&m0.inside&&/\(/.test(sec)?{rows:m0.inside}:m0,hit=new Set(m?m.rows:[]),heads=new Set(m&&m.heads||[]),name=lawName(law),es=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   head.textContent=sec?`${name}, ${secLabel(sec)}`:name;
   b.innerHTML=`<div class="srcwrap lwr" data-law="${law}">${meanCard(law)}<div class="srcbar"><label>Document <select class="srcdoc">${docPick("law:"+law)}</select></label></div>
     <p class="srcnote" role="status"></p><p class="lwrgo"><button type="button" class="srcopen">Go to the Laws tab</button></p>
@@ -387,12 +404,14 @@ async function lawView(head,b,law,sec){await load();headEl=head;body=b;if(shown&
   b.querySelector(".srcnote").textContent=m?`${name}, ${secLabel(sec)}: highlighted below. This is the Laws tab's text: plain words, each rule with its section, not the law's exact wording.`
     :sec?`The Laws tab has no rule for ${name} ${secLabel(sec)}. The whole ${name} is below, in plain words.`
     :`The ${name} in plain words, from the Laws tab: each rule with its section. Its PDF isn't hosted here.`;
+  if(isBook())b.querySelector(".srcnote").textContent="Plain English, not the official text.";
+  if(OFFICIAL[law])b.querySelector(".srcnote").append(" Official text: ",offLink(law,"e-Laws"),".");
   b.querySelector(".srcdoc").onchange=e=>pickDoc(b,e.target.value);
-  if(window.PENMAP&&PENMAP.lawLink)PENMAP.lawLink(b,law,P);   // task 359: "See the map" under Reg. 991 s. 22 and RIB Act s. 34
+  if(!isBook()&&window.PENMAP&&PENMAP.lawLink)PENMAP.lawLink(b,law,P);   // task 359: "See the map" under Reg. 991 s. 22 and RIB Act s. 34
   b.querySelector(".lwrgo button").onclick=()=>{if(window.SIDE)SIDE.close();if(window.CITES&&CITES.toLaws)CITES.toLaws(law,String(sec||"").replace(/^ss?\.\s*|^section\s*/i,""))};
-  const first=b.querySelector(".lwrcur"),pic=first&&first.tagName==="LI"&&window.CITES&&CITES.sketch?CITES.sketch(law,sec):null;   // a picture of the rule, right above it
+  const first=b.querySelector(".lwrcur"),pic=!isBook()&&first&&first.tagName==="LI"&&window.CITES&&CITES.sketch?CITES.sketch(law,sec):null;   // a picture of the rule, right above it
   if(pic){const li=document.createElement("li");li.className="lwrpic";li.innerHTML=pic;first.before(li)}
-  const el=b.querySelector(".lwrpic")||first;requestAnimationFrame(()=>{const mh=(b.querySelector(".srcmean")||{}).offsetHeight||0;b.scrollTop=el?Math.max(0,el.getBoundingClientRect().top-b.getBoundingClientRect().top+b.scrollTop-Math.min(140,b.clientHeight*.25)-mh):0})}
+  const el=b.querySelector(".lwrpic")||first;requestAnimationFrame(()=>{const mh=(b.querySelector(isBook()?".srcnote":".srcmean")||{}).offsetHeight||0;b.scrollTop=el?Math.max(0,el.getBoundingClientRect().top-b.getBoundingClientRect().top+b.scrollTop-Math.min(140,b.clientHeight*.25)-mh):0})}
 // "s. 14" from a question's map entry: the same section with its para, from the question's own explanation, when it gives one
 function finer(id,sec){try{const C=refs(sec)[0];if(!C||C.t.length||!id||!id.startsWith("q:"))return sec;const q=[...(typeof Q!=="undefined"?Q:[]),...(typeof MQ!=="undefined"?MQ:[])].find(x=>"q:"+x.id===id);
   const re=/\bs\.\s*(\d+(?:\.\d+)*)((?:\s?\([0-9a-z.]+\))*,?\s*(?:para(?:graph)?\.?|rule)\s*\d+(?:\.\d+)?)/gi;let m;
@@ -402,5 +421,5 @@ function lawOpen(law,sec,from){if(!lawMatch(law,sec))return false;if(window.SIDE
 
 /* the mock's "Exam book" button: the document from the top, as in the real exam */
 let bookTop=false;function book(from){bookTop=true;window.SIDE&&SIDE.source(null,from)}
-window.SOURCE={means:()=>Object.values(MEAN),view,load,openItem,cite,book,readPlace,law:lawOpen,lawMatch,landing,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
+window.SOURCE={means:()=>Object.values(MEAN),view,load,openItem,cite,book,readPlace,law:lawOpen,official,lawMatch,landing,gaps:()=>{try{return JSON.parse(localStorage.getItem("ribo-gaps")||"[]")}catch(e){return[]}}};
 })();

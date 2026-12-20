@@ -54,12 +54,15 @@ function build(html){
   const body=V.querySelector(".nbody");body.innerHTML="";
   [...doc.body.children].forEach(n=>body.appendChild(document.importNode(n,true)));
   // a Statutory Condition's own numbers ("Stat. Cond. 11 (1.2)") and RIBO's Exam Rules ("3.3, 3.7") are not OAP 1 sections: no cite link for them
-  const NOC=/Stat\. Cond\. \d+(?:\s*\([\d.]+\)(?:,\s*\([\d.]+\))*)?|(?:RIBO )?Exam Rules [\d.]+(?:,\s*[\d.]+)*/g,tw=document.createTreeWalker(body,NodeFilter.SHOW_TEXT),tl=[];let tn;
+  // task 401: a Statutory Condition opens OAP 1, Section 8 at that condition; a By-Law No. 3 section opens its official page
+  const NOC=/Stat\. Cond\. \d+(?:\s*\([\d.]+\)(?:,\s*\([\d.]+\))*)?|By-Law No\. 3 s\. [\d.]+(?:\s*\([a-z]+\)(?:,\s*\([a-z]+\))*)*|(?:RIBO )?Exam Rules [\d.]+(?:,\s*[\d.]+)*/g,tw=document.createTreeWalker(body,NodeFilter.SHOW_TEXT),tl=[];let tn;
   while((tn=tw.nextNode()))if(NOC.test(tn.nodeValue))tl.push(tn);
   tl.forEach(t=>{const v=t.nodeValue,f=document.createDocumentFragment();let last=0,m;NOC.lastIndex=0;
-    while((m=NOC.exec(v))){f.append(v.slice(last,m.index));const sp=document.createElement("span");sp.dataset.nocite="";sp.textContent=m[0];f.append(sp);last=m.index+m[0].length}
+    while((m=NOC.exec(v))){f.append(v.slice(last,m.index));const sc=/^(Stat\. Cond\.|By-Law No\. 3 s\.) ([^,]+)/.exec(m[0]),sp=document.createElement(sc?"a":"span");if(sc){sp.className="cite";sp.href="#";sp.dataset.law=sc[1][0]==="S"?"oap":"bylaw";sp.dataset.sec=(sc[1][0]==="S"?sc[1]+" ":"")+sc[2].trim()}else sp.dataset.nocite="";sp.textContent=m[0];f.append(sp);last=m.index+m[0].length}
     f.append(v.slice(last));t.replaceWith(f)});
   if(!P.parts)body.querySelectorAll("h1").forEach((h,k)=>{if(!k)return;const h2=document.createElement("h2");h2.textContent=h.textContent;h.replaceWith(h2)});   // page 2's title is a section here
+  const ex=[...body.querySelectorAll("p,li")].find(x=>/exam book .*know where things are/.test(x.textContent));   // task 401: the line about the exam book leads to its page
+  if(ex){const a=document.createElement("a");a.href="#book";a.className="nbook";a.dataset.noread="";a.textContent="Open the Exam book page";ex.append(" ",a)}
   const jump=V.querySelector(".njump");jump.innerHTML="";const pre=P.id.slice(2,4);
   const hs=[...body.querySelectorAll(P.parts?"h1,h2":"h2")],short=h=>h.textContent.replace(/\s*\(.*$/,"").replace(/:.*$/,"").trim(),cnt={};hs.forEach(h=>{cnt[short(h)]=(cnt[short(h)]||0)+1});
   hs.forEach((h,k)=>{h.id=(pre==="ni"?"nb-":pre+"-")+k;const b=document.createElement("button");b.type="button";b.dataset.noabbr="";if(h.tagName==="H1")b.className="part";
