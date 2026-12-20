@@ -4130,6 +4130,39 @@ const FEATURES = {
     } finally { await ctx.close(); srv.close(); }
   },
 
+  // A learner opened "See it in the law" on the code rule 5 question (its explanation cites "Reg. 991, s. 14, para. 5") and the panel lit
+  // rule 7.1. The link kept only "s. 14", and the Laws map's "14, rule 7.1" read as a bare "s. 14". Every question with the button: the lit
+  // line is the rule its explanation cites; a cite with no para lights its section's heading, not a rule.
+  "Law links: \"See it in the law\" lights the rule the explanation cites, never an old one": async (p, s, bad) => {
+    await go(p, "#practice");
+    const all = await p.evaluate(() => Q.filter(q => /\b(?:Reg(?:ulation)?\.?\s?(?:991|668)|RIB Act|SABS)\b/.test(q.e || "")).map(q => q.id));
+    const ids = isPhone(s) ? all.filter((x, k) => k % 6 === 0) : all;   // the phone: every 6th, the desktop: all
+    const miss = [], seen = [];
+    for (const id of ids) {
+      const btn = await p.evaluate(async id => { const q = Q.find(x => x.id === id); deck = [q]; i = 0; right = 0; answered = false; render();
+        const b = document.querySelector(`#quiz .opt[data-oi="${q.a}"]`); if (b) b.click();
+        for (let k = 0; k < 30; k++) { await new Promise(r => setTimeout(r, 50)); const c = document.querySelector("#quiz .srccite"); if (c) return c.querySelector("small").textContent; }
+        return null; }, id);
+      if (!btn) continue;
+      seen.push(id);
+      await p.evaluate(() => document.querySelector("#quiz .srccite").click());
+      const lit = await p.waitForFunction(want => { const h = document.getElementById("sideT"), L = document.querySelector("#side .lwrlist");
+          if (!L || !h || !h.textContent.replace(/\s+/g, " ").includes(want)) return false;
+          return [...document.querySelectorAll("#side .lwrcur")].map(e => e.tagName === "H4" ? "H4" : (e.querySelector(".lwrsec") || {}).textContent || "?"); },
+        btn.replace(/^\(|\)$/g, "").split(", ").slice(1).join(", ").trim(), { timeout: 4000 }).then(h => h.jsonValue()).catch(() => null);
+      const want = (/(?:para(?:graph)?\.?|rule)\s*(\d+(?:\.\d+)?)/i.exec(btn) || [])[1];
+      const num = t => (/(?:para(?:graph)?\.?|rule)\s*(\d+(?:\.\d+)?)/i.exec(t) || /\)\s*(\d+(?:\.\d+)?)\s*$/.exec(t) || [])[1];   // "14, rule 5" or "15 (1) 3"
+      const sec = btn.replace(/^\(|\)$/g, "").split(", ").slice(1).join(", ").replace(/^s\.\s*/, ""), nz = t => t.replace(/\s+/g, "").replace(/^ss?\./, "");
+      const ok = lit && lit.length && (want ? lit.every(t => num(t) === want) : lit.every(t => { if (t === "H4") return true; const l = nz(t.split(";")[0]), c = nz(sec);
+        if (num(t)) return false;   // no para in the cite, a numbered rule lit: the bug (every "s. 14" cite lit "14, rule 7.1")
+        return l === c || l.startsWith(c + ",") || c.startsWith(l) || l.split(",").some(x => /^\d/.test(x) && (c === x || c.startsWith(x))) || (/–|-/.test(l) && c.startsWith(l.replace(/\([^()]*\)[–-]\([^()]*\)$/, ""))); }));   // that cite, a rule holding it, or a range with it   // no para: its heading, or a line citing exactly that
+      if (!ok) miss.push(`${id} ${btn} -> ${lit ? (lit.length ? lit.slice(0, 4).join(" | ") : "nothing lit") : "the panel did not open it"}`);
+      await p.evaluate(() => { if (window.SIDE) SIDE.close(); });
+    }
+    if (seen.length < (isPhone(s) ? 3 : 20)) bad(`only ${seen.length} questions had a "See it in the law" button`);
+    if (miss.length) bad(`${miss.length} of ${seen.length} law links light the wrong line: ` + miss.slice(0, 8).join("; "));
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

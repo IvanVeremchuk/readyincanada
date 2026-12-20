@@ -154,7 +154,7 @@ async function view(head,b,ref,opt){headEl=head;body=b;await load();opt=opt||{};
   const hostedL=cur&&has(cur)?BY[cur].filter(x=>DOCS[x.doc]&&DOCS[x.doc].file):[],link=hostedL.find(x=>!FRONT.test(String(x.sec||"").trim()))||hostedL[0]||null,pre=!!opt.pre;   // an item with an entry inside the rules opens there, not at the policy's summary page
   const away=!link&&cur&&BY[cur]?BY[cur].find(x=>DOCS[x.doc]&&!DOCS[x.doc].file):null;   // linked, but to a law not hosted yet or a cite-only by-law
   const waitAns=!!away&&cur.startsWith("q:")&&(()=>{try{return typeof answered!=="undefined"&&!answered&&!(typeof mock!=="undefined"&&mock&&!mock.done)&&deck[i]&&"q:"+deck[i].id===cur}catch(e){return false}})();
-  if(away&&!pre&&!book&&!waitAns&&DOCLAW[away.doc]&&lawMatch(DOCLAW[away.doc],away.sec))return lawView(head,b,DOCLAW[away.doc],away.sec);   // answered: the law's rule, highlighted, in this pane
+  if(away&&!pre&&!book&&!waitAns&&DOCLAW[away.doc]&&lawMatch(DOCLAW[away.doc],away.sec))return lawView(head,b,DOCLAW[away.doc],finer(cur,away.sec));   // answered: the law's rule, highlighted, in this pane
   lawShown=null;
   const hostedIds=Object.keys(DOCS).filter(k=>DOCS[k].file&&!DOCS[k].pending);
   const doc=(link&&!pre&&link.doc)||want||(shown&&shown.doc)||hostedIds[0];
@@ -356,7 +356,7 @@ function refs(str){
      .replace(/(^|[\s,;])(\d+)(?:\.(\d+))?\s*-\s*(\d+)(?:\.(\d+))?(?![\d)])/g,(m,pre,a,ad,b,bd)=>pre+[...ints(a,b),...(bd?[b+"."+bd]:[])].join(", "));
   const out=[];
   for(let ch of s.split(/[,;]/)){ch=ch.trim();if(!ch)continue;const prev=out[out.length-1];
-    const kw=ch.match(/^(?:para(?:graph)?\.?|rule|r\.)\s*(\d+)$/);
+    const kw=ch.match(/^(?:para(?:graph)?\.?|rule|r\.)\s*(\d+(?:\.\d+)?)$/);   // "rule 7.1" too: read as "s. 7.1" it made a bare "s. 14" and lit rule 7.1 for every s. 14 cite
     if(kw){if(prev&&!prev.bare){prev.t.push(kw[1]);prev.bare=true}else if(prev)out.push({n:prev.n,t:[...prev.t.slice(0,-1),kw[1]],bare:true});continue}
     const tk=[...ch.matchAll(/\(([0-9a-z.]+)\)|(\d+(?:\.\d+)*)|\b([ivx]+)\b/g)].map(m=>({v:m[1]||m[2]||m[3],p:!!m[1]}));if(!tk.length)continue;
     if(tk[0].p){if(prev)out.push({n:prev.n,t:[...prev.t.slice(0,Math.max(0,prev.t.length-tk.length)),...tk.map(x=>x.v)],bare:false});continue}
@@ -364,9 +364,12 @@ function refs(str){
     const [n,...rest]=tk;out.push({n:n.v,t:rest.map(x=>x.v),bare:!!rest.length&&!rest[rest.length-1].p})}
   return out}
 // the rules for a cited section: the deepest ones that contain it or sit inside it ("s. 23 (1)" -> the "s. 23" rule)
-function lawMatch(law,sec){const P=lawParts(law),C=refs(sec)[0];if(!P||!C)return null;let best=-1,rows=[];
+function lawMatch(law,sec){const P=lawParts(law),C=refs(sec)[0];if(!P||!C)return null;let best=-1,rows=[],deep=true;
   P.forEach((p,pi)=>[...(p.lines||[]),...(p.ex||[])].forEach((a,li)=>{for(const r of refs(a[1])){if(r.n!==C.n)continue;let k=0;while(k<r.t.length&&k<C.t.length&&r.t[k]===C.t[k])k++;
-    if(k<Math.min(r.t.length,C.t.length))continue;const sc=k*2+(r.t.length===C.t.length?1:0);if(sc>best){best=sc;rows=[]}if(sc===best)rows.push(pi+"."+li);break}}));
+    if(k<Math.min(r.t.length,C.t.length))continue;const sc=k*2+(r.t.length===C.t.length?1:0);if(sc>best){best=sc;rows=[];deep=true}if(sc===best){rows.push(pi+"."+li);if(r.t.length<=C.t.length)deep=false}break}}));
+  // the cite is wider than every rule that matches it ("s. 14" or "s. 16 (4)" over its numbered rules): light the heading of its part, not
+  // every rule. A rule wider than the cite ("s. 19" for "s. 19 (a)") holds it, and is lit.
+  if(rows.length&&best%2===0&&deep)return {rows:[],heads:[...new Set(rows.map(r=>+r.split(".")[0]))]};
   return rows.length?{rows}:null}
 const lawName=law=>{const D=DOCS[LAWDOC[law]];return (D&&D.short)||{rib:"RIB Act",reg991:"Reg. 991",fdr:"Reg. 668",sabs:"SABS"}[law]||law};
 const secLabel=sec=>{sec=String(sec||"").trim();return !sec?"":/^(ss?\.|section|rule)/i.test(sec)?sec:"s. "+sec};
@@ -375,11 +378,11 @@ function docPick(sel){return Object.entries(DOCS).filter(([k,x])=>!x.citeOnly).m
   return `<option value="${v}"${v&&v===sel?" selected":""}${v?"":" disabled"}>${x.short||k}${host?"":v?" (Laws text)":" (not hosted)"}</option>`}).join("")}
 function pickDoc(b,v){if(/^law:/.test(v)){lawView(headEl,b,v.slice(4),null);return}want=v;cur=null;shown=null;lawShown=null;view(headEl,b,null)}
 async function lawView(head,b,law,sec){await load();headEl=head;body=b;if(shown&&shown.io)shown.io.disconnect();shown=null;headLink=null;lawShown={law,sec};
-  const P=lawParts(law)||[],m=sec?lawMatch(law,sec):null,hit=new Set(m?m.rows:[]),name=lawName(law),es=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const P=lawParts(law)||[],m=sec?lawMatch(law,sec):null,hit=new Set(m?m.rows:[]),heads=new Set(m&&m.heads||[]),name=lawName(law),es=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   head.textContent=sec?`${name}, ${secLabel(sec)}`:name;
   b.innerHTML=`<div class="srcwrap lwr" data-law="${law}">${meanCard(law)}<div class="srcbar"><label>Document <select class="srcdoc">${docPick("law:"+law)}</select></label></div>
     <p class="srcnote" role="status"></p><p class="lwrgo"><button type="button" class="srcopen">Go to the Laws tab</button></p>
-    <div class="lwrlist">${P.map((p,pi)=>`<section class="lwrpart${p.in?" sub":""}"><h4>${es(p.t)} <span class="lwrsec">${es(p.s||"")}</span></h4><ul>${[...(p.lines||[]),...(p.ex||[])].map((a,li)=>
+    <div class="lwrlist">${P.map((p,pi)=>`<section class="lwrpart${p.in?" sub":""}"><h4${heads.has(pi)?' class="lwrcur" aria-current="true"':""}>${es(p.t)} <span class="lwrsec">${es(p.s||"")}</span></h4><ul>${[...(p.lines||[]),...(p.ex||[])].map((a,li)=>
       `<li${hit.has(pi+"."+li)?' class="lwrcur" aria-current="true"':""}>${es(a[0])} <span class="lwrsec">${es(a[1])}</span></li>`).join("")}</ul></section>`).join("")}</div></div>`;
   b.querySelector(".srcnote").textContent=m?`${name}, ${secLabel(sec)}: highlighted below. This is the Laws tab's text: plain words, each rule with its section, not the law's exact wording.`
     :sec?`The Laws tab has no rule for ${name} ${secLabel(sec)}. The whole ${name} is below, in plain words.`
@@ -387,9 +390,13 @@ async function lawView(head,b,law,sec){await load();headEl=head;body=b;if(shown&
   b.querySelector(".srcdoc").onchange=e=>pickDoc(b,e.target.value);
   if(window.PENMAP&&PENMAP.lawLink)PENMAP.lawLink(b,law,P);   // task 359: "See the map" under Reg. 991 s. 22 and RIB Act s. 34
   b.querySelector(".lwrgo button").onclick=()=>{if(window.SIDE)SIDE.close();if(window.CITES&&CITES.toLaws)CITES.toLaws(law,String(sec||"").replace(/^ss?\.\s*|^section\s*/i,""))};
-  const first=b.querySelector(".lwrcur"),pic=first&&window.CITES&&CITES.sketch?CITES.sketch(law,sec):null;   // a picture of the rule, right above it
+  const first=b.querySelector(".lwrcur"),pic=first&&first.tagName==="LI"&&window.CITES&&CITES.sketch?CITES.sketch(law,sec):null;   // a picture of the rule, right above it
   if(pic){const li=document.createElement("li");li.className="lwrpic";li.innerHTML=pic;first.before(li)}
   const el=b.querySelector(".lwrpic")||first;requestAnimationFrame(()=>{const mh=(b.querySelector(".srcmean")||{}).offsetHeight||0;b.scrollTop=el?Math.max(0,el.getBoundingClientRect().top-b.getBoundingClientRect().top+b.scrollTop-Math.min(140,b.clientHeight*.25)-mh):0})}
+// "s. 14" from a question's map entry: the same section with its para, from the question's own explanation, when it gives one
+function finer(id,sec){try{const C=refs(sec)[0];if(!C||C.t.length||!id||!id.startsWith("q:"))return sec;const q=[...(typeof Q!=="undefined"?Q:[]),...(typeof MQ!=="undefined"?MQ:[])].find(x=>"q:"+x.id===id);
+  const re=/\bs\.\s*(\d+(?:\.\d+)*)((?:\s?\([0-9a-z.]+\))*,?\s*(?:para(?:graph)?\.?|rule)\s*\d+(?:\.\d+)?)/gi;let m;
+  while(q&&(m=re.exec(q.e||"")))if(m[1]===C.n)return "s. "+m[1]+m[2];}catch(e){}return sec}
 // open a law section in this pane; false (and nothing opens) when the Laws tab has no rule for it
 function lawOpen(law,sec,from){if(!lawMatch(law,sec))return false;if(window.SIDE)SIDE.source({law,sec},from);return true}
 

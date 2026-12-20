@@ -13,7 +13,8 @@ function load(){return ready=ready||Promise.all(Object.keys(LAWS).map(l=>fetch("
   .then(t=>{TERMS=t||{}})}
 function find(law,sec){let k=norm(sec);
   for(;;){if(IDX[law+"|"+k])return IDX[law+"|"+k];
-    if(/\([^()]*\)$/.test(k))k=k.replace(/\([^()]*\)$/,"");else if(law==="oap"&&/\.\d+$/.test(k))k=k.replace(/\.\d+$/,"");else return null}}
+    if(/,(?:para(?:graph)?\.?|rule)[\d.]+$/.test(k))k=k.replace(/,(?:para(?:graph)?\.?|rule)[\d.]+$/,"");   // its section's card
+    else if(/\([^()]*\)$/.test(k))k=k.replace(/\([^()]*\)$/,"");else if(law==="oap"&&/\.\d+$/.test(k))k=k.replace(/\.\d+$/,"");else return null}}
 
 const css=`
 a.cite{color:inherit;text-decoration:underline dotted;text-decoration-color:var(--accent);text-underline-offset:3px;cursor:pointer}
@@ -33,7 +34,7 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 const LAWRX="(OAP|SABS|Statutory Accident Benefits|Reg(?:ulation)?\\.?\\s?668|Fault Determination Rules|RIB Act|Registered Insurance Brokers Act|Reg(?:ulation)?\\.?\\s?991|By-?Laws?)";
 const RX=new RegExp(LAWRX+
   "|\\b(Sections?)\\s+(\\d)\\b(?:\\s*(?:to|and|–|-)\\s*(\\d)\\b)?"+
-  "|\\b(?:ss?\\.|subsection|section)\\s*(\\d+(?:\\.\\d+)*)((?:\\s?\\([0-9a-z.]+\\))*)"+
+  "|\\b(?:ss?\\.|subsection|section)\\s*(\\d+(?:\\.\\d+)*)((?:\\s?\\([0-9a-z.]+\\))*(?:,?\\s*(?:para(?:graph)?\\.?|rule)\\s*\\d+(?:\\.\\d+)?\\b)?)"+   // "s. 14, para. 5" keeps its para (the law view lights that rule)
   "|(?<![\\d$.,\\w])(\\d\\.\\d{1,2}(?:\\.\\d{1,2})?)(?![\\d%]|\\s?(?:minutes|seconds|hours|%|percent))((?:\\s?\\([0-9a-z.]+\\))*)","gi");
 const lawOf=t=>/^OAP/i.test(t)?"oap":/SABS|Statutory/i.test(t)?"sabs":/668|Fault/i.test(t)?"fdr":/RIB Act|Registered/i.test(t)?"rib":/991/.test(t)?"reg991":"bylaw";
 const SKIP="a,button,select,option,textarea,script,style,svg,abbr .abx,.abx,.cite,.citepop,[data-nocite],h1,h2,h3,summary";
