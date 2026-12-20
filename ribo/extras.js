@@ -219,7 +219,7 @@ function chunksOf(t){const parts=t.match(/[^.!?;]+[.!?;]*["')]?\s*/g)||[t];const
 function splitLong(s){if(s.length<=230)return[s];const out=[];let cur="";s.split(/(?<=,)\s+/).forEach(p=>{if(cur&&(cur+" "+p).length>200){out.push(cur);cur=p}else cur=cur?cur+" "+p:p});if(cur)out.push(cur);return out}
 const visible=el=>!!(el&&el.isConnected&&el.getClientRects().length);
 function svgText(el){const svg=el.matches("svg")?el:el.querySelector("svg"),host=el.querySelector("[role=img]")||svg;let t="";
-  if(svg){const ti=svg.querySelector("title"),de=svg.querySelector("desc");t=[ti&&ti.textContent,de&&de.textContent].filter(Boolean).join(". ")}
+  if(svg){const ti=svg.querySelector("title"),de=svg.querySelector("desc");t=[ti?ti.textContent:svg.getAttribute("aria-label"),de&&de.textContent].filter(Boolean).join(". ")}
   if(!t&&host)t=host.getAttribute("aria-label")||"";
   if(!t&&svg)t="The picture shows: "+[...svg.querySelectorAll("text")].map(x=>x.textContent.trim()).filter(Boolean).join(", ").slice(0,300);
   return t}

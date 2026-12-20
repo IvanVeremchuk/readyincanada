@@ -92,6 +92,7 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 .diagram .retro{stroke:var(--bad);stroke-width:2.5;stroke-dasharray:5 4}
 .diagram .okt{fill:var(--ok);font:700 14px var(--body)}
 .diagram .node{fill:var(--paper);stroke:var(--ink);stroke-width:2} .diagram .node2{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+.diagram .fbx{fill:transparent;stroke:var(--line);stroke-width:1.5}
 .diagram .arrl{stroke:var(--ink);stroke-width:2} .diagram .ahd{fill:var(--ink)}
 .split{display:flex;min-height:38px;border-radius:8px;overflow:hidden;font:700 14px var(--body)}
 .split span{display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 6px;color:var(--card);min-width:0}
@@ -906,8 +907,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <div class="onemin"><h4>In one minute</h4><ul><li>The OAP 1 is the same policy for every Ontario car. It is split into numbered Sections. Sections 3 to 7 are the coverages: 3 Liability, 4 Accident Benefits, 5 Uninsured Automobile, 6 DCPD, 7 your own car.</li><li>DCPD pays your car for the part you didn't cause.</li><li>Fault (who caused it, in %) comes from the Fault Determination Rules: pictures of common crashes, set in a regulation. Example: the car that hits the car in front from behind (rear-ends it) is 100% at fault.</li><li>Since July 1, 2026 only medical, rehab and attendant care (paying someone to look after you) benefits are mandatory (every policy must have them).</li></ul></div>
 <h4 class="figt">Which section pays for what</h4>
     <div class="diagram">
-      <svg viewBox="0 0 400 230" role="img" xmlns="http://www.w3.org/2000/svg">
-        <title>Ontario Automobile Policy sections 3 to 7</title>
+      <svg viewBox="0 0 400 230" role="img" aria-label="Ontario Automobile Policy sections 3 to 7" xmlns="http://www.w3.org/2000/svg">
         <desc>Your car has sections 4, 6 and 7. The other driver and a pedestrian are section 3. An uninsured or hit and run car is section 5.</desc>
         <line x1="6" y1="186" x2="394" y2="186" class="ln"/>
         <path d="M14 168 L30 140 L112 134 L144 152 L166 154 L166 174 L14 174 Z" class="car1"/>
@@ -1089,8 +1089,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <div class="onemin"><h4>In one minute</h4><ul><li>Coverages A–D are property (your home and things), E–H are liability (injury or damage to others).</li><li>Basic, broad, comprehensive = how many perils are covered.</li><li>Sewer, overland and ground water need endorsements (add-ons that change the policy).</li><li>Co-insurance: insure your home for too little and the insurer pays only part of a loss (example below).</li></ul></div>
 <h4 class="figt">Coverages A to H: who pays for what</h4>
     <div class="diagram">
-      <svg viewBox="0 0 400 250" role="img" xmlns="http://www.w3.org/2000/svg">
-        <title>Home insurance coverages A to H</title>
+      <svg viewBox="0 0 400 250" role="img" aria-label="Home insurance coverages A to H" xmlns="http://www.w3.org/2000/svg">
         <desc>The house is Coverage A, the detached garage and fence are B, belongings inside are C, a hotel stay after a fire is D, and an injured guest is E and F.</desc>
         <line x1="4" y1="226" x2="396" y2="226" class="ln"/>
         <rect x="8" y="96" width="62" height="130" class="bld2"/>
@@ -1138,8 +1137,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 
     <h4 class="figt">Water damage: covered or not?</h4>
     <div class="diagram">
-      <svg viewBox="0 0 400 230" role="img" xmlns="http://www.w3.org/2000/svg">
-        <title>Four kinds of water damage to a house</title>
+      <svg viewBox="0 0 400 230" role="img" aria-label="Four kinds of water damage to a house" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="150" width="400" height="80" class="soil"/>
         <rect x="70" y="60" width="200" height="90" class="bld"/><polygon points="58,60 170,14 282,60" class="roof"/>
         <rect x="70" y="150" width="200" height="56" class="bsmt"/>
@@ -1255,34 +1253,34 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 
     <h4 class="figt">Occurrence vs claims-made</h4>
     <div class="diagram">
-      <svg viewBox="0 0 400 220" role="img" xmlns="http://www.w3.org/2000/svg">
-        <title>Occurrence versus claims-made</title>
+      <svg viewBox="0 0 400 232" role="img" aria-label="Occurrence versus claims-made" xmlns="http://www.w3.org/2000/svg">
         <desc>Occurrence covers injury that happens during the policy, even if the claim comes later. Claims-made covers claims made during the policy, for work after the retroactive date.</desc>
+        <g data-box="Occurrence"><rect x="2" y="3" width="396" height="106" rx="10" class="fbx"/>
         <text x="8" y="22" class="lbl">Occurrence</text>
         <line x1="8" y1="62" x2="392" y2="62" class="ln"/>
         <rect x="70" y="52" width="150" height="20" rx="6" class="period"/><text x="145" y="44" class="ptxt" text-anchor="middle">policy year</text>
         <g class="evt"><circle cx="120" cy="62" r="7"/></g><text x="120" y="100" class="sub" text-anchor="middle">injury</text>
         <g class="evt2"><circle cx="330" cy="62" r="7"/></g><text x="330" y="100" class="sub" text-anchor="middle">claim (years later)</text>
-        <text x="392" y="22" class="okt" text-anchor="end">✓ covered</text>
+        <text x="392" y="22" class="okt" text-anchor="end">✓ covered</text></g>
+        <g data-box="Claims-made"><rect x="2" y="115" width="396" height="115" rx="10" class="fbx"/>
         <text x="8" y="134" class="lbl">Claims-made</text>
         <line x1="8" y1="174" x2="392" y2="174" class="ln"/>
-        <line x1="40" y1="148" x2="40" y2="200" class="retro"/><text x="40" y="216" class="sub" text-anchor="middle">retro date</text>
         <rect x="230" y="164" width="150" height="20" rx="6" class="period"/><text x="305" y="156" class="ptxt" text-anchor="middle">policy year</text>
-        <g class="evt"><circle cx="110" cy="174" r="7"/></g><text x="110" y="212" class="sub" text-anchor="middle">work done</text>
+        <g class="evt"><circle cx="118" cy="174" r="7"/></g><text x="118" y="212" class="sub" text-anchor="middle">work done</text>
         <g class="evt2"><circle cx="280" cy="174" r="7"/></g><text x="280" y="212" class="sub" text-anchor="middle">claim</text>
-        <text x="392" y="134" class="okt" text-anchor="end">✓ if claim in policy year</text>
+        <text x="392" y="134" class="okt" text-anchor="end">✓ if claim in policy year</text></g>
+        <g data-box="retro date"><rect x="5" y="143" width="71" height="82" rx="8" class="fbx"/><line x1="40" y1="148" x2="40" y2="200" class="retro"/><text x="40" y="216" class="sub" text-anchor="middle">retro date</text></g>
       </svg>
     </div>
     <p class="cap">Retiring on a claims-made policy? Buy an <b>extended reporting period</b> ("tail"). Work before the retro date isn't covered.</p>
 
     <h4 class="figt">Surety bond: three parties</h4>
     <div class="diagram">
-      <svg viewBox="0 0 400 210" role="img" xmlns="http://www.w3.org/2000/svg">
-        <title>Surety bond: principal, obligee and surety</title>
+      <svg viewBox="0 0 400 210" role="img" aria-label="Surety bond: principal, obligee and surety" xmlns="http://www.w3.org/2000/svg">
         <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" class="ahd"/></marker></defs>
-        <rect x="8" y="140" width="128" height="52" rx="10" class="node"/><text x="72" y="163" class="lbl" text-anchor="middle">Principal</text><text x="72" y="181" class="sub" text-anchor="middle">contractor</text>
-        <rect x="264" y="140" width="128" height="52" rx="10" class="node"/><text x="328" y="163" class="lbl" text-anchor="middle">Obligee</text><text x="328" y="181" class="sub" text-anchor="middle">city / owner</text>
-        <rect x="136" y="10" width="128" height="52" rx="10" class="node2"/><text x="200" y="33" class="lbl" text-anchor="middle">Surety</text><text x="200" y="51" class="sub" text-anchor="middle">bond company</text>
+        <g data-box="Principal"><rect x="8" y="140" width="128" height="52" rx="10" class="node"/><text x="72" y="163" class="lbl" text-anchor="middle">Principal</text><text x="72" y="181" class="sub" text-anchor="middle">contractor</text></g>
+        <g data-box="Obligee"><rect x="264" y="140" width="128" height="52" rx="10" class="node"/><text x="328" y="163" class="lbl" text-anchor="middle">Obligee</text><text x="328" y="181" class="sub" text-anchor="middle">city / owner</text></g>
+        <g data-box="Surety"><rect x="136" y="10" width="128" height="52" rx="10" class="node2"/><text x="200" y="33" class="lbl" text-anchor="middle">Surety</text><text x="200" y="51" class="sub" text-anchor="middle">bond company</text></g>
         <line x1="138" y1="166" x2="260" y2="166" class="arrl" marker-end="url(#ah2)"/><text x="200" y="158" class="sub" text-anchor="middle">promises the work</text>
         <line x1="236" y1="64" x2="300" y2="136" class="arrl" marker-end="url(#ah2)"/><text x="300" y="100" class="sub">guarantees</text>
         <line x1="100" y1="136" x2="164" y2="64" class="arrl" marker-end="url(#ah2)"/><text x="12" y="100" class="sub">repays if surety pays</text>
@@ -1436,9 +1434,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 
     <h3 id="fig-car">Which section pays for what</h3>
     <div class="diagram">
-      <svg viewBox="0 0 400 230" role="img" aria-labelledby="carT carD" xmlns="http://www.w3.org/2000/svg">
-        <title id="carT">Ontario Automobile Policy sections 3 to 7</title>
-        <desc id="carD">Your car has sections 4, 6 and 7. The other driver and a pedestrian are section 3. An uninsured or hit and run car is section 5.</desc>
+      <svg viewBox="0 0 400 230" role="img" aria-label="Ontario Automobile Policy sections 3 to 7" xmlns="http://www.w3.org/2000/svg">
+        <desc>Your car has sections 4, 6 and 7. The other driver and a pedestrian are section 3. An uninsured or hit and run car is section 5.</desc>
         <line x1="6" y1="186" x2="394" y2="186" class="ln"/>
         <path d="M14 168 L30 140 L112 134 L144 152 L166 154 L166 174 L14 174 Z" class="car1"/>
         <circle cx="42" cy="176" r="12" class="wheel"/><circle cx="136" cy="176" r="12" class="wheel"/>
@@ -1505,9 +1502,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 
     <h3 id="fig-house">Coverages A to H: who pays for what</h3>
     <div class="diagram">
-      <svg viewBox="0 0 400 250" role="img" aria-labelledby="houseT houseD" xmlns="http://www.w3.org/2000/svg">
-        <title id="houseT">Home insurance coverages A to H</title>
-        <desc id="houseD">The house is Coverage A, the detached garage and fence are B, belongings inside are C, a hotel stay after a fire is D, and an injured guest is E and F.</desc>
+      <svg viewBox="0 0 400 250" role="img" aria-label="Home insurance coverages A to H" xmlns="http://www.w3.org/2000/svg">
+        <desc>The house is Coverage A, the detached garage and fence are B, belongings inside are C, a hotel stay after a fire is D, and an injured guest is E and F.</desc>
         <line x1="4" y1="226" x2="396" y2="226" class="ln"/>
         <rect x="8" y="96" width="62" height="130" class="bld2"/>
         <g class="win"><rect x="18" y="108" width="14" height="14"/><rect x="46" y="108" width="14" height="14"/><rect x="18" y="134" width="14" height="14"/><rect x="46" y="134" width="14" height="14"/><rect x="18" y="160" width="14" height="14"/><rect x="46" y="160" width="14" height="14"/></g>
@@ -1554,8 +1550,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 
     <h3 id="fig-water">Water damage: covered or not?</h3>
     <div class="diagram">
-      <svg viewBox="0 0 400 230" role="img" aria-labelledby="waterT" xmlns="http://www.w3.org/2000/svg">
-        <title id="waterT">Four kinds of water damage to a house</title>
+      <svg viewBox="0 0 400 230" role="img" aria-label="Four kinds of water damage to a house" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="150" width="400" height="80" class="soil"/>
         <rect x="70" y="60" width="200" height="90" class="bld"/><polygon points="58,60 170,14 282,60" class="roof"/>
         <rect x="70" y="150" width="200" height="56" class="bsmt"/>
@@ -1628,34 +1623,34 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 
     <h3 id="fig-claims">Occurrence vs claims-made</h3>
     <div class="diagram">
-      <svg viewBox="0 0 400 220" role="img" aria-labelledby="ocT ocD" xmlns="http://www.w3.org/2000/svg">
-        <title id="ocT">Occurrence versus claims-made</title>
-        <desc id="ocD">Occurrence covers injury that happens during the policy, even if the claim comes later. Claims-made covers claims made during the policy, for work after the retroactive date.</desc>
+      <svg viewBox="0 0 400 232" role="img" aria-label="Occurrence versus claims-made" xmlns="http://www.w3.org/2000/svg">
+        <desc>Occurrence covers injury that happens during the policy, even if the claim comes later. Claims-made covers claims made during the policy, for work after the retroactive date.</desc>
+        <g data-box="Occurrence"><rect x="2" y="3" width="396" height="106" rx="10" class="fbx"/>
         <text x="8" y="22" class="lbl">Occurrence</text>
         <line x1="8" y1="62" x2="392" y2="62" class="ln"/>
         <rect x="70" y="52" width="150" height="20" rx="6" class="period"/><text x="145" y="44" class="ptxt" text-anchor="middle">policy year</text>
         <g class="evt"><circle cx="120" cy="62" r="7"/></g><text x="120" y="100" class="sub" text-anchor="middle">injury</text>
         <g class="evt2"><circle cx="330" cy="62" r="7"/></g><text x="330" y="100" class="sub" text-anchor="middle">claim (years later)</text>
-        <text x="392" y="22" class="okt" text-anchor="end">✓ covered</text>
+        <text x="392" y="22" class="okt" text-anchor="end">✓ covered</text></g>
+        <g data-box="Claims-made"><rect x="2" y="115" width="396" height="115" rx="10" class="fbx"/>
         <text x="8" y="134" class="lbl">Claims-made</text>
         <line x1="8" y1="174" x2="392" y2="174" class="ln"/>
-        <line x1="40" y1="148" x2="40" y2="200" class="retro"/><text x="40" y="216" class="sub" text-anchor="middle">retro date</text>
         <rect x="230" y="164" width="150" height="20" rx="6" class="period"/><text x="305" y="156" class="ptxt" text-anchor="middle">policy year</text>
-        <g class="evt"><circle cx="110" cy="174" r="7"/></g><text x="110" y="212" class="sub" text-anchor="middle">work done</text>
+        <g class="evt"><circle cx="118" cy="174" r="7"/></g><text x="118" y="212" class="sub" text-anchor="middle">work done</text>
         <g class="evt2"><circle cx="280" cy="174" r="7"/></g><text x="280" y="212" class="sub" text-anchor="middle">claim</text>
-        <text x="392" y="134" class="okt" text-anchor="end">✓ if claim in policy year</text>
+        <text x="392" y="134" class="okt" text-anchor="end">✓ if claim in policy year</text></g>
+        <g data-box="retro date"><rect x="5" y="143" width="71" height="82" rx="8" class="fbx"/><line x1="40" y1="148" x2="40" y2="200" class="retro"/><text x="40" y="216" class="sub" text-anchor="middle">retro date</text></g>
       </svg>
     </div>
     <p class="cap">Retiring on a claims-made policy? Buy an <b>extended reporting period</b> ("tail"). Work before the retro date isn't covered.</p>
 
     <h3 id="fig-bond">Surety bond: three parties</h3>
     <div class="diagram">
-      <svg viewBox="0 0 400 210" role="img" aria-labelledby="bondT" xmlns="http://www.w3.org/2000/svg">
-        <title id="bondT">Surety bond: principal, obligee and surety</title>
+      <svg viewBox="0 0 400 210" role="img" aria-label="Surety bond: principal, obligee and surety" xmlns="http://www.w3.org/2000/svg">
         <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" class="ahd"/></marker></defs>
-        <rect x="8" y="140" width="128" height="52" rx="10" class="node"/><text x="72" y="163" class="lbl" text-anchor="middle">Principal</text><text x="72" y="181" class="sub" text-anchor="middle">contractor</text>
-        <rect x="264" y="140" width="128" height="52" rx="10" class="node"/><text x="328" y="163" class="lbl" text-anchor="middle">Obligee</text><text x="328" y="181" class="sub" text-anchor="middle">city / owner</text>
-        <rect x="136" y="10" width="128" height="52" rx="10" class="node2"/><text x="200" y="33" class="lbl" text-anchor="middle">Surety</text><text x="200" y="51" class="sub" text-anchor="middle">bond company</text>
+        <g data-box="Principal"><rect x="8" y="140" width="128" height="52" rx="10" class="node"/><text x="72" y="163" class="lbl" text-anchor="middle">Principal</text><text x="72" y="181" class="sub" text-anchor="middle">contractor</text></g>
+        <g data-box="Obligee"><rect x="264" y="140" width="128" height="52" rx="10" class="node"/><text x="328" y="163" class="lbl" text-anchor="middle">Obligee</text><text x="328" y="181" class="sub" text-anchor="middle">city / owner</text></g>
+        <g data-box="Surety"><rect x="136" y="10" width="128" height="52" rx="10" class="node2"/><text x="200" y="33" class="lbl" text-anchor="middle">Surety</text><text x="200" y="51" class="sub" text-anchor="middle">bond company</text></g>
         <line x1="138" y1="166" x2="260" y2="166" class="arrl" marker-end="url(#ah)"/><text x="200" y="158" class="sub" text-anchor="middle">promises the work</text>
         <line x1="236" y1="64" x2="300" y2="136" class="arrl" marker-end="url(#ah)"/><text x="300" y="100" class="sub">guarantees</text>
         <line x1="100" y1="136" x2="164" y2="64" class="arrl" marker-end="url(#ah)"/><text x="12" y="100" class="sub">repays if surety pays</text>
@@ -3011,7 +3006,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 </script>
 <script src="topics.js?v=32"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=28"></script>
+<script src="extras.js?v=29"></script>
 <script src="side.js?v=18"></script>
 <script src="opcf.js?v=11"></script>
 <script src="source.js?v=21"></script>
@@ -3029,7 +3024,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="think.js?v=13"></script>
 <script src="hard.js?v=2"></script>
 <script src="gloss.js?v=9"></script>
-<script src="figmap.js?v=2"></script>
+<script src="figmap.js?v=3"></script>
 <script src="steps.js?v=16"></script>
 <script src="quarters.js?v=2"></script>
 <script src="concepts.js?v=24"></script>

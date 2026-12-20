@@ -4482,6 +4482,60 @@ const FEATURES = {
     if (r.sw > r.iw + 1) bad(`sideways scroll ${r.sw}/${r.iw}`);
   },
 
+  // task 391: a learner pointed at Surety, then at Obligee, and read the same line twice; the ring crossed the box's second line, only the word
+  // reacted, the browser's grey tooltip lay over the picture, and the glowing word was hard to read in dark mode. In every "Where this fits"
+  // picture: boxes with different names never show the same meaning; the ring never touches a text line; no svg <title> and no title attribute;
+  // the whole box reacts (its words, its edge); its words keep 4.5:1 contrast, at rest, glowing and picked, light and dark.
+  "Where this fits pictures: each box its own meaning, a ring clear of the words, no browser tooltip (task 391)": async (p, s, bad) => {
+    await go(p, "#practice");
+    for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme }); await W(250);
+      const r = await p.evaluate(async () => { const out = { pics: 0, boxes: 0, bad: [] }, seen = new Set(), wait = () => new Promise(ok => setTimeout(ok, 260));
+        const cv = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+        const over = (cols) => { cv.globalAlpha = 1; cv.clearRect(0, 0, 1, 1); cols.forEach(c => { cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); }); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+        const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+        const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+        const bgs = e => { const a = []; for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x); if (x.matches("g[data-box]")) a.unshift(getComputedStyle(x.querySelector("rect")).fill); else if (!(x instanceof SVGElement)) a.unshift(c.backgroundColor); } return a; };
+        for (const q of Q.concat(MQ)) { if (!ruleFor(q)) continue;
+          const host = document.createElement("div"); host.className = "qcard"; host.style.cssText = "position:relative;z-index:9999"; document.querySelector("#quiz").appendChild(host); figSeen.clear(); addFigLink(host, q, false);
+          const f = host.querySelector(".qfig"), t = f && f.querySelector(".figt").textContent.trim(); if (!f || seen.has(t)) { host.remove(); continue; } seen.add(t); out.pics++;
+          const say = m => out.bad.push(`${t}: ${m}`), tt = [...f.querySelectorAll("svg title,[title]")]; if (tt.length || f.closest("[title]")) say("a browser tooltip: " + (tt[0] || f).outerHTML.slice(0, 60));
+          f.querySelectorAll("svg:not([aria-hidden=true])").forEach(v => { if (!v.getAttribute("aria-label")) say("a picture with no name for a screen reader"); if (v.querySelector(".fmk") && v.getAttribute("role") !== "group") say("buttons inside role=img"); });
+          const ps = [...f.querySelectorAll(".fmk")], nm = x => x.dataset.box || (x.querySelector("b") || x).textContent.replace(/[\s\u00ad]+/g, m => m.includes(" ") ? " " : "").trim(), by = new Map(); out.boxes += ps.length;
+          const lines = () => { const w = document.createTreeWalker(f, NodeFilter.SHOW_TEXT), a = []; let n; while ((n = w.nextNode())) { if (!n.nodeValue.trim() || n.parentElement.closest(".figdef,.fighint,desc,style")) continue;
+              const g = document.createRange(); g.selectNodeContents(n); [...g.getClientRects()].forEach(b => { if (b.width > 1) { const h = Math.max(0, (b.height - 1.05 * parseFloat(getComputedStyle(n.parentElement).fontSize) * (n.parentElement instanceof SVGElement ? f.querySelector("svg").getBoundingClientRect().width / 400 : 1)) / 2); a.push({ t: n.nodeValue.trim(), l: b.left, r: b.right, top: b.top + h, b: b.bottom - h }); } }); } return a; };
+          const words = (x, state) => { const w = document.createTreeWalker(x, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue; const e = n.parentElement, c = getComputedStyle(e), k = ratio(over([...bgs(e), e instanceof SVGElement ? c.fill : c.color]), over(bgs(e)));
+              if (k < 4.5 && !(e instanceof SVGElement && e.previousElementSibling && e.previousElementSibling.matches(".period"))) say(`"${n.nodeValue.trim().slice(0, 24)}" ${state}: contrast ${k.toFixed(1)}`); } };
+          ps.forEach(x => words(x, x.classList.contains("fon") ? "glowing" : "at rest"));
+          for (const x of ps) { x.scrollIntoView({ block: "center", behavior: "instant" });
+            const svg = x.matches("g"), box = svg ? x.querySelector("rect") : x, b = box.getBoundingClientRect();
+            // the whole box is the target: its middle, just inside each edge, and each of its text lines
+            const pts = [[b.left + b.width / 2, b.top + 4], [b.left + 5, b.top + b.height / 2], [b.right - 5, b.top + b.height / 2], [b.left + b.width / 2, b.bottom - 4]].concat([...x.querySelectorAll("text")].map(e => { const c = e.getBoundingClientRect(); return [c.left + c.width / 2, c.top + c.height / 2]; }));
+            const miss = pts.filter(([l, y]) => { const e = document.elementFromPoint(l, y), k = e && e.closest(".fmk"); return k !== x && !(k && svg && k.matches("g")); }); if (miss.length) say(`${nm(x)}: ${miss.length} of ${pts.length} points on the box do not react`);
+            x.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); await wait();
+            const def = f.querySelector(".figdef").textContent, n = nm(x); for (const [m, d] of by) if (m !== n && d.replace(/^[^:]*: /, "") === def.replace(/^[^:]*: /, "")) say(`${m} and ${n} show the same meaning`); by.set(n, def); if (!def) say(n + " shows no meaning");
+            const cs = getComputedStyle(box), wd = parseFloat(svg ? cs.strokeWidth : cs.outlineWidth), off = svg ? -wd / 2 : parseFloat(cs.outlineOffset); if (!(wd >= 3)) say(n + ": no ring when picked");
+            const z = box.getBoundingClientRect(), geo = svg && cs.vectorEffect === "non-scaling-stroke" ? 0 : 0, I = { l: z.left - off - geo, r: z.right + off, top: z.top - off, b: z.bottom + off }, O = { l: I.l - wd, r: I.r + wd, top: I.top - wd, b: I.b + wd };
+            lines().forEach(L => { const hit = L.l < O.r - .5 && L.r > O.l + .5 && L.top < O.b - .5 && L.b > O.top + .5, inside = L.l >= I.l - .5 && L.r <= I.r + .5 && L.top >= I.top - .5 && L.b <= I.b + .5; if (hit && !inside) say(`the ring on ${n} touches "${L.t.slice(0, 24)}"`); });
+            words(x, "picked"); x.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); }
+          if (document.documentElement.scrollWidth > innerWidth + 1) say("sideways scroll"); host.remove(); }
+        return out; });
+      [...new Set(r.bad)].slice(0, 12).forEach(m => bad(`${scheme}: ${m}`)); if (r.pics < 18 || r.boxes < 60) bad(`${scheme}: only ${r.pics} pictures and ${r.boxes} boxes checked`);
+      console.log(`      ${scheme}: ${r.pics} pictures, ${r.boxes} boxes, ${new Set(r.bad).size} faults`); }
+    await p.emulateMedia({ colorScheme: null });
+    // the learner's own steps on the surety picture, with a real mouse, finger and keyboard; and the glow: on the box the question asks about, on none when it names them all
+    const show = re => p.evaluate(src => { const q = Q.concat(MQ).find(q => new RegExp(src).test(q.q) && ruleFor(q)); if (!q) return false; topic = "all"; deck = [q]; i = 0; right = 0; answered = false; figSeen.clear(); render(); document.querySelectorAll("#quiz .opts .opt")[q.a].click(); return true; }, re);
+    const glow = () => p.evaluate(() => [...document.querySelectorAll("#quiz .qfig .fmk.fon")].map(x => x.dataset.box || x.textContent.trim()).join());
+    if (!await show("^A surety bond involves three parties")) return bad("no three-parties question"); await W(700);
+    const g0 = await glow(); if (g0) bad(`a question that names all three parties glows ${g0}`);
+    const WANT = { Principal: /^Principal: Promises to do the work/, Obligee: /^Obligee: Is protected if the work isn't done/, Surety: /^Surety: The bond company\. It guarantees the work/ };
+    const def = () => p.evaluate(() => { const d = document.querySelector("#quiz .qfig .figdef"); return d && !d.hidden ? d.textContent : ""; });
+    for (const [n, re] of Object.entries(WANT)) { const at = await p.evaluate(n => { const g = document.querySelector(`#quiz .qfig g[data-box="${n}"]`); if (!g) return null; g.scrollIntoView({ block: "center", behavior: "instant" }); const b = g.querySelectorAll("text")[1].getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, n);
+      if (!at) { bad("no box " + n); continue; }
+      if (isPhone(s)) await p.touchscreen.tap(at.x, at.y); else { await p.mouse.move(2, 2); await p.mouse.move(at.x, at.y, { steps: 3 }); } await W(300);
+      const d = await def(); if (!re.test(d)) bad(`${n}, pointed at on its second line, shows "${d.slice(0, 60)}"`); }
+    if (!isPhone(s)) { await p.mouse.move(2, 2); await W(150); await p.focus('#quiz .qfig g[data-box="Obligee"]'); await p.keyboard.press("Enter"); await W(200); if (!WANT.Obligee.test(await def())) bad("Enter on Obligee shows no meaning"); await p.keyboard.press("Enter"); await W(150); if (await def()) bad("Enter again does not close it"); }
+    for (const [re, want] of [["who is the obligee\\?$", "Obligee"], ["written on an OCCURRENCE form responds when", "Occurrence"], ["^Which of these is a 'peril'", "Peril"], ["^A 'broad form' homeowners policy typically insures", "Broad"]]) { if (!await show(re)) { bad("no question " + re); continue; } await W(500); const g = await glow(); if (!g.startsWith(want)) bad(`"${re}" glows "${g.slice(0, 30)}", not ${want}`); }
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
@@ -4661,7 +4715,7 @@ const FEATURES = {
         if (ps.length) out.with++; else out.none.push(t);
         if (ps.some(x => x.closest(".vote,.cap,.srcbtn,.acts,.path,.figt"))) out.bad.push(t + ": a button in the caption, vote or source");
         const ck = x => x.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-        ps.forEach(x => { ck(x); const d = f.querySelector(".figdef"); if (d.hidden || !GLOSSARY.all().some(e => d.textContent === e.name + ": " + e.meaning)) out.bad.push(t + ": " + x.textContent.trim().slice(0, 30) + " shows no glossary line"); ck(x); });
+        ps.forEach(x => { ck(x); const d = f.querySelector(".figdef"); if (d.hidden || !GLOSSARY.all().concat(FIGMAP.own()).some(e => d.textContent === e.name + ": " + e.meaning)) out.bad.push(t + ": " + x.textContent.trim().slice(0, 30) + " shows no glossary line"); ck(x); });
         host.remove(); }
       return out; });
     all.bad.slice(0, 6).forEach(m => bad(m));
