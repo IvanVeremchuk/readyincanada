@@ -76,7 +76,7 @@ function burden(q){const t=q.q+" "+q.o[q.a];if(!/named perils?/i.test(t)||!/all 
 /* Fault Determination Rules: the crash of the rule the question's own source cites (laws/fdr.js draws it), shown only when the
    question's answer agrees with that rule's split: "A 25%, B 75%", or a dollar key the DC-PD sum gives, or a 50/50 rule. */
 const SKETCH=sec=>typeof window.FDR_SKETCH==="function"?window.FDR_SKETCH(sec):null;
-const PAIR={"10 (5)":"10 (6)","10 (6)":"10 (5)"};   // the same overtaking crash at an intersection (25/75) and at a driveway (50/50)
+const PAIR={"10 (5)":"10 (6)","10 (6)":"10 (5)","17 (1)":"17 (2)","17 (2)":"17 (1)"};   // task 374e: parked vs illegally stopped outside a town   // the same overtaking crash at an intersection (25/75) and at a driveway (50/50)
 /* task 199: the rules a source names, in order: "s. 8", "s. 10 (5)", "s. 19 (a)" (6 to 19, the rules drawn as crashes); never OAP 1's "s. 6.4.2" */
 const fdrRules=t=>{const out=[];for(const m of String(t||"").matchAll(/\bss?\.\s*(\d{1,2})(?:\s*\(\s*(\d+|[a-z])\s*\))?(?!\.?\d)/g)){if(+m[1]<6||+m[1]>19)continue;const r=m[1]+(m[2]?" ("+m[2]+")":"");if(!out.includes(r))out.push(r)}return out};
 const sameRule=(a,b)=>String(a).replace(/\s+/g,"")===String(b).replace(/\s+/g,"");
@@ -223,7 +223,8 @@ const CAP={burden:"",fdr:"The crash of the rule this question's source cites (Re
 function stepsEl(q,pick){const S=window.STEPS;if(!S||!q||!q.q)return null;
   const id=typeof qid==="function"?qid(q.q):"",po=pick!=null&&pick!==q.a?q.o[pick]:null,M=window.MATHSTEPS&&MATHSTEPS[id],P=window.PROCSTEPS&&PROCSTEPS[id];
   const tidy=w=>{w=String(w).trim();return w.charAt(0).toUpperCase()+w.slice(1)+(/[.!?]$/.test(w)?"":".")};
-  const d=parse(q);if(d){const w=po&&M&&M.wrongWhy&&M.wrongWhy[po],e=S.typed(d,q,w?`Your pick, ${po}: ${tidy(w)}`:null);if(e)return [d.kind,e]}
+  const d=parse(q);if(d){const w=po&&M&&M.wrongWhy&&M.wrongWhy[po];if(po&&d.kind==="fdr"&&d.pair)d.pkPair=Object.keys(d.pair.f).map(k=>`${k} ${d.pair.f[k]}%`).join(", ")===po.replace(/\s+/g," ").trim();
+    const e=S.typed(d,q,w?`Your pick, ${po}: ${tidy(w)}`:S.pickSeg?S.pickSeg(q,po):null);if(e)return [d.kind,e]}   // task 374e: else the question's own why-not line
   if(M){const e=S.fromData(M,po);if(e)return ["steps",e]}
   if(P){const e=S.fromProcess(P,po,q);if(e)return ["process",e]}
   const c=S.calParse(q);if(c){if(c.np&&po)c.npPk=S.npPick(po);const e=S.typed(c,q,c.np&&po?S.npWhy(q,po):null);if(e)return ["cal",e]}

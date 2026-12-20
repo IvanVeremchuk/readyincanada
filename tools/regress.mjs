@@ -4523,6 +4523,27 @@ const FEATURES = {
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 
+  // task 374e: item 12 on task 357's crash picture and every typed picture: a wrong pick gets its own why-not line in the coral box; when the
+  // pick is the split of the related rule the fault picture compares (s. 17 (1), parked: A 0%, B 100%), that rule's step is ringed coral.
+  "Wrong pick in coral on fault-rule and other typed pictures (task 374e)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const all = Q.concat(MQ), out = [], CORAL = /224, 108, 82/, q = all.find(q => qid(q.q) === "e89n3s"); if (!q) return ["e89n3s: question not found"];
+      const look = (q, k) => { const f = PICS.figure(q, k); if (!f) return null; document.body.appendChild(f); const w = f.querySelector(".sp .spw"), svgs = [...f.querySelectorAll(".sp .spsvg")];
+        const o = { kind: f.dataset.kind, why: w ? w.textContent : "", coral: !!w && CORAL.test(getComputedStyle(w).borderLeftColor),
+          ringed: svgs.map(c => c.classList.contains("spwk") && CORAL.test(getComputedStyle(c).boxShadow)), anyRing: svgs.some(c => c.classList.contains("spwk")) }; f.remove(); return o; };
+      const ok = look(q, q.a); if (!ok || ok.kind !== "fdr") return [`e89n3s: picture ${ok ? ok.kind : "none"}, not fdr`];
+      if (ok.why || ok.anyRing) out.push("a right pick gets a pick line or a ringed step");
+      q.o.forEach((o, k) => { if (k === q.a) return; const w = look(q, k);
+        if (!w.why.startsWith("Your pick: “" + o + "”") || !w.coral) out.push(`${o}: line "${w.why.slice(0, 50)}", coral box ${w.coral}`);
+        const parked = o === "A 0%, B 100%"; if (parked ? !w.ringed[1] : w.anyRing) out.push(`${o}: the s. 17 (1) step ringed in coral ${JSON.stringify(w.ringed)}, want ${parked}`); });
+      // other typed pictures (fault rules, co-insurance, refunds...): a wrong pick with its own why-not line, and no line in the step data, shows it
+      let seen = 0; const kinds = new Set(); for (const tq of all) { if (seen >= 8 || qid(tq.q) === "e89n3s") continue; const d = PICS.parse(tq), m = MATHSTEPS[qid(tq.q)]; if (!d) continue;
+        const k = tq.o.findIndex((o, j) => j !== tq.a && STEPS.pickSeg(tq, j) && !(m && m.wrongWhy && m.wrongWhy[o])); if (k < 0) continue; const w = look(tq, k); if (!w || !w.kind) continue; seen++; kinds.add(w.kind);
+        if (w.why !== STEPS.pickSeg(tq, k) || !w.coral) out.push(`${qid(tq.q)} (${w.kind}): the pick line "${w.why.slice(0, 50)}", coral box ${w.coral}`); }
+      if (seen < 3) out.push(`only ${seen} other typed pictures with a why-not line were found`);
+      return out; });
+    r.forEach(bad);
+  },
   // task 374d: item 12 on task 358's year picture: a wrong due day lights its own month in coral (the placement month is ink, not coral),
   // the pick's why-not line in the coral box; a right pick gets neither; process pictures in general get the pick's own line.
   "Wrong pick in coral on the unlicensed-insurer year picture and process pictures (task 374d)": async (p, s, bad) => {

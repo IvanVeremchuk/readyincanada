@@ -27,6 +27,7 @@ const css=`.sp{margin:12px 0 0;background:var(--card);border:1px solid var(--lin
 .sp .spa.fut{opacity:.18}
 .sp .spw{color:var(--ink);font-size:14px;margin:8px 0 0;background:var(--xcard,var(--card));border-left:4px solid #e06c52;border-radius:10px;padding:8px 12px;line-height:1.4}
 .sp .spsvg svg{width:100%;height:auto;display:block}
+.sp .spsvg.spwk{box-shadow:0 0 0 3px #e06c52;border-radius:10px}
 .sp .spf{font:700 13.5px var(--body,system-ui,sans-serif);fill:var(--ink)} .sp .spsvg svg{max-width:420px}
 .sp .spok{display:flex;flex-direction:column;gap:2px;margin:10px 0 0;padding:12px 14px;border-radius:10px;background:#2e8b57;color:#fff}
 .sp .spok b{font:800 20px/1.25 var(--body,system-ui,sans-serif)} .sp .spok span{font-size:14px;opacity:.95}
@@ -192,7 +193,7 @@ burden(){const box=(h,lines,who)=>`<div class="sprow"><div class="spx ${W[who]}"
    answer:"The list is the client's job, the exclusions are the insurer's job."}},
 fdr(d){const st=[{cap:`The rule: s. ${d.sk.s}, ${d.sk.t.charAt(0).toLowerCase()+d.sk.t.slice(1)}`,html:`<div class="spsvg">${d.sk.svg}</div>`},
     {cap:`Fault: ${Object.keys(d.sk.f).map(k=>`${k} ${d.sk.f[k]}%`).join(", ")}`,html:bar(Object.keys(d.sk.f).filter(k=>d.sk.f[k]>0).map((k,i)=>({label:`${k} ${d.sk.f[k]}%`,v:d.sk.f[k],who:k==="A"?"a":"b"})))}];
-  if(d.pair)st.push({cap:`Compare s. ${d.pair.s}, ${d.pair.t.charAt(0).toLowerCase()+d.pair.t.slice(1)}: ${Object.keys(d.pair.f).map(k=>`${k} ${d.pair.f[k]}%`).join(", ")}`,html:`<div class="spsvg">${d.pair.svg}</div>`});
+  if(d.pair)st.push({cap:`Compare s. ${d.pair.s}, ${d.pair.t.charAt(0).toLowerCase()+d.pair.t.slice(1)}: ${Object.keys(d.pair.f).map(k=>`${k} ${d.pair.f[k]}%`).join(", ")}`,html:`<div class="spsvg${d.pkPair?" spwk":""}">${d.pair.svg}</div>`});   // spwk: the wrong pick is this rule's split
   if(d.bar)T.fault(d.bar).steps.slice(1).forEach(s=>st.push(s));
   return {steps:st}}
 };
