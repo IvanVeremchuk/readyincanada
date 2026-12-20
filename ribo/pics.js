@@ -111,7 +111,7 @@ const wrap=(s,w)=>{const max=Math.max(10,Math.floor(w/CH)),out=[];let line="";St
 const fits=s=>String(s).length*7.2+10;   // room a bar label needs, bold 12 px
 const tx=(x,y,s,c="pt",a="start")=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${esc(s)}</text>`;
 const rect=(x,y,w,h,c)=>w>0?`<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(0,w).toFixed(1)}" height="${h}" rx="3" class="${c}"/>`:"";
-function svg(h,body,label){return `<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>${body}</svg>`}
+function svg(h,body,label){return `<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="${esc(label)}">${body}</svg>`}
 /* a little canvas: lines of text that wrap, bars, and legend rows with a colour square */
 function canvas(){const c={y:2,b:"",
   line(s,cls="pt"){wrap(s,W).forEach(l=>{c.y+=15;c.b+=tx(0,c.y,l,cls)});c.y+=4;return c},

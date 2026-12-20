@@ -4536,6 +4536,47 @@ const FEATURES = {
     if (!isPhone(s)) { await p.mouse.move(2, 2); await W(150); await p.focus('#quiz .qfig g[data-box="Obligee"]'); await p.keyboard.press("Enter"); await W(200); if (!WANT.Obligee.test(await def())) bad("Enter on Obligee shows no meaning"); await p.keyboard.press("Enter"); await W(150); if (await def()) bad("Enter again does not close it"); }
     for (const [re, want] of [["who is the obligee\\?$", "Obligee"], ["written on an OCCURRENCE form responds when", "Occurrence"], ["^Which of these is a 'peril'", "Peril"], ["^A 'broad form' homeowners policy typically insures", "Broad"]]) { if (!await show(re)) { bad("no question " + re); continue; } await W(500); const g = await glow(); if (!g.startsWith(want)) bad(`"${re}" glows "${g.slice(0, 30)}", not ${want}`); }
   },
+  // task 393: a learner saw no icon on "police" and "named insured" beside names that had one, none in the "Why not" lines, and "named insured"
+  // underlined in the explanation but plain in the option. After an answer every party with an icon gets it once per line: in each option, in the
+  // main explanation and in each "Why not" line (the "Correct answer: ..." line is a line of its own); a word underlined in the explanation is underlined in the options too; nothing before the answer.
+  // Task 392: no drawing under a question has an svg <title> (the browser's grey tooltip); each has an aria-label.
+  "Icons: every named party in every line, the same dotted words in the options, no title on drawings (tasks 392, 393)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async ph => { const out = { n: 0, lines: 0, icons: 0, terms: 0, pics: 0, bad: [] }, W = ms => new Promise(ok => setTimeout(ok, ms)), all = Q.concat(MQ), party = /\b(police|named insureds?|insureds|policyholders?|insurance compan(y|ies)|adjusters)\b/i;
+      const qs = all.filter((q, k) => /who decides whether optional accident benefits|drives a friend's car occasionally|OPCF 43 applies to a 6-year-old/.test(q.q) || (party.test(q.o.join(" ") + q.e) ? !ph || k % 3 === 0 : k % (ph ? 40 : 12) === 0));
+      const key = h => h.key + (/^named insured/i.test(h.name) ? ":named" : ""), plain = e => { const c = e.cloneNode(true); c.querySelectorAll(".abx,.yours,.k,.wk,.wy").forEach(x => x.replaceWith(" ")); return c.textContent; };
+      for (const q of qs) { topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); await W(20); out.n++;
+        if (document.querySelector("#quiz .bico,#quiz .opts abbr")) out.bad.push(q.id + ": an icon or underline before the answer");
+        document.querySelectorAll("#quiz .opts .opt")[(q.a + 1) % q.o.length].click(); await W(230);
+        const ctx = (q.s || "") + " " + (q.e || ""), say = m => out.bad.push(q.id + ": " + m), main = document.querySelector("#quiz .explain > span");
+        for (const [w, el] of [...[...document.querySelectorAll("#quiz .opts .opt")].map(e => ["option", e]), ...[...document.querySelectorAll("#quiz .explain > b")].map(e => ["verdict line", e]), ["main explanation", main], ...[...document.querySelectorAll("#quiz .wnl li")].map(e => ["why-not line", e])]) { out.lines++;
+          const want = [...new Set(ICONS.find(plain(el), ctx).map(key))].sort(), got = [...el.querySelectorAll(".bico")]; out.icons += got.length;
+          if (got.length !== want.length) say(`${w} has ${got.length} icons for ${want.length} parties (${want.join(", ")}): "${plain(el).trim().slice(0, 50)}"`);
+          if (got.some(b => !b.querySelector("svg") || !b.style.color || b.getBoundingClientRect().width < 8)) say(w + ": an icon is empty or has no colour"); }
+        // a term underlined in the explanation and present in an option is underlined there (a gated everyday word only where its gate holds)
+        const under = new Set([...document.querySelectorAll("#quiz .explain abbr.gl")].map(a => a.dataset.g)); for (const o of document.querySelectorAll("#quiz .opts .opt")) { const have = new Set([...o.querySelectorAll("abbr.gl")].map(a => a.dataset.g)), w = document.createTreeWalker(o, NodeFilter.SHOW_TEXT); let t;
+          while ((t = w.nextNode())) { if (t.parentElement.closest("abbr,.abx,.k,.yours")) continue; const rx = GLOSSLINK.rx(); let m; while ((m = rx.exec(t.nodeValue))) { const e = GLOSSLINK.entry(m[1], o.textContent); if (e && under.has(e.name) && !have.has(e.name)) say(`"${m[0]}" is underlined in the explanation, not in an option`); } } out.terms += have.size; }
+        for (const v of document.querySelectorAll("#quiz .fb svg[role]:not(.lw-fdr-svg)")) { out.pics++; if (v.querySelector("title")) say("a drawing has an svg title"); if (!v.getAttribute("aria-label")) say("a drawing has no aria-label"); }
+        if (document.documentElement.scrollWidth > innerWidth + 1) say("sideways scroll"); }
+      // every drawing made for a question, not only the ones above, and every drawing on the page
+      let d = 0; for (const q of all) { const f = window.PICS && PICS.figure(q); if (!f) continue; d++; if (f.querySelector("svg title")) out.bad.push(q.id + ": its drawing has an svg title"); } out.drawn = d;
+      const left = document.querySelectorAll("svg title").length; if (left) out.bad.push(`${left} svg titles on the page`);
+      const f = (t, n) => { const g = ICONS.find(t, "").length; if (g !== n) out.bad.push(`"${t}" finds ${g} parties, not ${n}`); };
+      f("A police report is filed", 0); f("the nearest police station", 0); f("police report accidents", 1); f("insured persons", 0); f("the insured car", 0); f("the named insured's spouse", 1); return out; }, isPhone(s));
+    [...new Set(r.bad)].slice(0, 12).forEach(m => bad(m)); console.log(`      ${r.n} questions, ${r.lines} lines, ${r.icons} icons, ${r.terms} underlined terms in options, ${r.pics} drawings shown, ${r.drawn} drawn`);
+    if (r.n < 30 || r.icons < 100 || r.terms < 10 || r.drawn < 300) bad("too little was checked: " + JSON.stringify({ n: r.n, icons: r.icons, terms: r.terms, drawn: r.drawn }));
+    // the learner's question, light and dark: the icons are there by name, and stand out from the option, right or wrong, they sit on
+    for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme }); await p.evaluate(() => { const q = Q.find(q => /who decides whether optional accident benefits/.test(q.q)), k = q.o.findIndex(o => /^The police/.test(o)); topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${k}"]`).click(); }); await W(700);
+      const v = await p.evaluate(() => { const cv = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), px = cs => { cv.clearRect(0, 0, 1, 1); cs.forEach(c => { cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); }); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); }, lum = c => { const [a, b, d] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * a + .7152 * b + .0722 * d; };
+        const bg = e => { const a = []; for (let x = e; x; x = x.parentElement) a.unshift(getComputedStyle(x).backgroundColor); return a; };
+        const row = (el, k) => [...el.querySelectorAll(".bico")].filter(b => b.dataset.key === k).map(b => { const [x, y] = [lum(px([...bg(b), getComputedStyle(b).color])), lum(px(bg(b)))].sort((m, n) => n - m); return (x + .05) / (y + .05); });
+        const O = re => [...document.querySelectorAll("#quiz .opts .opt")].find(o => re.test(o.textContent)), L = re => [...document.querySelectorAll("#quiz .wnl li")].find(o => re.test(o.textContent));
+        return { "option police": row(O(/The police/), "police"), "option named insured": row(O(/named insured chooses/), "client"), "line police": row(L(/The police/), "police"), "line broker": row(L(/broker alone/), "broker"), "line named insured": row(L(/broker alone/), "client"), "line insurer": row(L(/broker alone/), "insurer"), "main named insured": row(document.querySelector("#quiz .explain > span"), "client").slice(1),
+          under: !!O(/named insured chooses/).querySelector('abbr.gl[data-g="Named insured"]') }; });
+      if (!v.under) bad(scheme + ': "named insured" is not underlined in the option'); delete v.under;
+      for (const [k, c] of Object.entries(v)) { if (!c.length) bad(`${scheme}: ${k} has no icon`); else if (Math.min(...c) < 3) bad(`${scheme}: ${k} icon contrast ${Math.min(...c).toFixed(1)}`); } }
+    await p.emulateMedia({ colorScheme: null });
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

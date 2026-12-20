@@ -56,7 +56,8 @@ const GATE={required:/co-?insurance|coinsurance/i,carried:/co-?insurance|coinsur
   // pro rata: an auto policy's refund when it is cancelled, not two policies paying by their limits and not a general billing term; cancellation: an auto policy's (the block says OAP, auto or car), never a trip's or a home policy's; certificate: the policy's own "Certificate", not a certificate of insurance or of registration
   "pro rata":/^(?=[\s\S]*(cancel|refund))[\s\S]*(OAP|\bauto(mobile)?\b|\bcars?\b)/i,"pro-rata":/^(?=[\s\S]*(cancel|refund))[\s\S]*(OAP|\bauto(mobile)?\b|\bcars?\b)/i,cancellation:/^(?![\s\S]*\b(trip|travel))[\s\S]*(OAP|\bauto(mobile)?\b|\bcars?\b)/i,certificate:/Certificate of Automobile Insurance|[a-z,] Certificate\b(?! of )/};
 const gateOf=w=>{const k=w.toLowerCase();return GATE[k]||GATE[k.replace(/s$/,"")]||GATE[k.replace(/es$/,"")]};   // plurals use their singular's gate
-const SKIP="h1,h2,h3,h4,h5,svg,script,style,textarea,input,select,option,abbr,a,button,label,summary,nav,code,title,.sr,.cvsr,.abx,.abtip,.qfig,.figdef,.fgb,.spx,.opts[data-noabbr],#fcard,#v-laws,#v-sources,[data-nogloss],.wy,.k";
+// an answered option is a button too, but its words get their dotted lines like the explanation's (task 393)
+const SKIP="h1,h2,h3,h4,h5,svg,script,style,textarea,input,select,option,abbr,a,button:not(.qcard.done .opt),label,summary,nav,code,title,.sr,.cvsr,.abx,.abtip,.qfig,.figdef,.fgb,.spx,.opts[data-noabbr],#fcard,#v-laws,#v-sources,[data-nogloss],.wy,.k";
 const WHOLE=".sp,.explain,.qtext,.opt,.mbody,.legend,.wn";   // a picture, an explanation, a question or one answer is one block
 const BLOCK="p,li,td,th,dd,figcaption,div";
 let FORMS=null,RE=null;

@@ -68,7 +68,7 @@ const SYM={
  plus:`<rect x="92" y="8" width="30" height="30" rx="6" class="oc-s"/><path d="M107 14V32M98 23H116" class="oc-s"/>`,
  nodcpd:`<circle cx="107" cy="22" r="14" class="oc-s"/><text x="98" y="27" class="oc-t oc-ts">$</text><path d="M97 12L117 32" class="oc-x"/>`
 };
-function pic(k,n){return `<svg class="ocpic" viewBox="0 0 130 74" role="img" aria-label="Picture for OPCF ${esc(n)}"><title>OPCF ${esc(n)}</title>${CAR}${SYM[k]||""}</svg>`}
+function pic(k,n){return `<svg class="ocpic" viewBox="0 0 130 74" role="img" aria-label="Picture for OPCF ${esc(n)}">${CAR}${SYM[k]||""}</svg>`}
 
 const css=`
 .occ{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr 96px;gap:4px 12px;align-items:start}
@@ -109,7 +109,7 @@ document.addEventListener("click",e=>{const j=e.target.closest("[data-ocjump]");
 /* direct-answer pictures for questions that need one (shown right under the explanation) */
 const ok='<span class="wy">✓</span>',no='<span class="wn">✗</span>';
 const WHY=[
- [/drives a friend's car occasionally/i,`<figure class="whyfig"><svg viewBox="0 0 300 96" role="img" aria-label="Your policy goes with you into a friend's car"><title>Your policy goes with you</title>
+ [/drives a friend's car occasionally/i,`<figure class="whyfig"><svg viewBox="0 0 300 96" role="img" aria-label="Your policy goes with you into a friend's car">
 <rect x="6" y="20" width="92" height="52" rx="10" class="wbox"/><text x="52" y="42" class="wt">Your</text><text x="52" y="60" class="wt">policy</text>
 <path d="M104 46H170" class="warr"/><path d="M162 38L172 46L162 54" class="warr"/>
 <g transform="translate(176 14)">${CAR.replace('class="oc-car"','class="oc-car wcar"')}</g><text x="226" y="94" class="ws">friend's car</text></svg>
@@ -117,7 +117,7 @@ const WHY=[
 <ul><li>${ok} Liability</li><li>${ok} Accident Benefits</li><li>${ok} Uninsured Automobile</li><li>${no} Direct Compensation - Property Damage: not for a friend's insured car. That car is described in the friend's own policy, so the friend claims under their own DCPD (2.2.3, 6.2)</li><li>${no} Collision (or any Loss or Damage cover): not on the 2.2.3 list, so your policy doesn't pay for damage to the friend's car. OPCF 27 can add it</li></ul>
 <b>Who pays for the friend's car?</b> The friend's own policy. After a crash in Ontario with another insured car, the friend claims under their own DC-PD for the part the driver didn't cause (6.1, 6.2).<br>
 Only for occasional use: a car you or anyone in your home owns or regularly uses doesn't count (except for Accident Benefits).</figcaption></figure>`],
- [/OPCF 43 applies to a 6-year-old/i,`<figure class="whyfig"><svg viewBox="0 0 300 92" role="img" aria-label="OPCF 43 is for new or nearly new cars, not a 6-year-old car"><title>Car age and OPCF 43</title>
+ [/OPCF 43 applies to a 6-year-old/i,`<figure class="whyfig"><svg viewBox="0 0 300 92" role="img" aria-label="OPCF 43 is for new or nearly new cars, not a 6-year-old car">
 <path d="M14 60H286" class="wline"/><circle cx="20" cy="60" r="6" class="wdot"/><circle cx="84" cy="60" r="6" class="wdot"/><circle cx="262" cy="60" r="6" class="wdotn"/>
 <rect x="10" y="66" width="86" height="8" rx="4" class="wok"/>
 <text x="20" y="86" class="ws">new</text><text x="84" y="86" class="ws">nearly new</text><text x="262" y="86" class="ws">6 years old</text>

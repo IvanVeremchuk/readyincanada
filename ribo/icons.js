@@ -1,6 +1,7 @@
 /* Icons (task 182): one small line drawing for each body in the RIBO rules, with a memory hook, and deadline chips under an answer.
    - window.ICONS: the drawings (HQ's set: 24x24, stroke only, currentColor), each body's hook and cite, find(), keyFor(), svg(), color(), chips().
-   - Inline: an icon before a named body in a question, its options and its explanation, once per block;
+   - Inline: an icon before a named body in a question, its options and its explanation: once per option, once in the main explanation and once
+     in each "Why not the others" line (task 393);
      after it (and in a mock's results) the name gets its icon and its hook in the usual dotted-underline tooltip. Nothing before the answer
      (a tap on the question or an option must pick), nothing during a timed mock, nothing inside [data-noabbr].
    - "CEO": in By-Law No. 3 it means RIBO's own chief executive (the RIB Act's Manager); in the RIB Act and Reg. 991, "Chief Executive
@@ -16,11 +17,12 @@ const EXTRA={   // same stroke style: police (for deadlines), a clock (hours) an
   calendar:S('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17"/><path d="M8 3.5v3"/><path d="M16 3.5v3"/>')};
 const BY={};DATA.rows.forEach(r=>{BY[r.name]={name:r.name,key:r.key,hook:r.hook,cite:r.cite,svg:DATA.B[r.name].svg}});
 const KEY={};Object.values(BY).forEach(b=>KEY[b.key]=b);
+KEY.police={name:"Police",key:"police",svg:EXTRA.police,hook:"",cite:""};   // an icon, no memory hook (task 393)
 /* one colour per party: police blue, insurers green, RIBO and its committees purple, clients coral; brokers teal, government slate, courts brown */
 const GROUP={police:"police",insurer:"insurer","insurer-unlicensed":"insurer",client:"client",broker:"broker","broker-principal":"broker",adjuster:"insurer",
   council:"ribo",manager:"ribo",committee:"ribo","committee-complaints":"ribo","committee-discipline":"ribo","committee-qrc":"ribo","board-inquiry":"ribo",investigator:"ribo",
   fsra:"gov","fsra-ceo":"gov",lgic:"gov",minister:"gov","court-div":"court","court-superior":"court","court-small":"court"};
-const COLOR={police:"#2f6bd8",insurer:"#2a9a5b",ribo:"#7c4dce",client:"#e0644f",broker:"#1f8f8c",gov:"#5a6b80",court:"#9a6b2a"};
+const COLOR={police:"#2f6bd8",insurer:"#2a9a5b",ribo:"#7c4dce",client:"#dc5a45",broker:"#1f8f8c",gov:"#5a6b80",court:"#9a6b2a"};
 const color=k=>COLOR[GROUP[k]||k]||null;
 
 /* names -> body. HQ's aliases, minus a bare "insured" (it is also an adjective: "insured persons", "the insured car") */
@@ -30,23 +32,28 @@ AL["Qualification and Registration Committee"]="Qualification and Registration C
 AL["Small Claims Court"]="Small Claims Court";AL["FSRA"]="FSRA";AL["principal broker"]="Principal broker";AL["brokers"]="Broker (registered insurance broker, member)";
 AL["clients"]="Client / insured";AL["members of the public"]=AL["member of the public"];
 AL["FSRA's Chief Executive Officer"]="FSRA's Chief Executive Officer";AL["FSRA's CEO"]="FSRA's Chief Executive Officer";AL["members"]="Broker (registered insurance broker, member)";AL["CEO"]="FSRA's Chief Executive Officer";
+// task 393: other names of a party that has an icon. They get the icon only (PLAIN): a memory hook is written for the first name, and the
+// dotted line of "named insured" and "policyholder" stays the glossary's
+const PLAINAL={"police":"police","named insured":"client","named insureds":"client","insureds":"client","policyholder":"client","policyholders":"client","insurance company":"insurer","insurance companies":"insurer"};
+Object.keys(PLAINAL).forEach(n=>AL[n]=n);AL["adjusters"]=AL["insurance adjusters"]=AL["adjuster"];
 const SHORT=new Set(["Council","Manager","member","members","CEO","Minister"]);   // case-sensitive (HQ's note); the rest match any case
 const names=Object.keys(AL).sort((a,b)=>b.length-a.length);
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/ /g,"\\s+");
 const RE=new RegExp("(?<![\\w'’-])("+names.map(esc).join("|")+")(?=['’]s\\b|[^\\w'’-]|$)","gi");   // a possessive ("the insurer's") still counts
 const ADJ=/^\s+(person|persons|people|car|cars|automobile|vehicle|property|value|amount|loss|risk|party|parties|driver|drivers|interest)\b/i;   // "the insured car": an adjective, not the client
+const POLADJ=/^\s+(report(?!\s+accidents)|reporting|station|deadline)\b/i;   // "a police report": a paper, not the party; "police report accidents" is the party
 const NOTMEMBER=/(family|council|committee|panel|board|public|household|staff|team)\s*$/i;   // "family member", "Council member": not a broker
 const isBylaw=ctx=>/By-?Law/i.test(ctx||"");
 function keyFor(name,role,ctx){name=String(name||"").trim();
   if(/^RIBO'?s? (CEO|Chief Executive Officer)$/i.test(name))return "manager";
   if(/^(the )?(CEO|Chief Executive Officer)$/i.test(name))return isBylaw(ctx)?"manager":"fsra-ceo";
-  const n=Object.keys(AL).find(k=>k.toLowerCase()===name.toLowerCase());if(n)return BY[AL[n]].key;
+  const n=Object.keys(AL).find(k=>k.toLowerCase()===name.toLowerCase());if(n)return PLAINAL[n]||BY[AL[n]].key;
   if(BY[name])return BY[name].key;
   return {committee:"committee",broker:"broker",insurer:"insurer",client:"client",court:"court-div",regulator:"fsra"}[role]||null}
 const forActor=(name,role,ctx)=>{const k=keyFor(name,role,ctx);return k&&KEY[k]?KEY[k].svg:null};
 const svg=(k,px)=>{const s=k==="police"||k==="clock"||k==="calendar"?EXTRA[k]:KEY[k]&&KEY[k].svg;return s?(px?`<span style="font-size:${px}px;line-height:0;display:inline-block">${s}</span>`:s):""};
 const CEOHOOK="In By-Law No. 3, 'CEO' means RIBO's own chief executive: the RIB Act calls this person the Manager. (In the RIB Act and Reg. 991, 'Chief Executive Officer' means FSRA's.)";
-function hookFor(k,name){const b=KEY[k];if(!b)return "";if(k==="manager"&&/CEO|Chief Executive/i.test(name))return CEOHOOK;return `${b.hook} (${b.cite})`}
+function hookFor(k,name){const b=KEY[k];if(!b||!b.hook||PLAINAL[String(name||"").toLowerCase().replace(/\s+/g," ")])return "";if(k==="manager"&&/CEO|Chief Executive/i.test(name))return CEOHOOK;return `${b.hook} (${b.cite})`}
 // find(text, ctx) -> [{name, key, svg, hook, cite, start, end}]
 function find(text,ctx){const out=[];RE.lastIndex=0;let m;
   while((m=RE.exec(text))){const w=m[1],al=names.find(n=>n.toLowerCase()===w.toLowerCase().replace(/\s+/g," "));if(!al)continue;
@@ -55,6 +62,7 @@ function find(text,ctx){const out=[];RE.lastIndex=0;let m;
     // "member" is a registered broker only in the RIB Act, Reg. 991 and the By-Law (not Lloyd's members, not a Facility Association member)
     if(/^members?$/i.test(al)&&(!/RIB Act|Reg\.? 991|By-?Law/i.test(ctx||"")||NOTMEMBER.test(text.slice(0,m.index))||/^\s+of the (public|Facility)/i.test(after)))continue;
     if(/insured$/i.test(al)&&ADJ.test(after))continue;
+    if(al==="police"&&POLADJ.test(after))continue;
     if(/^Council$/.test(al)&&(/Canadian\s+$/i.test(text.slice(0,m.index))||/^\s+of\b/.test(after)))continue;   // the Canadian Council of Insurance Regulators is not RIBO's
     const k=keyFor(w,null,ctx);if(!k||!KEY[k])continue;
     const lead=(w.match(/^(the|an?)\s+/i)||[""])[0];   // the icon goes right before the name, after "the"
@@ -93,14 +101,15 @@ const ROOTS="#quiz .qtext,#quiz .opts .opt,#quiz .fb .explain,details.miss .mq,d
 const SKIPI="svg,script,style,button.qhelp,[data-noabbr],.bico,.abx,.qpic,.sp,.qinl,.citelist,.cite,code";
 function inline(root){if(root.dataset.ico||!root.isConnected||root.closest("[data-noabbr]")||document.body.classList.contains("inmock"))return;
   if(!answered(root))return;   // never before an answer: a tap on the question or an option must pick (task 147 #8)
-  const ctx=ctxOf(root),seen=new Set();
+  // once per party in each line: an option, the main explanation, each "Why not" line; "named insured" counts apart from "client" (task 393)
+  const ctx=ctxOf(root),lines=new Map(),first=(el,f)=>{const l=el.closest(".wnl li,.explain>b")||root,k=f.key+(/^named insured/i.test(f.name)?":named":"");if(!lines.has(l))lines.set(l,new Set());const s=lines.get(l);if(s.has(k))return false;s.add(k);return true};
   // names the abbreviation helper already wrapped (FSRA): an icon before them, and the hook added to their tooltip
-  root.querySelectorAll("abbr.ab").forEach(a=>{if(a.closest(SKIPI))return;const f=find(a.textContent,ctx)[0];if(!f||f.start!==0||f.end!==a.textContent.length)return;
-    if(!seen.has(f.key)){a.before(mkIcon(f.key));seen.add(f.key)}if(!a.dataset.hook){a.dataset.hook="1";const m=abMean(a);abMean(a,(m?m+". ":"")+f.hook)}});
+  root.querySelectorAll("abbr.ab").forEach(a=>{if(a.closest(SKIPI))return;const nx=a.nextSibling,f=find(a.textContent+(nx&&nx.nodeType===3?nx.nodeValue.slice(0,40):""),ctx)[0];if(!f||f.start!==0||f.end!==a.textContent.replace(/['’]s$/,"").length)return;   // "FSRA's" too, but in "FSRA's Chief Executive Officer" the icon is the officer's, below
+    if(first(a,f))a.before(mkIcon(f.key));if(f.hook&&!a.dataset.hook){a.dataset.hook="1";const m=abMean(a);abMean(a,(m?m+". ":"")+f.hook)}});
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest(SKIPI+",abbr")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}),list=[];let n;while((n=w.nextNode()))list.push(n);
-  for(const tn of list){const s=tn.nodeValue,hits=find(s,ctx).filter(h=>!seen.has(h.key));if(!hits.length)continue;
+  for(const tn of list){const s=tn.nodeValue,hits=find(s,ctx).filter(h=>first(tn.parentElement,h));if(!hits.length)continue;
     const frag=document.createDocumentFragment();let last=0;
-    for(const h of hits){if(seen.has(h.key))continue;seen.add(h.key);   // one icon per body per block
+    for(const h of hits){if(!h.hook){frag.append(s.slice(last,h.start),mkIcon(h.key));last=h.start;continue}   // icon only: the words stay free for the glossary's dotted line
       const a=document.createElement("abbr");a.className="ab";a.dataset.hook="1";abMean(a,h.hook);a.textContent=s.slice(h.start,h.end);
       frag.append(s.slice(last,h.start),mkIcon(h.key),a);last=h.end}
     frag.append(s.slice(last));tn.replaceWith(frag)}
