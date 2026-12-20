@@ -27,7 +27,8 @@ const css=`.qyr{container-type:inline-size;margin:4px 0 0;font:500 15px/1.35 var
 .qyr .qyms{display:flex;gap:3px}
 .qyr .qym{position:relative;flex:1 1 0;min-width:0;min-height:44px;padding:0;border:0;border-radius:7px;background:color-mix(in srgb,var(--muted) 26%,transparent);color:var(--ink);font:700 14px/1 var(--body,system-ui,sans-serif);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .qyr .qym:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
-.qyr .qym.pick{background:#e06c52;color:#fff}
+.qyr .qym.pick{background:var(--ink);color:var(--card,#fff)}
+.qyr .qym.wp{background:#e06c52;color:#fff}
 .qyr .qym.end::after{content:"";position:absolute;right:-3px;top:-4px;bottom:-4px;width:4px;border-radius:2px;background:var(--ink)}
 .qyr .qym.due{box-shadow:inset 0 0 0 3px #2e8b57}
 .qyr .qyend{margin:10px 0 4px;font-size:15px}
@@ -80,18 +81,18 @@ const css=`.qyr{container-type:inline-size;margin:4px 0 0;font:500 15px/1.35 var
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
 /* ---------- the year picture ---------- */
-function inner(m){const r=due(m);
+function inner(m,pk){const r=due(m);pk=pk==null||pk===r.dm?-1:+pk;   // pk: the month of a wrong due day the student picked (task 374d)
   return `<div class="qygrid">${[1,2,3,4].map(q=>{const s=(q-1)*3;return `<div class="qyq${q===r.q?" on":""}" data-q="${q}"><span class="qyql">Q${q}</span><div class="qyms">`+
-      [s,s+1,s+2].map(k=>`<button type="button" class="qym${k===r.m?" pick":""}${k===r.qe&&q===r.q?" end":""}${k===r.dm?" due":""}" data-m="${k}" aria-pressed="${k===r.m}" aria-label="${MON[k]}">${MSH[k]}</button>`).join("")+`</div></div>`}).join("")}</div>`+
+      [s,s+1,s+2].map(k=>`<button type="button" class="qym${k===r.m?" pick":""}${k===pk?" wp":""}${k===r.qe&&q===r.q?" end":""}${k===r.dm?" due":""}" data-m="${k}" aria-pressed="${k===r.m}" aria-label="${MON[k]}">${MSH[k]}</button>`).join("")+`</div></div>`}).join("")}</div>`+
     `<p class="qyend"><b>Q${r.q}</b> (${MSH[r.qs]}–${MSH[r.qe]}) ends <b>${MSH[r.qe]} ${r.endDay}</b>, then 30 days</p>`+
     `<div class="qybar" role="img" aria-label="30 days: ${r.from} to ${MSH[r.dm]} ${r.dd}"><i></i><span class="qyd1">${r.from}</span><span class="qyn">30 days</span><span class="qyd2">${MSH[r.dm]} ${r.dd}</span></div>`+
     `<div class="qydue">Due <b>${esc(r.due)}</b>${r.next?" (next year)":""}</div>`}
-function yearHTML(m){const r=due(m);
-  return `<div class="qyr" data-m="${r.m}" data-due="${esc(r.due)}" data-noabbr="">${inner(m)}<p class="qyhint">Tap any month</p>`+
+function yearHTML(m,pk){const r=due(m);pk=pk==null?-1:pk;
+  return `<div class="qyr" data-m="${r.m}" data-m0="${r.m}" data-pk="${pk}" data-due="${esc(r.due)}" data-noabbr="">${inner(m,pk)}<p class="qyhint">Tap any month</p>`+
     `<details class="qydt"><summary>Details</summary><p>Within 30 days after the end of March, June, September and December: a return under oath or affirmation to FSRA's Chief Executive Officer (${RULE.cite} (a)), and at the same time the premium taxes to the Minister of Finance (${RULE.cite} (b)).</p></details></div>`}
 function run(y){if(RM())return;y.classList.remove("go");void y.offsetWidth;y.classList.add("go")}
 function setMonth(y,m){const r=due(m),hint=y.querySelector(".qyhint");[...y.children].forEach(c=>{if(c!==hint&&!c.matches(".qyhint,.qydt"))c.remove()});
-  y.insertAdjacentHTML("afterbegin",inner(m));y.dataset.m=r.m;y.dataset.due=r.due;run(y)}
+  y.insertAdjacentHTML("afterbegin",inner(m,r.m===+y.dataset.m0?+y.dataset.pk:-1));y.dataset.m=r.m;y.dataset.due=r.due;run(y)}
 // wire(root): month taps; a year picture inside a step plays when its step lights up, one on its own when it comes into view
 function wire(root){if(!root)return root;root.querySelectorAll(".qyr").forEach(y=>{if(y.dataset.wired)return;y.dataset.wired="1";
   y.addEventListener("click",e=>{const b=e.target.closest(".qym");if(!b)return;e.preventDefault();e.stopPropagation();setMonth(y,+b.dataset.m)});

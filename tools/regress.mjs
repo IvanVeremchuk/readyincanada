@@ -4484,6 +4484,34 @@ const FEATURES = {
     if (at[0] !== "15 DAYS" || at[1] !== "Failing to report is itself misconduct" || at[2] !== "RIBO must be told within 10 days") bad(`answer case: ${JSON.stringify(at)}`);
   },
 
+  // task 374d: item 12 on task 358's year picture: a wrong due day lights its own month in coral (the placement month is ink, not coral),
+  // the pick's why-not line in the coral box; a right pick gets neither; process pictures in general get the pick's own line.
+  "Wrong pick in coral on the unlicensed-insurer year picture and process pictures (task 374d)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const all = Q.concat(MQ), out = [], q = all.find(q => qid(q.q) === "1duscy"); if (!q) return ["1duscy: question not found"];
+      const look = k => { const f = PICS.figure(q, k); if (!f) return null; document.body.appendChild(f); const w = f.querySelector(".spw"), y = f.querySelector(".qyr");
+        const o = { f, kind: f.dataset.kind, why: w ? w.textContent : "", coral: !!w && /224, 108, 82/.test(getComputedStyle(w).borderLeftColor),
+          wp: y ? [...y.querySelectorAll(".qym.wp")].map(b => +b.dataset.m) : null, wpBg: y && y.querySelector(".qym.wp") ? getComputedStyle(y.querySelector(".qym.wp")).backgroundColor : "",
+          pickBg: y && y.querySelector(".qym.pick:not(.wp)") ? getComputedStyle(y.querySelector(".qym.pick:not(.wp)")).backgroundColor : "" }; return o; };
+      const ok = look(q.a); if (!ok || ok.kind !== "process" || ok.wp == null) return [`1duscy: picture ${ok ? ok.kind : "none"}, year ${ok && ok.wp != null}`];
+      if (ok.why || ok.wp.length) out.push(`a right pick: line "${ok.why.slice(0, 40)}", coral months ${ok.wp}`);
+      if (/224, 108, 82/.test(ok.pickBg)) out.push("the placement month is still coral: " + ok.pickBg); ok.f.remove();
+      const WANT = { "May 31": 4, "June 30": 5, "December 31": 11 };
+      q.o.forEach((o, k) => { if (k === q.a) return; const w = look(k); if (!w) { out.push(o + ": no picture"); return; }
+        if (!w.why.startsWith("Your pick: “" + o + "”") || !w.coral) out.push(`${o}: line "${w.why.slice(0, 50)}", coral box ${w.coral}`);
+        if (w.wp.length !== 1 || w.wp[0] !== WANT[o] || !/224, 108, 82/.test(w.wpBg)) out.push(`${o}: coral months ${JSON.stringify(w.wp)} (${w.wpBg}), want ${WANT[o]}`);
+        if (o === "December 31") { const y = w.f.querySelector(".qyr"); y.querySelector('.qym[data-m="8"]').click(); const a = y.querySelectorAll(".qym.wp").length;
+          y.querySelector('.qym[data-m="4"]').click(); const b = [...y.querySelectorAll(".qym.wp")].map(x => +x.dataset.m);
+          if (a || b.length !== 1 || b[0] !== 11) out.push(`December 31: after tapping September ${a} coral, back on May ${JSON.stringify(b)}`); }
+        w.f.remove(); });
+      // any other process picture: a wrong pick with its own why-not line shows it
+      let seen = 0; for (const id of Object.keys(PROCSTEPS)) { const pq = all.find(x => qid(x.q) === id); if (!pq || id === "1duscy" || !/Why not the others:/.test(pq.e)) continue;
+        const k = pq.o.findIndex((o, j) => j !== pq.a && STEPS.pickSeg(pq, j)); if (k < 0) continue; const f = PICS.figure(pq, k); if (!f || f.dataset.kind !== "process") continue;
+        const w = f.querySelector(".spw"); if (!w || w.textContent !== STEPS.pickSeg(pq, k)) out.push(`${id}: a process picture's pick line: "${w ? w.textContent.slice(0, 50) : ""}"`); if (++seen >= 5) break; }
+      if (!seen) out.push("no other process picture with a why-not line was found to check");
+      return out; });
+    r.forEach(bad);
+  },
   // task 374c: item 12 on task 346's older pictures: a wrong pick gets its own line in the coral box (subro, occ, mv, sabs-lim, and every math
   // step picture such as k8wda9), sabs-lim lights the picked limit's rung in coral, a right pick gets neither; the calendar note is back.
   "Wrong pick in coral on 346's older pictures and every math step picture; the calendar note (task 374c)": async (p, s, bad) => {

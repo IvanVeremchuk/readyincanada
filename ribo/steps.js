@@ -301,14 +301,19 @@ function answerText(a,q){a=String(a||"");if(a.length<=20)return a.toUpperCase();
   if(a!==a.toUpperCase())return a;const s=a.toLowerCase().replace(ACR,m=>m.toUpperCase());return s.charAt(0).toUpperCase()+s.slice(1)}
 /* task 358: an unlicensed-insurer return (Reg. 991 s. 10 (3)): the quarter-end step shows the year (quarters.js), worked out from the rule,
    in place of the bare 30-day grid; its step stays lit while the year plays */
+// the question's own why-not line for a wrong pick (text or option index): "Your pick: “…”: why it doesn't fit"; null for the key or no line
+function pickSeg(q,po){if(!q||po==null)return null;const o=typeof po==="number"?q.o[po]:po;if(o==null||o===q.o[q.a])return null;
+  const seg=((q.e||"").split("Why not the others:")[1]||"").split(/(?=“)/).find(x=>{const m=x.match(/^“([^”]*)”/);return m&&o.startsWith(m[1].replace(/…$/,""))});
+  return seg?"Your pick: "+seg.trim().replace(/[;.]$/,""):null}
 function fromProcess(d,pick,q){if(!d||!Array.isArray(d.actors)||!Array.isArray(d.steps)||!d.steps.length)return null;
   const Y=window.QUARTERS,c=Y&&q?calParse(q):null,yq=c&&c.type==="quarter"?c:null;let yi=-1;
+  const pm=yq&&typeof pick==="string"&&/^([A-Z][a-z]+) \d{1,2}$/.exec(pick),pk=pm?MON.indexOf(pm[1]):-1;   // task 374d: a picked wrong due day's month
   const steps=d.steps.map((st,k)=>{const cap=String(st.cap).replace(/^\s*\d+[.)]\s*/,"");
-    if(yq&&yi<0&&/quarter ends/i.test(cap)){yi=k;return {cap:Y.capOf(yq.mo),html:Y.yearHTML(yq.mo)}}
+    if(yq&&yi<0&&/quarter ends/i.test(cap)){yi=k;return {cap:Y.capOf(yq.mo),html:Y.yearHTML(yq.mo,pk)}}
     return {cap,html:scene(d.actors,yq&&st.days===30?Object.assign({},st,{days:null}):st)}});
-  if(yq&&yi<0){yi=Math.min(1,steps.length);steps.splice(yi,0,{cap:Y.capOf(yq.mo),html:Y.yearHTML(yq.mo)})}
+  if(yq&&yi<0){yi=Math.min(1,steps.length);steps.splice(yi,0,{cap:Y.capOf(yq.mo),html:Y.yearHTML(yq.mo,pk)})}
   const ms=[];if(yi>=0)ms[yi]=Y.MS;
-  const el=render({title:"Step by step",steps,answer:"",why:null,ms});if(yi>=0)Y.wire(el);
+  const el=render({title:"Step by step",steps,answer:"",why:pickSeg(q,pick),ms});if(yi>=0)Y.wire(el);
   const box=document.createElement("div");box.className="spok";box.innerHTML=`<b>${esc(answerText(d.answer,q))}</b>${d.cite?`<span>${esc(d.cite)}</span>`:""}`;
   const last=el.querySelectorAll(".sps");last[last.length-1].appendChild(box);
   if(d.pictureIt){const pi=document.createElement("p");pi.className="spk";pi.textContent="Picture it: "+d.pictureIt;last[last.length-1].appendChild(pi)}
@@ -338,5 +343,5 @@ T.chain=function(d){const L=d.links,n=L.length,col=(upto,first)=>`<div class="sp
 function typed(d,q,why){const f=T[d.kind];if(!f)return null;const r=f(d);if(!r||!r.steps.length)return null;
   const el=render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why,ms:r.ms});return r.wire&&window.QUARTERS?QUARTERS.wire(el):el}
 
-window.STEPS={answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,npParse,npPick,npWhy,esc,capFit,setCap,CAPMAX};
+window.STEPS={pickSeg,answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,npParse,npPick,npWhy,esc,capFit,setCap,CAPMAX};
 })();
