@@ -365,8 +365,8 @@ function pickWhy(q,pick){const oi=pickOi(q,pick);if(oi<0||oi===q.a)return null;c
   return seg?"Your pick: "+seg.trim().replace(/[;.]$/,""):null}
 // up71go: one box per option, in the order the policy rules them out; the answer last
 const HR=[[/^Uninsured Automobile/,"<b>Uninsured Automobile</b> (Section 5): only an identified driver"],[/^Direct Compensation/,"<b>DC-PD</b>: the other car and its insurer can't be shown"],
-  [/^Accident Benefits/,"<b>Accident Benefits</b>: injuries, not cars"],[/^Optional Loss or Damage/,"<b>Loss or Damage</b> (Collision or Upset, All Perils), if bought"]];
-const hrSteps=(q,pick)=>{const pk=pickOi(q,pick);return [{cap:"Never identified, so Section 5 pays nothing for the car (OAP 1 s. 5.2.3, note). Only optional Loss or Damage pays, if bought (OAP 1 s. 7.1.2)",
+  [/^Accident Benefits/,"<b>Accident Benefits</b>: injuries, not cars"],[/^Optional Loss or Damage/,"<b>Loss or Damage</b> (Collision or Upset, All Perils), if the client bought it"]];
+const hrSteps=(q,pick)=>{const pk=pickOi(q,pick);return [{cap:"Never identified, so Section 5 pays nothing for the car (OAP 1 s. 5.2.3, note). Only optional Loss or Damage pays, if the client bought it (OAP 1 s. 7.1.2)",
   html:seqBox(HR.map(([re,t])=>{const oi=q.o.findIndex(o=>re.test(o));return [t,oi===q.a?"a":oi===pk?"b":"none"]}),true)}]};
 /* task 346: the SABS limits ladder from the Laws page (laws/sabs.js: s. 18 (1), (3)), minor injury lit, then the Guideline's payment as a piece cut off */
 const ladder=(on,pk)=>[["Minor injury: $3,500 (s. 18 (1))"],["Not catastrophic: $65,000 (s. 18 (3) (a))"],["Catastrophic: $1,000,000 (s. 18 (3) (b))"]].map(([t],k)=>row([[t,on===k?"a":pk===k?"b":"pot"]])).join('<div style="height:4px"></div>');
@@ -387,17 +387,17 @@ const C=[
 /* task 374 (b): the other five of task 346's questions with no picture (one step that plays; a wrong pick in coral) */
 {id:"friendcar",byId:1,pick:1,title:"YOUR POLICY IN A FRIEND'S CAR",test:q=>qd(q)==="v51nwt",
  steps:()=>[{cap:"Your policy goes with you into a friend's car, if your Certificate shows the premium (OAP 1, 2.2.3); a car you own or regularly use gets only Accident Benefits (2.2.3 (5)). Liability: the friend's policy pays first, yours above it (Insurance Act s. 277 (1))",short:"Your policy goes with you, if your Certificate shows the premium (OAP 1, 2.2.3). Liability: the friend's policy pays first, yours above it (Insurance Act s. 277 (1))",
-  html:seqBox([["<b>Liability</b>: above the friend's policy","a"],["<b>Accident Benefits</b>","a"],["<b>Uninsured Automobile</b>","a"],["<b>DC-PD</b>: no, the friend's own policy (2.2.3 (7))","none"]],true)}]},
+  html:seqBox([["<b>Liability</b>: above the friend's policy","a"],["<b>Accident Benefits</b>","a"],["<b>Uninsured Automobile</b>","a"],["Not <b>DC-PD</b>: the friend's car is on the friend's own policy (2.2.3 (7))","none"]],true)}]},
 {id:"garage",byId:1,pick:1,title:"A REPAIR SHOP NEEDS THE GARAGE POLICY",test:q=>qd(q)==="19dxvuo",
  steps:(q,pick)=>{const pk=pickOi(q,pick),o1=q.o.findIndex(o=>/^OAP 1/.test(o));return [{cap:"OAP 1 doesn't cover anyone who sells, repairs, maintains, stores, services or parks cars as a business, while at that work, unless they own the car or are the owner's partner or employee (OAP 1 s. 1.8.4). The OAP 4 garage policy covers cars in their care, custody or control",short:"OAP 1 doesn't cover anyone repairing or parking cars as a business, at that work (OAP 1 s. 1.8.4). The OAP 4 garage policy covers cars in their care, custody or control",
   html:seqBox([["Customers' cars in the shop's care","pot"],["<b>OAP 1</b>: not while at garage work (s. 1.8.4)",pk===o1?"b":"none"],["<b>OAP 4</b>, the garage policy","a"]],true)}]}},
 {id:"excl722",byId:1,pick:1,title:"SECTION 7 PAYS NOTHING: THE LOSS IS EXCLUDED",test:q=>qd(q)==="1dl67rx"||qd(q)==="1azyems",
  steps:q=>{const us=qd(q)==="1azyems";return [{cap:us?"Convicted of a similar offence under a U.S. law: Section 7 won't pay for the car, under any Loss or Damage option (OAP 1 s. 7.2.2, 7.1.2)":"Can't keep proper control because impaired: Section 7 won't pay for the car, conviction or not (OAP 1 s. 7.2.2)",
-  html:seqBox(us?[["<b>Collision</b> bought","pot"],["Convicted in New York of an offence like dangerous operation","pot"],["<b>Section 7 pays nothing</b>: U.S. laws count too","a"]]
-   :[["<b>All Perils</b> bought","pot"],["Impaired: can't keep proper control, hits a guardrail","pot"],["<b>Section 7 pays nothing</b>: no conviction needed","a"]],true)}]}},
+  html:seqBox(us?[["The client bought <b>Collision</b>","pot"],["Convicted in New York of an offence like dangerous operation","pot"],["<b>Section 7 pays nothing</b>: U.S. laws count too","a"]]
+   :[["The client bought <b>All Perils</b>","pot"],["Impaired: can't keep proper control, hits a guardrail","pot"],["<b>Section 7 pays nothing</b>: no conviction needed","a"]],true)}]}},
 {id:"drivers",byId:1,pick:1,title:"DRIVER RECORDS SET THE COMMERCIAL AUTO PREMIUM",test:q=>qd(q)==="3wy1pt",
- steps:()=>[{cap:"A paid ticket is a conviction (Provincial Offences Act s. 8 (2)) and shows on the driver's abstract: insurers may charge more or exclude the driver",
-  html:seqBox([["Speeding tickets and an at-fault accident","pot"],["On the drivers' abstracts: a paid ticket counts","pot"],["A higher premium, or the insurer <b>excludes</b> the driver","a"]],true)}]},
+ steps:()=>[{cap:"A paid ticket is a conviction (Provincial Offences Act s. 8 (2)) and shows on the driver's abstract (the official driving record): insurers may charge more or exclude the driver",
+  html:seqBox([["Speeding tickets and an at-fault accident","pot"],["They go on each driver's official driving record; a paid ticket counts too","pot"],["A higher premium, or the insurer <b>excludes</b> the driver (won't cover them)","a"]],true)}]},
 /* task 346: market value vs rebuild cost (topics.js "Building" and "RC vs ACV": insure for the rebuild cost, not the market value) */
 {id:"mv",byId:1,pick:1,title:"INSURE THE REBUILD COST, NOT THE MARKET VALUE",test:q=>qd(q)==="8tfbc2",
  steps:()=>[
