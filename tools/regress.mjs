@@ -9,12 +9,19 @@
 //     a run frees only the slot it took, so one killed while it waits leaves the others alone),
 //   so only one browser job runs at a time when several tools share a machine.
 //   REGRESS_ONLY=<text>: optional; run only the features whose name contains it (e.g. REGRESS_ONLY=practice).
+//   REGRESS_SHARDS=<n>: optional, default 3 (task 381): the features are split into n shards, balanced by the seconds in
+//     tools/regress-times.json; each shard takes its own browser slot (as above, never one another job holds), launches one
+//     browser and gives each feature a new context and page. A shard that finds no free slot waits for the next one to free up;
+//     a shard that is done takes over features the others have not started, in the slot it holds. The end lists the 10 slowest features.
+//   REGRESS_TIMES_OUT=<file>: optional; writes this run's seconds per feature there (copy it over tools/regress-times.json to rebalance).
+//   REGRESS_NO_STATIC=1: optional; skips the checks that need no browser (tools/regress-static.mjs), which otherwise run first and stop the run on a failure.
 //
 // Every feature, on both screens, also checks: no page errors, no sideways scroll, and no element inside an answer,
 // explanation or attached picture taller than 3,000 px (this is how the folded-lesson picture bug would have shown).
 import fs from "fs";
-import { execFileSync } from "child_process";
+import { execFile } from "child_process";
 import { createRequire } from "module";
+import { staticChecks } from "./regress-static.mjs";
 
 const BASE = (process.argv[2] || "http://127.0.0.1:8791/ribo/").replace(/\/?$/, "/");
 const req = createRequire(process.env.PLAYWRIGHT_DIR ? process.env.PLAYWRIGHT_DIR.replace(/\/?$/, "/") : import.meta.url);
@@ -24,14 +31,15 @@ const W = ms => new Promise(r => setTimeout(r, ms));
 const TALL = 3000;
 
 const SLOTS = LOCK ? Array.from({ length: Math.max(1, parseInt(process.env.HQ_BROWSER_SLOTS || "3", 10) || 3) }, (_, k) => k ? `${LOCK}.${k + 1}` : LOCK) : [];
-let held = null;   // the slot this run took; only that one is freed
-const unlock = () => { if (held) { const h = held; held = null; try { fs.rmdirSync(h); } catch (e) {} } };
-process.on("exit", unlock); process.on("SIGINT", () => process.exit(130)); process.on("SIGTERM", () => process.exit(143)); process.on("SIGHUP", () => process.exit(129));
-const memOK = () => { try { const run = (c, a) => execFileSync(c, a, { encoding: "utf8", timeout: 15000 });
-  const free = +((run("memory_pressure", []).match(/free percentage:\s*(\d+)%/) || [])[1] ?? 100), swap = run("sysctl", ["-n", "vm.swapusage"]).match(/used = ([\d.]+)([MG])/);
+const held = new Set();   // the slots this run took (one per shard); only those are freed
+const unlock = d => { if (held.delete(d)) try { fs.rmdirSync(d); } catch (e) {} };
+process.on("exit", () => [...held].forEach(unlock)); process.on("SIGINT", () => process.exit(130)); process.on("SIGTERM", () => process.exit(143)); process.on("SIGHUP", () => process.exit(129));
+// (asynchronous since task 381: a shard waiting for a slot must not hold up the shards already running)
+const memOK = async () => { try { const run = (c, a) => new Promise((res, rej) => execFile(c, a, { encoding: "utf8", timeout: 15000 }, (e, out) => e ? rej(e) : res(out)));
+  const free = +(((await run("memory_pressure", [])).match(/free percentage:\s*(\d+)%/) || [])[1] ?? 100), swap = (await run("sysctl", ["-n", "vm.swapusage"])).match(/used = ([\d.]+)([MG])/);
   const swapGB = swap ? +swap[1] / (swap[2] === "M" ? 1024 : 1) : 0; return free >= 25 && swapGB <= 3.2; } catch (e) { return true; } };   // no such tools (not a Mac): no guard
-while (SLOTS.length && !held) { if (memOK()) for (const d of SLOTS) { try { fs.mkdirSync(d); held = d; break; } catch (e) {} } if (!held) await W(5000); }
-if (held) console.log(`browser slot: ${held}`);
+// a free slot is one whose folder mkdir can make; a taken one is never touched. With no REGRESS_LOCK there are no slots to take.
+async function takeSlot(want = () => true) { while (SLOTS.length && want()) { if (await memOK()) for (const d of SLOTS) { try { fs.mkdirSync(d); held.add(d); return d; } catch (e) {} } await W(5000); } return null; }
 
 const SCREENS = {
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },   // a phone at DPR 3, as the project tests games and pages
@@ -155,7 +163,9 @@ const FEATURES = {
     await go(p, "#practice");
     await p.evaluate(() => { const q = Q.find(x => x.id === "4oj0q0") || Q[0]; deck = [q]; i = 0; right = 0; answered = false; render();
       document.querySelector("#quiz .opts .opt").click(); });
-    await W(500); await p.evaluate(() => SIDE.source()); await W(5000);
+    await W(500); await p.evaluate(() => SIDE.source());
+    await settle(p, 5000, isPhone(s) ? () => { const q = document.querySelector(".srcquote"); return !!q && q.getBoundingClientRect().height > 0 && /says:/.test(q.innerText) && !!document.querySelector(".srczoom [data-z='2']"); }
+      : () => document.querySelectorAll(".srchl.cur").length > 0);   // the document is drawn to the item's part
     if (isPhone(s)) {
       const c = await p.evaluate(() => { const q = document.querySelector(".srcquote"); return q && q.getBoundingClientRect().height > 0 ? q.innerText : ""; });
       if (!/says:/.test(c)) bad("phone: no readable quote card");
@@ -212,7 +222,7 @@ const FEATURES = {
     await go(p, "#practice");
     await p.evaluate(() => { setMode("mock"); mockStart("gaps"); }); await W(500);
     if (!/On pace/.test(await p.textContent("#mPace").catch(() => ""))) bad("no pace line");
-    await tap(p, s, "#mBook"); await W(2500);
+    await tap(p, s, "#mBook"); await settle(p, 2500, () => /Exam book/.test((document.querySelector(".srcnote") || {}).textContent || ""));
     const head = await p.evaluate(() => (document.querySelector(".srcnote") || {}).textContent || "");
     if (!/Exam book/.test(head)) bad("Exam book button did not open the book");
     await p.evaluate(() => SIDE.close()); await W(200);
@@ -602,9 +612,9 @@ const FEATURES = {
   // task 246: the last 50 and the math recipes, a page to read on the site (#last, from last-look.html, HQ's checked sheet and cards):
   // the same reader as #night; every recipe example adds up; the night view and the cards lead to it.
   "Last look: the last 50 and the math recipes": async (p, s, bad) => {
-    await go(p, "#night"); await W(2000);
+    await go(p, "#night"); await settle(p, 2000, () => !!document.querySelector("#v-night .nbody .nrow"));
     if (!(await p.$('#v-night .nprint a[href="#last"]'))) bad("no link from the night view to #last");
-    await go(p, "#last"); await W(3000);
+    await go(p, "#last"); await settle(p, 3000, () => !!document.querySelector("#v-last .nbody .nrow"));
     const v = await p.evaluate(() => { const V = document.getElementById("v-last"), ch = [...V.querySelectorAll(".njump button")];
       return { shown: !V.hidden, lines: V.querySelectorAll(".nbody ol.l50 > li.nrow").length, cards: V.querySelectorAll(".nbody section.rcp.nrow").length, one: V.querySelectorAll(".nbody table.one tr.nrow").length,
         chips: ch.length, parts: ch.filter(b => b.classList.contains("part")).length, low: ch.filter(b => b.getBoundingClientRect().height < 40).length,
@@ -662,7 +672,7 @@ const FEATURES = {
     // the site: lessons, the night view, and every Practice question that names either
     await go(p, "#course"); await p.evaluate(() => document.querySelectorAll("details.lesson").forEach(d => { d.open = true; })); await W(1800);
     wrong.push(...await sweep("lessons"));
-    await go(p, "#night"); await W(2500); wrong.push(...await sweep("night before"));
+    await go(p, "#night"); await settle(p, 2500, () => !!document.querySelector("#v-night .nbody .nrow")); wrong.push(...await sweep("night before"));
     await go(p, "#practice");
     const ids = await p.evaluate(() => Q.filter(q => /Stat(utory)?\.? ?Cond|Exam Rule/i.test(JSON.stringify(q))).map(q => q.id));
     for (const id of ids) { await p.evaluate(id => { const q = Q.find(x => x.id === id); topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); const o = document.querySelectorAll("#quiz .opts .opt")[q.a]; if (o) o.click(); }, id); await W(300); wrong.push(...await sweep("practice " + id)); }
@@ -713,7 +723,7 @@ const FEATURES = {
     await go(p, "#practice");
     const card = await p.evaluate(() => { const a = document.getElementById("nightPractice"); return a ? { href: a.getAttribute("href"), t: a.textContent } : null; });
     if (!card || card.href !== "#night" || !/one page to read/.test(card.t) || /print|two pages|PDF/i.test(card.t)) bad(`Practice card: ${JSON.stringify(card)}`);
-    await go(p, "#night"); await W(2500);
+    await go(p, "#night"); await settle(p, 2500, () => !!document.querySelector("#v-night .nbody .nrow"));
     const v = await p.evaluate(() => { const V = document.getElementById("v-night"), ch = [...V.querySelectorAll(".njump button")];
       return { shown: !V.hidden, h2: V.querySelectorAll(".nbody h2").length, chips: ch.length, low: ch.filter(b => b.getBoundingClientRect().height < 40).length,
         ab: V.querySelectorAll(".nbody abbr.ab").length, cites: V.querySelectorAll(".nbody a.cite").length, bad: [...V.querySelectorAll(".nbody a.cite")].filter(a => /Stat\. Cond\. \d+\s*\($|Exam Rules/.test(a.closest("td,li,p").textContent.slice(0, a.closest("td,li,p").textContent.indexOf(a.textContent)))).map(a => a.textContent),
@@ -765,7 +775,7 @@ const FEATURES = {
       }
     }
     await p.evaluate(() => { const b = document.getElementById("t252"); if (b) b.remove(); });
-    await go(p, "#night"); await W(2500); await collect("night before");
+    await go(p, "#night"); await settle(p, 2500, () => !!document.querySelector("#v-night .nbody .nrow")); await collect("night before");
     await go(p, "#practice");
     const ids = await p.evaluate(() => Q.filter(q => /Court|Committee|Council|Chief Executive|CEO|Superintendent|FSRA|Ombud|Registrar|Tribunal|DCPD|OPCF|SABS|Collision|All Perils/.test(q.q + q.o.join(" "))).map(q => q.id));
     for (const id of ids.slice(0, 40)) {
@@ -2204,7 +2214,8 @@ const FEATURES = {
     await p.evaluate(() => { const c = document.querySelector(".mrpanel .mr"); c._go(0); c.querySelector(".mrplay").scrollIntoView({ block: "center" }); }); await W(200); await tap(p, s, ".mrpanel .mrplay"); await W(1200);
     const one = await p.evaluate(() => { const c = document.querySelector(".mrpanel .mr"), b = c.querySelector(".mrstage").getBoundingClientRect(), v = document.querySelector(".mrpbody").getBoundingClientRect(); return { top: Math.round(b.top - v.top), under: Math.round(v.bottom - b.bottom) }; });
     if (one.top < -1 || one.under < -1) bad(`while it plays, the picture with its sum and buttons is not all on screen: ${JSON.stringify(one)}`);
-    await W(7000); c = await cs();
+    await settle(p, 7000, () => { const c = document.querySelector(".mrpanel .mr"), x = c && c.querySelector('.sl[data-s="o"] .cut');   // the play has run to its end
+      return !!c && c.dataset.step === "3" && /Again/.test(c.querySelector(".mrplay").textContent) && !!x && getComputedStyle(x).transform === "matrix(1, 0, 0, 1, 0, 14)"; }); c = await cs();
     if (c.pos !== "3" || c.coins !== 2 || !/\$3,700\|\$400\|\|\$4,100/.test(c.val) || !/Again/.test(c.play)) bad(`after one tap on Play: ${JSON.stringify({ pos: c.pos, coins: c.coins, val: c.val, play: c.play })}`);
     if (!/^matrix\(1, 0, 0, 1, 0, 14\) −\$500$/.test(c.cut)) bad(`the $500 is not cut out of the green bar and dropped: "${c.cut}"`);
     const fit = await p.evaluate(() => { let tall = 0, worst = 0, words = 0, long = ""; const room = document.querySelector(".mrpbody").clientHeight; RECIPES.list.forEach(r => { RECIPES.open(r.n); const c = document.querySelector(".mrpanel .mr");
@@ -2240,7 +2251,7 @@ const FEATURES = {
       const other = await p.evaluate(() => { [...document.querySelectorAll("#deckChips .chip")].find(b => /^Numbers/.test(b.textContent)).click(); document.getElementById("fcard").click(); return !!document.querySelector("#fsee:not([hidden]) a[data-recipe]"); });
       if (other) bad("a Numbers card shows the recipe link"); }
     // #last: every recipe card has the button; it opens the picture in place and leaves the card's own "more" alone
-    await go(p, "#last"); await W(3000);
+    await go(p, "#last"); await settle(p, 3000, () => !!document.querySelector("#v-last .nbody .nrow"));
     const L = await p.evaluate(() => { const bs = [...document.querySelectorAll("#v-last section.rcp .mrgo button")]; return { n: bs.length, low: bs.filter(b => b.getBoundingClientRect().height < 43.5).length, read: bs.filter(b => !b.closest("[data-noread]")).length }; });
     if (L.n !== 32 || L.low || L.read) return bad(`the buttons on #last: ${JSON.stringify(L)}`);
     const lt = async sel => { await p.evaluate(sel => document.querySelector(sel).scrollIntoView({ block: "center" }), sel); await W(200); await tap(p, s, sel); await W(700); };
@@ -4787,7 +4798,7 @@ const FEATURES = {
     const look = async (id, pick) => { await go(p, "#practice");
       const k = await p.evaluate(([id, pick]) => { const q = Q.concat(MQ).find(x => qid(x.q) === id); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return pick === "right" ? q.a : pick; }, [id, pick]);
       if (k == null) { bad(id + ": question not found"); return null; }
-      await p.evaluate(k => document.querySelector(`#quiz .opt[data-oi="${k}"]`).click(), k); await W(2800);
+      await p.evaluate(k => document.querySelector(`#quiz .opt[data-oi="${k}"]`).click(), k); await settle(p, 2800, () => !!document.querySelector("#quiz .fb .qpic .sp"));   // the boxes play in by CSS alone: what is read is there once drawn
       return p.evaluate(k => { const q = deck[0], pic = document.querySelector("#quiz .fb .qpic"), sp = pic && pic.querySelector(".sp"); if (!sp) return { kind: pic ? pic.dataset.kind : "" };
         const boxes = [...sp.querySelectorAll(".cfseq > .spx")], w = sp.querySelector(".spw"), fc = pic.querySelector("figcaption");
         return { kind: pic.dataset.kind, steps: sp.querySelectorAll(".sps").length, boxes: boxes.map(b => b.className.replace(/\bspx\b/, "").trim() + ":" + b.textContent),
@@ -4817,7 +4828,7 @@ const FEATURES = {
       const k = await p.evaluate(([id, pick]) => { const q = Q.concat(MQ).find(x => qid(x.q) === id); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render();
         return pick === "right" ? q.a : pick; }, [id, pick]);
       if (k == null) { bad(id + ": question not found"); return null; }
-      await p.evaluate(k => document.querySelector(`#quiz .opt[data-oi="${k}"]`).click(), k); await W(2800);
+      await p.evaluate(k => document.querySelector(`#quiz .opt[data-oi="${k}"]`).click(), k); await settle(p, 2800, () => !!document.querySelector("#quiz .fb .qpic .sp"));   // the boxes play in by CSS alone: what is read is there once drawn
       return p.evaluate(k => { const q = deck[0], pic = document.querySelector("#quiz .fb .qpic"), sp = pic && pic.querySelector(".sp");
         if (!sp) return { kind: pic ? pic.dataset.kind : "" };
         const boxes = [...sp.querySelectorAll(".cfseq > .spx")], w = sp.querySelector(".spw");
@@ -4849,7 +4860,7 @@ const FEATURES = {
       await go(p, "#practice");
       const k = await p.evaluate(id => { const q = Q.concat(MQ).find(x => qid(x.q) === id); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return (q.a + 1) % q.o.length; }, id);
       if (k == null) { bad(id + ": question not found"); continue; }
-      await p.evaluate(k => document.querySelector(`#quiz .opt[data-oi="${k}"]`).click(), k); await W(2600);
+      await p.evaluate(k => document.querySelector(`#quiz .opt[data-oi="${k}"]`).click(), k); await settle(p, 2600, () => !!document.querySelector("#quiz .fb .qpic .sp"));
       const r = await p.evaluate(() => { const sp = document.querySelector("#quiz .fb .qpic .sp"); if (!sp) return null;
         const pair = sp.querySelectorAll(".cfdd"), steps = sp.querySelectorAll(".sps"), cols = sp.querySelectorAll(".cfplay .cfcol");
         const anim = [...cols].map(c => getComputedStyle(c.querySelector(".spx")).animationName), lit = [...cols].map(c => [...c.querySelectorAll(".spx")].every(x => x.classList.contains(c === cols[0] ? "wa" : "wb")));
@@ -5048,7 +5059,9 @@ const FEATURES = {
         return { text: riboTTS.speakable(g.q), clip: !!riboTTS.find(riboTTS.speakable(g.q)) }; }, mode);
       if (!q) { bad("the Gaps question about the deductible is gone"); return; }
       if (q.clip) bad(`${mode}: the deductible question now has a recording, so this check no longer tests the device voice`);
-      await tap(p, s, ".gfab"); await W(mode === "race" ? 1500 : 4500);
+      await tap(p, s, ".gfab");
+      await until(p, mode === "race" ? 1500 : 4500, t => { const lz = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, "");   // what is said only grows: done once both checks below hold
+        return __said.some(x => lz(x).startsWith(lz(t).slice(0, 20))) && __said.length >= 2; }, q.text);
       const r = await p.evaluate(() => ({ said: __said.slice(), calls: __calls, i: guide.i, n: guide.steps.length, on: guide.on }));
       await p.evaluate(() => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); });
       if (!r.said.some(t => lz(t).startsWith(lz(q.text).slice(0, 20)))) bad(`${mode}: Read to me never spoke the question (${r.calls} lines sent, none heard; line ${r.i + 1} of ${r.n})`);
@@ -5394,7 +5407,28 @@ async function tap380(p, s, open, inPanel, it) {
 }
 
 /* ---------- helpers and the shared checks ---------- */
-async function go(p, hash) { await p.goto(BASE + hash); await W(1200); }
+// task 381: go() used to wait a fixed 1.2 s after the load event; it now waits until the page is settled (below), never longer than that 1.2 s
+async function go(p, hash) { track(p); await p.goto(BASE + hash); await settle(p, 1200); }
+// settled: no request the page made is still open, nothing in the document has changed for `quiet` ms and, when given, ready() is true in the page;
+// at most `ms` (the fixed wait it replaces). Only for waits on loading and drawing: a wait for an animation or a timer to run its course,
+// or for nothing to happen, stays a fixed one.
+const OPEN = new WeakMap(), MARK = "__regressQuiet";
+function track(p) { if (OPEN.has(p)) return; const s = new Set(); OPEN.set(p, s); p.on("request", r => s.add(r)); p.on("requestfinished", r => s.delete(r)); p.on("requestfailed", r => s.delete(r)); p.on("close", () => s.clear()); }
+async function settle(p, ms, ready = null, quiet = 400) {
+  const end = Date.now() + ms, net = OPEN.get(p) || new Set();
+  const watch = () => p.evaluate(M => { if (!window[M]) { const w = window[M] = { t: performance.now() }; w.mo = new MutationObserver(() => { w.t = performance.now(); });
+    w.mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true }); } }, MARK).catch(() => {});
+  await watch();
+  while (Date.now() < end) {
+    const still = await p.evaluate(M => window[M] ? performance.now() - window[M].t : -1, MARK).catch(() => -1);
+    if (still < 0) await watch();   // a navigation dropped the watcher: start again
+    else if (still >= quiet && !net.size && (!ready || await p.evaluate(ready).catch(() => false))) break;
+    await W(Math.min(50, Math.max(0, end - Date.now())));
+  }
+  await p.evaluate(M => { if (window[M]) { window[M].mo.disconnect(); delete window[M]; } }, MARK).catch(() => {});
+}
+// until fn(arg) is true in the page, at most `ms` (the fixed wait it replaces); for a state that, once reached, stays
+async function until(p, ms, fn, arg) { await p.waitForFunction(fn, arg, { timeout: ms, polling: 50 }).catch(() => {}); }
 async function tap(p, s, sel) { const l = p.locator(sel).first(); if (isPhone(s)) await l.tap(); else await l.click(); }
 async function shared(p) {
   return p.evaluate(TALL => {
@@ -5406,26 +5440,65 @@ async function shared(p) {
   }, TALL);
 }
 
-const browser = await chromium.launch({ args: ["--mute-audio"] });
-const results = [];
+/* ---------- the runner (task 381): checks with no browser first, then the features in shards, each shard in its own browser slot ---------- */
 const ONLY = (process.env.REGRESS_ONLY || "").toLowerCase();   // optional: run only features whose name contains this
-for (const [name, fn] of Object.entries(FEATURES)) {
-  if (ONLY && !name.toLowerCase().includes(ONLY)) continue;
-  for (const s of Object.keys(SCREENS)) {
-    const ctx = await browser.newContext({ ...SCREENS[s], serviceWorkers: "block", timezoneId: "America/Toronto" });
-    // the recorded read-aloud voice is off in every test except its own block, so no test depends on the audio server
-    await ctx.addInitScript(() => { try { if (window.name !== "tts-default" && !localStorage.getItem("ribo-tts-base")) localStorage.setItem("ribo-tts-base", "off"); } catch (e) {} });
-    const p = await ctx.newPage(), errs = [], fails = [];
-    p.on("pageerror", e => errs.push(e.message));
-    const bad = m => fails.push(m);
-    try { await fn(p, s, bad); fails.push(...await shared(p)); } catch (e) { fails.push("crashed: " + String(e.message || e).split("\n")[0]); }
-    errs.forEach(e => fails.push("page error: " + e));
-    results.push({ name, s, fails });
-    console.log(`${fails.length ? "FAIL" : "pass"}  ${name} · ${s}${fails.length ? "\n      - " + fails.join("\n      - ") : ""}`);
-    await ctx.close();
-  }
+if (!process.env.REGRESS_NO_STATIC) {
+  const st = await staticChecks();
+  if (st.fails.length) { st.fails.forEach(m => console.log("FAIL  static: " + m)); console.log(`\nstatic checks: ${st.fails.length} problem(s); no browser was started.`); process.exit(1); }
+  console.log(`static checks: ${st.scripts} script files and ${st.files} text files, all fine`);
 }
-await browser.close();
-const f = results.filter(r => r.fails.length).length;
-console.log(`\n${results.length - f} of ${results.length} passed${f ? `, ${f} failed` : ""}.`);
-process.exit(f ? 1 : 0);
+const NAMES = Object.keys(FEATURES).filter(n => !ONLY || n.toLowerCase().includes(ONLY));
+const TIMES = (() => { try { return JSON.parse(fs.readFileSync(new URL("./regress-times.json", import.meta.url), "utf8")); } catch (e) { return {}; } })();
+const timed = NAMES.map(n => TIMES[n]).filter(x => x > 0).sort((a, b) => a - b), guess = timed.length ? timed[timed.length >> 1] : 10;   // a feature not timed yet counts as a middling one
+const NSH = Math.max(1, Math.min(parseInt(process.env.REGRESS_SHARDS || "3", 10) || 3, NAMES.length));
+// balance: longest feature first, each to the shard with the fewest seconds so far; a shard then runs its features in file order.
+// A shard that is done while another still waits for a slot (or has more left) goes on with that one's features, from its end,
+// in the slot it already holds; a shard still waiting when nothing is left takes no slot.
+const SHARDS = Array.from({ length: NSH }, () => ({ list: [], sec: 0 }));
+[...NAMES].sort((a, b) => (TIMES[b] || guess) - (TIMES[a] || guess)).forEach(n => { const sh = SHARDS.reduce((m, x) => x.sec < m.sec ? x : m); sh.list.push(n); sh.sec += TIMES[n] || guess; });
+SHARDS.forEach(sh => { sh.list.sort((a, b) => NAMES.indexOf(a) - NAMES.indexOf(b)); sh.todo = sh.list.slice(); });
+const secLeft = sh => sh.todo.reduce((t, n) => t + (TIMES[n] || guess), 0);
+const nextFor = sh => sh.todo.length ? sh.todo.shift() : (SHARDS.filter(x => x.todo.length).sort((a, b) => secLeft(b) - secLeft(a))[0] || { todo: [] }).todo.pop();
+
+const results = new Map(), took = {}, T0 = Date.now();   // results: "name|screen" -> its failures; took: name -> seconds on both screens
+const launch = () => chromium.launch({ args: ["--mute-audio"] });
+async function runShard(sh, k) {
+  const slot = await takeSlot(() => SHARDS.some(x => x.todo.length));   // waits while no slot is free (or memory is short)
+  if (SLOTS.length && !slot) return console.log(`shard ${k + 1} of ${NSH}: its features were run by the other shards`);
+  console.log(`shard ${k + 1} of ${NSH}: ${sh.todo.length} of its ${sh.list.length} features left, about ${Math.round(secLeft(sh))} s${slot ? `, browser slot ${slot}` : ""}`);
+  let browser = null;
+  try {
+    for (let name; (name = nextFor(sh)); ) {
+      const fn = FEATURES[name], t0 = Date.now();
+      for (const s of Object.keys(SCREENS)) {
+        const errs = [], fails = [];
+        try {
+          if (!browser || !browser.isConnected()) browser = await launch();   // once per shard; again only if it crashed
+          const ctx = await browser.newContext({ ...SCREENS[s], serviceWorkers: "block", timezoneId: "America/Toronto" });
+          // the recorded read-aloud voice is off in every test except its own block, so no test depends on the audio server
+          await ctx.addInitScript(() => { try { if (window.name !== "tts-default" && !localStorage.getItem("ribo-tts-base")) localStorage.setItem("ribo-tts-base", "off"); } catch (e) {} });
+          const p = await ctx.newPage();
+          p.on("pageerror", e => errs.push(e.message));
+          const bad = m => fails.push(m);
+          try { await fn(p, s, bad); fails.push(...await shared(p)); } catch (e) { fails.push("crashed: " + String(e.message || e).split("\n")[0]); }
+          await ctx.close().catch(() => {});
+        } catch (e) { fails.push("crashed: " + String(e.message || e).split("\n")[0]); }
+        errs.forEach(e => fails.push("page error: " + e));
+        results.set(name + "|" + s, fails);
+        console.log(`${fails.length ? "FAIL" : "pass"}  ${name} · ${s}${fails.length ? "\n      - " + fails.join("\n      - ") : ""}`);
+      }
+      took[name] = (Date.now() - t0) / 1000;
+    }
+  } finally { if (browser) await browser.close().catch(() => {}); if (slot) unlock(slot); }
+}
+await Promise.all(SHARDS.filter(sh => sh.list.length).map(runShard));
+
+const order = NAMES.flatMap(n => Object.keys(SCREENS).map(s => [n, s, results.get(n + "|" + s) || ["crashed: never ran"]]));
+const failed = order.filter(r => r[2].length);
+console.log("\nslowest features (seconds, both screens):");
+Object.entries(took).sort((a, b) => b[1] - a[1]).slice(0, 10).forEach(([n, t]) => console.log(`${t.toFixed(1).padStart(7)}  ${n}`));
+if (process.env.REGRESS_TIMES_OUT) fs.writeFileSync(process.env.REGRESS_TIMES_OUT, JSON.stringify(Object.fromEntries(Object.keys(FEATURES).filter(n => took[n] || TIMES[n]).map(n => [n, +(took[n] || TIMES[n]).toFixed(1)])), null, 1) + "\n");
+if (failed.length) { console.log("\nfailed:"); failed.forEach(([n, s, m]) => console.log(`FAIL  ${n} · ${s}\n      - ${m.join("\n      - ")}`)); }
+console.log(`\n${((Date.now() - T0) / 60000).toFixed(1)} min, ${SHARDS.filter(sh => sh.list.length).length} shard(s)`);
+console.log(`${order.length - failed.length} of ${order.length} passed${failed.length ? `, ${failed.length} failed` : ""}.`);
+process.exit(failed.length ? 1 : 0);
