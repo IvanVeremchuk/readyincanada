@@ -124,7 +124,9 @@ const FEATURES = {
         if (!(await p.waitForSelector("#quiz .explain b", { timeout: 5000 }).catch(() => null))) {   // wait for the answer
           const st = await p.evaluate(() => ({ answered, i, n: deck.length, hash: location.hash, top: document.elementFromPoint(195, 600)?.className }));
           bad(`answer ${k + 1}: no verdict after the tap (${JSON.stringify(st)})`); break; }
-        await W(400);
+        // wait for the smooth scroll to end (both lines on screen and the page still), not a fixed time; past 3 s the checks below say what is wrong
+        await p.waitForFunction(() => { const y = scrollY, w = window.__y8 || {}; window.__y8 = w.y === y ? { y, n: w.n + 1 } : { y, n: 0 }; const on = e => { const r = e && e.getBoundingClientRect(); return r && r.top >= 0 && r.bottom <= 844; };
+          return window.__y8.n >= 6 && on(document.querySelector("#quiz .explain b")) && on(document.getElementById("next")); }, null, { timeout: 3000, polling: 50 }).catch(() => {});
         const v = await p.evaluate(() => { const b = document.querySelector("#quiz .explain b").getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; });
         if (v.top < 0 || v.bottom > 844) { bad(`answer ${k + 1}: the verdict is off the screen (top ${v.top}px)`); break; }
         // round 3 #8: "Next question" is on screen right after the answer
@@ -4550,7 +4552,8 @@ const FEATURES = {
         document.querySelectorAll("#quiz .opts .opt")[(q.a + 1) % q.o.length].click(); await W(230);
         const ctx = (q.s || "") + " " + (q.e || ""), say = m => out.bad.push(q.id + ": " + m), main = document.querySelector("#quiz .explain > span");
         for (const [w, el] of [...[...document.querySelectorAll("#quiz .opts .opt")].map(e => ["option", e]), ...[...document.querySelectorAll("#quiz .explain > b")].map(e => ["verdict line", e]), ["main explanation", main], ...[...document.querySelectorAll("#quiz .wnl li")].map(e => ["why-not line", e])]) { out.lines++;
-          const want = [...new Set(ICONS.find(plain(el), ctx).map(key))].sort(), got = [...el.querySelectorAll(".bico")]; out.icons += got.length;
+          const want = [...new Set(ICONS.find(plain(el), ctx).map(key))].sort(), got = [...el.querySelectorAll(".bico")], keys = [...new Set(want.map(k => k.replace(":named", "")))].join(), have = [...new Set(got.map(b => b.dataset.key))].sort().join(); out.icons += got.length;
+          if (keys !== have && got.length === want.length) say(`${w} has the wrong icon: ${have}, not ${keys}`);
           if (got.length !== want.length) say(`${w} has ${got.length} icons for ${want.length} parties (${want.join(", ")}): "${plain(el).trim().slice(0, 50)}"`);
           if (got.some(b => !b.querySelector("svg") || !b.style.color || b.getBoundingClientRect().width < 8)) say(w + ": an icon is empty or has no colour"); }
         // a term underlined in the explanation and present in an option is underlined there (a gated everyday word only where its gate holds)
@@ -4576,6 +4579,87 @@ const FEATURES = {
       if (!v.under) bad(scheme + ': "named insured" is not underlined in the option'); delete v.under;
       for (const [k, c] of Object.entries(v)) { if (!c.length) bad(`${scheme}: ${k} has no icon`); else if (Math.min(...c) < 3) bad(`${scheme}: ${k} icon contrast ${Math.min(...c).toFixed(1)}`); } }
     await p.emulateMedia({ colorScheme: null });
+  },
+  // task 394: the Term tab opened with "No meaning saved yet for 'Unlicensed insurer'", a name that has an icon and a memory hook but no
+  // glossary line. Every name icons.js can produce opens a meaning, by a tap on its dotted line and by selecting it.
+  "Term tab: every name with an icon has a saved meaning (task 394)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const out = { n: 0, bad: [] }, box = document.createElement("div"); document.querySelector("#quiz").append(box);
+      const body = () => document.querySelector("#side .sidebody"), names = [...new Set(ICONS.names.flatMap(n => [n, n.charAt(0).toUpperCase() + n.slice(1)]).concat("insured", "the insured", "Police"))];
+      for (const law of ["RIB Act", "By-Law No. 3"]) for (const n of names) { box.className = "explain"; box.textContent = `${n} (${law})`; out.n++;
+        SIDE.open("term"); SIDE.selView({ t: n, el: box }); let t = body().textContent;
+        if (body().querySelector(".sidemiss") || t.replace(n, "").trim().length < 15) out.bad.push(`"${n}" selected: ${t.trim().slice(0, 60)}`);
+        const f = ICONS.find(n, law)[0]; if (f && f.hook) { SIDE.open("term", [n, f.hook], box); t = body().textContent; if (body().querySelector(".sidemiss") || !t.includes(f.hook.slice(0, 30)) && !/From the .*(glossary|flashcards)/.test(t)) out.bad.push(`"${n}" tapped: ${t.trim().slice(0, 60)}`); } }
+      // "CEO" is FSRA's in the RIB Act and RIBO's own in the By-Law
+      const ceo = l => { box.textContent = `the CEO (${l})`; SIDE.selView({ t: "CEO", el: box }); return body().textContent; }; topic = "all";
+      if (!/head of FSRA/.test(ICONS.mean("CEO", null)) || !/By-Law calls/.test(ICONS.mean("RIBO's CEO", null))) out.bad.push("the two CEOs have the wrong meanings"); void ceo;
+      out.un = ICONS.mean("Unlicensed insurer", null); out.none = ICONS.mean("banana", null); box.remove(); SIDE.close(); return out; });
+    r.bad.slice(0, 10).forEach(m => bad(m)); if (r.n < 150) bad(`only ${r.n} names checked`); if (r.none) bad("a word with no icon got a body's meaning");
+    if (!/not licensed under the Insurance Act.*told the risks.*in writing.*s\. 10 \(1\)/.test(r.un)) bad(`"Unlicensed insurer" says: ${r.un}`);
+    // the real way: select the words on the page with the Term tab open
+    await p.evaluate(() => { const q = Q.concat(MQ).find(q => PROCSTEPS[qid(q.q)] && PROCSTEPS[qid(q.q)].actors.some(a => a.name === "Unlicensed insurer")); topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelectorAll("#quiz .opts .opt")[q.a].click(); }); await W(700);
+    await p.evaluate(() => { SIDE.open("term"); const l = [...document.querySelectorAll("#quiz .sp *")].filter(e => !e.closest("svg") && !e.children.length && /unlicensed insurer/i.test(e.textContent)).concat([...document.querySelectorAll("#quiz .qtext, #quiz .explain")]);
+      for (const e of l) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const k = n.nodeValue.search(/unlicensed insurer/i); if (k >= 0) { const g = document.createRange(); g.setStart(n, k); g.setEnd(n, k + 18); getSelection().removeAllRanges(); getSelection().addRange(g); return; } } } });
+    const t = await p.waitForFunction(() => { const b = document.querySelector("#side .sidebody"); return /nlicensed insurer/.test(b.textContent) && b.textContent; }, null, { timeout: 4000 }).then(h => h.jsonValue()).catch(() => "");
+    if (!/not licensed under the Insurance Act/.test(t)) bad(`selecting "unlicensed insurer" shows: ${t.slice(0, 120) || "nothing"}`);
+    await p.evaluate(() => { getSelection().removeAllRanges(); SIDE.close(); });
+  },
+
+  // task 394: an arrow said "form" where the caption said "extra exams or extra training". The word on an arrow names what its caption sends
+  // (or an earlier one, when the caption says "it"), and it stands clear of the two figures beside it. The learner's question: "The Council" in a "Why not" line has its icon and dotted line.
+  "Step pictures: the word on an arrow fits its caption and its space (task 394)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => { const out = { n: 0, bad: [] }, W = ms => new Promise(ok => setTimeout(ok, ms)), all = Q.concat(MQ);
+      const FIT = { form: /\bforms?\b/i, application: /appl(y|ies|ication)/i, records: /record/i, bond: /bond/i, address: /address/i, request: /request/i, "exams or training": /exams.*training/i };
+      for (const [id, v] of Object.entries(PROCSTEPS)) v.steps.forEach((st, k) => { if (FIT[st.item] && !FIT[st.item].test(v.steps.slice(0, k + 1).map(x => x.cap).join(" "))) out.bad.push(`${id} step ${k + 1}: "${st.item}" on the arrow, but the caption says "${st.cap.slice(0, 70)}"`); });
+      const box = document.createElement("div"); box.style.cssText = "position:absolute;left:0;top:0;width:340px"; document.body.append(box);
+      for (const id of Object.keys(PROCSTEPS)) { const q = all.find(q => qid(q.q) === id), f = q && PICS.figure(q); if (!f) continue; box.replaceChildren(f); await W(0);
+        for (const v of f.querySelectorAll('.spsvg svg[aria-label]')) { const env = v.querySelector('g[transform] rect[width="30"]'); if (!env) continue; out.n++;
+          const T = [...v.querySelectorAll("text.spf")], hide = v.closest(".sps"), was = hide && hide.style.display; if (hide) hide.style.display = "block";
+          const vb = v.viewBox.baseVal, ex = +/translate\(([\d.]+)/.exec(env.parentNode.getAttribute("transform"))[1] + 15, lab = T.find(t => +t.getAttribute("x") === ex); if (!lab) { out.bad.push(id + ": an envelope with no word"); continue; }
+          const a = lab.getBBox(); if (!a.width) { out.bad.push(id + ": a word that can't be measured"); continue; }
+          if (a.x < 0 || a.x + a.width > vb.width || a.y + a.height > vb.height + 2) out.bad.push(`${id}: "${lab.textContent}" is cut off`);
+          for (const o of [...T.filter(t => t !== lab), ...v.querySelectorAll('rect[width="120"],rect[width="32"]')]) { const b = o.getBBox(), w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+            if (w > 1 && h > 3) out.bad.push(`${id}: "${lab.textContent}" runs into ${o.textContent ? `"${o.textContent}"` : "a figure"} (${Math.round(w)}x${Math.round(h)})`); }
+          if (hide) hide.style.display = was; } }
+      box.remove();
+      const q = all.find(q => /which body determines whether applicants are eligible for certificates/.test(q.q)); topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render();
+      document.querySelector(`#quiz .opts .opt[data-oi="${q.o.indexOf("The Council")}"]`).click(); await W(900);
+      const li = [...document.querySelectorAll("#quiz .wnl li")].find(l => l.querySelector(".wo") && /^The Council/.test(l.querySelector(".wo").textContent.trim()));
+      // a slow device: the dotted words come before the icons and must not split a body's name
+      const slow = document.createElement("div"); slow.className = "explain"; slow.textContent = "The Discipline Committee hears it. The Qualification and Registration Committee does not."; document.querySelector("#quiz .fb").append(slow); GLOSSLINK.run(slow);
+      const split = !!slow.querySelector("abbr.gl"); await W(400); const ks = [...slow.querySelectorAll(".bico")].map(b => b.dataset.key).join(); slow.remove();
+      if (!split) out.bad.push("the slow-device test no longer splits a name: pick another word"); if (ks !== "committee-discipline,committee-qrc") out.bad.push(`dotted words first: the icons are "${ks}"`);
+      if (!li) out.bad.push("no Why-not line for The Council"); else { if (!li.querySelector('.wo .bico[data-key="council"] svg')) out.bad.push('"The Council" in its Why-not line has no icon'); if (![...li.querySelectorAll(".wo abbr.ab")].some(a => /Council/.test(a.textContent))) out.bad.push('"The Council" in its Why-not line is not underlined'); }
+      out.ex = document.querySelector("#quiz .sp") ? /exams or\s*training/.test([...document.querySelectorAll("#quiz .sp text")].map(t => [...t.querySelectorAll("tspan")].map(x => x.textContent).join(" ")).join("|")) : false; return out; });
+    [...new Set(r.bad)].slice(0, 12).forEach(m => bad(m)); if (r.n < 80) bad(`only ${r.n} arrows checked`); if (!r.ex) bad('the learner\'s picture has no "exams or training"');
+    console.log(`      ${r.n} arrows`);
+  },
+
+  // task 394: "New version, tap to update" covered the "See it in the law" button, and Read to me the end of the "Your pick" line. Each can be
+  // scrolled clear of both, and at no scroll does the update bar sit on "Next question", Read to me or its player.
+  "Floating buttons: the law button and the Your pick line scroll clear, and Next question stays free (task 394)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(async () => { const out = { bad: [], clear: {} }, W = ms => new Promise(ok => setTimeout(ok, ms)), q = Q.concat(MQ).find(q => /which body determines whether applicants are eligible for certificates/.test(q.q));
+      topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${q.o.indexOf("The Council")}"]`).click(); await W(900);
+      const b = document.createElement("button"); b.id = "swbar"; b.className = "swbar"; b.type = "button"; b.textContent = "New version, tap to update"; document.body.append(b); swSeat(b);
+      const R = e => e.getBoundingClientRect(), hit = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1, seen = e => e && R(e).height > 0 && getComputedStyle(e).visibility !== "hidden";
+      const pick = [...document.querySelectorAll("#quiz .sp *")].filter(e => /^Your pick/.test(e.textContent.trim())).pop(), T = { "See it in the law": document.querySelector("#quiz .srccite"), "Your pick": pick, "Next question": document.querySelector("#quiz #next") };
+      const fab = document.querySelector(".gfab"), next = document.querySelector("#quiz .nextrow"), nav = document.querySelector("nav"), name = {};
+      for (const k in T) { out.clear[k] = 0; if (!T[k]) out.bad.push(`no "${k}" on this question`); }
+      if (pick) { let e = pick.closest(".sps"); if (e && !R(pick).height) { for (let n = 0; n < 12 && !R(pick).height; n++) { const go = [...document.querySelectorAll("#quiz .sp button")].find(x => /next|›|→/i.test(x.textContent + (x.getAttribute("aria-label") || "")) && !x.disabled); if (!go) break; go.click(); await W(120); } } if (!R(pick).height) out.bad.push("the Your pick line never shows"); }
+      const max = document.documentElement.scrollHeight - innerHeight;
+      for (let y = 0; y <= max + 39; y += 40) { scrollTo({ top: Math.min(y, max), behavior: "instant" }); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+        const over = [b, fab].filter(seen).map(R), top = nav && /sticky|fixed/.test(getComputedStyle(nav).position) ? R(nav).bottom : 0;
+        if (seen(fab) && hit(R(b), R(fab))) out.bad.push("the update bar sits on Read to me"); const nx = T["Next question"];
+        if (nx && hit(R(b), R(nx))) out.bad.push(`the update bar sits on Next question (scrolled ${Math.round(scrollY)})`);
+        if (R(b).top < innerHeight * .3 || R(b).bottom > innerHeight) out.bad.push("the update bar left the bottom of the screen");
+        for (const k in T) { const e = T[k]; if (!e) continue; const c = R(e), stick = next && !next.contains(e) && getComputedStyle(next).position === "sticky" ? [R(next)] : []; if (c.height && c.top >= top - 1 && c.bottom <= innerHeight && ![...over, ...stick].some(o => hit(c, o))) out.clear[k]++; } }
+      // Read to me's player at the bottom: the bar goes above it
+      const g = document.createElement("div"); g.className = "gbar"; g.style.cssText = "width:280px;height:52px"; document.body.append(g); scrollTo({ top: 0, behavior: "instant" }); dispatchEvent(new Event("resize")); if (hit(R(b), R(g))) out.bad.push("the update bar sits on the Read to me player"); g.remove();
+      b.remove(); scrollTo({ top: 0, behavior: "instant" }); return out; });
+    [...new Set(r.bad)].slice(0, 8).forEach(m => bad(m)); for (const [k, n] of Object.entries(r.clear)) if (n < 3) bad(`"${k}" is clear of the floating buttons at only ${n} scroll positions`);
+    console.log("      clear scroll positions: " + JSON.stringify(r.clear));
   },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star

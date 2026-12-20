@@ -287,13 +287,14 @@ const ENV=(x,y)=>`<g transform="translate(${x-15} ${y-10})"><rect width="30" hei
 function scene(actors,st){const by=n=>n==null?null:actors.find(a=>a.name===n),f=by(st.from),t=by(st.to);
   // the arrow runs between the two figures; with no sender (or no receiver) named, it comes from (or goes to) nothing
   const L=58,R=242,arrow=(x1,x2)=>`<path d="M${x1} 47 H${x2-10}" stroke="var(--ink)" stroke-width="3" fill="none"/><path d="M${x2-12} 40 L${x2} 47 L${x2-12} 54 Z" fill="var(--ink)"/>`,
-    item=x=>st.item?ENV(x,30)+tl(x,72,[st.item],"spf"):"";
+    il=st.item?lines2(st.item,11):[],iy=il.some(l=>l.length>9)?84:72,   // a long word ("application") goes lower, clear of the committee boxes beside it (task 394)
+    item=x=>st.item?ENV(x,30)+tl(x,iy,il,"spf"):"";
   let svg="";
   if(f&&t&&f!==t)svg=figure(L,f)+figure(R,t)+arrow(L+60,R-58)+item(150);
   else if(t&&!f)svg=(st.item?arrow(8,R-58)+item(92):"")+figure(R,t);
   else if(f&&!t)svg=figure(L,f)+(st.item?arrow(L+60,296)+item(208):"");
   else if(f)svg=figure(150,f);
-  const pic=svg?`<div class="spsvg"><svg viewBox="0 0 300 ${Math.max(76,...[f,t].filter(Boolean).map(a=>a.role==="committee"?76:84+16*(lines2(a.name,14,3).length-1)+6))}" role="img" aria-label="${esc(st.cap)}">${svg}</svg></div>`:"";
+  const pic=svg?`<div class="spsvg"><svg viewBox="0 0 300 ${Math.max(76,il.length?iy+16*(il.length-1)+6:0,...[f,t].filter(Boolean).map(a=>a.role==="committee"?76:84+16*(lines2(a.name,14,3).length-1)+6))}" role="img" aria-label="${esc(st.cap)}">${svg}</svg></div>`:"";
   let cal="";if(st.days>0&&st.days<=60){const n=st.days,cells=[];for(let k=1;k<=n;k++)cells.push({t:String(k),who:k===n?"a":"pot"});cal=`<p class="spk" style="margin:6px 0 2px">${n} ${st.banking?"banking days":"days"}</p>`+grid(cells)}
   return pic+cal}
 // a short answer (money, days, a name) in CAPS; a longer one in the key's own words, or in sentence case, which reads better on a phone

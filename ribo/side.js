@@ -125,7 +125,8 @@ function termView(word,full,src,miss){
   if(miss){body.innerHTML=`<div class="sidecard sidemiss"><b>${esc(key)}</b><div class="what">No meaning saved yet for '${esc(key)}'.</div></div>`+PROMPT;return}   // task 380: never the last card
   // a "full" longer than any spelled-out abbreviation is a meaning (Collision etc.): shown once, in its card below
   const gl=glossLine(key);
-  let h=!gl&&full&&full.toLowerCase()!==key.toLowerCase()&&full.length<=70&&!(window.HARDWORDS&&HARDWORDS.find(key))?`<p class="sidefull">${esc(full)}</p>`:"";
+  const pm=!gl&&!lookup(key,src?ctxOf(src):"")&&!deckCards(key).length?party(key,src):"";   // a body's plain meaning first, then its memory hook
+  let h=!gl&&!pm&&full&&full.toLowerCase()!==key.toLowerCase()&&full.length<=70&&!(window.HARDWORDS&&HARDWORDS.find(key))?`<p class="sidefull">${esc(full)}</p>`:"";
   const glCard=`<div class="sidecard sidegloss"><b>${esc(key)}</b><div class="what">${esc(gl)}</div><span class="sidenote">From the course glossary</span></div>`;
   const nums=opcfNums(key);
   if(nums.length){
@@ -139,7 +140,8 @@ function termView(word,full,src,miss){
     const cards=[];if(gl)cards.push([key,gl,"From the course glossary",1]);
     dc.forEach(c=>cards.push([c[0],c[1],`From the ${c[2]} flashcards`]));
     const hw=window.HARDWORDS&&HARDWORDS.find(key),plain=!!hw&&hw.src==="hard"&&hw.meaning===full;   // task 380: a hard word's plain meaning
-    if(!dc.length&&full&&!(gl&&(full.length<=70||gl.toLowerCase().startsWith(full.toLowerCase()))))cards.push([key,full,plain?"In plain words":""]);
+    if(pm)h+=`<div class="sidecard"><b>${esc(key)}</b><div class="what">${esc(pm)}</div>${full&&full!==pm?`<div class="what sidex">${esc(full)}</div>`:""}<span class="sidenote">In plain words</span></div>`;
+    else if(!dc.length&&full&&!(gl&&(full.length<=70||gl.toLowerCase().startsWith(full.toLowerCase()))))cards.push([key,full,plain?"In plain words":""]);
     const groups=new Map();cards.forEach(c=>{const k=nmT(c[0]);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c)});
     groups.forEach(g=>{const [c,extra,lead]=oneCard(g,key);
       h+=`<div class="sidecard${c[3]?" sidegloss":""}"><b>${esc(c[0])}</b>${lead?`<div class="what sidelead">${esc(lead)}</div>`:""}<div class="what">${esc(c[1])}</div>${extra.map(x=>`<div class="what sidex">${esc(x)}</div>`).join("")}${c[2]?`<span class="sidenote">${esc(c[2])}</span>`:""}</div>`});
@@ -166,8 +168,10 @@ const hardOf=t=>window.HARDWORDS?HARDWORDS.find(t):null;
 // task 385f: a selected word opens what its dotted line opens anywhere: the glossary, a hard word, or a short form the underlines use
 const lookup=(t,ctx)=>{const g=window.GLOSSLINK&&GLOSSLINK.gateOk;if(g&&!g(String(t||"").trim(),ctx))return null;return (g?GLOSSLINK.entry(t,ctx):null)||glossEntry(t)||hardOf(t)};   // the underline's own entry first, so both open the same card
 const ctxOf=el=>{const b=el&&el.closest?el.closest(".sp,.explain,.qtext,.opt,.mbody,.legend,.wn")||el.closest("p,li,td,th,dd,figcaption,div"):null;return b?b.textContent:""};
+// task 394: a body with an icon ("Unlicensed insurer") has a plain meaning of its own, for when the glossary and the cards have no line for it
+const party=(t,el)=>window.ICONS&&ICONS.mean?ICONS.mean(t,el):"";
 function selView(sel){const e=lookup(sel.t,ctxOf(sel.el));
-  if(e)termView(sel.t,e.meaning,sel.el);else if(glossLine(sel.t)||deckCards(sel.t).length)termView(sel.t,"",sel.el);else termView(sel.t,"",sel.el,true)}
+  if(e)termView(sel.t,e.meaning,sel.el);else if(glossLine(sel.t)||deckCards(sel.t).length)termView(sel.t,"",sel.el);else{const pm=party(sel.t,sel.el);termView(sel.t,pm,sel.el,!pm)}}
 function opcfView(){head.textContent="Endorsements (OPCF)";
   if(window.OPCFREF&&OPCFREF.list){body.innerHTML=OPCFREF.list();return}
   const cs=(typeof DECKS!=="undefined"&&DECKS.opcf?DECKS.opcf.c:[]);
@@ -267,7 +271,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!side.hidden)close(
    question is gone (Next) is not left on show as if it belonged to the new one */
 let selT=0,down=false;
 function selCheck(){clearTimeout(selT);selT=setTimeout(()=>{if(side.hidden||down)return;const sel=selNow();
-  if(sel){if(lastTerm&&lastTerm[0]===sel.t&&lastTerm[2]===sel.el)return;if(tab==="term")selView(sel);else{const e=lookup(sel.t,ctxOf(sel.el));lastTerm=[sel.t.replace(/['’]s$/,""),e?e.meaning:"",sel.el,!e&&!glossLine(sel.t)&&!deckCards(sel.t).length]}return}
+  if(sel){if(lastTerm&&lastTerm[0]===sel.t&&lastTerm[2]===sel.el)return;if(tab==="term")selView(sel);else{const e=lookup(sel.t,ctxOf(sel.el));const own=e||glossLine(sel.t)||deckCards(sel.t).length,pm=own?"":party(sel.t,sel.el);lastTerm=[sel.t.replace(/['’]s$/,""),e?e.meaning:pm,sel.el,!own&&!pm]}return}
   if(tab==="term"&&lastTerm&&!live(lastTerm))termEmpty()},250)}
 document.addEventListener("selectionchange",selCheck);
 document.addEventListener("pointerdown",e=>{if(!e.target.closest||!e.target.closest("#side"))down=true},true);
@@ -303,5 +307,5 @@ document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;co
   t.textContent=a.textContent.trim()+": "+m;t.dataset.hov="1";t.hidden=false;const r=a.getBoundingClientRect();
   t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left))+"px";t.style.top=(r.bottom+scrollY+6)+"px"},true);
 
-window.SIDE={lookup,open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),docs:(key,from)=>open("docs",key,from),el:side};
+window.SIDE={lookup,selView,open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),docs:(key,from)=>open("docs",key,from),el:side};
 })();

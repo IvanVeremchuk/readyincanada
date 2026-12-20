@@ -2992,13 +2992,21 @@ if(savedMock()&&document.body.dataset.tab==="practice"){mockResumeSaved();setTim
 /* task 382: a tab left open keeps running the version it loaded. Look for a new one on load and each time the tab comes back; when one is
    in, a small bar offers it. It never reloads by itself: the learner may be mid-answer (the round and the focus timer are saved anyway).
    A check made by the load itself shows no bar: this page's files already came fresh from the network (sw.js is network-first). */
+/* task 394: the bar never sits on what stays at the bottom of the screen (the phone's "Next question", the Listen player, the Read to me
+   player, an open calculator): it goes just above it. The rest of the page scrolls clear of it. */
+window.swSeat=b=>{const go=()=>{if(!b.isConnected){clearInterval(t);removeEventListener("scroll",go);removeEventListener("resize",go);return}
+    const H=innerHeight,w=b.getBoundingClientRect();let top=H;
+    document.querySelectorAll("#quiz .fb .nextrow,.player,.gbar,.calc").forEach(e=>{const r=e.getBoundingClientRect();
+      if(r.height&&r.bottom>H-64&&r.top<H&&r.top>H*.35&&r.left<w.right&&r.right>w.left&&/sticky|fixed/.test(getComputedStyle(e).position))top=Math.min(top,r.top)});
+    b.style.bottom=top<H?Math.round(H-top+8)+"px":""};
+  const t=setInterval(go,500);addEventListener("scroll",go,{passive:true});addEventListener("resize",go);go()};
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had=!!navigator.serviceWorker.controller;let asked=false;
   navigator.serviceWorker.register("sw.js").then(reg=>{
     const offer=()=>{if(!had||!asked||document.getElementById("swbar"))return;const b=document.createElement("button");b.id="swbar";b.type="button";b.className="swbar";
       b.textContent="New version, tap to update";b.setAttribute("aria-live","polite");
       b.onclick=()=>{b.disabled=true;b.textContent="Updating…";const w=reg.waiting;
         if(w){navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload(),{once:true});w.postMessage("skip");setTimeout(()=>location.reload(),4000)}else location.reload()};
-      document.body.appendChild(b)};
+      document.body.appendChild(b);swSeat(b)};
     const watch=w=>{if(!w)return;const f=()=>{if(w.state==="installed"||w.state==="activated")offer()};f();w.addEventListener("statechange",f)};
     reg.addEventListener("updatefound",()=>watch(reg.installing));
     const look=()=>{if(document.visibilityState!=="visible")return;asked=true;if(reg.waiting)offer();reg.update().catch(()=>{})};
@@ -3007,9 +3015,9 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="topics.js?v=32"></script>
 <script src="tts.js?v=1"></script>
 <script src="extras.js?v=29"></script>
-<script src="side.js?v=18"></script>
+<script src="side.js?v=19"></script>
 <script src="opcf.js?v=12"></script>
-<script src="source.js?v=21"></script>
+<script src="source.js?v=22"></script>
 <script src="cites.js?v=12"></script>
 <script src="realdocs.js?v=3"></script>
 <script src="votes.js?v=3"></script>
@@ -3025,12 +3033,12 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="hard.js?v=2"></script>
 <script src="gloss.js?v=10"></script>
 <script src="figmap.js?v=3"></script>
-<script src="steps.js?v=16"></script>
+<script src="steps.js?v=17"></script>
 <script src="quarters.js?v=2"></script>
 <script src="concepts.js?v=24"></script>
 <script src="mathsteps.js?v=6"></script>
-<script src="procsteps.js?v=3"></script>
-<script src="icons.js?v=6"></script>
+<script src="procsteps.js?v=4"></script>
+<script src="icons.js?v=7"></script>
 <script src="dcpd.js?v=6"></script>
 <script src="penmap.js?v=2"></script>
 <script src="pics.js?v=28"></script>

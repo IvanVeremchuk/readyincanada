@@ -251,7 +251,7 @@ addEventListener("ribo-sideresize",()=>{const S=shown;if(!S)return;S.pages.forEa
 async function refresh(){const S=shown;if(!S)return;for(const el of S.pages)if(el._vp)await marks(+el.dataset.n)}
 
 async function marks(n){const S=shown,el=S&&S.pages[n-1];if(!el||!el._vp)return null;
-  const t=await pageText(S.doc,n),vp=el._vp,scale=el._scale,L=el._L;
+  const t=await pageText(S.doc,n),vp=el._vp,scale=el._scale,L=el._L;if(!vp)return null;   // the page was cleared for a redraw while its text loaded: the redraw marks it
   const rect=(i,sp)=>{const it=t.items[i];if(!it||!it.str||!it.str.trim())return null;const m=L.Util.transform(vp.transform,it.transform),h=Math.hypot(m[2],m[3]);
     let a=0,b=1;const len=[...it.str].length;if(sp&&sp[2]&&sp[1]>=0&&len){a=sp[0]/len;b=(sp[1]+1)/len}   // part of a line: share of its characters
     const w=it.width*scale/vp.width;return {x:m[4]/vp.width+w*a,y:(m[5]-h)/vp.height,w:w*(b-a),h:h*1.15/vp.height}};
