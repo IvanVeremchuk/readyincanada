@@ -71,6 +71,8 @@ function build(html){
   body.querySelectorAll("tr").forEach(tr=>{if(!tr.querySelector("td")){tr.dataset.noread="";return}mark(tr)});   // header rows aren't read (as on the printable page)
   body.querySelectorAll("li").forEach(li=>{if(!li.closest(".rcp"))mark(li)});
   body.querySelectorAll("section.rcp").forEach(mark);   // a recipe card is one line: its steps are read, not opened one by one
+  const eo=[...body.querySelectorAll("li")].find(x=>/^E&O: \$3M per claim, \$6M aggregate/.test(x.textContent));   // task 403: the E&O and fidelity picture under the E&O line
+  if(eo&&window.EOPIC){const li=document.createElement("li");li.className="eoli";li.dataset.noread="";li.innerHTML=EOPIC.html();eo.after(li)}
 }
 function mark(el){el.classList.add("nrow");el.tabIndex=0;el.setAttribute("aria-expanded","false")}
 // the topic map's question filters (topics.js), as on the map: a line gets "Practise this" when 1 to 80 questions match it
@@ -103,7 +105,7 @@ function toggle(row){const was=row.getAttribute("aria-expanded")==="true";closeA
   const box=more(row);row.setAttribute("aria-expanded","true");
   if(row.tagName==="TR"){const tr=document.createElement("tr");tr.className="nmorer";const td=document.createElement("td");td.colSpan=row.children.length;td.appendChild(box);tr.appendChild(td);row.after(tr)}
   else row.appendChild(box)}
-V.addEventListener("click",e=>{if(e.target.closest(".nmore,a,button,abbr,input,summary"))return;if(getSelection&&String(getSelection()).length>2)return;const row=e.target.closest(".nrow");if(row)toggle(row)});
+V.addEventListener("click",e=>{if(e.target.closest(".nmore,a,button,abbr,input,summary,.eop"))return;if(getSelection&&String(getSelection()).length>2)return;const row=e.target.closest(".nrow");if(row)toggle(row)});
 V.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("nrow")){e.preventDefault();toggle(e.target)}});
 function show(){if(location.hash===P.hash)load()}
 addEventListener("hashchange",show);show();

@@ -1300,15 +1300,15 @@ const FEATURES = {
     await p.evaluate(() => document.querySelector("#quiz .fb .explain abbr.ab").scrollIntoView({ block: "center" }));
     await tap(p, s, "#quiz .fb .explain abbr.ab"); await W(400);
     const panel = () => p.evaluate(() => { const sd = document.getElementById("side"); return { open: !sd.hidden, head: sd.querySelector("#sideT").textContent, body: sd.querySelector(".sidebody").textContent.replace(/\s+/g, " ") }; });
-    const select = (re, word) => p.evaluate(([re, word]) => { const box = [...document.querySelectorAll("#quiz .sp .sps.cur .spx, #quiz .sp .spx")].find(e => new RegExp(re).test(e.textContent));
+    const select = (re, word) => p.evaluate(([re, word]) => { const box = [...document.querySelectorAll("#quiz .sp .sps.cur .spx, #quiz .sp .spx, #quiz .eop .eosrc")].find(e => new RegExp(re).test(e.textContent));   // since task 403 the E&O card is a picture: its source line
       const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && !n.nodeValue.includes(word));
       if (!n) return false; const r = document.createRange(), at = n.nodeValue.indexOf(word); r.setStart(n, at); r.setEnd(n, at + word.length); getSelection().removeAllRanges(); getSelection().addRange(r); return true; }, [re, word]);
     if (!(await select("aggregate", "aggregate"))) return bad("no 'aggregate' in the E&O picture");
     await W(700); let t = await panel();
     if (!t.open || t.head !== "aggregate" || !t.body.includes(agg.slice(0, 60))) bad(`after selecting "aggregate" the panel shows ${JSON.stringify(t).slice(0, 160)}`);
     // a selection with no entry: that word and "not in the glossary", not the word before
-    await select("aggregate", "fraud included"); await W(700); t = await panel();
-    if (t.head !== "fraud included" || !/No meaning saved yet for 'fraud included'/.test(t.body) || t.body.includes(agg.slice(0, 40))) bad(`a word with no entry shows ${JSON.stringify(t).slice(0, 160)}`);
+    await select("aggregate", "dishonesty of employees"); await W(700); t = await panel();
+    if (t.head !== "dishonesty of employees" || !/No meaning saved yet for 'dishonesty of employees'/.test(t.body) || t.body.includes(agg.slice(0, 40))) bad(`a word with no entry shows ${JSON.stringify(t).slice(0, 160)}`);
     // a tap on the underlined "aggregate" (Why not the others) shows it too; a trip to OPCFs and back keeps it
     await p.evaluate(() => getSelection().removeAllRanges());
     const ab = await p.evaluate(() => { const a = [...document.querySelectorAll("#quiz .fb abbr.gl")].find(a => a.dataset.g === "Aggregate limit"); if (!a) return false; a.scrollIntoView({ block: "center" }); a.id = "aggTap"; return true; });
@@ -4820,6 +4820,53 @@ const FEATURES = {
         const ok = () => !S.hidden && (T.textContent + (S.querySelector(".srcqsec") || {}).textContent).includes(want) && !!S.querySelector(".srchl.cur,.lwrcur,.srcoff a,.srcquote"); while (!ok() && performance.now() - t0 < 4000) await W(20); out.n++; if (!ok()) out.bad.push(`${a.textContent} (${a.dataset.law}): ${S.hidden ? "nothing opens" : `shows "${T.textContent}"`}`); }
       SIDE.close(); return out; });
     [...new Set(r.bad)].slice(0, 12).forEach(bad); if (r.n < 40) bad(`only ${r.n} section numbers`); console.log(`      ${r.n} section numbers opened`);
+  },
+  // task 403: the E&O and fidelity picture. Its numbers are read against the law page (laws/reg991.js s. 20 (1), (2)) and the site's
+  // By-Law No. 3 s. 4.3 lines; while a block drains or a cup fills, no word in it shows and no word anywhere changes.
+  "E&O picture: the law's numbers, words still while things move, #night and the E&O card (task 403)": async (p, s, bad) => {
+    await go(p, "#night"); await settle(p, 4000, () => !!document.querySelector("#v-night .eop"));
+    const pos = await p.evaluate(() => { const e = document.querySelector("#v-night .eop"), li = e && e.closest("li"); return li ? li.previousElementSibling.textContent.slice(0, 60) : ""; });
+    if (!/E&O.*\$3M per claim, \$6M aggregate/.test(pos)) bad("the picture isn't under the E&O line: " + pos);
+    const law = await p.evaluate(async () => { const t = await (await fetch("laws/reg991.js")).text(), l = k => ((t.match(new RegExp('\\["([^"]*)","' + k.replace(/[()]/g, "\\$&") + '"\\]')) || [])[1] || "");
+      const e = document.querySelector("#v-night .eop"), txt = e.textContent, svg = [...e.querySelectorAll("svg text")].map(x => x.textContent).join(" | "), M = n => "$" + n / 1e6 + "M";
+      const g = TOPICS.flatMap(t => t.groups.flatMap(g => g.items)).find(x => x[0] === "Aggregate");
+      const e1 = +(l("20 (1)").match(/\$([\d,]+)/) || [, "0"])[1].replace(/,/g, ""), f2 = +(l("20 (2)").match(/\$([\d,]+)/) || [, "0"])[1].replace(/,/g, ""), [, pc, ag] = (g[2].match(/\$(\d+) million per claim and \$(\d+) million aggregate \(By-Law No\. 3 s\. 4\.3 \(c\)\)/) || []).map(Number);
+      return { e1, f2, pc, ag, ok: [e1 === pc * 1e6, f2 === 100000, svg.includes("each claim: up to " + M(e1)), svg.includes("all claims: $" + ag + "M"), (svg.match(/\$3M paid/g) || []).length === 2 && 2 * pc === ag,
+        txt.includes("at least $" + f2.toLocaleString("en-US") + " for any one occurrence"), /s\. 4\.3 \(c\): E&O \$3M per claim, \$6M aggregate/.test(txt), /s\. 20 \(1\): E&O \$3M per occurrence/.test(txt), /s\. 4\.3 \(b\): fidelity \$100,000/.test(txt),
+        !/year|annual|policy term|period/i.test(txt)] }; });
+    if (law.ok.some(x => !x)) bad("the picture's numbers don't match the law page: " + JSON.stringify(law));
+    // the play: sample it, from the start
+    const run = async () => p.evaluate(async () => { const e = document.querySelector("#v-night .eop"), W = ms => new Promise(r => setTimeout(r, ms)), op = c => +getComputedStyle(e.querySelector("." + c)).opacity;
+      const sc = c => { const m = new DOMMatrix(getComputedStyle(e.querySelector("." + c)).transform); return /^b/.test(c) ? m.d : m.a; }, out = { bad: [], moved: 0, n: 0 }; let last = null;
+      e.querySelector('[data-eo="again"]').click(); const t0 = performance.now();
+      while (performance.now() - t0 < 5600) { const v = { b1: sc("b1"), b2: sc("b2"), f1: sc("f1"), f2: sc("f2") }, words = ["t1", "t2", "p1", "p2", "l6", "l3", "l0", "n3"].filter(c => op(c) > .05).join(" "), mv = Object.entries(v).filter(([, x]) => x > .03 && x < .97).map(([k]) => k);
+        out.n++; if (mv.length) { out.moved++; if (last && last.mv.length && last.words !== words) out.bad.push(`words changed while ${mv} moved: ${last.words} → ${words}`);
+          for (const [m, w] of [["b1", "t1"], ["b2", "t2"], ["f1", "p1"], ["f2", "p2"]]) if (mv.includes(m) && op(w) > .05) out.bad.push(`${w} shows while ${m} moves`); }
+        last = { mv, words }; await W(40); }
+      const end = { b1: sc("b1"), b2: sc("b2"), f1: sc("f1"), f2: sc("f2"), words: ["t1", "t2", "p1", "p2", "l6", "l3", "l0", "n3"].filter(c => op(c) > .5).join(" ") };
+      if (end.b1 > .02 || end.b2 > .02 || end.f1 < .98 || end.f2 < .98 || end.words !== "p1 p2 l0 n3") out.bad.push("end: " + JSON.stringify(end)); return out; });
+    const r = await run(); r.bad.slice(0, 6).forEach(bad); if (r.moved < 20) bad(`it hardly moved (${r.moved} of ${r.n} looks)`);
+    const look = await p.evaluate(() => { const e = document.querySelector("#v-night .eop"), b = e.getBoundingClientRect(), small = Math.min(...[...e.querySelectorAll("svg text")].map(t => t.getBoundingClientRect().height).filter(h => h > 0));
+      const li = e.closest("li"); e.querySelector(".eotwo").click(); return { small, out: [...e.querySelectorAll("svg,.spx")].some(x => x.getBoundingClientRect().right > b.right + 1), wide: document.documentElement.scrollWidth > innerWidth + 1, row: li.previousElementSibling.getAttribute("aria-expanded"), noread: li.hasAttribute("data-noread") }; });
+    if (look.small < 12 || look.out || look.wide || look.row === "true" || !look.noread) bad("looks: " + JSON.stringify(look));
+    for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme }); await W(100);
+      const c = await p.evaluate(() => { const lum = c => { const m = c.match(/[\d.]+/g).map(Number), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); }, r = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05), e = document.querySelector("#v-night .eop"), cs = x => getComputedStyle(e.querySelector(x));
+        return [r(cs(".eoeo").color, cs(".eoeo").backgroundColor), r(cs(".eofi").color, cs(".eofi").backgroundColor), r(cs(".eofcup + .eow").fill, cs(".eofcup").fill), r(cs(".p1").fill, cs(".f1").fill), r(cs(".eot").fill, getComputedStyle(e).backgroundColor)].map(x => Math.round(x * 10) / 10); });
+      if (c.some(x => x < 4.5)) bad(`${scheme} contrast: ${c}`); }
+    await p.emulateMedia({ colorScheme: null, reducedMotion: "reduce" }); await p.reload(); await settle(p, 1200); await settle(p, 4000, () => !!document.querySelector("#v-night .eop"));
+    const rm = await p.evaluate(async () => { const e = document.querySelector("#v-night .eop"); e.scrollIntoView(); await new Promise(r => setTimeout(r, 300)); return { rm: e.classList.contains("rm"), anim: e.getAnimations({ subtree: true }).map(a => a.animationName || a.transitionProperty).join(" "), words: ["t1", "p1", "p2", "l0", "n3"].map(c => getComputedStyle(e.querySelector("." + c)).opacity).join() }; });
+    if (!rm.rm || rm.anim || rm.words !== "0,1,1,1,1") bad("reduced motion: " + JSON.stringify(rm)); await p.emulateMedia({ reducedMotion: null });
+    // the E&O card: the picture is on it, and waits for its own step
+    await go(p, "#practice"); const card = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), out = [];
+      const EO = ["h23bbt", "v5ex94", "18hcrhs"], qs = Q.concat(window.MQ || []).filter(q => EO.includes(qid(q.q)));   // the questions concepts.js gives the E&O card
+      for (const q of qs) { const k = PICS.steps(q), e = k && k[1].querySelector(".eop"); if (!e) { out.push(qid(q.q) + ": no picture"); continue; }
+        document.querySelector("#v-practice").prepend(k[1]); k[1].scrollIntoView(); const sps = e.closest(".sps"), n = k[1].querySelectorAll(".sps").length; await W(400);
+        const early = n > 1 && !sps.classList.contains("cur") && e.getAnimations({ subtree: true }).some(a => a.playState === "running"); if (k[1].STEP && n > 1) k[1].STEP.go(n - 1); await W(1500);
+        const b1 = new DOMMatrix(getComputedStyle(e.querySelector(".b1")).transform).d; if (early || !(b1 < .99) || !(b1 >= 0)) out.push(`${qid(q.q)}: ${early ? "plays while its step is faded" : "doesn't play on its step"} (${b1})`);
+        const box = [...k[1].querySelectorAll(".cfbody .spx b")].find(b => b.getBoundingClientRect().height > 1.6 * parseFloat(getComputedStyle(b).lineHeight)); if (box) out.push(qid(q.q) + `: the box name "${box.textContent}" breaks over ${Math.round(box.getBoundingClientRect().height)}px`); k[1].remove(); }
+      return { n: qs.length, out }; });
+    card.out.forEach(bad); if (!card.n) bad("no question shows the E&O card");
+    console.log(`      ${law.e1} / ${law.f2} on the law page; ${r.moved} of ${r.n} looks while moving; card on ${card.n} question(s)`);
   },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star

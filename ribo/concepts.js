@@ -353,10 +353,12 @@ function crSteps(r,sh){const [,cite,line,kind,d]=r,rule=`${line} (${cite})`;
   if(kind==="steps")return d.map((t,k)=>({cap:t,html:vstack(d.concat(["The rule"]),k)})).concat([{cap:rule,short:sh,html:vstack(d.concat(["The rule"]),d.length)}]);
   if(kind==="dd")return [{cap:`${rule} ${d[0][0]}: ${d[0][1].join("; ")}. ${d[1][0]}: ${d[1][1].join("; ")}.`,short:sh||rule,html:ddCols(d,"play")}];   // one pair that plays; the lists' words under Details (HQ)
   return [{cap:rule,short:sh,html:bodyRow(d,-1)}].concat(d.map(([n,w],k)=>({cap:`${n}: ${w}`,html:bodyRow(d,k)})))}
-function crAll(q){const ids=cq(q),st=crSteps(CR[ids[0]],CRS[ids[0]]);
-  for(const id of ids.slice(1)){const r=CR[id];st.push({cap:`Also: ${r[2]} (${r[1]})`,short:CRS[id]?`Also: ${CRS[id]}`:"",html:r[3]==="steps"?vstack(r[4],r[4].length):r[3]==="dd"?ddCols(r[4],-1):bodyRow(r[4],-1)})}
+// task 403: the E&O card is the E&O and fidelity picture that plays (eopic.js), not a row of boxes
+const eoPic=id=>id==="eo-bylaw"&&window.EOPIC?EOPIC.html():"";
+function crAll(q){const ids=cq(q),r0=CR[ids[0]],st=eoPic(ids[0])?[{cap:`${r0[2]} (${r0[1]})`,html:eoPic(ids[0])}]:crSteps(r0,CRS[ids[0]]);
+  for(const id of ids.slice(1)){const r=CR[id];st.push({cap:`Also: ${r[2]} (${r[1]})`,short:CRS[id]?`Also: ${CRS[id]}`:"",html:eoPic(id)||(r[3]==="steps"?vstack(r[4],r[4].length):r[3]==="dd"?ddCols(r[4],-1):bodyRow(r[4],-1))})}
   return st}
-{const c3=document.createElement("style");c3.textContent=`.sp .cfdn{text-align:center;font:700 14px/1 var(--body,system-ui,sans-serif);color:var(--muted);margin:1px 0} .sp .cfdd{display:flex;gap:8px;align-items:flex-start} .sp .cfcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px} .sp .cfbody{display:flex;gap:6px;flex-wrap:wrap} .sp .cfbody>.spx{flex:1 1 120px;min-width:0}
+{const c3=document.createElement("style");c3.textContent=`.sp .cfdn{text-align:center;font:700 14px/1 var(--body,system-ui,sans-serif);color:var(--muted);margin:1px 0} .sp .cfdd{display:flex;gap:8px;align-items:flex-start} .sp .cfcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px} .sp .cfbody{display:flex;gap:6px;flex-wrap:wrap} .sp .cfbody>.spx{flex:1 1 120px;min-width:0;flex-direction:column}
 .sp .cfseq{display:flex;gap:6px;align-items:stretch} .sp .cfseq.cfdown{flex-direction:column;gap:2px} .sp .cfseq.cfdown .cfdn{margin:0}
 .sp .sps.cur .cfseq>*,.sp.all .cfseq>*{animation:cfin .4s ease both;animation-delay:calc(var(--i) * .5s + .2s)} @keyframes cfin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sp .cfseq>*{animation:none!important}}
