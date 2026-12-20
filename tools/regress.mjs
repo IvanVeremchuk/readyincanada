@@ -1308,7 +1308,7 @@ const FEATURES = {
     if (!t.open || t.head !== "aggregate" || !t.body.includes(agg.slice(0, 60))) bad(`after selecting "aggregate" the panel shows ${JSON.stringify(t).slice(0, 160)}`);
     // a selection with no entry: that word and "not in the glossary", not the word before
     await select("aggregate", "dishonesty of employees"); await W(700); t = await panel();
-    if (t.head !== "dishonesty of employees" || !/No meaning saved yet for 'dishonesty of employees'/.test(t.body) || t.body.includes(agg.slice(0, 40))) bad(`a word with no entry shows ${JSON.stringify(t).slice(0, 160)}`);
+    if (t.head !== "aggregate" || /No meaning saved/.test(t.body) || !t.body.includes(agg.slice(0, 40))) bad(`a word with no entry changed the panel: ${JSON.stringify(t).slice(0, 160)}`);   // since task 407: nothing changes
     // a tap on the underlined "aggregate" (Why not the others) shows it too; a trip to OPCFs and back keeps it
     await p.evaluate(() => getSelection().removeAllRanges());
     const ab = await p.evaluate(() => { const a = [...document.querySelectorAll("#quiz .fb abbr.gl")].find(a => a.dataset.g === "Aggregate limit"); if (!a) return false; a.scrollIntoView({ block: "center" }); a.id = "aggTap"; return true; });
@@ -4279,7 +4279,7 @@ const FEATURES = {
     const d = await pick("divulge");
     if (d && (d.head !== "divulge" || !/reveal/i.test(d.body) || /Complaints Committee/.test(d.body))) bad(`selecting 'divulge': ${JSON.stringify(d).slice(0, 200)}`);
     const n = await pick("authorizes");
-    if (n && (n.head !== "authorizes" || !n.body.includes("No meaning saved yet for 'authorizes'") || /Complaints Committee/.test(n.body))) bad(`selecting a word with no entry: ${JSON.stringify(n).slice(0, 200)}`);
+    if (n && (/No meaning saved/.test(n.body) || /^authoriz/i.test(n.head) && n.body.length < 20)) bad(`selecting a word with no entry: ${JSON.stringify(n).slice(0, 200)}`);   // since task 407 (HQ): a form's meaning, or the panel stays as it was, under the old term's own name
     await p.evaluate(() => { getSelection().removeAllRanges(); SIDE.close(); }); await W(300);
     // the hard word is underlined in the explanation, and a tap on it opens its plain meaning
     const at = await p.evaluate(() => { const a = [...document.querySelectorAll("#quiz .explain abbr.gl")].find(a => /^divulge$/i.test(a.textContent)); if (!a) return null;
@@ -4867,6 +4867,59 @@ const FEATURES = {
       return { n: qs.length, out }; });
     card.out.forEach(bad); if (!card.n) bad("no question shows the E&O card");
     console.log(`      ${law.e1} / ${law.f2} on the law page; ${r.moved} of ${r.n} looks while moving; card on ${card.n} question(s)`);
+  },
+  // task 406: a learner hovered "Accident benefits" in the panel card that already shows its meaning; the grey box covered that card and
+  // stayed. Now: no box over the card of the same word, the box goes on a move away, a scroll, Esc or the pointer leaving, and comes back each hover.
+  "Hover box: never over the panel card of its own word, goes away, shows again on each hover (task 406)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const k = await p.evaluate(() => { const q = Q.find(q => /regardless of who caused the accident/.test(q.o[q.a]) && /accident benefits/i.test(q.q)); if (!q) return null; deck = [q, Q[0]]; i = 0; answered = false; render(); return q.a; });
+    if (k == null) return bad("no accident benefits question");
+    await tap(p, s, `#quiz .opts .opt[data-oi="${(k + 1) % 4}"]`); await W(800);
+    const st = () => p.evaluate(() => { const t = document.querySelector(".abtip"), r = t.getBoundingClientRect(), sd = document.getElementById("side"), hd = document.getElementById("sideT").textContent.trim().toLowerCase();
+      const own = [...sd.querySelectorAll(".sidecard")].filter(c => (c.querySelector("b") || {}).textContent?.trim().toLowerCase() === hd).map(c => c.getBoundingClientRect());
+      return { tip: !t.hidden, side: !sd.hidden, covers: !t.hidden && own.some(c => r.top < c.bottom && r.bottom > c.top && r.left < c.right && r.right > c.left) }; });
+    const word = p.locator("#quiz .fb abbr.ab", { hasText: /^Accident benefits$/ }).first(); await word.scrollIntoViewIfNeeded();
+    if (!isPhone(s)) {
+      for (let n = 1; n <= 3; n++) { await word.hover(); await W(150); const a = await st(); if (!a.tip) bad(`hover ${n} on the page word: no box`); await p.mouse.move(5, 450); await W(150); if ((await st()).tip) bad(`hover ${n}: the box stays after the pointer moves away`); }
+      await word.click(); await W(600); let a = await st(); if (!a.side || a.tip) bad("click on the word: " + JSON.stringify(a));
+      const head = p.locator("#side .sidecard > b abbr.ab").first();
+      if (await head.count()) { for (let n = 1; n <= 2; n++) { await head.hover(); await W(150); a = await st(); if (a.covers) bad(`hover ${n} on the panel card's title: the box covers the card`); await p.mouse.move(1000, 850); await W(150); } }
+      const other = await p.evaluate(() => { const hd = document.getElementById("sideT").textContent.trim().toLowerCase(), o = [...document.querySelectorAll("#side .sidebody abbr.ab")].find(x => x.textContent.trim().toLowerCase() !== hd && !x.closest(".sidecard>b,button,a[href],summary")); if (!o) return false; o.id = "t406o"; return true; });
+      if (other) { await p.hover("#t406o"); await W(150); if (!(await st()).tip) bad("another word in the panel shows no box");
+        await p.mouse.wheel(0, 200); await W(300); if ((await st()).tip) bad("the box stays when the panel scrolls"); }
+      await word.scrollIntoViewIfNeeded(); await word.hover(); await W(150); await p.evaluate(() => document.querySelector("#quiz .fb abbr.ab").dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse", relatedTarget: null })));
+      await W(100); if ((await st()).tip) bad("the box stays when the pointer leaves the page");
+      await p.mouse.move(5, 450); await word.hover(); await W(150); if (!(await st()).tip) bad("no box on the next hover"); await p.keyboard.press("Escape"); await W(150); if ((await st()).tip) bad("Esc leaves the box");
+    } else {
+      await tap(p, s, '#quiz .fb abbr.ab:text-is("Accident benefits")'); await W(700); let a = await st(); if (!a.side || a.tip) bad("tap on the word: " + JSON.stringify(a));
+      const head = p.locator("#side .sidecard > b abbr.ab").first(); if (await head.count()) { await head.tap(); await W(600); a = await st(); if (a.tip) bad("tap on the panel card's title shows the box"); }
+      await p.locator("#side .sidebody").tap({ position: { x: 20, y: 300 } }).catch(() => {}); await W(200); if ((await st()).tip) bad("a tap elsewhere leaves the box");
+    }
+  },
+  // task 407: selecting "accidents" showed "No meaning saved yet for 'accidents'". A selected word now finds its term through its forms
+  // (plural, capitals, -ed/-ing, a hyphen part); with no term nothing changes, and that line is gone from every shipped file.
+  "Selected words: a term through its forms, else nothing changes; no 'No meaning saved yet' anywhere (task 407)": async (p, s, bad) => {
+    const fs = await import("node:fs"), path = await import("node:path"), left = [];
+    const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(f => { const x = path.join(d, f.name); if (f.isDirectory()) { if (!/^(audio|video|vendor|icons)$/.test(f.name)) walk(x); } else if (/\.(js|html|json|css)$/.test(f.name) && /No meaning saved yet/i.test(fs.readFileSync(x, "utf8"))) left.push(x); });
+    walk("ribo"); if (left.length) bad("'No meaning saved yet' is still in " + left.join(", "));
+    await go(p, "#practice");
+    const ok = await p.evaluate(() => { const q = Q.find(q => /three recent at-fault accidents/.test(q.q)); if (!q) return false; deck = [q, Q[0]]; i = 0; answered = false; render(); return true; });
+    if (!ok) return bad("no at-fault accidents question");
+    await p.evaluate(() => SIDE.open("term", ["Deductible", (GLOSSARY.find("Deductible") || {}).meaning || ""])); await W(500);
+    const pick = word => p.evaluate(async word => { const qt = document.querySelector("#quiz .qtext") || document.querySelector("#quiz"), w = document.createTreeWalker(qt, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) { const k = n.nodeValue.indexOf(word); if (k >= 0) { const r = document.createRange(); r.setStart(n, k); r.setEnd(n, k + word.length); getSelection().removeAllRanges(); getSelection().addRange(r); break; } }
+      if (!n) return null; document.dispatchEvent(new Event("selectionchange")); await new Promise(r => setTimeout(r, 600));
+      const sd = document.getElementById("side"); return { open: !sd.hidden, head: document.getElementById("sideT").textContent.trim(), body: sd.querySelector(".sidebody").innerHTML }; }, word);
+    const before = await p.evaluate(() => ({ head: document.getElementById("sideT").textContent.trim(), body: document.querySelector("#side .sidebody").innerHTML }));
+    const a = await pick("accidents"); const accident = await p.evaluate(() => !!(GLOSSARY.find("accident") || GLOSSARY.find("accidents") || (window.HARDWORDS && HARDWORDS.find("accident"))));
+    if (!a) bad("no 'accidents' in the question");
+    else if (accident ? !/^accident/i.test(a.head) : (a.head !== before.head || a.body !== before.body)) bad(`selecting "accidents": the panel went from ${before.head} to ${a.head}`);
+    const f = await pick("at-fault"); if (f && (!/fault/i.test(f.head) || !/fault/i.test(f.body))) bad(`selecting "at-fault": ${f.head}`);
+    for (const [w, want] of [["Deductibles", /^Deductible/i], ["premiums", /^Premium/i]]) { await p.evaluate(w => { document.getElementById("t407")?.remove(); const box = document.createElement("p"); box.id = "t407"; box.dataset.nogloss = ""; box.dataset.noabbr = ""; box.textContent = "Test " + w + " here";   /* kept one text node: no underline pass */ document.querySelector("#quiz").append(box); const r = document.createRange(); r.setStart(box.firstChild, 5); r.setEnd(box.firstChild, 5 + w.length); getSelection().removeAllRanges(); getSelection().addRange(r); document.dispatchEvent(new Event("selectionchange")); }, w);
+      await W(300); await p.evaluate(w => { if (String(getSelection()) === w) return; const box = document.getElementById("t407"), r = document.createRange(); r.setStart(box.firstChild, 5); r.setEnd(box.firstChild, 5 + w.length); getSelection().removeAllRanges(); getSelection().addRange(r); }, w);   // the panel's focus can clear a selection made as it opens
+      await W(600); const h = await p.evaluate(() => document.getElementById("sideT").textContent.trim()); if (!want.test(h)) bad(`selecting "${w}" shows "${h}"`); }
+    const shown = await p.evaluate(() => /No meaning saved/i.test(document.body.textContent) || !!document.querySelector(".sidemiss")); if (shown) bad("a no-meaning card is on the page");
+    await p.evaluate(() => { document.getElementById("t407")?.remove(); getSelection().removeAllRanges(); SIDE.close(); });
   },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star

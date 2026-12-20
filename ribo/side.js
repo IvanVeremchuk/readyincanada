@@ -119,10 +119,9 @@ function oneCard(g,key){if(g.length<2)return [g[0],[],""];
     const m=/^([^:]{3,80}):\s+(.+)$/.exec(sn);if(m&&String(c[1]).toLowerCase().includes(m[1].toLowerCase()))sn=m[2];   // "Minor Injury Guideline: $3,500 cap…": the name is said already
     const k=nmT(sn);if(said.has(k))return;said.add(k);d.forEach(x=>have.add(x));words(sn).forEach(w=>mine.add(w));extra.push(sn)})});
   return [c,extra,lead]}
-function termView(word,full,src,miss){
-  const key=word.replace(/['’]s$/,"").trim();lastTerm=[key,full,src||null,!!miss];
+function termView(word,full,src){
+  const key=word.replace(/['’]s$/,"").trim();lastTerm=[key,full,src||null];
   head.textContent=key;
-  if(miss){body.innerHTML=`<div class="sidecard sidemiss"><b>${esc(key)}</b><div class="what">No meaning saved yet for '${esc(key)}'.</div></div>`+PROMPT;return}   // task 380: never the last card
   // a "full" longer than any spelled-out abbreviation is a meaning (Collision etc.): shown once, in its card below
   const gl=glossLine(key);
   const pm=!gl&&!lookup(key,src?ctxOf(src):"")&&!deckCards(key).length?party(key,src):"";   // a body's plain meaning first, then its memory hook
@@ -163,15 +162,24 @@ function selNow(){const s=getSelection&&getSelection();if(!s||s.isCollapsed||!s.
 function glossEntry(t){if(!window.GLOSSARY)return null;const e=GLOSSARY.find(t);if(!e)return null;const nm=GLOSSARY.norm,n=nm(t),bare=x=>String(x).replace(/\s*\([^)]*\)/g,"").trim();
   const ks=new Set();[e.name].concat(e.alt||[]).forEach(k=>{[k,bare(k),(/:\s*(.+)$/.exec(k)||[])[1],(/·\s*(.+)$/.exec(k)||[])[1]].forEach(x=>{if(x){ks.add(nm(x));ks.add(nm(bare(x)))}})});
   return ks.has(n)||ks.has(n.replace(/s$/,""))||ks.has(n.replace(/es$/,""))?e:null}
-/* task 380: a word the glossary doesn't have may be a hard word (hard.js) with a plain meaning; else the tab says no meaning is saved yet */
+/* task 380: a word the glossary doesn't have may be a hard word (hard.js) with a plain meaning; with no meaning anywhere, nothing changes (task 407) */
 const hardOf=t=>window.HARDWORDS?HARDWORDS.find(t):null;
 // task 385f: a selected word opens what its dotted line opens anywhere: the glossary, a hard word, or a short form the underlines use
 const lookup=(t,ctx)=>{const g=window.GLOSSLINK&&GLOSSLINK.gateOk;if(g&&!g(String(t||"").trim(),ctx))return null;return (g?GLOSSLINK.entry(t,ctx):null)||glossEntry(t)||hardOf(t)};   // the underline's own entry first, so both open the same card
 const ctxOf=el=>{const b=el&&el.closest?el.closest(".sp,.explain,.qtext,.opt,.mbody,.legend,.wn")||el.closest("p,li,td,th,dd,figcaption,div"):null;return b?b.textContent:""};
 // task 394: a body with an icon ("Unlicensed insurer") has a plain meaning of its own, for when the glossary and the cards have no line for it
 const party=(t,el)=>window.ICONS&&ICONS.mean?ICONS.mean(t,el):"";
-function selView(sel){const e=lookup(sel.t,ctxOf(sel.el));
-  if(e)termView(sel.t,e.meaning,sel.el);else if(glossLine(sel.t)||deckCards(sel.t).length)termView(sel.t,"",sel.el);else{const pm=party(sel.t,sel.el);termView(sel.t,pm,sel.el,!pm)}}
+/* task 407: a selected word finds its term through its forms (accidents → accident, at-fault → fault, Endorsed → endorse); with no term
+   for any form, nothing changes: the panel keeps what it showed (no empty card, no message) */
+function forms(t){const out=[],add=x=>{x=String(x||"").trim();if(x.length>2&&!out.includes(x))out.push(x)},w=t.replace(/['’]s$/,"").trim();
+  add(w);add(w.toLowerCase());if(/-/.test(w))w.split("-").reverse().forEach(x=>{add(x);add(x.toLowerCase())});
+  for(const x of out.slice()){if(/ies$/i.test(x))add(x.slice(0,-3)+"y");if(/(ss|sh|ch|x|z)es$/i.test(x))add(x.slice(0,-2));if(/[^s]s$/i.test(x))add(x.slice(0,-1));
+    if(/ed$/i.test(x)){add(x.slice(0,-2));add(x.slice(0,-1));if(/([^aeiou])\1ed$/i.test(x))add(x.slice(0,-3))}
+    if(/ing$/i.test(x)){add(x.slice(0,-3));add(x.slice(0,-3)+"e");if(/([^aeiou])\1ing$/i.test(x))add(x.slice(0,-4))}}
+  return out}
+function findTerm(t,el){const ctx=ctxOf(el);for(const f of forms(t)){const e=lookup(f,ctx);if(e)return {t:f,full:e.meaning};if(glossLine(f)||deckCards(f).length)return {t:f,full:""};const pm=party(f,el);if(pm)return {t:f,full:pm}}return null}
+let lastPick=null;
+function selView(sel){lastPick=[sel.t,sel.el];const m=findTerm(sel.t,sel.el);if(!m)return false;termView(m.t,m.full,sel.el);return true}
 function opcfView(){head.textContent="Endorsements (OPCF)";
   if(window.OPCFREF&&OPCFREF.list){body.innerHTML=OPCFREF.list();return}
   const cs=(typeof DECKS!=="undefined"&&DECKS.opcf?DECKS.opcf.c:[]);
@@ -184,7 +192,7 @@ function bigView(node){head.textContent="The big picture";body.innerHTML="";
 let curArg=null;
 function show(t,arg,from){if(t!=="big")giveBigBack();tab=t;curArg=arg;
   side.querySelectorAll("[data-stab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.stab===t)));
-  if(t==="term"){const sel=!arg&&selNow();if(sel)selView(sel);else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}
+  if(t==="term"){const sel=!arg&&selNow();if(sel&&selView(sel)){}else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}
   else if(t==="opcf")opcfView();
   else if(t==="src"){if(window.SOURCE)SOURCE.view(head,body,arg);else{head.textContent="Source";body.innerHTML="<p>The document viewer isn't loaded.</p>"}}
   else if(t==="docs"){body.scrollTop=0;if(window.REALDOCS)REALDOCS.view(head,body,arg);else{head.textContent="Real documents";body.innerHTML="<p>The documents list isn't loaded.</p>"}return}   /* realdocs.js scrolls to its card itself */
@@ -274,7 +282,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!side.hidden)close(
    question is gone (Next) is not left on show as if it belonged to the new one */
 let selT=0,down=false;
 function selCheck(){clearTimeout(selT);selT=setTimeout(()=>{if(side.hidden||down)return;const sel=selNow();
-  if(sel){if(lastTerm&&lastTerm[0]===sel.t&&lastTerm[2]===sel.el)return;if(tab==="term")selView(sel);else{const e=lookup(sel.t,ctxOf(sel.el));const own=e||glossLine(sel.t)||deckCards(sel.t).length,pm=own?"":party(sel.t,sel.el);lastTerm=[sel.t.replace(/['’]s$/,""),e?e.meaning:pm,sel.el,!own&&!pm]}return}
+  if(sel){if(lastPick&&lastPick[0]===sel.t&&lastPick[1]===sel.el)return;if(tab==="term")selView(sel);else{lastPick=[sel.t,sel.el];const m=findTerm(sel.t,sel.el);if(m)lastTerm=[m.t.replace(/['’]s$/,""),m.full,sel.el]}return}
   if(tab==="term"&&lastTerm&&!live(lastTerm))termEmpty()},250)}
 document.addEventListener("selectionchange",selCheck);
 document.addEventListener("pointerdown",e=>{if(!e.target.closest||!e.target.closest("#side"))down=true},true);
@@ -305,10 +313,19 @@ document.addEventListener("pointerdown",e=>{downAb=abIn(e)},true);
 document.addEventListener("pointerup",e=>{const a=abIn(e);if(!a||a!==downAb)return;downAb=null;e.preventDefault();const t=document.querySelector(".abtip");if(t)t.hidden=true;open("term",[a.textContent,mean(a)],a.closest("button")||a)},true);
 /* a mouse over any word with a meaning (on the page, in the panel, in an answered option) shows the short box: the only tip it gets (task 380) */
 document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const t=document.querySelector(".abtip");if(!t)return;
-  const a=e.target.closest&&e.target.closest("abbr.ab"),m=a&&mean(a);
+  const a=e.target.closest&&e.target.closest("abbr.ab"),m=a&&!ownCard(a)&&mean(a);
   if(!m){if(t.dataset.hov){t.hidden=true;delete t.dataset.hov}return}
   t.textContent=a.textContent.trim()+": "+m;t.dataset.hov="1";t.hidden=false;const r=a.getBoundingClientRect();
   t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left))+"px";t.style.top=(r.bottom+scrollY+6)+"px"},true);
+/* task 406: the box sat on the panel card of the same word, hiding the meaning it repeats, and stayed when the pointer left the page or the
+   panel scrolled (only a move onto another element hid it). A card's own title in the panel gets no box; any scroll, Esc, a press elsewhere,
+   or the pointer leaving the page hides it, so the next hover shows it again. */
+function ownCard(a){if(!a.closest("#side"))return false;const n=x=>x.replace(/\s+/g," ").trim().toLowerCase();return !!a.closest(".sidecard>b")||n(a.textContent)===n(head.textContent)}
+const tipOff=()=>{const t=document.querySelector(".abtip");if(t&&!t.hidden){t.hidden=true;delete t.dataset.hov}};
+document.addEventListener("pointerout",e=>{if(!e.relatedTarget)tipOff()},true);
+addEventListener("scroll",tipOff,{capture:true,passive:true});addEventListener("blur",tipOff);
+addEventListener("keydown",e=>{if(e.key==="Escape")tipOff()},true);
+document.addEventListener("pointerdown",e=>{if(!(e.target.closest&&e.target.closest("abbr.ab")))tipOff()},true);
 
 window.SIDE={lookup,selView,open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),fit:()=>setW(myW()),docs:(key,from)=>open("docs",key,from),el:side};
 })();
