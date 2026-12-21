@@ -5075,6 +5075,28 @@ const FEATURES = {
     if (!tl || !(await tl.isVisible())) bad("no OPCFs in four groups link on Today"); else { await tap(p, s, "#opcfPlan"); if (!(await opened())) bad("Today's link doesn't open the card"); }
     console.log(`      ${r.n} forms, all on the card; side panel ${side ? "same chips" : "-"}; OPCF list, search and Today open the card`);
   },
+  // task 415: "Coverage B" is a detached structure in a home question and personal and advertising injury in a CGL one. A tapped term gets a card
+  // only from its own question's kind of policy: the home coverages card (never the CGL one) under a home question; the CGL card under a CGL
+  // question; with no question to go by, no card for a lettered coverage; the OPCF term keeps its four-groups card.
+  "Term panel: a lettered coverage gets only its own policy's card (task 415)": async (p, s, bad) => {
+    await go(p, "#practice");
+    for (const [d, stem, want] of [["hab", /The Coverage B limit is often set as a percentage of/, false], ["com", /A competitor sues a retailer for copying its slogan/, true]]) {
+      const id = await p.evaluate(([d, src]) => { const q = Q.find(q => q.d === d && new RegExp(src).test(q.q)); if (!q) return ""; topic = "all"; setMode("practice"); deck = [q]; i = 0; right = 0; render(); return qid(q.q); }, [d, stem.source]);
+      if (!id) { bad(`no ${d} question for this check`); continue; }
+      await settle(p, 800); await tap(p, s, "#quiz .opt"); await settle(p, 800);
+      const has = await p.evaluate(() => { const a = [...document.querySelectorAll("#quiz .explain abbr.ab")].find(a => a.textContent.trim() === "Coverage B"); if (a) a.setAttribute("data-t415", ""); return !!a; });
+      if (!has) { bad(`${d}: no dotted "Coverage B" in the explanation`); continue; }
+      await p.locator("#quiz .explain abbr[data-t415]").scrollIntoViewIfNeeded(); await tap(p, s, "#quiz .explain abbr[data-t415]");
+      await settle(p, 2000, () => !document.getElementById("side").hidden && /Coverage B/.test(document.getElementById("sideT").textContent));
+      const r = await p.evaluate(() => { const S = document.getElementById("side"); const f = [...S.querySelectorAll(".figt, .sp .spt")].map(x => x.textContent.trim()); SIDE.close(); return { figs: f }; });
+      const cgl = r.figs.some(f => /Commercial liability \(CGL\)/.test(f)), home = r.figs.some(f => /^HOME COVERAGES/i.test(f));
+      if (cgl !== want || home === want) bad(`${d} question ${id}: ${r.figs.join("; ") || "no card"} (want the ${want ? "CGL" : "home coverages"} card only)`);
+    }
+    const none = await p.evaluate(() => { SIDE.term("Coverage B", "Buildings not attached to the house: a detached garage, shed or fence.", document.querySelector("#v-course") || document.body); const f = [...document.querySelectorAll("#side .figt")].map(x => x.textContent); SIDE.close(); return f; });
+    if (none.some(f => /CGL/.test(f))) bad("with no question, Coverage B still gets the CGL card");
+    const opcf = await p.evaluate(() => { SIDE.term("OPCF", "Ontario Policy Change Form", document.querySelector("#v-course") || document.body); const f = [...document.querySelectorAll("#side .figt")].map(x => x.textContent); SIDE.close(); return f; });
+    if (!opcf.some(f => /Endorsements in four groups/.test(f))) bad("the OPCF term lost its four-groups card");
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

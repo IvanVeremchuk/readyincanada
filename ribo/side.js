@@ -82,8 +82,22 @@ function giveBigBack(){if(!bigHome)return;bigHome.slice().reverse().forEach(({e,
 /* ---------- what an underlined word means ---------- */
 function deckCards(key){const out=[];const k=key.toLowerCase();
   Object.values(typeof DECKS!=="undefined"?DECKS:{}).forEach(d=>(d.c||[]).forEach(c=>{const f=String(c[0]).toLowerCase();if(f===k||f.replace(/^opcf /,"opcf ")===k)out.push([c[0],c[1],d.n])}));return out}
-function figFor(text){if(typeof FIGRULES==="undefined"||typeof cloneFig!=="function")return null;
-  for(const r of FIGRULES){const m=r[0],re=m instanceof RegExp?m:m.re;if(!re||re.source===".")continue;if([].concat(re).every(x=>x.test(text))&&!(m.not&&m.not.test(text)))return r}return null}   // re: one pattern or a list that must all match
+function figFor(text,d,key){if(typeof FIGRULES==="undefined"||typeof cloneFig!=="function")return null;
+  // task 415: a card goes under a term only when it is about the same thing. In a question, the card is from the question's own kind of
+  // policy. With no question to go by, a card the tapped word itself names comes first, then one its meaning names; a lettered coverage
+  // ("Coverage B": home or CGL) gets none, as its letter alone can't say which policy it is.
+  if(!d&&key!=null&&/^Coverage [A-Z]\b/i.test(key))return null;
+  const hit=(r,s)=>{const m=r[0],re=m instanceof RegExp?m:m.re;if(!re||re.source===".")return false;if(d&&m.d&&!m.d.includes(d))return false;
+    return [].concat(re).every(x=>x.test(s))&&!(m.not&&m.not.test(s))};   // re: one pattern or a list that must all match
+  return (!d&&key!=null&&FIGRULES.find(r=>hit(r,key)))||FIGRULES.find(r=>hit(r,text))||null}   // re: one pattern or a list that must all match
+/* task 415: the kind of policy (Q's d: hab, com, auto, trv, gen) of the question a tapped word sits in, or null when it isn't in one.
+   "Coverage B" is a detached structure in a home question and personal and advertising injury in a CGL one: same letter, different card. */
+// the step picture a home question's explanation shows for its coverage (concepts.js "HOME COVERAGES"), for the tapped letter alone
+function homeCov(key){if(!window.STEPS||!STEPS.concept)return null;try{const k=STEPS.concept({d:"hab",q:key,o:[key],a:0,e:""});return k&&k[0]==="home"?k[1]:null}catch(e){return null}}
+function qDom(el){if(!el||!el.closest)return null;const t=el.closest("[data-d]");if(t)return t.dataset.d;
+  try{if(el.closest("#mockUI")&&typeof mock!=="undefined"&&mock&&typeof mq==="function"){const q=mq(mock.cur);if(q)return q.d}
+    if(el.closest("#quiz")&&typeof deck!=="undefined"&&deck[i])return deck[i].d}catch(e){}
+  return null}
 function opcfNums(t){const m=String(t).match(/^OPCFs?\s*(.*)$/i);if(!m)return[];return (m[1].match(/\d{1,2}[A-Z]?/g)||[])}
 // the course glossary (lesson "Abbreviations and names"): its own plain line for a name, first in the Term panel (task 253).
 // Keys compare without dots, spaces or case ("Reg 991" = "Reg. 991"); laws not in the table (Reg. 668) come from the Source panel's lines.
@@ -146,7 +160,8 @@ function termView(word,full,src){
       h+=`<div class="sidecard${c[3]?" sidegloss":""}"><b>${esc(c[0])}</b>${lead?`<div class="what sidelead">${esc(lead)}</div>`:""}<div class="what">${esc(c[1])}</div>${extra.map(x=>`<div class="what sidex">${esc(x)}</div>`).join("")}${c[2]?`<span class="sidenote">${esc(c[2])}</span>`:""}</div>`});
   }
   body.innerHTML=h;
-  const r=figFor(key+" "+(full||""));
+  const qd=qDom(src),home=qd==="hab"&&/^Coverage [A-H]$/i.test(key)?homeCov(key):null,r=home?null:figFor(key+" "+(full||""),qd,key)||(qd==="hab"&&/^Coverage [A-H]\b/i.test(key)?[null,"Coverages A to H: who pays for what"]:null);
+  if(home){const box=document.createElement("div");box.className="qfig";box.appendChild(home);body.appendChild(box)}   // task 415: a home question's lettered coverage gets the home coverages picture, its box lit
   if(r){const box=document.createElement("div");box.className="qfig";const t=document.createElement("h4");t.className="figt";t.textContent=r[1];box.appendChild(t);
     const f=cloneFig(r[1]);if(f){box.appendChild(f);body.appendChild(box)}}
   // task 358: an unlicensed insurer's meaning ends with "See the map" (quarters.js): may a client buy cover from one?
