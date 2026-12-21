@@ -5097,6 +5097,28 @@ const FEATURES = {
     const opcf = await p.evaluate(() => { SIDE.term("OPCF", "Ontario Policy Change Form", document.querySelector("#v-course") || document.body); const f = [...document.querySelectorAll("#side .figt")].map(x => x.textContent); SIDE.close(); return f; });
     if (!opcf.some(f => /Endorsements in four groups/.test(f))) bad("the OPCF term lost its four-groups card");
   },
+  // task 418: a lesson part copied into the side panel (the picture under a term) brings its 👍/👎 row; the copy must work like the page's:
+  // 👎 is pressed and stored under the part's own id (one entry, the page's row shows it too), the "what was unclear" reasons open, 👍 works.
+  "Votes: the 👍/👎 under a picture in the side panel work and count once (task 418)": async (p, s, bad) => {
+    await go(p, "#night"); await settle(p, 4000, () => !!document.querySelector("#v-night .nbody li"));
+    // the learner's way in: a tap on the dotted "Basic, broad, comprehensive" on #night
+    const has = await p.evaluate(() => { localStorage.removeItem("ribo-votes"); const a = [...document.querySelectorAll("#v-night abbr")].find(x => /^basic, broad, comprehensive$/i.test(x.textContent.trim())); if (a) a.dataset.t418 = "1"; return !!a; });
+    if (!has) { bad("no dotted 'Basic, broad, comprehensive' on #night"); return; }
+    await p.locator("abbr[data-t418]").scrollIntoViewIfNeeded(); await tap(p, s, "abbr[data-t418]");
+    await settle(p, 2500, () => !!document.querySelector("#side .vote .vdn"));
+    const id = await p.evaluate(() => { const v = document.querySelector("#side .vote"); return v ? v.dataset.vote : ""; });
+    if (!id) { bad("no vote row under the panel's picture"); return; }
+    await p.locator("#side .vote .vdn").scrollIntoViewIfNeeded(); await tap(p, s, "#side .vote .vdn"); await W(200);
+    const st = () => p.evaluate(id => { const sel = `.vote[data-vote="${CSS.escape(id)}"]`, side = document.querySelector("#side " + sel), page = document.querySelector("#v-course " + sel), all = JSON.parse(localStorage.getItem("ribo-votes") || "{}");
+      return { v: (all[id] || {}).v, n: Object.keys(all).length, dn: side.querySelector(".vdn").getAttribute("aria-pressed"), up: side.querySelector(".vup").getAttribute("aria-pressed"), why: !side.querySelector(".vwhy").hidden,
+        page: page ? page.querySelector(".vdn").getAttribute("aria-pressed") + "/" + page.querySelector(".vup").getAttribute("aria-pressed") : "none" }; }, id);
+    let r = await st(); if (r.v !== -1 || r.n !== 1 || r.dn !== "true" || !r.why || r.page !== "true/false") bad("👎 in the panel: " + JSON.stringify(r));
+    await tap(p, s, "#side .vote .vwhy button"); await W(150);
+    const why = await p.evaluate(id => (JSON.parse(localStorage.getItem("ribo-votes") || "{}")[id] || {}).why || [], id); if (!why.length) bad("the reason after 👎 isn't saved");
+    await tap(p, s, "#side .vote .vup"); await W(200); r = await st(); if (r.v !== 1 || r.n !== 1 || r.up !== "true" || r.dn !== "false" || r.page !== "false/true") bad("👍 in the panel: " + JSON.stringify(r));
+    await p.evaluate(() => { localStorage.removeItem("ribo-votes"); SIDE.close(); });
+    console.log(`      ${id}: 👎, a reason and 👍 in the panel, one entry, the page row follows`);
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

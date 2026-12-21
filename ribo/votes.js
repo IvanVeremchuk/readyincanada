@@ -27,8 +27,8 @@ const css=document.createElement("style");css.textContent=`
 document.head.appendChild(css);
 
 // text: what the vote is about (an explanation, a lesson part, a card's back); a 👎 on an older version of it no longer counts as pressed
-function row(id,label,text){const box=document.createElement("div");box.className="vote";box.dataset.vote=id;box.dataset.nocite="";
-  const H=text==null?null:hash(text);let v=get()[id]||{},upd=false;
+function row(id,label,text,hv){const box=document.createElement("div");box.className="vote";box.dataset.vote=id;box.dataset.nocite="";
+  const H=hv!==undefined?hv:text==null?null:hash(text);box._live=true;box.dataset.vl=label||"";if(H)box.dataset.vh=H;   /* task 418: what a copy needs to come back to life */let v=get()[id]||{},upd=false;
   if(H&&v.v===-1&&v.h!==H){const all=get(),old=all[id];all[id]={superseded:(old.superseded||[]).concat([{v:old.v,why:old.why,note:old.note,t:old.t,h:old.h||null}]),t:Date.now()};put(all);v={};upd=true}
   box.innerHTML=`<span>${label||"Was this clear?"}</span><button type="button" class="vup" aria-label="Yes, clear" aria-pressed="${v.v===1}">👍</button><button type="button" class="vdn" aria-label="Not clear" aria-pressed="${v.v===-1}">👎</button>
   <div class="vwhy" ${v.v===-1?"":"hidden"}>${WHY.map(w=>`<button type="button" aria-pressed="${(v.why||[]).includes(w)}">${w}</button>`).join("")}<input type="text" maxlength="200" placeholder="What was wrong? (optional)" aria-label="What was wrong? (optional)" value="${(v.note||"").replace(/"/g,"&quot;")}"></div>
@@ -36,6 +36,7 @@ function row(id,label,text){const box=document.createElement("div");box.classNam
   const up=box.querySelector(".vup"),dn=box.querySelector(".vdn"),why=box.querySelector(".vwhy"),ok=box.querySelector(".vok"),inp=why.querySelector("input");
   const save=f=>{const all=get(),cur=all[id]||{};f(cur);cur.t=Date.now();if(H)cur.h=H;if(!cur.v&&!cur.superseded)delete all[id];else all[id]=cur;put(all);
     const u=box.querySelector(".vupd");if(u)u.remove();
+    document.querySelectorAll(`.vote[data-vote="${CSS.escape(id)}"]`).forEach(b=>{if(b===box)return;sync(b,cur)});   // the same part shown twice (page and side panel): one vote, both rows show it
     up.setAttribute("aria-pressed",cur.v===1);dn.setAttribute("aria-pressed",cur.v===-1);why.hidden=cur.v!==-1;
     ok.textContent=!cur.v?"":cur.v===1?"Thanks!":"Thanks. Pick a reason if you like: it's saved for the next update.";count()};
   up.onclick=()=>save(c=>{c.v=c.v===1?0:1;if(c.v===1){delete c.why;delete c.note}});
@@ -43,6 +44,15 @@ function row(id,label,text){const box=document.createElement("div");box.classNam
   why.querySelectorAll("button").forEach(b=>b.onclick=()=>save(c=>{const s=new Set(c.why||[]);s.has(b.textContent)?s.delete(b.textContent):s.add(b.textContent);c.why=[...s];b.setAttribute("aria-pressed",s.has(b.textContent))}));
   inp.onchange=()=>save(c=>{c.note=inp.value.trim().slice(0,200)});
   return box}
+
+function sync(b,cur){const u=b.querySelector(".vup"),d=b.querySelector(".vdn"),w=b.querySelector(".vwhy");if(u)u.setAttribute("aria-pressed",cur.v===1);if(d)d.setAttribute("aria-pressed",cur.v===-1);
+  if(w){w.hidden=cur.v!==-1;w.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",(cur.why||[]).includes(x.textContent)));const i=w.querySelector("input");if(i&&document.activeElement!==i)i.value=cur.note||""}}
+/* task 418: a part copied somewhere else (the side panel's picture under a term, cloneFig) brings its vote row along, but a copy has no
+   click handlers: its 👍 and 👎 did nothing. Every copied row is swapped for a live one with the same id, label and text hash, so a vote
+   there counts for the same part (one entry, never two). */
+function revive(root){(root.matches&&root.matches(".vote[data-vote]")?[root]:[...(root.querySelectorAll?root.querySelectorAll(".vote[data-vote]"):[])]).forEach(b=>{if(b._live)return;
+  const n=row(b.dataset.vote,b.dataset.vl||b.querySelector("span").textContent,null,b.dataset.vh||null);b.replaceWith(n)})}
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)revive(n)}))).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- where the rows go ---------- */
 function lessons(){document.querySelectorAll("details.lesson .body > h4.figt").forEach(h=>{const id=lessonId(h);if(!id)return;
