@@ -36,8 +36,11 @@ const css=`
 .sidegrip,.sidepeek{display:none}
 @media (min-width:641px){
  .sidegrip{display:block;position:absolute;left:-8px;top:0;bottom:0;width:16px;z-index:4;cursor:col-resize;touch-action:none;outline:none}
- .sidegrip::after{content:"";position:absolute;left:5px;top:50%;width:6px;height:64px;margin-top:-32px;border-radius:3px;background:var(--muted);opacity:.55;transition:opacity .15s,background .15s}
- .sidegrip:hover::after,.sidegrip:focus-visible::after,body.sidedrag .sidegrip::after{opacity:1;background:var(--accent)}
+ /* task 420: a divider line with a grip on it, not a grey bar that looks like the page's scrollbar */
+ .sidegrip::before{content:"";position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--line);transition:background .15s}
+ .sidegrip .sidegripk{position:absolute;left:-3px;top:50%;width:22px;height:44px;margin-top:-22px;box-sizing:border-box;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--muted);display:flex;align-items:center;justify-content:center;font:900 13px/1 var(--body,system-ui,sans-serif);letter-spacing:-2px;box-shadow:0 1px 4px rgba(0,0,0,.18);pointer-events:none;transition:color .15s,border-color .15s}
+ .sidegrip:hover::before,.sidegrip:focus-visible::before,body.sidedrag .sidegrip::before{background:var(--accent)}
+ .sidegrip:hover .sidegripk,.sidegrip:focus-visible .sidegripk,body.sidedrag .sidegrip .sidegripk{color:var(--accent);border-color:var(--accent)}
  .sidegrip:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
  body.sidedrag{cursor:col-resize;user-select:none;-webkit-user-select:none}
  body.sidedrag .side .sidebody{pointer-events:none}
@@ -66,7 +69,7 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 
 const TABS=[["term","Term"],["opcf","OPCFs"],["big","Big picture"],["src","Source"],["docs","Real docs"]];
 const side=document.createElement("aside");side.id="side";side.className="side";side.hidden=true;side.setAttribute("role","dialog");side.setAttribute("aria-labelledby","sideT");side.setAttribute("data-noabbr","");
-side.innerHTML=`<div class="sidegrip" role="separator" aria-orientation="vertical" aria-label="Resize the side panel (arrow keys; Enter resets)" title="Drag to resize · double-click to reset" tabindex="0"></div><button type="button" class="sidepeek" aria-label="Show the side panel tabs">Tabs</button><div class="sidetabs" role="tablist" aria-label="Side panel">${TABS.map(([k,l])=>`<button type="button" role="tab" data-stab="${k}" aria-selected="false">${l}</button>`).join("")}</div>
+side.innerHTML=`<div class="sidegrip" role="separator" aria-orientation="vertical" aria-label="Resize the side panel (arrow keys; Enter resets)" title="Drag to resize · double-click to reset" tabindex="0"><span class="sidegripk" aria-hidden="true">⋮⋮</span></div><button type="button" class="sidepeek" aria-label="Show the side panel tabs">Tabs</button><div class="sidetabs" role="tablist" aria-label="Side panel">${TABS.map(([k,l])=>`<button type="button" role="tab" data-stab="${k}" aria-selected="false">${l}</button>`).join("")}</div>
 <div class="sidebox"><div class="sidehead"><h2 id="sideT" tabindex="-1"></h2><button type="button" class="sideclose" aria-label="Close the side panel">Close</button></div><div class="sidebody" role="tabpanel"></div></div>`;
 document.body.appendChild(side);
 const head=side.querySelector("#sideT"),body=side.querySelector(".sidebody");

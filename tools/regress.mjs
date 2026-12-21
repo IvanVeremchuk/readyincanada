@@ -5147,6 +5147,24 @@ const FEATURES = {
     const wide = await p.evaluate(() => { const w = document.documentElement.scrollWidth > innerWidth + 1; SIDE.close(); return w; }); if (wide) bad("sideways scroll");
     console.log(`      ${page.length} pictures + the panel copy: 0/1/2 on all risks, the rug ✗ ✗ ✓`);
   },
+  // task 420: the panel's resize handle is a divider line with a ⋮⋮ grip, not a grey bar like a scrollbar: the grip is there, the cursor
+  // is col-resize, the title says "Drag to resize"; a drag changes the width, a double-click puts it back; a phone has no handle.
+  "Side panel: the resize handle is a grip; drag resizes, double-click resets (task 420)": async (p, s, bad) => {
+    await go(p, "#course"); await p.evaluate(() => { localStorage.removeItem("ribo-side-w"); SIDE.term("Deductible", ""); }); await settle(p, 800);
+    const g = await p.evaluate(() => { const e = document.querySelector("#side .sidegrip"), k = e && e.querySelector(".sidegripk"), r = e && e.getBoundingClientRect();
+      return e ? { shown: getComputedStyle(e).display !== "none" && r.height > 100, grip: !!k && k.textContent === "⋮⋮" && k.getBoundingClientRect().height > 30, cursor: getComputedStyle(e).cursor, title: e.title, label: e.getAttribute("aria-label"),
+        w: parseFloat(getComputedStyle(document.getElementById("side")).width), x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; });
+    if (isPhone(s)) { if (g && g.shown) bad("a phone shows the handle"); await p.evaluate(() => SIDE.close()); return; }
+    if (!g || !g.shown || !g.grip || g.cursor !== "col-resize" || !/^Drag to resize/.test(g.title) || !g.label) { bad("handle: " + JSON.stringify(g)); await p.evaluate(() => SIDE.close()); return; }
+    await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(g.x - 60, g.y, { steps: 4 }); await p.mouse.move(g.x - 120, g.y, { steps: 4 }); await p.mouse.up(); await W(200);
+    const w1 = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById("side")).width));
+    if (!(w1 > g.w + 60)) bad(`a drag of 120 px left: width ${g.w} → ${w1}`);
+    await p.dblclick("#side .sidegrip"); await W(200);
+    const w2 = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById("side")).width));
+    if (Math.abs(w2 - g.w) > 2) bad(`double-click: width ${w1} → ${w2}, default ${g.w}`);
+    await p.evaluate(() => { localStorage.removeItem("ribo-side-w"); SIDE.close(); });
+    console.log(`      width ${g.w} → ${w1} after a drag → ${w2} after a double-click`);
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
