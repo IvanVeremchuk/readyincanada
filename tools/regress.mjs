@@ -5190,6 +5190,42 @@ const FEATURES = {
     hits.forEach(h => bad(h));
     console.log(`      ${hits.length} unsourced lines`);
   },
+  // task 417 (part A): Share makes a link to what's on screen: open Practice question X with the term Y in the side panel, share, open
+  // the link in a fresh browser (no stored progress): the same tab, question X, panel Y. The link carries only the tab, the question id,
+  // the filter, the panel item and a heading: no key, name, answers or progress. A question id that is gone says "That question was updated".
+  "Share: a link to the open question and panel item, nothing personal (task 417)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const X = await p.evaluate(() => { const q = Q.find(q => q.d === "auto" && q.q.length < 120); topic = "all"; setMode("practice"); deck = [q]; i = 0; right = 0; render();
+      localStorage.setItem("ribo-name-t417", "Secret Person"); const g = GLOSSARY.find("Deductible"); SIDE.term("Deductible", g ? g.meaning : ""); return { id: q.id, q: q.q }; });
+    await W(400);
+    // with the panel open the panel's own Share is the one to press (on a phone the panel covers the top bar); the top bar has one too
+    if (!(await p.evaluate(() => !!document.querySelector("nav.tabs .sharebtn")))) bad("no Share button in the top bar");
+    const sb = p.locator("#side .sharebtn");
+    if (!(await sb.isVisible())) { bad("no Share button in the side panel"); return; }
+    { const bb = await sb.boundingBox(); if (bb.height < 43) bad(`Share button ${Math.round(bb.height)} px high`); }
+    await p.evaluate(() => { try { navigator.share = undefined; } catch (e) {} });   // headless: the copy path
+    await tap(p, s, "#side .sharebtn"); await W(300);
+    const said = await p.evaluate(() => { const m = document.querySelector(".sharemsg"); return m && !m.hidden ? m.textContent + "|" + ((m.querySelector("input") || {}).value || "") : ""; });
+    if (!/^Link copied|^Copy this link/.test(said)) bad("no 'Link copied' after Share: " + said);
+    const link = await p.evaluate(() => SHARE.link()), o = await p.evaluate(l => SHARE.dec(l.split("#s=")[1]), link);
+    const keys = JSON.stringify(o).match(/"([a-z]+)":/gi).map(k => k.slice(1, -2));
+    if (keys.some(k => !["v", "tab", "q", "t", "set", "p", "w", "b", "h"].includes(k))) bad("unexpected fields in the link: " + keys);
+    if (/Secret Person/.test(JSON.stringify(o))) bad("the link carries the stored name");
+    if (o.tab !== "practice" || o.q !== X.id || !o.p || o.p.w !== "Deductible") bad("the link's state: " + JSON.stringify(o));
+    await p.evaluate(() => { localStorage.removeItem("ribo-name-t417"); SIDE.close(); });
+    // open it in a fresh browser
+    const c2 = await p.context().browser().newContext({ viewport: p.viewportSize(), hasTouch: isPhone(s), isMobile: isPhone(s), serviceWorkers: "block" }), p2 = await c2.newPage();
+    try {
+      await p2.goto(link); await W(2500);
+      const r = await p2.evaluate(() => ({ hash: location.hash, q: (document.querySelector("#quiz .qtext") || {}).textContent || "", side: !document.getElementById("side").hidden, term: (document.getElementById("sideT") || {}).textContent }));
+      if (r.hash !== "#practice" || !r.q.includes(X.q.slice(0, 50)) || !r.side || r.term !== "Deductible") bad("the link opened " + JSON.stringify(r));
+      const gone = link.split("#s=")[0] + "#s=" + await p.evaluate(() => { const o = SHARE.state(); o.q = "zzzzzz"; delete o.p; return SHARE.enc(o); });
+      await p2.goto("about:blank"); await p2.goto(gone); await W(2000);
+      const g = await p2.evaluate(() => ({ hash: location.hash, msg: (document.querySelector(".sharemsg") || {}).textContent || "" }));
+      if (g.hash !== "#practice" || !/That question was updated/.test(g.msg)) bad("a gone question: " + JSON.stringify(g));
+    } finally { await c2.close(); }
+    console.log(`      shared ${o.tab}, question ${o.q}, panel ${o.p.w}; the fresh browser opened the same`);
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
