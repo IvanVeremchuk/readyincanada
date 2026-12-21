@@ -5165,6 +5165,30 @@ const FEATURES = {
     await p.evaluate(() => { localStorage.removeItem("ribo-side-w"); SIDE.close(); });
     console.log(`      width ${g.w} → ${w1} after a drag → ${w2} after a double-click`);
   },
+  // task 417: "anywhere in the world" is a claim about where a policy applies; it stays only where the line names its source (a law section,
+  // or a wording it was checked against). Also the Coverage E household line, which has no source. Questions (practice and every mock,
+  // parked ones left out), their explanations, topics, glossary, cards, the course and Map pages, #night and #last.
+  "No unsourced 'anywhere in the world' or Coverage E household rule in study text (task 417)": async (p, s, bad) => {
+    if (s !== "desktop") return;
+    await go(p, "#course");
+    const hits = await p.evaluate(async () => {
+      const W = /anywhere in the world/i, H = /liability[^.]{0,80}\b(own household|your household)/i,
+        SRC = /\((OAP 1|By-Law|RIB Act|Reg\.|SABS|Insurance Act)[^)]*\)|checked against|\bOAP 1,? \d|By-Law No\. 3 s\./i, out = [];
+      const bank = Q.concat(MQ).filter(q => !q.park);
+      bank.forEach(q => { const all = [q.q, ...(q.o || []), q.e || ""].join(" "), note = (q.e || "") + " " + (q.s || "");
+        // a wrong option may say it: the explanation then says why it's wrong, with a source
+        if ((W.test(all) || H.test(all)) && !SRC.test(note)) out.push("question: " + q.q.slice(0, 70)); });
+      const plain = (where, txt) => txt.split(/(?<=[.!?])\s+/).forEach(x => { if ((W.test(x) || H.test(x)) && !SRC.test(x)) out.push(where + ": " + x.slice(0, 90)); });
+      (typeof TOPICS !== "undefined" ? TOPICS : []).forEach(t => plain("topic " + t[1], t[2] || ""));
+      if (window.GLOSSARY) GLOSSARY.all().forEach(g => plain("glossary " + g.name, g.meaning || ""));
+      (window.BOOKCARDS || []).forEach(c => plain("card", [].concat(c).join(" ")));
+      ["#v-course", "#v-map"].forEach(id => { const el = document.querySelector(id); if (el) plain(id, el.textContent.replace(/\s+/g, " ")); });
+      for (const f of ["night-before.html", "last-look.html"]) { const h = await (await fetch(f, { cache: "no-store" })).text(), d = new DOMParser().parseFromString(h, "text/html");
+        d.querySelectorAll("script,style").forEach(x => x.remove()); plain(f, d.body.textContent.replace(/\s+/g, " ")); }
+      return out; });
+    hits.forEach(h => bad(h));
+    console.log(`      ${hits.length} unsourced lines`);
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
