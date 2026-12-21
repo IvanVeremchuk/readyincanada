@@ -5119,6 +5119,34 @@ const FEATURES = {
     await p.evaluate(() => { localStorage.removeItem("ribo-votes"); SIDE.close(); });
     console.log(`      ${id}: 👎, a reason and 👍 in the panel, one entry, the page row follows`);
   },
+  // task 419: "Policy forms: how wide is the coverage?" is a picture that plays: two rules, then the rug walks through Basic, Broad and
+  // Comprehensive. Read off the drawing: 0, 1, 2 parts on all risks; the rug ✓ only under Comprehensive; on the course, the Map and the
+  // side panel's copy (its Play again starts over); each caption at most 6 words; nothing runs off a phone screen.
+  "Policy forms picture: two rules, the rug through three forms (task 419)": async (p, s, bad) => {
+    await go(p, "#course");
+    const look = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].map(el => { const cols = [...el.querySelectorAll(".pfc")];
+        return { names: cols.map(c => c.querySelector(".pfn").textContent.replace(/\u00ad/g, "")).join("|"), ar: cols.map(c => c.querySelectorAll(".pfk.ar").length).join(""),
+          res: cols.map(c => c.querySelector(".pfres").textContent).join(""), rules: el.querySelectorAll(".pfrule").length,
+          out: [...el.querySelectorAll(".pfc,.pfrule")].some(x => x.getBoundingClientRect().right > document.documentElement.clientWidth + 1) }; }), sel);
+    const page = await look("#v-course [data-pfm], #v-map [data-pfm]");
+    if (page.length !== 2) bad(`${page.length} pictures on the course and the Map (want 2)`);
+    for (const r of page) if (r.names !== "Basic|Broad|Comprehensive" || r.ar !== "012" || r.res !== "✗✗✓" || r.rules !== 2 || r.out) bad("picture: " + JSON.stringify(r));
+    const caps = await p.evaluate(() => PFORMS.CAPS.filter(c => c.replace(/^\d+\.\s*|[✓✗:]/g, " ").trim().split(/\s+/).length > 6));
+    if (caps.length) bad("captions over 6 words: " + caps.join(" / "));
+    if (await p.evaluate(() => !!document.querySelector("#v-course .forms .pill.np, #v-map .forms .pill.np"))) bad("the old table is still there");   // other Map tables use .forms too
+    await go(p, "#night"); await settle(p, 4000, () => !!document.querySelector("#v-night .nbody li"));
+    const has = await p.evaluate(() => { const a = [...document.querySelectorAll("#v-night abbr")].find(x => /^basic, broad, comprehensive$/i.test(x.textContent.trim())); if (a) a.dataset.t419 = "1"; return !!a; });
+    if (!has) bad("no dotted 'Basic, broad, comprehensive' on #night");
+    else { await p.locator("abbr[data-t419]").scrollIntoViewIfNeeded(); await tap(p, s, "abbr[data-t419]"); }
+    await settle(p, 2500, () => !!document.querySelector("#side [data-pfm]"));
+    const side = await look("#side [data-pfm]"); if (!side.length || side[0].ar !== "012" || side[0].res !== "✗✗✓") bad("side panel copy: " + JSON.stringify(side));
+    else { await p.locator("#side [data-pf='again']").scrollIntoViewIfNeeded(); await tap(p, s, "#side [data-pf='again']"); await W(300);
+      const st = await p.evaluate(() => { const el = document.querySelector("#side [data-pfm]"); return { step: el.dataset.step, cap: el.querySelector(".pfcap").textContent,
+        hidden: [...el.querySelectorAll(".pfres")].filter(x => getComputedStyle(x).visibility === "hidden").length }; });
+      if (st.step !== "0" || !/^1\./.test(st.cap) || st.hidden !== 3) bad("Play again in the panel: " + JSON.stringify(st)); }
+    const wide = await p.evaluate(() => { const w = document.documentElement.scrollWidth > innerWidth + 1; SIDE.close(); return w; }); if (wide) bad("sideways scroll");
+    console.log(`      ${page.length} pictures + the panel copy: 0/1/2 on all risks, the rug ✗ ✗ ✓`);
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
