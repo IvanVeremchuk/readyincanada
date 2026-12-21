@@ -2779,7 +2779,8 @@ const FEATURES = {
         if (!/physically in Ontario for 153 days in any 12-month period, so at most about 212 days away/.test(q.e) || !q.e.includes("ontario.ca, Apply for OHIP and get a health card") || /allows up to 212|212-day limit|lets a resident be away/.test(q.e + q.o.join())) out.push(`"${t}": does not lead with the 153-day rule`);
         const w = whyNot(q); if (!w || w.items.length !== 3 || w.items.some(it => it.ois.length !== 1)) out.push(`"${t}": not one line per wrong answer`); });
       const oh = TOPICS.flatMap(t => t.groups.flatMap(g => g.items)).filter(it => /OHIP/.test(it[0])); if (oh.length !== 1 || oh[0][0] !== "OHIP 153 days" || !/^OHIP \(Ontario Health Insurance Plan\) needs you in Ontario for 153 days in any 12-month period, so at most about 212 days away\./.test(oh[0][2]) || oh[0][2].trim().split(/\s+/).length > 35) out.push("the OHIP topic line: " + (oh[0] || [])[2]);
-      const ids = Q.concat(MQ).map(q => qid(q.q)); if (new Set(ids).size !== ids.length) out.push("two questions share an id");
+      // task 417: a mock may reuse a checked question word for word (the same question, so the same id); two DIFFERENT questions must never share one
+      const all = Q.concat(MQ), ids = all.map(q => qid(q.q)); if (new Set(ids).size !== new Set(all.map(q => q.q)).size) out.push("two questions share an id");
       return out; });
     if (r.length) bad(r.slice(0, 6).join("; "));
     // a new question on the page, by a real tap: the answer and its explanation show
@@ -5394,7 +5395,8 @@ const FEATURES = {
       const g = TOPICS.flatMap(d => d.groups).find(g => g.h === "Coverages A to H"), txt = JSON.stringify(g);   // every fixed word on the picture is in the glossary group
       for (const w of ["at your home", "to others", "deductible", "usually not"]) if (!txt.includes(w)) out.bad.push(`the glossary no longer says "${w}"`);
       return out; });
-    if (all.q !== 15 || all.n !== 27) bad(`home coverage pictures: ${all.q} in Practice and ${all.n} with the mocks, expected 15 and 27 (task 346: the tenant subrogation question has the subrogation picture)`);
+    // task 417: the Vermont ski (E) and Tom's son (F) mock questions are parked; their slots hold questions already counted
+    if (all.q !== 15 || all.n !== 25) bad(`home coverage pictures: ${all.q} in Practice and ${all.n} with the mocks, expected 15 and 25 (task 346: the tenant subrogation question has the subrogation picture; task 417: two parked)`);
     all.bad.slice(0, 8).forEach(m => bad(m));
     // the real flow: a wrong pick (Coverage A) on the "unlivable for three months" question (key: Coverage D)
     const open = async () => { await p.evaluate(() => { const q = Q.concat(MQ).find(q => /^A fire makes a family's home unlivable/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });
