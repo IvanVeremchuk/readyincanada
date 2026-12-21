@@ -86,7 +86,7 @@ function covEl(F,q,pick){const g=famGroup(F),k=famHit(F,q);if(!g||k==null)return
     if(anim&&cur===1)slide();else{run++;chip.classList.remove("on");ded(cur>=1)}
     boxes.forEach((b,j)=>{b.classList.toggle("wa",last&&j===k);b.classList.toggle("wb",last&&j===pk);b.classList.toggle("dim",last&&j!==k&&j!==pk)});
     ans.classList.toggle("fut",!last);line()}
-  boxes.forEach((b,j)=>b.onclick=()=>{open=open===j?-1:j;boxes.forEach((x,i)=>{x.setAttribute("aria-pressed",String(i===open));x.classList.toggle("sel",i===open)});line()});
+  boxes.forEach((b,j)=>b.onclick=()=>{open=open===j?-1:j;boxes.forEach((x,i)=>{x.setAttribute("aria-pressed",String(i===open));x.classList.toggle("sel",i===open)});line();if(S.sayLine)S.sayLine(det.textContent)});   // task 416: read the new line
   // task 261: one screen that plays itself (the chip's run is step 2, then the answer lights up); "Play again" runs it once more
   return S.player(el,n,(j,anim)=>{cur=j;show(anim)},[2200,3800])}
 
@@ -609,7 +609,8 @@ function famTap(el,F,q){const g=famGroup(F),k=famHit(F,q),boxes=[...el.querySele
   const btns=boxes.map((b,j)=>{const n=document.createElement("button");n.type="button";n.className=b.className+" fgb";n.setAttribute("style",b.getAttribute("style")||"");n.innerHTML=b.innerHTML;n.dataset.k=j;
     if(j===k)n.insertAdjacentHTML("beforeend",'<span class="fgok" aria-hidden="true">✓</span><span class="fgsr"> (the answer)</span>');b.replaceWith(n);return n});
   const mark=()=>{btns.forEach((b,j)=>{b.classList.toggle("sel",j===sel&&j!==k);b.setAttribute("aria-pressed",String(j===sel))});S.setCap(sp,"2. ",`${item(sel)[1]}: ${item(sel)[2]}`,famShort(item(sel)));sp.classList.toggle("other",sel!==k)};
-  btns.forEach((b,j)=>b.onclick=()=>{if(el.STEP&&+el.dataset.step!==el.STEP.n)el.STEP.go(el.STEP.n-1);sel=sel===j?k:j;mark()});
+  btns.forEach((b,j)=>b.onclick=()=>{if(el.STEP&&+el.dataset.step!==el.STEP.n)el.STEP.go(el.STEP.n-1);sel=sel===j?k:j;mark();
+    const c=sp.querySelector(".spc");if(S.sayLine&&c)S.sayLine((c.innerText||c.textContent).replace(/^\s*\d+\.\s*/,""))});   // task 416: read the new line
   const again=el.querySelector('[data-sp="again"]');if(again)again.addEventListener("click",()=>{sel=k;mark()});
   mark()}
 S.concept=concept;S.CONCEPTS=C;

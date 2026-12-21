@@ -323,7 +323,8 @@ if(synth&&"onvoiceschanged" in synth)synth.addEventListener("voiceschanged",()=>
 function restartChunk(){if(TTS&&TTS.playing()){TTS.rate(guide.rate);return}if(guide.on&&!guide.paused){guide.token++;synthCancel();speak()}else if(solo.who)solo.who.again()}
 /* the same voice for the step-by-step explainers: one short text at a time */
 const solo={who:null,token:0};
-function soloSay(who,text,done){if(!synth)return false;if(guide.on)stopGuide();document.querySelectorAll("audio,video").forEach(a=>a.pause());
+// task 416: keep=true pauses Read to me instead of closing it (a tapped line, a picture's steps): the bar stays, ▶ goes on from where it was
+function soloSay(who,text,done,keep){if(!synth)return false;if(guide.on&&!keep)stopGuide();else if(guide.on&&!guide.paused){guide.paused=true;guide.token++;updBar()}document.querySelectorAll("audio,video").forEach(a=>a.pause());
   const tok=++solo.token,parts=chunksOf(speakable(text));quiet();solo.who=who;let n=0;
   const one=()=>{if(tok!==solo.token)return;if(n>=parts.length){solo.who=null;done();return}
     talk(parts[n++],guide.rate,()=>tok===solo.token,()=>setTimeout(one,220),()=>setTimeout(one,300))};
@@ -332,10 +333,14 @@ function soloSay(who,text,done){if(!synth)return false;if(guide.on)stopGuide();d
     TTS.rate(guide.rate);TTS.play([k],{onend:()=>{if(tok!==solo.token)return;solo.who=null;done()},onfail:()=>{if(tok===solo.token)one()},onblock:()=>{if(tok===solo.token)one()}})});
   return true}
 function soloHush(who){if(who&&solo.who!==who)return;solo.token++;if(solo.who){solo.who=null;quiet()}}
+// task 416: a tap that changes a picture's line reads that line only: whatever was reading stops (Read to me pauses), rapid taps read the last one
+const LINE={stop(){soloHush(LINE)},again(){}};
+const sayLine=t=>{t=String(t||"").replace(/\s+/g," ").trim();if(!t||!synth)return false;if(solo.who&&solo.who!==LINE&&solo.who.stop)solo.who.stop();return soloSay(LINE,t,()=>{},true)};
 // task 361: one sound at a time. Read to me and an explainer's Listen pause the page's recordings when they start; a recording
 // on the Listen tab starting (by a tap, or the headset's play key) stops them in turn
 document.addEventListener("play",e=>{if(!e.target.closest||!e.target.closest("#v-listen,#audio"))return;if(guide.on)stopGuide();if(solo.who&&solo.who.stop)solo.who.stop();soloHush()},true);
-if(synth)window.riboVoice={say:soloSay,hush:soloHush,owner:()=>solo.who,quietGuide:()=>{if(guide.on)stopGuide()},panel:()=>openVoice(vp.hidden),
+if(synth)window.riboVoice={say:soloSay,hush:soloHush,owner:()=>solo.who,line:sayLine,keep:(who,t,done)=>soloSay(who,t,done,true),can:()=>!!TTS||!!(synth.getVoices&&synth.getVoices().length),   // can: a voice to speak with (recorded clips, or one on the device)
+  quietGuide:()=>{if(guide.on)stopGuide()},panel:()=>openVoice(vp.hidden),
   read:steps=>startGuide(steps,0),   // read a list of steps made elsewhere (the OAP 1 map's parts)
   dump:root=>(root?collect(root):guide.steps).map(s=>{const el=typeof s.el==="function"?s.el():s.el;let t=stepText(s);if(el&&s.kt&&el.querySelectorAll)el.querySelectorAll(".abx").forEach(x=>{t=t.replace(x.textContent,"")});
     return {k:stepKeys(s),t:t.replace(/\s+/g," ").trim(),e:el&&el.tagName?el.tagName.toLowerCase()+"."+String(el.getAttribute("class")||""):""}}),
@@ -393,7 +398,8 @@ function onAnswer(q,opts,btn,ok){if(!guide.on||!btn)return;const cur=guide.steps
     if(!guide.hold){updBar();return}guide.i=last+1}   // still reading the options: the explanation comes after them
   guide.hold=false;guide.token++;quiet();if(prep()&&!guide.paused)speak()}
 if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q,opts,btn,ok){const r=_sa.apply(this,arguments);try{onAnswer(q,opts,btn,ok)}catch(e){}return r}}
-function stopGuide(){openVoice(false);guide.stack=[];guide.hold=false;guide.on=false;guide.token++;quiet();bar.classList.remove("rec");clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding");
+function stopGuide(){if(solo.who&&solo.who.stop)solo.who.stop();soloHush();openVoice(false);   // ⏹ also stops a picture's voice (task 416)
+  guide.stack=[];guide.hold=false;guide.on=false;guide.token++;quiet();bar.classList.remove("rec");clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding");
   if(bar.parentElement!==document.body)document.body.append(bar,vp)}   // the controls come back out of a pop-up card
 function jump(d){if(!guide.on)return;guide.hold=false;if(d>0&&guide.i>=guide.steps.length-1&&guide.stack.length){resumeMain();return}guide.token++;quiet();guide.i=Math.max(0,Math.min(guide.steps.length-1,guide.i+d));guide.paused=false;if(prep())speak()}
 bar.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g;
@@ -417,7 +423,7 @@ document.addEventListener("click",e=>{if(!guide.on)return;const later=f=>setTime
     detour([tdetStep(d,tc)])});return}
   const sm=e.target.closest("details.lesson > summary");if(sm){const dt=sm.parentElement;later(()=>{if(dt.open)detour(collect(dt.querySelector(".body")))})}},true);
 // tap any paragraph while reading to jump there
-document.addEventListener("click",e=>{if(!guide.on||e.target.closest(".gbar,.gvoice,button,a,summary,input,select,label"))return;
+document.addEventListener("click",e=>{if(!guide.on||e.target.closest(".gbar,.gvoice,button,a,summary,input,select,label,.sp.voiced,.sp .spt"))return;   // a voiced picture handles its own taps (task 416)
   const k=guide.steps.findIndex(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&el.contains(e.target)});if(k>=0&&k!==guide.i){guide.i=k-1;jump(1)}});
 
 // a play button at the top of every lesson, and a walkthrough for the big picture

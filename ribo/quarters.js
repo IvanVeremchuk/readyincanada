@@ -95,7 +95,8 @@ function setMonth(y,m){const r=due(m),hint=y.querySelector(".qyhint");[...y.chil
   y.insertAdjacentHTML("afterbegin",inner(m,r.m===+y.dataset.m0?+y.dataset.pk:-1));y.dataset.m=r.m;y.dataset.due=r.due;run(y)}
 // wire(root): month taps; a year picture inside a step plays when its step lights up, one on its own when it comes into view
 function wire(root){if(!root)return root;root.querySelectorAll(".qyr").forEach(y=>{if(y.dataset.wired)return;y.dataset.wired="1";
-  y.addEventListener("click",e=>{const b=e.target.closest(".qym");if(!b)return;e.preventDefault();e.stopPropagation();setMonth(y,+b.dataset.m)});
+  y.addEventListener("click",e=>{const b=e.target.closest(".qym");if(!b)return;e.preventDefault();e.stopPropagation();setMonth(y,+b.dataset.m);
+    const S=window.STEPS,l=[".qyend",".qydue"].map(s=>(y.querySelector(s)||{}).textContent||"").filter(Boolean).join(". ");if(S&&S.sayLine&&l)S.sayLine(l)});   // task 416: read the new line
   const sps=y.closest(".sps"),sp=y.closest(".sp");
   if(sps&&sp&&!sp.classList.contains("all")){let was=sps.classList.contains("cur");
     new MutationObserver(()=>{const now=sps.classList.contains("cur");if(now&&!was&&!sp.classList.contains("all"))run(y);was=now}).observe(sps,{attributes:true,attributeFilter:["class"]})}

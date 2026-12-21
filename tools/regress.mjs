@@ -3149,7 +3149,7 @@ const FEATURES = {
   // calendars for deadline questions; process scenes (who does what, by when); reduced motion shows every step. Every math question
   // (calc.js needsMath) has a picture: the ids without one are printed.
   "Practice: step-by-step pictures": async (p, s, bad) => {
-    await go(p, "#practice");
+    await go(p, "#practice"); await p.evaluate(() => { if (window.riboVoice) riboVoice.can = () => false; });   // the silent play (task 416: with a voice, Play again reads each step)
     await p.evaluate(() => { const q = MQ.find(q => /A building worth \$1,000,000 is insured for \$600,000/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });
     const wrong = await p.evaluate(() => (deck[0].a + 1) % deck[0].o.length);
     await tap(p, s, `#quiz .opts .opt[data-oi="${wrong}"]`); await W(400);
@@ -5226,6 +5226,54 @@ const FEATURES = {
     } finally { await c2.close(); }
     console.log(`      shared ${o.tab}, question ${o.q}, panel ${o.p.w}; the fresh browser opened the same`);
   },
+  // task 416: a tap that changes a picture's line reads that line only (Read to me's voice), the last of quick taps wins; a picture's title
+  // (tapped or selected) or Play again plays its steps with the voice, each step after the line before. Speech is faked: the text is recorded.
+  "Picture voice: a tapped line is read alone; the title or Play again plays the steps with their captions (task 416)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const fake = () => p.evaluate(() => { window.__spoken = []; const sy = speechSynthesis; if (window.riboTTS) { riboTTS.find = () => null; riboTTS.load = () => Promise.resolve(null); } riboVoice.can = () => true;   // a test browser has no voices
+      sy.speak = u => { window.__spoken.push(u.text); setTimeout(() => { if (u.onstart) u.onstart({}); setTimeout(() => { if (u.onend) u.onend({}); }, 700); }, 20); }; sy.cancel = () => {}; });
+    const show = id => p.evaluate(id => { const q = Q.find(q => qid(q.q) === id); if (!q) return false; deck = [q, Q[0]]; i = 0; answered = false; render();
+      document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click(); return true; }, id);
+    const spoken = () => p.evaluate(() => window.__spoken.join(" "));
+    const sp = t => p.evaluate(t => window.riboTTS.speakable(String(t).replace(/\s+/g, " ").trim()), t);
+    // 1. Home coverages A to H: Read to me on, tap C, then F and G quickly
+    if (!(await show("7efgyi"))) return bad("the Home coverages question is gone"); await W(500); await fake();
+    if (!(await p.locator("#quiz .sp.cv").count())) return bad("no Home coverages picture under the answer");
+    await p.evaluate(() => document.querySelector(".gfab").click()); await W(900);
+    await p.evaluate(() => { window.__spoken = []; });
+    await tap(p, s, '#quiz .sp.cv .cvx[data-k="2"]'); await W(1200);
+    const c = await p.evaluate(() => ({ line: document.querySelector("#quiz .sp.cv .cvd").textContent, paused: guide.on && guide.paused, bar: !document.querySelector(".gbar").hidden }));
+    const cs = await spoken(), cw = await sp(c.line);
+    if (!/^Coverage C|Belongings|C\b/i.test(c.line) && !c.line) bad("tapping C shows no line");
+    if (cs !== cw) bad("tap C: spoken '" + cs.slice(0, 80) + "', shown '" + cw.slice(0, 80) + "'");
+    if (!c.paused || !c.bar) bad("Read to me did not pause with its bar kept: " + JSON.stringify(c));
+    await p.evaluate(() => { window.__spoken = []; });
+    await tap(p, s, '#quiz .sp.cv .cvx[data-k="5"]'); await tap(p, s, '#quiz .sp.cv .cvx[data-k="6"]'); await W(1500);
+    const g = await p.evaluate(() => document.querySelector("#quiz .sp.cv .cvd").textContent), gs = await spoken(), gw = await sp(g);
+    if (gs !== gw) bad("F then G: spoken '" + gs.slice(0, 90) + "', want only G '" + gw.slice(0, 60) + "'");
+    await p.evaluate(() => { const b = document.querySelector('.gbar [data-g="stop"]'); if (b) b.click(); });
+    // 2. Subrogation: select the title, then Play again
+    await go(p, "#practice"); if (!(await show("1y8lwk8"))) return bad("the subrogation question is gone"); await W(400); await fake();
+    const el = '#quiz .sp:has(.spt)';
+    const ok = await p.evaluate(() => { const t = [...document.querySelectorAll("#quiz .sp .spt")].find(x => /SUBROGATION/i.test(x.textContent)); if (!t) return false;
+      t.closest(".sp").id = "sub416"; const r = document.createRange(); r.selectNodeContents(t); getSelection().removeAllRanges(); getSelection().addRange(r); return true; });
+    if (!ok) return bad("no SUBROGATION picture");
+    await W(1000);   // the selection settles (350 ms), then the voice waits 250 ms after its cancel (Chrome drops a line sent sooner)
+    const a = await p.evaluate(() => { const e = document.getElementById("sub416"), c = e.querySelector(".sps.cur .spc"); return { step: e.dataset.step, voiced: e.classList.contains("voiced"), cap: c && c.innerText, said: window.__spoken.join(" "), side: !document.getElementById("side").hidden && document.getElementById("sideT").textContent }; });
+    if (a.step !== "1" || !a.voiced) bad("selecting the title did not start a voiced play at step 1: " + JSON.stringify(a));
+    else if (a.said !== (await sp(a.cap))) bad("step 1 spoken '" + a.said + "' for caption '" + a.cap + "'");
+    if (a.side && /subrogation/i.test(a.side)) bad("selecting the picture title opened the side panel term");
+    const b2 = await p.evaluate(() => document.getElementById("sub416").dataset.step);
+    if (b2 !== "1") bad("step 2 came before step 1's line ended (step " + b2 + ")");
+    await W(1900);
+    const c2 = await p.evaluate(() => { const e = document.getElementById("sub416"); return { step: e.dataset.step, n: window.__spoken.length }; });
+    if (c2.step !== "2" || c2.n < 2) bad("step 2 did not follow with its line: " + JSON.stringify(c2));
+    await p.evaluate(() => getSelection().removeAllRanges());
+    await tap(p, s, "#sub416 [data-sp=again]"); await W(700);
+    const d = await p.evaluate(() => { const e = document.getElementById("sub416"), c = e.querySelector(".sps.cur .spc"); return { step: e.dataset.step, last: window.__spoken[window.__spoken.length - 1], cap: c && c.innerText }; });
+    if (d.step !== "1" || d.last !== (await sp(d.cap))) bad("Play again did not restart at step 1 with its line: " + JSON.stringify(d));
+    await p.evaluate(() => document.getElementById("sub416").STEP.go(0));
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
@@ -5413,7 +5461,7 @@ const FEATURES = {
     console.log(`      maps with boxes: ${all.with} of ${all.maps}; none named by the glossary: ${all.none.join(" | ")}`);
   },
   "Practice: home coverages A to H, one grid changed in place": async (p, s, bad) => {
-    await go(p, "#practice");
+    await go(p, "#practice"); await p.evaluate(() => { if (window.riboVoice) riboVoice.can = () => false; });   // the silent play (task 416: with a voice, Play again reads each step)
     const all = await p.evaluate(() => { const qs = Q.concat(MQ), seen = new Set(), out = { n: 0, q: 0, bad: [] }, L = "ABCDEFGH";
       for (const q of qs) { const id = qid(q.q); if (seen.has(id)) continue; seen.add(id); const c = STEPS.concept(q); if (!c || c[0] !== "home") continue; out.n++; if (Q.includes(q)) out.q++;
         const f = PICS.figure(q), e = f && f.querySelector(".sp.cv"); if (!e) { out.bad.push(id + ": no grid"); continue; }

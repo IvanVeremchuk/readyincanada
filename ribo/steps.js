@@ -89,17 +89,40 @@ function setCap(sps,pre,full,short){const [c,m]=capFit(full,short),p=sps.querySe
 // one screen that plays itself (task 261): show(k, anim) draws state k (steps 0..k lit, the rest faded). Starts when a fifth of it is in view;
 // "Play again" restarts; STEP.go(k) shows state k at once (stops the play), STEP.play() runs it again. Reduced motion: the last state, no play.
 const STEPMS=2200;
-function player(el,n,show,ms){const again=el.querySelector('[data-sp="again"]');let cur=n-1,t=0,seen=false;
-  const set=(k,anim)=>{cur=k;el.dataset.step=k+1;show(k,anim)},stop=()=>{clearTimeout(t);t=0;el.classList.remove("playing")};
+/* task 416: "Play again", a tap on the title, or selecting the title plays the steps WITH the voice of Read to me: each step's caption is
+   read as it appears and the next step waits for the line to end (a short pause, never under 1.2 s a step). A tap on a step while it plays
+   jumps there and reads it. ⏹ on the bar, STEP.go or leaving the tab stops it. No voice on this device: it animates as before.
+   Reduced motion: the steps stay as they are and only the captions are read. The picture's first play when it comes into view stays silent. */
+const VOICE=()=>window.riboVoice&&riboVoice.keep?riboVoice:null;
+function player(el,n,show,ms){const again=el.querySelector('[data-sp="again"]');let cur=n-1,t=0,seen=false,vt=0,vAt=0;
+  const who={stop:()=>{vt++;clearTimeout(t);el.classList.remove("voiced","playing")},again:()=>{}};
+  const set=(k,anim)=>{cur=k;el.dataset.step=k+1;show(k,anim)},stop=()=>{clearTimeout(t);t=0;vt++;el.classList.remove("playing","voiced");const V=VOICE();if(V)V.hush(who)};
   const end=()=>{stop();el.classList.add("done")};
   function play(){stop();seen=true;el.classList.remove("done");el.classList.add("playing");set(0,true);if(n<2)return end();
     const tick=k=>{t=setTimeout(()=>{set(k,true);if(k<n-1)tick(k+1);else end()},(ms&&ms[k-1])||STEPMS)};tick(1)}
-  if(again)again.onclick=play;
+  const caps=()=>[...el.querySelectorAll(".sps .spc")],line=c=>c?(c.innerText||c.textContent).replace(/\s+/g," ").trim():"";
+  function voice(from){const V=VOICE(),still=el.classList.contains("all");if(!V||(V.can&&!V.can())){if(!still)play();return}
+    if(from==null){if(el.classList.contains("voiced")&&Date.now()-vAt<900)return;from=0}   // a title tap and its selection are one request
+    stop();seen=true;vAt=Date.now();const tok=vt;el.classList.remove("done");el.classList.add("playing","voiced");
+    const at=k=>{if(tok!==vt)return;let txt;if(still)txt=line(caps()[k]);else{set(k,true);txt=line(el.querySelector(".sps.cur .spc")||caps()[k])}
+      let went=false;const t0=Date.now(),nxt=()=>{if(tok!==vt||went)return;went=true;clearTimeout(cap);if(k>=n-1){end();if(still)el.classList.add("all");return}t=setTimeout(()=>at(k+1),Math.max(450,1200-(Date.now()-t0)))};
+      const cap=setTimeout(nxt,15000);   // a line that never ends (a stuck voice) cannot hold the picture
+      if(!txt||!V.keep(who,txt,nxt))t=setTimeout(nxt,(ms&&ms[k])||STEPMS)};
+    at(from)}
+  if(again)again.onclick=()=>voice();
+  const tt=el.querySelector(".sphd .spt");if(tt)tt.addEventListener("click",()=>{if(String(getSelection&&getSelection()||"").trim()&&!el.classList.contains("voiced"))return;voice()});   // a drag-select is handled on selectionchange
+  el.addEventListener("click",e=>{if(!el.classList.contains("voiced")||e.target.closest("button,a,summary,details,.sphd"))return;
+    const ss=[...el.querySelectorAll(".sps")],i=ss.indexOf(e.target.closest(".sps"));if(i>=0&&ss.length===n)voice(i)});
   if(RM()||n<2){el.classList.add("all","done");if(again)again.hidden=true;set(n-1,false)}
   else{set(0,false);
     if(window.IntersectionObserver){const io=new IntersectionObserver(es=>{if(!seen&&es.some(e=>e.isIntersecting)){io.disconnect();play()}},{threshold:.2});io.observe(el)}else play()}
-  el.STEP={go:k=>{stop();seen=true;set(Math.max(0,Math.min(n-1,k)),false);el.classList.toggle("done",cur===n-1)},play,n,cur:()=>cur};
+  el.STEP={go:k=>{stop();seen=true;set(Math.max(0,Math.min(n-1,k)),false);el.classList.toggle("done",cur===n-1)},play,voice,n,cur:()=>cur};
   return el}
+// task 416: selecting a picture's title plays it with the voice (the side panel leaves a title selection alone)
+{let st=0;document.addEventListener("selectionchange",()=>{clearTimeout(st);st=setTimeout(()=>{const s=getSelection&&getSelection();if(!s||s.isCollapsed||!s.rangeCount)return;
+  const n=s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),tt=e&&e.closest(".sp .sphd .spt"),sp=tt&&tt.closest(".sp");if(sp&&sp.STEP&&sp.STEP.voice&&String(s).trim())sp.STEP.voice()},350)})}
+// task 416: a tap that changes a picture's line reads only that line (Read to me's voice and speed)
+const sayLine=t=>{const V=VOICE();return V&&V.line?V.line(t):false};
 // spec: {title, steps:[{cap, short, html}], answer, why}; returns an element. A cap over CAPMAX words shows `short` (or a fitted form) and opens in full under "Details"
 function render(spec){const el=document.createElement("div");el.className="sp";el.setAttribute("data-noabbr","");
   const n=spec.steps.length;
@@ -369,5 +392,5 @@ T.chain=function(d){const L=d.links,n=L.length,col=(upto,first)=>`<div class="sp
 function typed(d,q,why){const f=T[d.kind];if(!f)return null;const r=f(d);if(!r||!r.steps.length)return null;
   const el=render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why,ms:r.ms});return r.wire&&window.QUARTERS?QUARTERS.wire(el):el}
 
-window.STEPS={pickSeg,answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,npParse,npPick,npWhy,esc,capFit,setCap,CAPMAX};
+window.STEPS={sayLine,pickSeg,answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,npParse,npPick,npWhy,esc,capFit,setCap,CAPMAX};
 })();

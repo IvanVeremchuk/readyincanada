@@ -173,7 +173,7 @@ function termView(word,full,src){
 function termEmpty(){lastTerm=null;head.textContent="Terms";body.innerHTML=PROMPT}
 /* a selected word or short name (up to 4 words): its glossary entry, matched on the entry's own name or label, never a longer or nearby one */
 function selNow(){const s=getSelection&&getSelection();if(!s||s.isCollapsed||!s.rangeCount)return null;
-  const n=s.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement);if(!el||el.closest("#side,input,textarea,select,[contenteditable]"))return null;
+  const n=s.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement);if(!el||el.closest("#side,input,textarea,select,[contenteditable],.sp .sphd .spt"))return null;   // a picture title selected plays the picture (task 416)
   const t=String(s).replace(/\s+/g," ").trim().replace(/^[^\w$]+|[^\w%)]+$/g,"");
   if(t.length<2||t.length>40||!/[a-z]/i.test(t)||t.split(" ").length>4)return null;
   return {t,el:el.closest("p,li,td,dd,figcaption,.spx,.spc,.explain,.qtext,.opt,div")||el}}
