@@ -41,7 +41,9 @@ const css=`
 .rview .nmore .nnone{color:var(--muted)}
 .rview .nprint{margin:22px 0 0;font-size:14px;color:var(--muted)}
 .rview .cred{font-size:12.5px;color:var(--muted)}
-.rview .nk{white-space:normal}`;
+.rview .nk{white-space:normal}
+.rview .nbody .nopcf{margin:4px 0 6px} .rview .nbody .nopcf .cap{font-size:15px}
+.rview .nopl{font-size:14px;color:var(--muted)} .rview .nopl .opcflink{min-height:40px;margin-right:6px;font-size:15px}`;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 PAGES.forEach(P=>{const V=document.getElementById(P.id);if(V)reader(V,P)});
 function reader(V,P){V.classList.add("rview");if(P.parts)V.classList.add("rparts");
@@ -63,6 +65,7 @@ function build(html){
   if(!P.parts)body.querySelectorAll("h1").forEach((h,k)=>{if(!k)return;const h2=document.createElement("h2");h2.textContent=h.textContent;h.replaceWith(h2)});   // page 2's title is a section here
   const ex=[...body.querySelectorAll("p,li")].find(x=>/exam book .*know where things are/.test(x.textContent));   // task 401: the line about the exam book leads to its page
   if(ex){const a=document.createElement("a");a.href="#book";a.className="nbook";a.dataset.noread="";a.textContent="Open the Exam book page";ex.append(" ",a)}
+  opcfCard(body);   // task 410: the OPCF line becomes the course's four-groups card
   const jump=V.querySelector(".njump");jump.innerHTML="";const pre=P.id.slice(2,4);
   const hs=[...body.querySelectorAll(P.parts?"h1,h2":"h2")],short=h=>h.textContent.replace(/\s*\(.*$/,"").replace(/:.*$/,"").trim(),cnt={};hs.forEach(h=>{cnt[short(h)]=(cnt[short(h)]||0)+1});
   hs.forEach((h,k)=>{h.id=(pre==="ni"?"nb-":pre+"-")+k;const b=document.createElement("button");b.type="button";b.dataset.noabbr="";if(h.tagName==="H1")b.className="part";
@@ -75,6 +78,21 @@ function build(html){
   if(eo&&window.EOPIC){const li=document.createElement("li");li.className="eoli";li.dataset.noread="";li.innerHTML=EOPIC.html();eo.after(li)}
 }
 function mark(el){el.classList.add("nrow");el.tabIndex=0;el.setAttribute("aria-expanded","false")}
+/* task 410: the OPCF paragraph ("2 named persons drive other cars · 5 rent or lease to a lessee · ...") gives way to the course's own
+   "Endorsements in four groups" card (lesson 3, cloned as the side panel shows it), so the forms read the same everywhere; that card now has
+   every number the paragraph has. The printable page keeps the paragraph. If the card is missing a number, the paragraph stays. */
+function opcfCard(body){
+  const h=[...body.querySelectorAll("h2")].find(x=>/^OPCF endorsements/.test(x.textContent)),p=h&&h.nextElementSibling;
+  if(!p||p.tagName!=="P"||!/ · /.test(p.textContent)||typeof cloneFig!=="function")return;
+  const fig=cloneFig("Endorsements in four groups"),grid=fig&&fig.querySelector(".ogrid");if(!grid)return;
+  const has=new Set([...grid.querySelectorAll("em")].flatMap(e=>e.textContent.split("/").map(x=>x.trim())));
+  if(!p.textContent.split(" · ").every(s=>has.has((/^(\d{1,2}[A-Z]?)/.exec(s)||[])[1])))return;
+  if(!/exam book/.test(h.textContent))h.textContent=h.textContent.replace(/\)\s*$/,", not in the exam book)");
+  const w=document.createElement("div");w.className="nopcf";w.dataset.noread="";w.append(...fig.childNodes);
+  const ol=document.createElement("p");ol.className="nopl";ol.innerHTML='<button type="button" class="opcflink" data-noabbr data-noread>OPCF list ›</button> every form as a card, in the side panel';
+  ol.querySelector("button").onclick=e=>window.SIDE&&SIDE.open("opcf",null,e.currentTarget);
+  const n=p.nextElementSibling;if(n&&n.tagName==="P")n.textContent=n.textContent.replace(/^\*\s*/,"");   // the note's "*" pointed at the paragraph's 19* and 39*
+  p.replaceWith(w,ol)}
 // the topic map's question filters (topics.js), as on the map: a line gets "Practise this" when 1 to 80 questions match it
 function practice(text){if(typeof TOPICS==="undefined"||typeof Q==="undefined")return null;let best=null;
   TOPICS.forEach(t=>t.groups.forEach(g=>g.items.forEach(it=>{const f=it[3],re=f.re||f,d=f.d;if(!(re instanceof RegExp)||!re.test(text))return;

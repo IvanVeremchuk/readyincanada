@@ -87,6 +87,11 @@ const css=`
 .ocmini .ocpic{width:64px;flex:0 0 64px} .ocmini p{margin:0;font-size:15px;line-height:1.4} .ocmini b{font-family:var(--mono);color:var(--accent)}
 .ocmini button{margin-left:auto;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:600 14px var(--body,inherit);cursor:pointer;flex:0 0 auto}
 .ocjump{display:flex;flex-wrap:wrap;gap:6px} .ocjump button{min-height:40px;min-width:48px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:700 14px var(--mono);cursor:pointer}
+.occompact{margin:4px 0 2px} .occompact .ogrid>div{font-size:14.5px}
+.occompact .ocrow{cursor:pointer;border-radius:8px;padding:4px 6px;margin:0 -6px;min-height:32px;outline:2px solid transparent;outline-offset:0}
+.occompact .ocrow:hover{background:color-mix(in srgb,var(--c-auto) 10%,transparent)}
+.occompact .ocrow:focus-visible{outline-color:var(--c-auto);background:color-mix(in srgb,var(--c-auto) 10%,transparent)}
+.ocback{display:block;min-height:44px;margin:10px 0 6px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--accent);font:700 15px var(--body,inherit);cursor:pointer;scroll-margin-top:8px}
 .ocgrp{font:700 15px var(--display);margin:6px 0 -4px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 @media (max-width:420px){.occ{grid-template-columns:1fr 72px}.occ .ocpic{width:72px}}
 `;
@@ -98,8 +103,41 @@ function card(n){const o=BY[String(n).toUpperCase()];if(!o)return null;
 <p class="ocfsra">${o.fsra?`FSRA form title: ${esc(o.fsra)}`:"Not in FSRA's current OPCF table (checked Dec 2026)."}</p></div>${pic(o.pic,o.n)}</div>`}
 function mini(n){const o=BY[String(n).toUpperCase()];if(!o)return null;
   return `<div class="ocmini" data-noabbr>${pic(o.pic,o.n)}<p><b>OPCF ${esc(o.n)}</b> ${esc(o.name)}: ${esc(o.does.split(". ")[0].replace(/\.$/,""))}.</p><button type="button" data-opcf="${esc(o.n)}">More</button></div>`}
-function list(){let h=`<p class="sidenote">An OPCF (Ontario Policy Change Form) is an endorsement: a change form added to the auto policy (OAP 1). It adds, removes or changes coverage. These are the ones the exam uses.</p>
-<div class="ocjump" aria-label="Jump to an OPCF">${D.map(r=>`<button type="button" data-ocjump="${r[0]}">${r[0]}</button>`).join("")}</div>`;
+/* task 410: the list opens with the course's compact "Endorsements in four groups" card (lesson 3, the one the OPCF term shows), so the forms
+   read the same everywhere. A row with a card below (38 and 48 have FSRA titles only, no card) is one target, number and words:
+   a mouse over it, or a first tap, shows that card's title, what it does and when you'd sell it in the site's one hover box (.abtip, with
+   side.js's rules for hiding it), under the row, or above it when there is no room; a click, a second tap or Enter opens the card below,
+   with "← Back to the four groups" to the same place. */
+function compact(){const f=typeof cloneFig==="function"&&cloneFig("Endorsements in four groups"),g=f&&f.querySelector(".ogrid");if(!g)return "";
+  g.querySelectorAll("span").forEach(sp=>{const em=sp.querySelector(":scope > em");if(!em)return;const ns=em.textContent.split("/").map(x=>x.trim());if(!ns.every(n=>BY[n]))return;
+    sp.querySelectorAll(".abx").forEach(x=>x.remove());sp.querySelectorAll("abbr").forEach(x=>x.replaceWith(x.textContent));sp.dataset.noabbr="";   // one target: no dotted word inside it opens something else
+    sp.classList.add("ocrow");sp.tabIndex=0;sp.setAttribute("role","button");sp.dataset.ocrow=ns.join(",");sp.setAttribute("aria-label",`OPCF ${ns.join(" and ")}: open its card`)});
+  return `<div class="occompact">${g.outerHTML}</div>`}
+const tipEl=()=>document.querySelector(".abtip");
+function preview(row){const t=tipEl();if(!t)return;
+  t.innerHTML=`<div data-noabbr>${row.dataset.ocrow.split(",").map(n=>{const o=BY[n];return `<b>OPCF ${esc(o.n)}: ${esc(o.name)}</b><br>${esc(o.does.split(". ")[0].replace(/\.$/,""))}.<br><i>When you'd sell it:</i> ${esc(o.sell)}`}).join("<br><br>")}</div>`;   // not dotted: the box must keep the size it was placed at
+  t.dataset.hov="1";t.dataset.ocrow=row.dataset.ocrow;t.hidden=false;const r=row.getBoundingClientRect(),h=t.offsetHeight,below=r.bottom+6+h<=innerHeight;
+  const x=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left)),y=below?r.bottom+6:Math.max(6,r.top-6-h);
+  t.style.left=x+"px";t.style.top=(y+scrollY)+"px";const q=t.getBoundingClientRect();   // the page may be held still under an open panel: put it where it shows
+  t.style.left=(x+x-q.left)+"px";t.style.top=(y+scrollY+y-q.top)+"px"}
+const tipOff=()=>{const t=tipEl();if(t){t.hidden=true;delete t.dataset.hov;delete t.dataset.ocrow}};
+let back=null;
+function openCard(row){tipOff();const n=row.dataset.ocrow.split(",")[0],c=document.getElementById("oc-"+n);if(!c)return;
+  const sc=scroller(row),y=sc.scrollTop;if(back)back.remove();
+  back=document.createElement("button");back.type="button";back.className="ocback";back.textContent="← Back to the four groups";
+  back.onclick=()=>{back.remove();back=null;sc.scrollTop=y;row.focus({preventScroll:true})};
+  c.before(back);back.scrollIntoView({block:"start"});back.focus({preventScroll:true})}
+function scroller(el){for(let e=el.parentElement;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e).overflowY;if((o==="auto"||o==="scroll")&&e.scrollHeight>e.clientHeight)return e}return document.scrollingElement}
+let touchy=false,shown=null;   // shown: the row whose preview a tap opened (side.js hides the box on every press, before this click runs)
+document.addEventListener("pointerdown",e=>{touchy=e.pointerType!=="mouse";if(shown&&!(e.target.closest&&e.target.closest(".ocrow")===shown))shown=null},true);
+document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const row=e.target.closest&&e.target.closest(".ocrow");if(row)preview(row)},true);
+document.addEventListener("focusin",e=>{const row=e.target.closest&&e.target.closest(".ocrow");if(row&&e.target===row)preview(row)});
+document.addEventListener("click",e=>{const row=e.target.closest(".ocrow");if(!row)return;
+  if(touchy&&shown!==row){preview(row);shown=row;return}   // phone: the first tap shows the preview, the second opens the card
+  shown=null;openCard(row)});
+document.addEventListener("keydown",e=>{const row=e.target.closest&&e.target.closest(".ocrow");if(row&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openCard(row)}});
+function list(){const top=compact();let h=`<p class="sidenote">An OPCF (Ontario Policy Change Form) is an endorsement: a change form added to the auto policy (OAP 1). It adds, removes or changes coverage. These are the ones the exam uses.</p>
+${top?top+`<p class="sidenote">Point at a form, or tap it once, for a preview; click or tap again for its card below.</p>`:`<div class="ocjump" aria-label="Jump to an OPCF">${D.map(r=>`<button type="button" data-ocjump="${r[0]}">${r[0]}</button>`).join("")}</div>`}`;
   Object.entries(GROUPS).forEach(([g,t])=>{h+=`<h3 class="ocgrp">${esc(t)}</h3>`+D.filter(r=>r[5]===g).map(r=>card(r[0])).join("")});return h}
 const nums=t=>[...new Set((String(t).match(/OPCF\s?\d{1,2}[A-Z]?(?:\s?(?:\/|and|or|to|,)\s?\d{1,2}[A-Z]?)*/g)||[]).flatMap(m=>m.replace(/^OPCF\s?/,"").match(/\d{1,2}[A-Z]?/g)||[]))].filter(n=>BY[n]);
 
@@ -141,5 +179,8 @@ const NOMINI=new Set(["643kxl"]);
 if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){_sa.apply(this,arguments);try{
   const fb=document.querySelector("#quiz .fb");if(!fb||fb.querySelector(".ocminis"))return;if(typeof qid==="function"&&NOMINI.has(qid(q.q)))return;const ns=nums(q.q+" "+q.o.join(" ")+" "+q.e).slice(0,4),w=whyFor(q);if(!ns.length&&!w)return;
   const box=document.createElement("div");box.className="ocminis";box.innerHTML=w+ns.map(mini).join("");const ex=fb.querySelector(".explain");(ex||fb).after(box)}catch(e){}}}
+/* task 410: one tap to the four-groups card: Today's "OPCFs in four groups" link, and the first search result for "OPCF" */
+document.addEventListener("click",e=>{const a=e.target.closest("[data-opcf4]");if(a&&window.SIDE){e.preventDefault();SIDE.opcf(a)}});
+if(typeof SEARCH!=="undefined")SEARCH.unshift({k:"OPCF",t:"OPCFs in four groups",a:"The course's endorsements on one card: who drives, value of the car, how it's used, protection",pin:/^(opcfs?|opcfs? in four groups|endorsements?|endorsements? opcfs?)$/,go:()=>window.SIDE&&SIDE.opcf(document.getElementById("q"))});
 window.OPCFREF={card,mini,list,nums,pic:(n)=>{const o=BY[n];return o?pic(o.pic,o.n):""},get:n=>BY[n],all:D.map(r=>r[0])};
 })();

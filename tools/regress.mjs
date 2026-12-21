@@ -5002,10 +5002,78 @@ const FEATURES = {
         if (k === "Big picture") return { ok: location.hash === "#map" && vis(document.getElementById("big")) };
         if (k === "Law") return { ok: location.hash === "#laws" && vis(document.querySelector("#v-laws details.lwdet[open]")) };
         if (k === "Step by step") return { ok: location.hash === "#practice" && !!document.querySelector("#xplList details[open]") };
+        if (k === "OPCF") { const ok = vis(document.querySelector("#side .occompact")); SIDE.close(); return { ok }; }   // task 410: the pinned entry opens the four-groups card in the side panel, closed again for the next kind
         const h = [...document.querySelectorAll(k === "Map" ? "#v-map > h3" : "#v-course h3, #v-course h4.figt")].find(h => n(h.textContent) === n(t));
         return { ok: vis(h), hash: location.hash }; }, [k, t]);
       if (!r.ok) bad(k + " result '" + t + "' did not open its target " + JSON.stringify(r));
     }
+  },
+  // task 410: on #night the OPCF paragraph gives way to the course's "Endorsements in four groups" card, the one the side panel shows for OPCF.
+  // Every form number of night-before.html's paragraph is a chip on that card (2, 38 and 48 with the paragraph's own words); 19 and 39 say
+  // "old form"; the heading says "not in the exam book"; the card on #night, in the course and in the side panel has the same chips;
+  // OPCF list opens the cards; nothing runs off a phone screen.
+  "Night before: the OPCF forms as the four-groups card, every number kept (task 410)": async (p, s, bad) => {
+    await go(p, "#night"); await settle(p, 4000, () => !!document.querySelector("#v-night .nopcf .ogrid"));
+    const r = await p.evaluate(async () => {
+      const doc = new DOMParser().parseFromString(await (await fetch("night-before.html")).text(), "text/html"), h0 = [...doc.querySelectorAll("h2")].find(x => /^OPCF endorsements/.test(x.textContent));
+      const items = h0.nextElementSibling.textContent.trim().replace(/\.$/, "").split(" · ").map(x => { const m = /^(\d{1,2}[A-Z]?)\*? (.+)$/.exec(x); return m ? [m[1], m[2]] : [x, ""]; });
+      const chips = root => { const o = {}; root.querySelectorAll(".ogrid span").forEach(sp => { const e = sp.querySelector(":scope > em"); if (!e) return; const c = sp.cloneNode(true); c.querySelectorAll("em,.abx").forEach(x => x.remove());
+        e.textContent.split("/").forEach(n => { o[n.trim()] = c.textContent.trim(); }); }); return o; };
+      const card = document.querySelector("#v-night .nopcf"), night = chips(card), course = chips(document.querySelector("#v-course .ogrid").parentNode);
+      const plain = el => { if (!el) return ""; const c = el.cloneNode(true); c.querySelectorAll(".abx").forEach(x => x.remove()); return c.textContent.replace(/\s+/g, " ").trim(); };
+      const head = plain(card.previousElementSibling), link = card.nextElementSibling, note = plain(link && link.nextElementSibling);
+      return { n: items.length, miss: items.filter(([n]) => !night[n]).map(([n]) => n), words: ["2", "38", "48"].map(n => [n, night[n], (items.find(x => x[0] === n) || [])[1]]).filter(([, a, b]) => a !== b),
+        old: ["19", "39"].filter(n => !/old form, not in FSRA's current table/.test(night[n] || "")), same: JSON.stringify(night) === JSON.stringify(course), head, note,
+        link: !!(link && link.querySelector(".opcflink")), para: [...document.querySelectorAll("#v-night .nbody p")].some(x => / · .* · /.test(x.textContent) && /\b19A\b/.test(x.textContent)),
+        wide: document.documentElement.scrollWidth > innerWidth + 1, out: card.getBoundingClientRect().right > document.documentElement.clientWidth + 1, groups: [...card.querySelectorAll(".ogrid > div > b")].map(b => b.textContent) }; });
+    if (r.n < 20) bad(`only ${r.n} forms in the paragraph`);
+    if (r.miss.length) bad("numbers from the paragraph missing on the card: " + r.miss.join(", "));
+    if (r.words.length) bad("2, 38, 48 don't use the paragraph's words: " + JSON.stringify(r.words));
+    if (r.old.length) bad("not marked as old forms: " + r.old.join(", "));
+    if (!r.same) bad("the #night card and the course card list different chips");
+    if (r.para) bad("the old dotted paragraph still shows");
+    if (!/^OPCF endorsements \(.*not in the exam book\)/.test(r.head)) bad("heading: " + r.head);
+    if (!/^19 and 39 are not in FSRA's current OPCF table/.test(r.note)) bad("the note under the card: " + r.note.slice(0, 60));
+    if (r.wide || r.out) bad("the card runs off the screen");
+    if (r.groups.join("|") !== "Who drives|Value of the car|How it's used|Protection") bad("groups: " + r.groups);
+    // the side panel's OPCF term shows the same card
+    const side = await p.evaluate(async () => { SIDE.term("OPCF", "Ontario Policy Change Form", document.querySelector("#v-night .nopcf")); const W = ms => new Promise(r => setTimeout(r, ms)); let t = 0; while (!document.querySelector("#side .ogrid") && t++ < 60) await W(50);
+      const g = document.querySelector("#side .ogrid"), em = el => [...el.querySelectorAll("em")].map(e => e.textContent).join(","); const o = g ? em(g) === em(document.querySelector("#v-night .nopcf .ogrid")) : null; SIDE.close(); return o; });
+    if (side === false) bad("the side panel's card lists other chips"); else if (side === null) console.log("      (the OPCF term shows no card here)");
+    if (!r.link) bad("no OPCF list link under the card");
+    else { await tap(p, s, "#v-night .nopl .opcflink"); await settle(p, 3000, () => document.querySelectorAll(".occ").length > 15);
+      const n = await p.evaluate(() => { const c = document.querySelectorAll(".occ").length; if (window.SIDE) SIDE.close(); return c; }); if (n < 16) bad(`OPCF list opened ${n} cards`); }
+    // wherever the OPCF list opens (OPCF list › on Practice and #night, the OPCFs tab): the compact card first, the same chips as the course card;
+    // a row is one target: hover (desktop) or a first tap (phone) shows its card's title in the hover box, not over the row; a click or a second
+    // tap opens the card below; "← Back to the four groups" returns to the row
+    await p.evaluate(() => SIDE.opcf(document.body)); await settle(p, 3000, () => !!document.querySelector("#side .occ"));
+    const ls = await p.evaluate(() => { const sb = document.querySelector("#side .occompact"), first = sb && document.querySelector("#side .occ"), em = el => [...el.querySelectorAll("em")].map(e => e.textContent).join(",");
+      return { has: !!sb, first: !!(sb && first && (sb.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING)), same: !!sb && em(sb) === em(document.querySelector("#v-course .ogrid")),
+        rows: sb ? sb.querySelectorAll(".ocrow").length : 0, nocard: sb ? [...sb.querySelectorAll(".ocrow")].filter(r => !document.getElementById("oc-" + r.dataset.ocrow.split(",")[0])).length : 0,
+        small: sb ? [...sb.querySelectorAll(".ocrow")].filter(r => r.getBoundingClientRect().height < 30).length : 0, cursor: sb ? getComputedStyle(sb.querySelector(".ocrow")).cursor : "" }; });
+    if (!ls.has || !ls.first) bad("the OPCF list doesn't open with the compact card on top: " + JSON.stringify(ls));
+    else {
+      if (!ls.same) bad("the list's compact card isn't the course card"); if (ls.rows < 17 || ls.nocard) bad(`${ls.rows} rows, ${ls.nocard} with no card`); if (ls.small) bad(`${ls.small} rows under 30 px`); if (ls.cursor !== "pointer") bad("rows don't look tappable");
+      const R = '#side .ocrow[data-ocrow="44R"]', state = () => p.evaluate(R => { const t = document.querySelector(".abtip"), row = document.querySelector(R), c = document.getElementById("oc-44R"), side = document.getElementById("side").getBoundingClientRect();
+        const tr = t && !t.hidden ? t.getBoundingClientRect() : null, rr = row.getBoundingClientRect(), cr = c.getBoundingClientRect();
+        return { tip: tr ? t.textContent : "", over: !!tr && tr.top < rr.bottom && tr.bottom > rr.top && tr.left < rr.right && tr.right > rr.left, card: cr.top >= side.top - 2 && cr.top < side.top + side.height * 0.6, back: !!document.querySelector("#side .ocback"),
+          rowIn: rr.top >= side.top && rr.bottom <= side.bottom }; }, R);
+      await p.locator(R).scrollIntoViewIfNeeded();
+      if (isPhone(s)) await p.locator(R).tap(); else await p.hover(R); await W(200);
+      let st = await state(); if (!/^OPCF 44R: Family protection/.test(st.tip) || st.over || st.card) bad(`${isPhone(s) ? "first tap" : "hover"} on 44R: ` + JSON.stringify(st));
+      await tap(p, s, R); await W(400); st = await state(); if (!st.card || !st.back || st.tip) bad("44R's card doesn't open: " + JSON.stringify(st));
+      await tap(p, s, "#side .ocback"); await W(300); st = await state(); if (!st.rowIn || st.back) bad("Back doesn't return to the four groups: " + JSON.stringify(st));
+      if (!isPhone(s)) { await p.focus(R); await p.keyboard.press("Enter"); await W(300); st = await state(); if (!st.card) bad("Enter on 44R doesn't open its card"); }
+    }
+    await p.evaluate(() => SIDE.close());
+    // one tap: the first search result for "OPCF", and Today's "OPCFs in four groups" link, open the list with the card on top
+    const opened = async () => { await settle(p, 3000, () => !!document.querySelector("#side .occompact") && !document.getElementById("side").hidden); return p.evaluate(() => { const ok = !!document.querySelector("#side .occompact") && !document.getElementById("side").hidden; SIDE.close(); return ok; }); };
+    await go(p, "#plan"); await p.fill("#q", "OPCF"); await W(300);
+    const first = await p.evaluate(() => { const b = document.querySelector("#qres button"); return b ? b.querySelector(".tt").textContent : ""; });
+    if (first !== "OPCFs in four groups") bad("search OPCF: the first result is " + first); else { await tap(p, s, "#qres button"); if (!(await opened())) bad("the first search result doesn't open the card"); }
+    await go(p, "#plan"); const tl = await p.$("#opcfPlan");
+    if (!tl || !(await tl.isVisible())) bad("no OPCFs in four groups link on Today"); else { await tap(p, s, "#opcfPlan"); if (!(await opened())) bad("Today's link doesn't open the card"); }
+    console.log(`      ${r.n} forms, all on the card; side panel ${side ? "same chips" : "-"}; OPCF list, search and Today open the card`);
   },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star

@@ -681,6 +681,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <span id="examLeft" class="cap">Set your date to see a countdown.</span>
     </div>
     <div class="today" id="today"></div>
+    <a class="nightcard" id="opcfPlan" href="#plan" data-opcf4><b>OPCFs in four groups</b><span>Not in the exam book: learn them by number. The course's endorsements on one card (who drives, value of the car, how it's used, protection). Tap a number for its card.</span></a>
     <a class="nightcard" id="nightPlan" href="#night"><b>Night before the exam: one page to read</b><span>Auto and broker rules (deadlines, money numbers, DC-PD vs Collision, fault rules, OPCFs, the 2026 accident-benefit changes), then the short list for home, commercial, travel and general. Each line with its section; tap any term or line for more.</span></a>
     <a class="nightcard" id="lastPlan" href="#last"><b>The last 50 and the math recipes</b><span>The 50 lines most often missed, each with its section, then one card for each kind of calculation: the calculator steps, a worked example and the trap. Tap any line or card for more.</span></a>
     <a class="nightcard" id="examDayLink" href="#examday" data-examday><b>Exam day: timing, what to bring, the rules</b><span>Where to be at 1 hour and 2 hours, when to guess and flag, the ID you need and when to arrive, from RIBO's Exam Rules.</span></a>
@@ -1018,10 +1019,10 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     <h4 class="figt">Endorsements in four groups</h4>
 <p class="cap">An <b>endorsement</b> is a change added to the policy. In Ontario auto it is an <b>OPCF</b> (Ontario Policy Change Form): a numbered form that adds, removes or changes cover. Example: OPCF 43 removes the depreciation deduction for a new car.</p>
 <div class="ogrid">
- <div class="o1"><b>Who drives</b><span><em>28</em> reduce for a named person</span><span><em>28A</em> exclude a driver</span></div>
- <div class="o2"><b>Value of the car</b><span><em>19</em> stated value: old form, not in FSRA's current table</span><span><em>19A</em> agreed value</span><span><em>43</em> no depreciation (new car)</span><span><em>40</em> fire deductible</span></div>
+ <div class="o1"><b>Who drives</b><span><em>2</em> named persons drive other cars</span><span><em>28</em> reduce for a named person</span><span><em>28A</em> exclude a driver</span></div>
+ <div class="o2"><b>Value of the car</b><span><em>19</em> stated value: old form, not in FSRA's current table</span><span><em>19A</em> agreed value</span><span><em>38</em> agreed limit for electronics</span><span><em>43</em> no depreciation (new car)</span><span><em>40</em> fire deductible</span></div>
  <div class="o3"><b>How it's used</b><span><em>5</em> rent or lease out</span><span><em>16 / 17</em> suspend / reinstate</span><span><em>20</em> rental car after loss</span><span><em>27</em> damage to rentals you drive</span><span><em>27B</em> business version</span></div>
- <div class="o4"><b>Protection</b><span><em>23A</em> lienholder</span><span><em>39</em> accident waiver: old form, not in FSRA's current table</span><span><em>44R</em> family protection</span><span><em>47R</em> optional accident benefits</span><span><em>49</em> no DCPD</span></div>
+ <div class="o4"><b>Protection</b><span><em>23A</em> lienholder</span><span><em>39</em> accident waiver: old form, not in FSRA's current table</span><span><em>44R</em> family protection</span><span><em>47R</em> optional accident benefits</span><span><em>48</em> offset tort deductibles</span><span><em>49</em> no DCPD</span></div>
 </div>
 <h4 class="figt">Deadlines and numbers</h4>
 <div class="nums">
@@ -2932,7 +2933,7 @@ function norm(x){return x.toLowerCase().replace(/[^a-z0-9$%&]+/g," ").trim()}
 function doSearch(){const v=norm($("#q").value),box=$("#qres");if(v.length<2){box.hidden=true;return}
   const words=v.split(" ");const hits=[];
   SEARCH.forEach(it=>{const t=norm(it.t),a=norm(it.a);if(!words.every(w=>t.includes(w)||a.includes(w)))return;
-    let sc=(t===v?20:0)+(t.startsWith(v)?8:0)+(t.includes(v)?5:0)+(it.k==="Flashcard"?3:0)+(it.k==="Big picture"?2:0)-t.length/200;hits.push([sc,it])});
+    let sc=(t===v?20:0)+(t.startsWith(v)?8:0)+(t.includes(v)?5:0)+(it.k==="Flashcard"?3:0)+(it.k==="Big picture"?2:0)-t.length/200+(it.pin&&it.pin.test(v)?100:0);hits.push([sc,it])});   // task 410: a pinned entry is first for its own words
   hits.sort((x,y)=>y[0]-x[0]);const top=hits.slice(0,12).map(h=>h[1]);
   box.innerHTML=top.length?"":'<p class="cap" style="padding:8px">Nothing found. Try a shorter word.</p>';
   top.forEach(it=>{const b=document.createElement("button");b.type="button";b.innerHTML='<span class="kind"></span><span class="tt"></span><span class="ans"></span>';
@@ -3028,7 +3029,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="tts.js?v=1"></script>
 <script src="extras.js?v=29"></script>
 <script src="side.js?v=21"></script>
-<script src="opcf.js?v=12"></script>
+<script src="opcf.js?v=13"></script>
 <script src="source.js?v=23"></script>
 <script src="cites.js?v=13"></script>
 <script src="realdocs.js?v=3"></script>
@@ -3037,7 +3038,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="calc.js?v=9"></script>
 <script src="examday.js?v=5"></script>
 <script src="eopic.js?v=1"></script>
-<script src="night.js?v=4"></script>
+<script src="night.js?v=5"></script>
 <script src="book.js?v=1"></script>
 <script src="mock/weak.js?v=2"></script>
 <script src="finalplan.js?v=2"></script>
