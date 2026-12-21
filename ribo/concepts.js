@@ -161,11 +161,20 @@ function abGrid(on){const w=k=>on===-1?"pot":on.includes(k)?"a":"none",b=t=>`<di
   return b("MANDATORY")+row(MAND.map(k=>[ABBOX[k],w(k)]))+gap+b("OPTIONAL since July 1, 2026")+row([3,4,5].map(k=>[ABBOX[k],w(k)]))+'<div style="height:4px"></div>'+row([6,7,8].map(k=>[ABBOX[k],w(k)]))}
 const abChip=t=>t?`<div class="abchip">⏱ ${esc(t)}</div>`:"";
 const abList=a=>a?`<details class="spm"><summary>The ${a.length} cases</summary><ol class="ablist" style="margin:2px 0 8px 20px;padding:0;font-size:13.5px;line-height:1.4">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details>`:"";   // a card's list of cases, one per line (limits-4.3)
-function abSteps(q){const ids=abq(q),st=[{cap:"Since July 1, 2026, only medical, rehabilitation and attendant care stay mandatory; the other accident benefits are optional (SABS s. 2 (1.0.1))",html:abGrid(-1)}],seen=new Set();
-  const xs=[];for(const id of ids){const L=ABL[id];st.push({cap:`${L[1]} (${L[2]})`,short:ABS[id],html:abChip(L[4])+abList(L[5])+abGrid(L[3])});
-    const X=ABX[id];if(X&&!seen.has(X[3]||id)){seen.add(X[3]||id);xs.push({cap:`${X[0]} (${X[1]})`,html:abGrid(X[2])})}}
+/* task 409: after the grid, a step shows only the benefits its caption names (not the same nine boxes in another colour); the no-fault
+   step shows who pays whom; a step about the same benefits as the step before adds no boxes again. Facts: the site's own lines
+   (OAP 1 s. 4.1; SABS s. 2 (4); the explanation's "your own insurer pays, whoever caused the crash"). */
+const abRows=ks=>{const out=[];for(let i=0;i<ks.length;i+=3)out.push(row(ks.slice(i,i+3).map(k=>[ABBOX[k],"a"])));return out.join('<div style="height:4px"></div>')};
+const abNoFault=()=>'<div class="abbd">NO-FAULT: EACH TO THEIR OWN INSURER</div>'+row([["Driver A: at fault","pot"],["A's own insurer pays A's accident benefits","a"]],true)+gap+
+  row([["Driver B: not at fault","pot"],["B's own insurer pays B's accident benefits","a"]],true)+'<p class="spk" style="margin:6px 0 0">Optional benefits: only if that policy has them.</p>';
+function abPick(on,prev){if(on===-1)return abGrid(-1);if(!on.length||prev&&prev.join()===on.join())return "";if(on.length===9)return abNoFault();
+  const m=on.filter(k=>k<3),o=on.filter(k=>k>=3),b=t=>`<div class="abbd">${t}</div>`;return (m.length?b("MANDATORY")+abRows(m):"")+(m.length&&o.length?gap:"")+(o.length?b("OPTIONAL since July 1, 2026")+abRows(o):"")}
+function abSteps(q){const ids=abq(q),st=[{cap:"Since July 1, 2026, only medical, rehabilitation and attendant care stay mandatory; the other accident benefits are optional (SABS s. 2 (1.0.1))",html:abGrid(-1),on:-1}],seen=new Set();
+  const xs=[];for(const id of ids){const L=ABL[id];st.push({cap:`${L[1]} (${L[2]})`,short:ABS[id],chip:abChip(L[4])+abList(L[5]),on:L[3]});
+    const X=ABX[id];if(X&&!seen.has(X[3]||id)){seen.add(X[3]||id);xs.push({cap:`${X[0]} (${X[1]})`,on:X[2]})}}
   const QS=ABQS[qid(q.q)];if(QS)st.push(...QS());else st.push(...xs);   // a question's own steps replace the general "changed" step
-  const Y=ABQX[qid(q.q)];if(Y)st.push({cap:`${Y[0]} (${Y[1]})`,html:abGrid(Y[2])});
+  const Y=ABQX[qid(q.q)];if(Y)st.push({cap:`${Y[0]} (${Y[1]})`,on:Y[2]});
+  st.forEach((x,k)=>{if(x.on!==undefined&&k){const pv=st[k-1].on;x.html=(x.chip||"")+abPick(x.on,Array.isArray(pv)?pv:null)}delete x.chip});
   return st}
 {const c2=document.createElement("style");c2.textContent=`.sp .abbd{display:inline-block;font:800 11px/1.2 var(--body,system-ui,sans-serif);letter-spacing:.06em;border:1.5px solid currentColor;border-radius:999px;padding:2px 8px;margin:2px 0 4px;color:var(--ink)} .sp .abchip{display:inline-block;font:700 13px/1.2 var(--body,system-ui,sans-serif);border-radius:6px;padding:3px 8px;margin:0 0 6px;background:var(--ink);color:var(--card,#fff)}`;document.head.appendChild(c2)}
 
@@ -350,9 +359,10 @@ const bodyRow=(b,on)=>`<div class="cfbody">${b.map(([n,w],k)=>`<div class="spx $
 const CRS={"other-jurisdiction":"A broker or agent regulator outside Ontario finds you incompetent or guilty of misconduct: tell RIBO. (Reg. 991 s. 14 para. 15)",
  "trust-invest":"Only the five kinds listed in the boxes. (Reg. 991 s. 16 (5))"};
 function crSteps(r,sh){const [,cite,line,kind,d]=r,rule=`${line} (${cite})`;
-  if(kind==="steps")return d.map((t,k)=>({cap:t,html:vstack(d.concat(["The rule"]),k)})).concat([{cap:rule,short:sh,html:vstack(d.concat(["The rule"]),d.length)}]);
+  // task 409: each step adds its own box (no dashed boxes waiting in grey); the body card: all boxes, then each one alone
+  if(kind==="steps")return d.map((t,k)=>({cap:t,html:vstack(d.slice(0,k+1),k)})).concat([{cap:rule,short:sh,html:vstack(d.concat(["The rule"]),d.length)}]);
   if(kind==="dd")return [{cap:`${rule} ${d[0][0]}: ${d[0][1].join("; ")}. ${d[1][0]}: ${d[1][1].join("; ")}.`,short:sh||rule,html:ddCols(d,"play")}];   // one pair that plays; the lists' words under Details (HQ)
-  return [{cap:rule,short:sh,html:bodyRow(d,-1)}].concat(d.map(([n,w],k)=>({cap:`${n}: ${w}`,html:bodyRow(d,k)})))}
+  return [{cap:rule,short:sh,html:bodyRow(d,-1)}].concat(d.map(([n,w],k)=>({cap:`${n}: ${w}`,html:bodyRow([d[k]],0)})))}
 // task 403: the E&O card is the E&O and fidelity picture that plays (eopic.js), not a row of boxes
 const eoPic=id=>id==="eo-bylaw"&&window.EOPIC?EOPIC.html():"";
 function crAll(q){const ids=cq(q),r0=CR[ids[0]],st=eoPic(ids[0])?[{cap:`${r0[2]} (${r0[1]})`,html:eoPic(ids[0])}]:crSteps(r0,CRS[ids[0]]);
@@ -381,12 +391,12 @@ const HR=[[/^Uninsured Automobile/,"<b>Uninsured Automobile</b> (Section 5): onl
 const hrSteps=(q,pick)=>{const pk=pickOi(q,pick);return [{cap:"Never identified, so Section 5 pays nothing for the car (OAP 1 s. 5.2.3, note). Only optional Loss or Damage pays, if the client bought it (OAP 1 s. 7.1.2)",
   html:seqBox(HR.map(([re,t])=>{const oi=q.o.findIndex(o=>re.test(o));return [t,oi===q.a?"a":oi===pk?"b":"none"]}),true)}]};
 /* task 346: the SABS limits ladder from the Laws page (laws/sabs.js: s. 18 (1), (3)), minor injury lit, then the Guideline's payment as a piece cut off */
-const ladder=(on,pk)=>[["Minor injury: $3,500 (s. 18 (1))"],["Not catastrophic: $65,000 (s. 18 (3) (a))"],["Catastrophic: $1,000,000 (s. 18 (3) (b))"]].map(([t],k)=>row([[t,on===k?"a":pk===k?"b":"pot"]])).join('<div style="height:4px"></div>');
+const ladder=(on,pk,only)=>[["Minor injury: $3,500 (s. 18 (1))"],["Not catastrophic: $65,000 (s. 18 (3) (a))"],["Catastrophic: $1,000,000 (s. 18 (3) (b))"]].map(([t],k)=>only&&k!==on&&k!==pk?"":row([[t,on===k?"a":pk===k?"b":"pot"]])).filter(Boolean).join('<div style="height:4px"></div>');
 const C=[
 {id:"sabs-lim",byId:1,pick:1,title:"MEDICAL AND REHAB LIMITS: a minor injury has the lowest",test:q=>qd(q)==="307hi4",
  steps:(q,pick)=>{const pk=["$65,000","$1,000,000"].indexOf(q.o[pickOi(q,pick)])+1||-1;return [   // task 374c: a picked limit lights its own rung in coral
   {cap:"The limits for one accident, plus HST: $3,500 for a minor injury, $65,000 if not catastrophic, $1,000,000 if catastrophic (SABS s. 18 (1), (3))",html:ladder(-1)},
-  {cap:"A sprain, strain or whiplash is a minor injury: medical and rehab together, at most $3,500 plus HST (SABS s. 18 (1))",html:ladder(0,pk)},
+  {cap:"A sprain, strain or whiplash is a minor injury: medical and rehab together, at most $3,500 plus HST (SABS s. 18 (1))",html:ladder(0,pk,1)},   // task 409: only the rung it names (and a wrong pick's), not the same ladder recoloured
   {cap:"What was already paid under the Minor Injury Guideline is cut off the $3,500 (SABS s. 18 (1))",html:`<div class="sprow"><div class="spx wa" style="flex:.65 1 0">Left of the $3,500</div><div class="spx wn" style="flex:.35 1 0">− already paid under the Guideline</div></div>`+S.note("the piece's size is a sketch, not an amount")}]}},
 /* task 374: three of task 346's questions get a picture of their own (one step that plays; a wrong pick in coral) */
 {id:"hitrun",byId:1,pick:1,title:"HIT-AND-RUN, NEVER IDENTIFIED: WHAT PAYS FOR THE CAR",test:q=>qd(q)==="up71go",steps:hrSteps},
@@ -470,7 +480,7 @@ const C=[
  steps:q=>{const four=w=>row([["Duty of care",w],["Breach of it",w],["Causation",w],["Actual damage",w]]);
   const st=[{cap:"Negligence needs all four: a duty of care, a breach of that duty, causation and actual damage",html:four("a")}];
   if(/\b(was not|wasn't|no one was) negligent\b|without negligence/i.test(txt(q))){
-   st.push({cap:"Here: not negligent. So there is no legal liability",html:four("none")});
+   st.push({cap:"Here: not negligent. So there is no legal liability",html:row([["Not negligent: no legal liability","none"]])});   // task 409: a box of its own, not the four greyed
    st.push({cap:"Liability coverage pays only when the insured is legally liable, so look for cover that pays without it",html:row([["Liability: needs legal liability","none"],["The answer: "+q.o[q.a],"a"]])})}
   return st}},
 
@@ -483,7 +493,9 @@ const C=[
   return [
    {cap:"A peril causes the loss: fire, theft, wind, lightning",html:row([["Peril = the cause",/hazard/.test(k)?"b":"a"]])},
    {cap:"A hazard makes a loss more likely or worse",html:boxes(()=>"pot")},
-   {cap:`The answer: ${q.o[q.a]}`,html:boxes(x=>hit(x)&&!(x==="moral hazard"&&hit("morale"))?"a":"pot")}]}},
+   // task 409: the answer step shows the answer's own box, not the same boxes recoloured
+   {cap:`The answer: ${q.o[q.a]}`,html:(()=>{const ok=x=>hit(x)&&!(x==="moral hazard"&&hit("morale")),all=[["Physical hazard: a thing (oily rags, bad wiring)","physical hazard"],["Moral hazard: a person's dishonesty","moral hazard"]].concat(mor?[["Morale hazard: carelessness because insurance exists","morale hazard"]]:[]).filter(([,x])=>ok(x));
+     return all.length?row(all.map(([t])=>[t,"a"])):row([[`Peril = the cause: ${esc(q.o[q.a])}`,"a"]])})()}]}},
 
 /* Batch B. 4. Named perils vs all risks: topics.js "Basic form: named perils" (covers only the perils listed, such as fire, wind and
    theft; narrowest) and "Comprehensive form: all risks" (everything is covered unless the policy excludes it; widest). */

@@ -4921,6 +4921,53 @@ const FEATURES = {
     const shown = await p.evaluate(() => /No meaning saved/i.test(document.body.textContent) || !!document.querySelector(".sidemiss")); if (shown) bad("a no-meaning card is on the page");
     await p.evaluate(() => { document.getElementById("t407")?.remove(); getSelection().removeAllRanges(); SIDE.close(); });
   },
+  // task 408: "At fault: $100" in a $7,000 picture; a $0 drawn as a filled box; a short part drawn wider than its share; a step that only
+  // repeated the damage bar. Every step picture is drawn off screen at phone width and measured.
+  "Bar pictures: a percent never shows as dollars, each bar is as wide as its share, $0 is an empty bar (task 408)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const host = document.createElement("div"); host.style.cssText = "position:absolute;left:0;top:0;width:360px"; document.body.appendChild(host);
+      const out = { pd: [], wide: [], n: 0 }, seen = new Set();
+      for (const q of Q) { const id = qid(q.q); if (seen.has(id)) continue; seen.add(id); let k; try { k = PICS.steps(q); } catch (e) { continue; } if (!k) continue;
+        const el = k[1]; host.innerHTML = ""; host.appendChild(el); el.classList.add("all", "done"); out.n++;
+        for (const x of el.querySelectorAll(".spx,.spbl,.spleg span,.spk")) { const t = x.textContent;
+          if (/\$\s?\d[\d,.]*\s*%/.test(t) || /\b(fault|share)\b[^=%]*:\s*\$\d{1,3}$/i.test(t.trim())) out.pd.push(id + ": " + t.trim()); }
+        for (const rw of el.querySelectorAll(".sprow[data-tot]")) { const cs = [...rw.children], w = rw.clientWidth - (rw.classList.contains("spout") ? 4 : 0) - (cs.length - 1) * 3;
+          for (const c of cs) { if (c.dataset.v == null) { out.wide.push(id + ": a part with no value"); continue; } const want = +c.dataset.v / +rw.dataset.tot, got = c.getBoundingClientRect().width / w; if (Math.abs(want - got) > 0.05) out.wide.push(id + ": " + (c.textContent || c.className) + " " + got.toFixed(2) + " for " + want.toFixed(2)); } }
+        for (const t of el.querySelectorAll(".spbt")) { const got = t.firstElementChild.getBoundingClientRect().width / t.clientWidth; if (Math.abs(got - +t.dataset.share) > 0.02) out.wide.push(id + ": track " + got.toFixed(2) + " for " + t.dataset.share); } }
+      host.remove(); return out; });
+    if (r.n < 100) bad("only " + r.n + " step pictures drawn");
+    r.pd.slice(0, 5).forEach(x => bad("a percent with a $ sign: " + x));
+    r.wide.slice(0, 5).forEach(x => bad("bar width does not match its share: " + x));
+    const t = await p.evaluate(() => { const q = Q.find(q => qid(q.q) === "1tki5ij"); if (!q) return null; const el = PICS.steps(q)[1]; document.body.appendChild(el); el.classList.add("all", "done");
+      const ss = [...el.querySelectorAll(".sps")], labs = ss.map(s => [...s.querySelectorAll(".spbl")].map(x => x.textContent));
+      const tr = x => { const b = [...el.querySelectorAll(".spbr")].find(r => r.querySelector(".spbl").textContent === x); return b && b.querySelector(".spbf").getBoundingClientRect().width / b.querySelector(".spbt").clientWidth; };
+      const o = { labs, fault: tr("At fault: 100% = $7,000"), dmg: tr("Damage: $7,000"), zero: tr("Policy pays: $0"), dashed: el.querySelectorAll(".wn").length }; el.remove(); return o; });
+    if (!t) return bad("the $7,000, 100% at fault question is gone");
+    if (t.fault == null) bad("no 'At fault: 100% = $7,000' label: " + JSON.stringify(t.labs[0]));
+    else if (Math.abs(t.fault - t.dmg) > 0.01) bad("100% at fault is not as wide as the damage: " + t.fault.toFixed(2) + " vs " + t.dmg.toFixed(2));
+    if (t.labs[1] && t.labs[1].length) bad("step 2 draws the damage bar again: " + t.labs[1].join(", "));
+    if (t.zero == null || t.zero > 0.01) bad("'Policy pays: $0' is not an empty bar (" + t.zero + ")");
+    if (t.dashed) bad(t.dashed + " empty dashed box(es) in the picture");
+  },
+  // task 409: the Accident benefits picture's step 2 was the same nine boxes, only purple. Each step must add a shape or a label of its own:
+  // the step is compared with the one before with colours taken out.
+  "Step pictures: each step adds a shape or a word, colour alone fails; no-fault shows each driver's own insurer (task 409)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const COL = /^(wa|wb|wp|wn|wn0|whoB|cur|fut|all|done|playing|lit|on|dim|this|spwk)$/;
+      const sig = el => { const c = el.cloneNode(true); c.querySelectorAll(".spc,.spm").forEach(x => x.remove());
+        c.querySelectorAll("*").forEach(x => { [...x.classList].forEach(k => { if (COL.test(k)) x.classList.remove(k); }); const st = x.getAttribute("style"); if (st) x.setAttribute("style", st.replace(/(background|color|border-color|opacity|filter|fill|stroke)[^;]*;?/g, "")); if (x.tagName === "rect" || x.tagName === "path") { x.removeAttribute("fill"); x.removeAttribute("class"); } });
+        return c.innerHTML.replace(/\s+/g, " ").trim(); };
+      const out = { bad: [], n: 0 }, seen = new Set();
+      for (const q of Q) { const id = qid(q.q); if (seen.has(id)) continue; seen.add(id); let k; try { k = PICS.steps(q); } catch (e) { continue; } if (!k) continue; out.n++;
+        const ss = [...k[1].querySelectorAll(".sps")];
+        for (let i = 1; i < ss.length; i++) { const a = sig(ss[i - 1]), b = sig(ss[i]); if (b && a === b) out.bad.push(k[0] + " " + id + " step " + (i + 1)); } }
+      const q = Q.find(q => qid(q.q) === "xqvwe4"), nf = q && [...PICS.steps(q)[1].querySelectorAll(".sps")].map(s => s.textContent);
+      out.nf = nf ? nf.find(t => /^2\./.test(t.trim())) || "" : null; return out; });
+    if (r.n < 100) bad("only " + r.n + " step pictures");
+    if (r.bad.length) bad(r.bad.length + " step(s) only recolour the step before: " + r.bad.slice(0, 6).join("; "));
+    if (r.nf == null) bad("the no-fault accident benefits question is gone");
+    else for (const w of ["Driver A: at fault", "Driver B: not at fault", "A's own insurer pays", "B's own insurer pays", "only if that policy has them"]) if (!r.nf.includes(w)) bad("no-fault step 2 lacks '" + w + "'");
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
@@ -5324,7 +5371,7 @@ const FEATURES = {
       let n = 0; for (const id of Object.keys(MATHSTEPS)) { if (n >= 8) break; const q = all.find(x => qid(x.q) === id), m = MATHSTEPS[id];
         if (!q || !m.steps.some(st => (st.parts || []).some(pt => /^(client|B)$/.test(pt.who)))) continue;
         const k = q.o.findIndex((o, j) => j !== q.a && m.wrongWhy && m.wrongWhy[o]), f0 = PICS.figure(q, k < 0 ? null : k); if (!f0 || f0.dataset.kind !== "steps") continue; const f = put(f0); n++;
-        const sp = f.querySelector(".sp"), B = sp && sp.querySelector(".spx.whoB"), W = sp && [...sp.querySelectorAll(".spx")].filter(x => CORAL.test(bg(x)));
+        const sp = f.querySelector(".sp"), B = sp && sp.querySelector(".spx.whoB, .spbf.whoB"), W = sp && [...sp.querySelectorAll(".spx, .spbf")].filter(x => CORAL.test(bg(x)));   // .spbf: a bar track's fill (task 408)
         if (!B) out.push(`${id}: no amber box for the second party`); else if (CORAL.test(bg(B))) out.push(`${id}: the second party is coral`);
         if (W && W.length) out.push(`${id}: ${W.length} coral box(es) with no wrong pick: ${W.map(x => x.textContent).join(" | ").slice(0, 60)}`);
         const w = sp && sp.querySelector(".spw"); if (k >= 0 && (!w || !CORAL.test(getComputedStyle(w).borderLeftColor))) out.push(`${id}: the wrong pick's line is not in the coral box`);
@@ -5333,7 +5380,7 @@ const FEATURES = {
       // the second party's colour is the palette's amber
       const t = document.createElement("div"); t.style.color = warn; document.body.appendChild(t); const amber = getComputedStyle(t).color; t.remove();
       const any = all.find(q => { const m = MATHSTEPS[qid(q.q)], f = m && m.steps.some(st => (st.parts || []).some(pt => /^(client|B)$/.test(pt.who))) && PICS.figure(q); return f && f.dataset.kind === "steps"; }), af = any && put(PICS.figure(any));
-      if (af) { const B = af.querySelector(".spx.whoB"); if (!B || bg(B) !== amber) out.push(`the second party is ${bg(B)}, not the palette's amber ${amber}`); af.remove(); }
+      if (af) { const B = af.querySelector(".spx.whoB, .spbf.whoB"); if (!B || bg(B) !== amber) out.push(`the second party is ${bg(B)}, not the palette's amber ${amber}`); af.remove(); }
       // a wrong pick's rung: coral (non-payment, task 360b)
       const nq = all.find(q => qid(q.q) === "1ylm3l9"), nf = nq && put(PICS.figure(nq, nq.o.indexOf("10 days")));
       const rung = nf && [...nf.querySelectorAll(".spx")].find(x => /miss$/.test(x.textContent) && x.classList.contains("wb"));

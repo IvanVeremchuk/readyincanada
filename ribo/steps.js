@@ -21,6 +21,10 @@ const css=`.sp{margin:12px 0 0;background:var(--card);border:1px solid var(--lin
 .sp .wa{background:#7a5bd0;color:#fff} .sp .wb{background:#e06c52;color:#fff} .sp .whoB{background:var(--warn);color:var(--paper)} .sp .wp{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--ink)}
 .sp .wn{background:transparent;color:var(--ink);border:2px dashed color-mix(in srgb,var(--muted) 70%,transparent)}
 .sp .spk{font-size:14px;color:var(--muted);margin:4px 0 0}
+.sp .spout{border:1.5px solid color-mix(in srgb,var(--muted) 60%,transparent);border-radius:9px;padding:2px} .sp .wn0{background:transparent;border:0}
+.sp .spleg{display:flex;flex-wrap:wrap;gap:3px 14px;margin:4px 0 2px;font:700 14px/1.3 var(--body,system-ui,sans-serif);color:var(--ink)} .sp .spsw{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:6px;vertical-align:-2px;box-sizing:border-box}
+.sp .spbr{margin:0 0 8px} .sp .spbl{margin:0 0 3px;font:700 14px/1.25 var(--body,system-ui,sans-serif);color:var(--ink)}
+.sp .spbt{height:20px;border-radius:6px;border:1.5px solid color-mix(in srgb,var(--muted) 60%,transparent);overflow:hidden} .sp .spbf{height:100%;min-width:0}
 .sp .spm{margin:-2px 0 6px} .sp .spm>summary{display:inline-block;list-style:none;cursor:pointer;font:700 14px/1.2 var(--body,system-ui,sans-serif);color:var(--accent);padding:9px 14px 9px 0;-webkit-tap-highlight-color:transparent}
 .sp .spm>summary::-webkit-details-marker{display:none} .sp .spm>summary::before{content:"▸ "} .sp .spm[open]>summary::before{content:"▾ "} .sp .spm>.spk{margin:0 0 4px}
 .sp .spa{font:800 22px/1.3 var(--body,system-ui,sans-serif);margin:4px 0 0;transition:opacity .35s ease}
@@ -54,8 +58,12 @@ const gcd=(a,b)=>b?gcd(b,a%b):a;
 /* ---------- shapes ---------- */
 const W={a:"wa",b:"whoB",x:"wb",pot:"wp",none:"wn"};   // b: the second party (amber); x: a wrong pick (coral, task 374g)
 // a row of boxes, each as wide as its value (min 14% so a label fits); parts: [{label, v, who}]
-function bar(parts,o={}){const tot=o.total||parts.reduce((s,p)=>s+(+p.v||0),0)||1,few=parts.filter(p=>p.label).length<=3;
-  return `<div class="sprow">${parts.map(p=>`<div class="spx ${W[p.who]||"wp"}" style="flex:${Math.max(o.min==null?.14:o.min,(+p.v||0)/tot).toFixed(3)} 1 0${few&&p.label?`;min-width:${Math.min(150,8*String(p.label).length+10)}px`:""}">${esc(p.label)}</div>`).join("")}</div>`}
+/* task 408: every part is exactly its share of the total wide (no minimum width). A label that would not fit in its own part moves to a legend
+   under the bar, with the part's colour; an unlabelled empty rest is the open end of an outlined track, not a dashed box. o.min is ignored. */
+function bar(parts,o={}){const tot=o.total||parts.reduce((s,p)=>s+(+p.v||0),0)||1,sh=p=>Math.max(0,(+p.v||0)/tot),lab=parts.filter(p=>p.label);
+  const fit=p=>sh(p)>=Math.min(.9,.03+String(p.label).length*.024),leg=lab.filter(p=>!fit(p)),out=parts.some(p=>!p.label&&p.who==="none");
+  return `<div class="sprow${out?" spout":""}" data-tot="${tot}">${parts.filter(p=>sh(p)>0).map(p=>`<div class="spx ${!p.label&&p.who==="none"?"wn0":W[p.who]||"wp"}" data-v="${+p.v||0}" style="flex:${sh(p).toFixed(4)} 1 0;min-width:0">${p.label&&fit(p)?esc(p.label):""}</div>`).join("")}</div>`+
+    (leg.length?`<p class="spleg">${leg.map(p=>`<span><i class="spsw ${W[p.who]||"wp"}"></i>${esc(p.label)}</span>`).join("")}</p>`:"")}
 // n equal pieces; who(k) gives each piece's colour, label(k) its text
 const kfmt=t=>{const m=/^\$([\d,]+)$/.exec(t);if(!m)return t;const v=+m[1].replace(/,/g,"");return v>=1e6?"$"+(+(v/1e6).toFixed(2))+"M":v>=1e4?"$"+(+(v/1e3).toFixed(1))+"k":t};
 function pieces(n,who,label){let s="";for(let k=0;k<n;k++){let t=label?String(label(k)):"";if(n>=5)t=kfmt(t);s+=`<div class="spx ${W[who(k)]||"wp"}" style="flex:1 1 0;min-width:0">${esc(t)}</div>`}return `<div class="sprow">${s}</div>`}
@@ -110,14 +118,22 @@ const ROLE={insurer:"a",A:"a",client:"b",B:"b",pot:"pot"};
 const money=v=>"$"+Math.round(v).toLocaleString("en-CA");
 function partsHtml(st){const ps=(st.parts||[]).filter(p=>p&&isFinite(+p.value));if(!ps.length)return "";
   const pct=/%/.test(st.cap)&&!/\$/.test(st.cap)&&ps.every(p=>+p.value>=0&&+p.value<=100),val=v=>pct?`${+v}%`:/\$/.test(st.cap)||Math.abs(v)>=100?money(v):String(+v);
-  const mx=Math.max(...ps.map(p=>Math.abs(+p.value)))||1;
-  return ps.map(p=>{const v=+p.value,who=ROLE[p.who]||"pot",lab=`${p.label}: ${val(v)}`;
+  /* task 408: a fault or share part (0–100) in a money step is a percent of the step's largest amount: "At fault: 100% = $7,000", never "$100";
+     its bar is that many dollars wide. Each part is its label, then a track as wide as the largest amount, filled exactly to its share
+     (no minimum width, no dashed box), so $0 is an empty track. */
+  const isPc=p=>!pct&&/\bfault\b|\bshare\b|percent|%/i.test(p.label)&&+p.value>=0&&+p.value<=100&&ps.some(o=>o!==p&&Math.abs(+o.value)>100),
+    base=Math.max(...ps.filter(p=>!isPc(p)).map(p=>Math.abs(+p.value)),0);
+  const amt=p=>isPc(p)?base*(+p.value)/100:Math.abs(+p.value),mx=Math.max(...ps.map(amt))||1;
+  return ps.map(p=>{const v=+p.value,who=ROLE[p.who]||"pot",lab=isPc(p)?`${p.label}: ${+v}% = ${money(amt(p))}`:`${p.label}: ${val(v)}`;
     if(pct&&v>0&&v<100){const g=gcd(Math.round(v),100),den=100/g,num=Math.round(v)/g;
       if(Number.isInteger(v)&&den<=10)return `<p class="spk" style="margin:6px 0 2px">${esc(lab)} = ${num} of ${den} equal pieces</p>`+pieces(den,k=>k<num?who:"none",()=>"")}
-    return bar([{label:lab,v:Math.abs(v),who},{label:"",v:mx-Math.abs(v),who:"none"}],{total:mx,min:0})}).join('<div style="height:4px"></div>')}
+    const sh=amt(p)/mx;
+    return `<div class="spbr"><p class="spbl">${esc(lab)}</p><div class="spbt" data-share="${sh.toFixed(4)}"><div class="spbf ${W[who]||"wp"}" style="width:${(sh*100).toFixed(2)}%"></div></div></div>`}).join("")}
 const tidy=s=>{s=String(s||"").trim();if(!s)return "";s=s.charAt(0).toUpperCase()+s.slice(1);return /[.!?]$/.test(s)?s:s+"."};
 function fromData(d,pick){if(!d||!Array.isArray(d.steps)||!d.steps.length)return null;
-  const steps=d.steps.map(st=>({cap:String(st.cap).replace(/^\s*\d+[.)]\s*/,""),html:partsHtml(st)}));
+  // task 408: a step whose parts were all drawn in the step before draws no bars again; its caption is the new thing
+  const key=st=>(st.parts||[]).map(p=>p&&p.label+"="+(+p.value)),same=(st,pv)=>{const a=key(st),b=new Set(pv?key(pv):[]);return a.length>0&&a.every(x=>b.has(x))};
+  const steps=d.steps.map((st,k)=>({cap:String(st.cap).replace(/^\s*\d+[.)]\s*/,""),html:k&&same(st,d.steps[k-1])?"":partsHtml(st)}));
   const w=pick!=null&&d.wrongWhy&&d.wrongWhy[pick];
   return render({title:"Step by step",steps,answer:d.answer?`Answer: ${d.answer}`:"",why:w?`Your pick, ${pick}: ${tidy(w)}`:null})}
 
@@ -235,7 +251,8 @@ const WK=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const NP={vvxqtf:3,"6o0u7x":3,"1ylm3l9":3,"75p010":1,"1b54h5d":3,wf4rlf:3,hf5w1a:1,"8r1mgy":1};
 const npOf=q=>typeof qid==="function"&&q&&q.q?NP[qid(q.q)]||0:0;
 // the rung the question is about in the answer colour; the rung of a wrong pick (pk) in the second colour
-const npRow=(on,up,pk=[])=>`<div class="sprow">${["1st miss","2nd miss","3rd miss"].map((t,k)=>`<div class="spx ${W[k>up?"none":k===on-1?"a":pk.includes(k)?"x":"pot"]}" style="flex:1 1 0;min-width:0">${t}</div>`).join("")}</div>`;
+// task 409: each step adds its own rung; rungs still to come are not drawn (a dashed box that only changes colour later adds nothing)
+const npRow=(on,up,pk=[])=>`<div class="sprow">${["1st miss","2nd miss","3rd miss"].map((t,k)=>k>up?"":`<div class="spx ${W[k===on-1?"a":pk.includes(k)?"x":"pot"]}" style="flex:1 1 0;min-width:0">${t}</div>`).join("")}</div>`;
 const npSteps=(on,pk)=>[
   {cap:"1st missed payment: a written notice, 10 days in person, by courier or electronically (if you agreed), 30 by registered mail. Paying what you owe plus a fee in time stops it (OAP 1 1.7.3)",html:npRow(on,0,pk)},
   {cap:"2nd missed payment in the same policy term: the same notice again. Paying in time still stops the cancellation (OAP 1 1.7.3)",html:npRow(on,1,pk)},
@@ -253,24 +270,25 @@ function calSteps(d){
     {cap:`${MON[d.mo]} is in the ${MSH[d.qs]}–${MSH[d.qe]} quarter, which ends ${d.qend}`,html:strip(k=>k===d.mo?"b":inQ(k)?"a":"pot")},
     {cap:`Add 30 days after ${d.qend}: due ${d.due}`,html:strip(k=>k===d.mo?"b":k===d.dm?"a":inQ(k)?"pot":"none")+note(`amber: placed · purple: due ${d.due}`)}],answer:`Due ${d.due}`}}
   if(d.type==="date"){const cells=[];for(let k=0;k<=d.n;k++){const [m,dd]=addDays(d.mo,d.d,k);cells.push({t:`${MSH[m]} ${dd}`,k})}
-    const g=f=>grid(cells.map(c=>({t:c.t,who:f(c.k)})));return {steps:[
-    {cap:`Day 0 is ${MON[d.mo]} ${d.d}`,html:g(k=>k===0?"b":"none")},
+    // task 409: day 0 alone, then the days counted, then the last day named on its cell (each step adds a shape or a word, not only a colour)
+    const g=(f,last,only0)=>grid(cells.filter(c=>!only0||c.k===0).map(c=>({t:last&&c.k===d.n?c.t+" · last day":c.t,who:f(c.k)})));return {steps:[
+    {cap:`Day 0 is ${MON[d.mo]} ${d.d}`,html:g(k=>k===0?"b":"none",0,1)},
     {cap:`Count ${d.n} days, starting the next day`,html:g(k=>k===0?"b":"pot")},
-    {cap:`Day ${d.n} is the last day: ${MON[d.dm]} ${d.dd}`,html:g(k=>k===0?"b":k===d.n?"a":"pot")}],answer:`By ${MON[d.dm]} ${d.dd}`}}
+    {cap:`Day ${d.n} is the last day: ${MON[d.dm]} ${d.dd}`,html:g(k=>k===0?"b":k===d.n?"a":"pot",1)}],answer:`By ${MON[d.dm]} ${d.dd}`}}
   // a count
   const skip=d.unit==="banking"||d.unit==="business",cells=[];
   if(skip){let w=WK.indexOf(d.wd.slice(0,3)),c=0;cells.push({t:`${WK[w]} 0`,k:0});while(c<d.n){w=(w+1)%7;if(w>=5)cells.push({t:WK[w],k:-1});else{c++;cells.push({t:`${WK[w]} ${c}`,k:c})}}}
   else if(d.mail){cells.push({t:"mailed",k:0},{t:"next day",k:-1});for(let k=1;k<=d.n;k++)cells.push({t:String(k),k})}
   else for(let k=0;k<=d.n;k++)cells.push({t:k?String(k):"day 0",k});
-  const g=f=>grid(cells.map(c=>({t:c.t,who:c.k<0?"none":f(c.k)})));const u=d.unit?d.unit+" days":"days";
+  const g=(f,last,only0)=>grid(cells.filter(c=>!only0||c.k===0).map(c=>({t:last&&c.k===d.n?c.t+" · last day":c.t,who:c.k<0?"none":f(c.k)})));const u=d.unit?d.unit+" days":"days";
   if(d.mail){const sec=d.n===30?"1.7.3":"1.7.4";return {steps:[
-    {cap:"Day 0: the insurer mails the registered letter",html:g(k=>k===0?"b":"none")},
+    {cap:"Day 0: the insurer mails the registered letter",html:g(k=>k===0?"b":"none",0,1)},
     {cap:`The ${d.n} days start on the second day after mailing (OAP 1 ${sec})`,html:g(k=>k===0?"b":"pot")},
-    {cap:`Day ${d.n} is the last day`,html:g(k=>k===0?"b":k===d.n?"a":"pot")}]}}
+    {cap:`Day ${d.n} is the last day`,html:g(k=>k===0?"b":k===d.n?"a":"pot",1)}]}}
   return {steps:[
-    {cap:skip?`Day 0: ${d.wd}, the day it happens`:"Day 0 is the day it happens",html:g(k=>k===0?"b":"none")},
+    {cap:skip?`Day 0: ${d.wd}, the day it happens`:"Day 0 is the day it happens",html:g(k=>k===0?"b":"none",0,1)},
     {cap:skip?`Count ${d.n} ${u}, skipping Saturday and Sunday (check for a holiday too)`:`Count ${d.n} ${u}, starting the next day`,html:g(k=>k===0?"b":"pot")},
-    {cap:`Day ${d.n} is the last day`,html:g(k=>k===0?"b":k===d.n?"a":"pot")}]}}
+    {cap:`Day ${d.n} is the last day`,html:g(k=>k===0?"b":k===d.n?"a":"pot",1)}]}}
 
 /* ---------- process scenes (who does what, and by when): figures, an arrow with an envelope, day boxes, the answer ----------
    An arrow means something goes from one to the other, so it always carries a named item (task 397). mode says when nothing travels:
