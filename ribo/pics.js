@@ -258,6 +258,9 @@ function figure0(q,pick){const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)
 function pickOf(host,q){const c=host.closest(".qcard");if(c){const b=c.querySelector(".opt.wrong");return b?+b.dataset.oi:null}
   const m=host.closest("details.miss"),y=m&&m.querySelector("summary .yours");if(y&&!y.hidden){const k=q.o.indexOf(y.textContent.replace(/^Your answer: /,""));return k>=0?k:null}
   return null}
+// task 413: ⧉ and ☆ (open in the side panel, pin) on the picture and on Practice's explanation, drawn again from the question when opened
+function tools(host,q){if(!window.SIDE||!SIDE.tools)return;const f=host.querySelector(":scope > .qpic");if(f)SIDE.tools(f,q,"pic");
+  const ex=host.matches(".fb")?host.querySelector(":scope > .explain"):null;if(ex)SIDE.tools(ex,q,"why")}
 function place(host,q){if(!host||host.querySelector(":scope > .qpic"))return;const f=figure(q,pickOf(host,q));if(!f)return;
   const before=host.querySelector(":scope > .think")||host.querySelector(":scope > .qxpl")||host.querySelector(":scope > .nextrow");if(before)host.insertBefore(f,before);else host.appendChild(f)}
 
@@ -293,7 +296,7 @@ function helpBtn(host,q){const tx=host.closest(".qcard")&&host.closest(".qcard")
   b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(popBtn===b)closePop();else openPop(b,q)});
   tx.appendChild(b)}
 
-if(window.XPL&&XPL.qlink){const orig=XPL.qlink;XPL.qlink=function(host,q){const r=orig.apply(this,arguments);try{place(host,q)}catch(e){}try{helpBtn(host,q)}catch(e){}return r}}
+if(window.XPL&&XPL.qlink){const orig=XPL.qlink;XPL.qlink=function(host,q){const r=orig.apply(this,arguments);try{place(host,q)}catch(e){}try{tools(host,q)}catch(e){}try{helpBtn(host,q)}catch(e){}return r}}
 // a rule's crash for cite popups and the law pane (cites.js): picForCite("reg668","10 (5)") gives an SVG string, or null
 function forCite(doc,sec){if(doc!=="reg668")return null;const sk=SKETCH(String(sec||""));if(!sk)return null;return sk.ill?sk.svg+`<p class="citeill">${sk.ill.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</p>`:sk.svg}
 window.picForCite=forCite;

@@ -12,6 +12,22 @@ const css=`
 .sidehead h2{flex:1;min-width:0;margin:0;font:700 19px var(--display);line-height:1.25}
 .sidenav{display:flex;gap:4px;flex:none;margin-left:-6px}.sidenav button{min-width:40px;min-height:40px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:700 18px/1 var(--body,inherit);cursor:pointer}
 .sidenav button:disabled{opacity:.35;cursor:default}@media (max-width:640px),(pointer:coarse){.sidenav button{min-width:44px;min-height:44px}}
+.sidepin{flex:none;min-width:40px;min-height:40px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font:700 20px/1 var(--body,inherit);cursor:pointer}
+.sidepin[aria-pressed="true"]{color:#b7791f;border-color:#b7791f}@media (max-width:640px),(pointer:coarse){.sidepin{min-width:44px;min-height:44px}}
+.sidepins{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,560px);overflow-y:auto;overscroll-behavior:contain}.sidepins:empty{display:none}
+.sidepins::before{content:"Pinned";font:700 11px var(--body,inherit);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:center;padding-top:4px;border-top:1px solid var(--line)}
+.pintab{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.sidetabs .pintab button.pinopen{min-height:72px;max-height:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidetabs .pintab button.pinopen.on{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.sidetabs .pintab.pingone button.pinopen{font-style:italic;opacity:.7}
+.sidetabs .pintab button.pinx{writing-mode:horizontal-tb;min-height:28px;min-width:44px;padding:0;color:#b7791f;font:700 15px/1 var(--body,inherit)}
+@media (max-width:640px){.sidetabs{flex-wrap:wrap}.sidepins{flex:1 0 100%;flex-direction:row;max-height:none;overflow-x:auto;overflow-y:hidden;align-items:center}
+ .sidepins::before{border-top:0;padding:0 4px 0 0;writing-mode:horizontal-tb}.pintab{flex-direction:row;flex:none}
+ .sidetabs .pintab button.pinopen{writing-mode:horizontal-tb;min-height:44px;max-width:160px;flex:none;padding:6px 10px}.sidetabs .pintab button.pinx{min-height:44px}}
+.pictools{display:inline-flex;gap:4px;margin-left:auto;flex:none}.pictools button{min-width:36px;min-height:36px;padding:0 6px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:700 16px/1 var(--body,inherit);cursor:pointer}
+.pictools .picopen::before{content:"⧉"}.pictools .picpin::before{content:"☆"}.pictools .picpin[aria-pressed="true"]::before{content:"★"}   /* drawn, not text: read-aloud and copied text never see them */
+.pictools button.picpin[aria-pressed="true"]{color:#b7791f;border-color:#b7791f}@media (max-width:640px),(pointer:coarse){.pictools button{min-width:44px;min-height:44px}}
+.pictools.alone{display:flex;justify-content:flex-end;margin:6px 0 0}.explain>.pictools{float:right;margin:0 0 6px 8px}
 .sideclose{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 15px var(--body,inherit);cursor:pointer}
 .sidebody{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
 .sidetabs{order:2;display:flex;flex-direction:column;gap:6px;padding:calc(10px + env(safe-area-inset-top,0px)) 6px 10px;border-left:1px solid var(--line);background:var(--card)}
@@ -71,8 +87,8 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 
 const TABS=[["term","Term"],["opcf","OPCFs"],["big","Big picture"],["src","Source"],["docs","Real docs"]];
 const side=document.createElement("aside");side.id="side";side.className="side";side.hidden=true;side.setAttribute("role","dialog");side.setAttribute("aria-labelledby","sideT");side.setAttribute("data-noabbr","");
-side.innerHTML=`<div class="sidegrip" role="separator" aria-orientation="vertical" aria-label="Resize the side panel (arrow keys; Enter resets)" title="Drag to resize · double-click to reset" tabindex="0"><span class="sidegripk" aria-hidden="true">⋮⋮</span></div><button type="button" class="sidepeek" aria-label="Show the side panel tabs">Tabs</button><div class="sidetabs" role="tablist" aria-label="Side panel">${TABS.map(([k,l])=>`<button type="button" role="tab" data-stab="${k}" aria-selected="false">${l}</button>`).join("")}</div>
-<div class="sidebox"><div class="sidehead"><div class="sidenav"><button type="button" class="sidenb" aria-label="Back" title="Back (Alt+←)" disabled>←</button><button type="button" class="sidenf" aria-label="Forward" title="Forward (Alt+→)" disabled>→</button></div><h2 id="sideT" tabindex="-1"></h2><button type="button" class="sideclose" aria-label="Close the side panel">Close</button></div><div class="sidebody" role="tabpanel"></div></div>`;
+side.innerHTML=`<div class="sidegrip" role="separator" aria-orientation="vertical" aria-label="Resize the side panel (arrow keys; Enter resets)" title="Drag to resize · double-click to reset" tabindex="0"><span class="sidegripk" aria-hidden="true">⋮⋮</span></div><button type="button" class="sidepeek" aria-label="Show the side panel tabs">Tabs</button><div class="sidetabs" role="tablist" aria-label="Side panel">${TABS.map(([k,l])=>`<button type="button" role="tab" data-stab="${k}" aria-selected="false">${l}</button>`).join("")}<div class="sidepins" role="group" aria-label="Pinned"></div></div>
+<div class="sidebox"><div class="sidehead"><div class="sidenav"><button type="button" class="sidenb" aria-label="Back" title="Back (Alt+←)" disabled>←</button><button type="button" class="sidenf" aria-label="Forward" title="Forward (Alt+→)" disabled>→</button></div><h2 id="sideT" tabindex="-1"></h2><button type="button" class="sidepin" aria-pressed="false" aria-label="Pin this to the side tabs" title="Pin to the side tabs">☆</button><button type="button" class="sideclose" aria-label="Close the side panel">Close</button></div><div class="sidebody" role="tabpanel"></div></div>`;
 document.body.appendChild(side);
 const head=side.querySelector("#sideT"),body=side.querySelector(".sidebody");
 let opener=null,tab="term",lastTerm=null,bigNode=null;
@@ -216,7 +232,7 @@ let hist=[],at=-1,replay=false,touched=0;
 const hkey=a=>{try{return JSON.stringify(a===undefined?null:a,(k,v)=>v&&v.nodeType?undefined:v)}catch(e){return String(a)}};
 const spot=()=>{const w=body.querySelector(".srcwrap");return {y:body.scrollTop,w:w?w.scrollTop:0}};
 const navB=side.querySelector(".sidenb"),navF=side.querySelector(".sidenf");
-function navUpd(){navB.disabled=at<=0;navF.disabled=at<0||at>=hist.length-1}
+function navUpd(){navB.disabled=at<=0;navF.disabled=at<0||at>=hist.length-1;if(typeof pinUpd==="function")pinUpd()}
 function rec(t,arg){if(replay)return;const e={t,arg,k:hkey(arg)};if(at>=0&&hist[at].t===t&&hist[at].k===e.k)return;
   if(at>=0)hist[at].spot=spot();hist=hist.slice(0,at+1);hist.push(e);if(hist.length>60)hist.shift();at=hist.length-1;navUpd()}
 function navGo(d){const j=at+d;if(side.hidden||j<0||j>=hist.length)return false;hist[at].spot=spot();at=j;const e=hist[at],t0=++touched;
@@ -233,6 +249,7 @@ function show(t,arg,from){if(t!=="term")rec(t,arg);if(t!=="big")giveBigBack();ta
   side.querySelectorAll("[data-stab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.stab===t)));
   if(t==="term"){const sel=!arg&&selNow();if(sel&&selView(sel)){}else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}
   else if(t==="opcf")opcfView();
+  else if(t==="pic")picView(arg);
   else if(t==="src"){if(window.SOURCE)SOURCE.view(head,body,arg);else{head.textContent="Source";body.innerHTML="<p>The document viewer isn't loaded.</p>"}}
   else if(t==="docs"){body.scrollTop=0;if(window.REALDOCS)REALDOCS.view(head,body,arg);else{head.textContent="Real documents";body.innerHTML="<p>The documents list isn't loaded.</p>"}return}   /* realdocs.js scrolls to its card itself */
   else bigView(arg);
@@ -306,7 +323,7 @@ side.addEventListener("wheel",unpin,{passive:true});
 side.addEventListener("keydown",e=>{if(/^(Arrow|Page|Home$|End$| $)/.test(e.key)&&!e.target.closest(".sidetabs"))unpin()});
 side.addEventListener("pointerdown",e=>{if(!e.target.closest(".sidetabs,.sidepeek"))unpin()});
 
-function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;
+function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;pinsDraw();
     keep(()=>{setW(myW());side.hidden=false;document.body.classList.add("sideopen")},readingEl(opener));tabsIn();headH();pinned=wide()}
   show(t,arg,from);head.focus({preventScroll:true})}
 function close(){if(side.hidden)return;hist=[];at=-1;navUpd();giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
@@ -367,5 +384,58 @@ addEventListener("scroll",tipOff,{capture:true,passive:true});addEventListener("
 addEventListener("keydown",e=>{if(e.key==="Escape")tipOff()},true);
 document.addEventListener("pointerdown",e=>{if(!(e.target.closest&&e.target.closest("abbr.ab")))tipOff()},true);
 
-window.SIDE={lookup,selView,open,close,back:()=>navGo(-1),forward:()=>navGo(1),canBack:()=>at>0,canForward:()=>at>=0&&at<hist.length-1,history:()=>hist.map((e,j)=>({t:e.t,arg:e.k,cur:j===at})),term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),fit:()=>setW(myW()),docs:(key,from)=>open("docs",key,from),el:side};
+/* ---------- task 413: pins. ☆ in the header pins what the panel shows; each pin is a tab under the five, with its own ★ to unpin. A picture or
+   an explanation under a question has ⧉ (open it in the panel) and ☆; its pin keeps only the question's id and the block, so it is drawn again
+   from the question each time (later fixes show). Saved on this device (localStorage "ribo-pins"): each pin and unpin keeps its time, so a
+   sync can join two devices later (an unpin wins over an older pin). "OPCFs in four groups" is pinned for everyone once; unpinned, it stays
+   unpinned. A pin whose target is gone shows "moved" and can be unpinned. */
+const PK="ribo-pins",STARTER={t:"opcf",arg:null,title:"OPCFs in four groups",short:"OPCFs 4 groups"};
+const pid=(t,arg)=>t+"|"+hkey(arg);
+function pinsGet(){let d=null;try{d=JSON.parse(localStorage.getItem(PK)||"null")}catch(e){}
+  if(!d||!Array.isArray(d.items))d={v:1,items:[],gone:{},seeded:false};if(!d.gone||typeof d.gone!=="object")d.gone={};
+  if(!d.seeded){d.seeded=true;const id=pid(STARTER.t,STARTER.arg);if(!d.gone[id]&&!d.items.some(x=>x.id===id))d.items.unshift({id,...STARTER,at:Date.now()});pinsPut(d)}
+  return d}
+function pinsPut(d){try{localStorage.setItem(PK,JSON.stringify(d))}catch(e){}}
+const shortOf=t=>{t=String(t||"").replace(/\s+/g," ").trim();return t.length<=20?t:t.slice(0,19).trim()+"…"};
+const qOf=id=>{try{const all=(typeof Q!=="undefined"?Q:[]).concat(typeof MQ!=="undefined"?MQ:[]);return all.find(q=>qid(q.q)===id)||null}catch(e){return null}};
+function alive(x){if(x.t==="pic")return !!(x.arg&&qOf(x.arg.q));if(x.t==="term")return !!(x.arg&&(lookup(x.arg[0])||glossLine(x.arg[0])||deckCards(x.arg[0]).length||party(x.arg[0])));return true}   // a renamed term is "moved", even with its old meaning saved
+const isPinned=id=>pinsGet().items.some(x=>x.id===id);
+function pinAdd(t,arg,title,short){const d=pinsGet(),id=pid(t,arg);if(d.items.some(x=>x.id===id))return;delete d.gone[id];
+  d.items.push({id,t,arg:arg===undefined?null:arg,title:String(title||"").trim()||"Pinned",short:short||shortOf(title),at:Date.now()});pinsPut(d);pinsDraw()}
+function pinDel(id){const d=pinsGet();d.items=d.items.filter(x=>x.id!==id);d.gone[id]=Date.now();pinsPut(d);pinsDraw()}
+const pinsEl=side.querySelector(".sidepins"),pinB=side.querySelector(".sidepin");
+function pinsDraw(){const d=pinsGet(),cur=at>=0&&hist[at]?pid(hist[at].t,hist[at].arg):"";
+  pinsEl.innerHTML=d.items.map(x=>{const ok=alive(x);return `<div class="pintab${ok?"":" pingone"}"><button type="button" class="pinopen${x.id===cur?" on":""}" data-pin="${esc(x.id)}" title="${esc(ok?x.title:"Moved: "+x.title)}">${esc(ok?x.short:"moved")}</button>`+
+    `<button type="button" class="pinx" data-unpin="${esc(x.id)}" aria-label="Unpin ${esc(x.title)}" title="Unpin">★</button></div>`}).join("");
+  pinUpd();document.querySelectorAll(".picpin[data-pid]").forEach(b=>{const on=d.items.some(x=>x.id===b.dataset.pid);b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",on?"Unpin from the side tabs":"Pin to the side tabs");b.title=on?"Unpin from the side tabs":"Pin to the side tabs"})}
+function pinUpd(){const e=at>=0&&hist[at];pinB.disabled=!e;const on=!!e&&isPinned(pid(e.t,e.arg));pinB.setAttribute("aria-pressed",String(on));pinB.textContent=on?"★":"☆";
+  pinB.setAttribute("aria-label",on?"Unpin this from the side tabs":"Pin this to the side tabs");pinB.title=on?"Unpin":"Pin to the side tabs";
+  const id=e?pid(e.t,e.arg):"";pinsEl.querySelectorAll(".pinopen").forEach(b=>b.classList.toggle("on",b.dataset.pin===id))}
+pinB.addEventListener("click",()=>{const e=at>=0&&hist[at];if(!e)return;const id=pid(e.t,e.arg);if(isPinned(id))pinDel(id);else pinAdd(e.t,e.arg,e.t==="opcf"&&!e.arg?STARTER.title:head.textContent,e.t==="opcf"&&!e.arg?STARTER.short:null)});
+function movedView(x){head.textContent="Moved";body.innerHTML=`<p>This pinned item has moved or was renamed: <b>${esc(x.title)}</b>.</p><button type="button" class="sideback" data-unpin="${esc(x.id)}">Unpin it</button>`}
+function openPin(id){const x=pinsGet().items.find(y=>y.id===id);if(!x)return;if(!alive(x)){movedView(x);return}show(x.t,x.t==="term"?x.arg:x.arg===null?undefined:x.arg);pinUpd()}
+side.addEventListener("click",e=>{const u=e.target.closest("[data-unpin]");if(u){e.stopImmediatePropagation();pinDel(u.dataset.unpin);if(head.textContent==="Moved")termEmpty();return}
+  const o=e.target.closest("[data-pin]");if(o){e.stopImmediatePropagation();openPin(o.dataset.pin);headH();return}},true);
+// a picture or the explanation under a question, drawn again from the question: {q: id, b: "pic" | "why"}
+const titleCase=t=>String(t||"").replace(/\s+/g," ").trim().split(" ").map((w,k)=>/^[A-Z]{2,}[,.:]?$/.test(w)&&!/^(OPCF|SABS|DCPD|RIBO|FSRA|OAP|CGL|ACV|HST|MIG|IRB|RIB)/.test(w)?(k?w.toLowerCase():w[0]+w.slice(1).toLowerCase()):w).join(" ");
+function picTitle(q,b,el){if(b==="why")return "Why not the others: "+shortOf(q.q).replace(/…$/,"")+"…";
+  const t=el&&el.querySelector(".spt");return t?titleCase(t.textContent):"Picture: "+String(q.q).slice(0,40)+"…"}
+function picView(a){const q=a&&qOf(a.q);if(!q){head.textContent="Moved";body.innerHTML="<p>That question is no longer on the site.</p>";return}
+  if(a.b==="why"){head.textContent="Why not the others";const w=typeof whyNot==="function"?whyNot(q):null,ex=document.createElement("div");ex.className="explain";
+    ex.innerHTML=`<p class="sidenote">${esc(q.q)}</p><b class="ok"></b> <span></span>`;ex.querySelector("b").textContent="Answer: "+q.o[q.a]+".";
+    if(w&&typeof whyNotList==="function"){ex.querySelector("span").textContent=w.main;ex.appendChild(whyNotList(w,q,-1,()=>""))}else ex.querySelector("span").textContent=q.e;
+    body.innerHTML="";body.appendChild(ex);return}
+  const f=window.PICS&&PICS.figure?PICS.figure(q,null):null;if(!f){head.textContent="Picture";body.innerHTML="<p>This picture isn't available.</p>";return}
+  head.textContent=picTitle(q,"pic",f);body.innerHTML="";body.appendChild(f)}
+// ⧉ and ☆ for a picture or an explanation under a question (pics.js calls this)
+function tools(el,q,b){if(!el||!q||el.querySelector(":scope > .pictools, :scope .sphd > .pictools"))return;const arg={q:qid(q.q),b},id=pid("pic",arg);
+  const box=document.createElement("div");box.className="pictools";   // a div: the explanation's own text is its first spanbox.setAttribute("data-noread","");
+  box.innerHTML=`<button type="button" class="picopen" aria-label="Open in the side panel" title="Open in the side panel"></button><button type="button" class="picpin" data-pid="${esc(id)}" aria-pressed="false" aria-label="Pin to the side tabs" title="Pin to the side tabs"></button>`;
+  box.querySelector(".picopen").onclick=e=>{e.stopPropagation();open("pic",arg,e.currentTarget)};
+  box.querySelector(".picpin").onclick=e=>{e.stopPropagation();if(isPinned(id))pinDel(id);else pinAdd("pic",arg,picTitle(q,b,el))};
+  const hd=el.querySelector(".sphd");if(hd){const ag=hd.querySelector('[data-sp="again"]');hd.insertBefore(box,ag||null)}else if(b==="why")el.prepend(box);else{box.classList.add("alone");el.appendChild(box)}   // a picture with no header: under it, so its own first step stays first
+  pinsDraw()}
+if(document.readyState==="complete")pinsDraw();else addEventListener("load",()=>pinsDraw());   // the questions and the glossary load after this file
+
+window.SIDE={lookup,selView,open,close,tools,pins:()=>pinsGet().items.map(x=>({id:x.id,t:x.t,short:x.short,title:x.title,moved:!alive(x)})),pin:(t,arg,title)=>pinAdd(t,arg,title),unpin:id=>pinDel(id),back:()=>navGo(-1),forward:()=>navGo(1),canBack:()=>at>0,canForward:()=>at>=0&&at<hist.length-1,history:()=>hist.map((e,j)=>({t:e.t,arg:e.k,cur:j===at})),term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),fit:()=>setW(myW()),docs:(key,from)=>open("docs",key,from),el:side};
 })();

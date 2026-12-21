@@ -5306,6 +5306,69 @@ const FEATURES = {
     if (h1[0] !== h0[0] || h1[1] !== h0[1]) bad("the browser's own history changed: " + JSON.stringify([h0, h1]));
     await p.evaluate(() => SIDE.close());
   },
+  // task 413: ☆ pins what the panel shows; each pin is a tab under the five, opened as a 412 step, saved on reload; "OPCFs in four groups"
+  // is pinned once for everyone and stays unpinned; a picture or explanation under a question has ⧉ (open in the panel) and ☆, drawn again
+  // from the question; a pin whose question is gone says "moved" and can be unpinned; many pins scroll; phone buttons 44 px.
+  "Pins: header ☆, tabs under the five, OPCF starter, pictures and explanations, moved, reload (task 413)": async (p, s, bad) => {
+    const errs = [], onErr = e => errs.push(e.message); p.on("pageerror", onErr);
+    await go(p, "#practice"); await p.evaluate(() => localStorage.removeItem("ribo-pins")); await p.reload(); await W(1500);
+    const pins = () => p.evaluate(() => SIDE.pins());
+    const rail = () => p.evaluate(() => document.getElementById("side").classList.remove("tabsout"));   // the rail slides out on a wide screen until the mouse comes near
+    let ps = await pins(); if (ps.length !== 1 || ps[0].title !== "OPCFs in four groups") bad("a fresh profile does not show the OPCF starter pin: " + JSON.stringify(ps));
+    await p.evaluate(() => SIDE.term("Subrogation", (GLOSSARY.find("Subrogation") || {}).meaning || "")); await W(400);
+    await rail();
+    await tap(p, s, '#side .pinopen[data-pin="opcf|null"]'); await W(700);
+    if (!/OPCF/.test(await p.locator("#sideT").textContent())) bad("the OPCF pin did not open the OPCFs: " + await p.locator("#sideT").textContent());
+    if (await p.locator("#side .sidepin").getAttribute("aria-pressed") !== "true") bad("the header ☆ is not ★ on a pinned view");
+    await tap(p, s, "#side .sidenb"); await W(400); if ((await p.locator("#sideT").textContent()).trim() !== "Subrogation") bad("a pinned tab is not a history step: Back did not return to the term");
+    await tap(p, s, "#side .sidepin"); await W(300); ps = await pins(); if (!ps.some(x => x.t === "term" && /Subrogation/.test(x.title))) bad("the header ☆ did not pin the term: " + JSON.stringify(ps));
+    await rail(); await tap(p, s, '#side .pinx[data-unpin="opcf|null"]'); await W(300);
+    await p.reload(); await W(1500); ps = await pins();
+    if (ps.some(x => x.id === "opcf|null")) bad("the OPCF starter came back after unpin and reload");
+    if (!ps.some(x => x.t === "term" && /Subrogation/.test(x.title))) bad("the term pin did not survive a reload");
+    // a picture under a question: ☆ pins it, ⧉ opens it, the tab plays it after a reload
+    const show = id => p.evaluate(id => { const q = Q.find(q => qid(q.q) === id); if (!q) return false; deck = [q, Q[0]]; i = 0; answered = false; render();
+      document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click(); return true; }, id);
+    if (!(await show("7efgyi"))) return bad("the Home coverages question is gone"); await W(600);
+    await p.evaluate(() => { if (window.riboVoice) riboVoice.can = () => false; });
+    if (!(await p.locator("#quiz .qpic .sphd .pictools .picpin").count())) return bad("no ☆ in the picture's header next to Play again");
+    if (!(await p.locator("#quiz .fb > .explain > .pictools .picopen").count())) bad("no ⧉ on the explanation");
+    const lap = await p.evaluate(() => { const t = document.querySelector("#quiz .qpic .sphd .spt").getBoundingClientRect(), b = document.querySelector("#quiz .qpic .sphd .pictools").getBoundingClientRect();
+      const bs = [...document.querySelectorAll("#quiz .pictools button")].map(x => x.getBoundingClientRect()); return { over: !(b.left >= t.right || b.right <= t.left || b.top >= t.bottom || b.bottom <= t.top), min: Math.min(...bs.map(r => Math.min(r.width, r.height))) }; });
+    if (lap.over) bad("the picture's ⧉ ☆ cover its title");
+    if (isPhone(s) && lap.min < 44) bad("phone: a ⧉ or ☆ button is " + lap.min + " px");
+    await tap(p, s, "#quiz .qpic .picpin"); await W(300);
+    ps = await pins(); const pic = ps.find(x => x.t === "pic"); if (!pic || !/^Home coverages A to H$/.test(pic.title)) bad("the picture's ☆ did not pin 'Home coverages A to H': " + JSON.stringify(ps));
+    await tap(p, s, "#quiz .fb > .explain .picopen"); await W(600);
+    if ((await p.locator("#sideT").textContent()).trim() !== "Why not the others" || !(await p.locator("#side .sidebody .explain").count())) bad("⧉ did not open the explanation in the panel");
+    await p.evaluate(() => SIDE.close());
+    await p.reload(); await W(1500); ps = await pins();
+    if (!ps.some(x => x.t === "pic")) return bad("the picture pin did not survive a reload");
+    await p.evaluate(() => SIDE.term("Indemnity", "")); await W(300); await rail();
+    await p.evaluate(id => { const b = document.querySelector(`#side .pinopen[data-pin='${id}']`); b.scrollIntoView({ block: "nearest", inline: "nearest" }); b.id = "pin413"; }, ps.find(x => x.t === "pic").id);
+    await rail(); await tap(p, s, "#pin413"); await W(900);
+    if (!(await p.locator("#side .sidebody .sp.cv").count())) bad("the pinned picture did not open in the panel");
+    const st0 = await p.evaluate(() => (document.querySelector("#side .sp.cv") || { dataset: {} }).dataset.step);
+    await W(2600); const st1 = await p.evaluate(() => (document.querySelector("#side .sp.cv") || { dataset: {} }).dataset.step);
+    if (st0 === st1) bad("the pinned picture does not play in the panel (step stays " + st0 + ")");
+    await tap(p, s, "#side .sidepin"); await W(300); if ((await pins()).some(x => x.t === "pic")) bad("the header ★ did not unpin the picture");
+    // a pin whose question is gone: "moved", unpinnable, no error
+    await p.evaluate(() => { const d = JSON.parse(localStorage.getItem("ribo-pins")); d.items.push({ id: 'pic|{"q":"zz000gone","b":"pic"}', t: "pic", arg: { q: "zz000gone", b: "pic" }, title: "Gone picture", short: "Gone picture", at: Date.now() });
+      for (let k = 0; k < 10; k++) d.items.push({ id: "big|" + k, t: "big", arg: null, title: "Big " + k, short: "Big " + k, at: Date.now() }); localStorage.setItem("ribo-pins", JSON.stringify(d)); });
+    await p.reload(); await W(1500); await p.evaluate(() => SIDE.term("Indemnity", "")); await W(300); await rail();
+    const mv = await p.evaluate(() => { const t = [...document.querySelectorAll("#side .pintab.pingone .pinopen")]; return t.map(x => x.textContent); });
+    if (mv.join() !== "moved") bad("the gone question's pin does not say 'moved': " + JSON.stringify(mv));
+    const scr = await p.evaluate(() => { const e = document.querySelector("#side .sidepins"); return e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2; });
+    if (!scr) bad("12 pins do not scroll in their strip");
+    await p.evaluate(() => { const b = document.querySelector("#side .pintab.pingone .pinopen"); b.scrollIntoView({ block: "nearest", inline: "nearest" }); b.id = "pinmv"; }); await rail(); await tap(p, s, "#pinmv"); await W(400);
+    if ((await p.locator("#sideT").textContent()).trim() !== "Moved") bad("opening a moved pin does not say Moved");
+    await tap(p, s, "#side .sidebody [data-unpin]"); await W(300);
+    if ((await pins()).some(x => x.title === "Gone picture")) bad("the moved pin could not be unpinned");
+    if (isPhone(s)) { const m = await p.evaluate(() => Math.min(...[...document.querySelectorAll("#side .pinopen, #side .pinx, #side .sidepin")].filter(b => b.getBoundingClientRect().width).map(b => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height))));
+      if (m < 44) bad("phone: a pin tab or ★ is " + m + " px"); }
+    await p.evaluate(() => { SIDE.close(); localStorage.removeItem("ribo-pins"); });
+    p.off("pageerror", onErr); if (errs.length) bad("page errors: " + errs.slice(0, 3).join(" | "));
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
