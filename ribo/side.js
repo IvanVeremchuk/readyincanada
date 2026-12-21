@@ -10,6 +10,8 @@ const css=`
 .sidebox{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .sidehead{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--line);padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sidehead h2{flex:1;min-width:0;margin:0;font:700 19px var(--display);line-height:1.25}
+.sidenav{display:flex;gap:4px;flex:none;margin-left:-6px}.sidenav button{min-width:40px;min-height:40px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:700 18px/1 var(--body,inherit);cursor:pointer}
+.sidenav button:disabled{opacity:.35;cursor:default}@media (max-width:640px),(pointer:coarse){.sidenav button{min-width:44px;min-height:44px}}
 .sideclose{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 15px var(--body,inherit);cursor:pointer}
 .sidebody{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
 .sidetabs{order:2;display:flex;flex-direction:column;gap:6px;padding:calc(10px + env(safe-area-inset-top,0px)) 6px 10px;border-left:1px solid var(--line);background:var(--card)}
@@ -70,7 +72,7 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 const TABS=[["term","Term"],["opcf","OPCFs"],["big","Big picture"],["src","Source"],["docs","Real docs"]];
 const side=document.createElement("aside");side.id="side";side.className="side";side.hidden=true;side.setAttribute("role","dialog");side.setAttribute("aria-labelledby","sideT");side.setAttribute("data-noabbr","");
 side.innerHTML=`<div class="sidegrip" role="separator" aria-orientation="vertical" aria-label="Resize the side panel (arrow keys; Enter resets)" title="Drag to resize · double-click to reset" tabindex="0"><span class="sidegripk" aria-hidden="true">⋮⋮</span></div><button type="button" class="sidepeek" aria-label="Show the side panel tabs">Tabs</button><div class="sidetabs" role="tablist" aria-label="Side panel">${TABS.map(([k,l])=>`<button type="button" role="tab" data-stab="${k}" aria-selected="false">${l}</button>`).join("")}</div>
-<div class="sidebox"><div class="sidehead"><h2 id="sideT" tabindex="-1"></h2><button type="button" class="sideclose" aria-label="Close the side panel">Close</button></div><div class="sidebody" role="tabpanel"></div></div>`;
+<div class="sidebox"><div class="sidehead"><div class="sidenav"><button type="button" class="sidenb" aria-label="Back" title="Back (Alt+←)" disabled>←</button><button type="button" class="sidenf" aria-label="Forward" title="Forward (Alt+→)" disabled>→</button></div><h2 id="sideT" tabindex="-1"></h2><button type="button" class="sideclose" aria-label="Close the side panel">Close</button></div><div class="sidebody" role="tabpanel"></div></div>`;
 document.body.appendChild(side);
 const head=side.querySelector("#sideT"),body=side.querySelector(".sidebody");
 let opener=null,tab="term",lastTerm=null,bigNode=null;
@@ -136,7 +138,7 @@ function oneCard(g,key){if(g.length<2)return [g[0],[],""];
     const m=/^([^:]{3,80}):\s+(.+)$/.exec(sn);if(m&&String(c[1]).toLowerCase().includes(m[1].toLowerCase()))sn=m[2];   // "Minor Injury Guideline: $3,500 cap…": the name is said already
     const k=nmT(sn);if(said.has(k))return;said.add(k);d.forEach(x=>have.add(x));words(sn).forEach(w=>mine.add(w));extra.push(sn)})});
   return [c,extra,lead]}
-function termView(word,full,src){
+function termView(word,full,src){rec("term",[word,full]);
   const key=word.replace(/['’]s$/,"").trim();lastTerm=[key,full,src||null];
   head.textContent=key;
   // a "full" longer than any spelled-out abbreviation is a meaning (Collision etc.): shown once, in its card below
@@ -207,8 +209,27 @@ function bigView(node){head.textContent="The big picture";body.innerHTML="";
   if(typeof bigSelect==="function")bigSelect(node||bigNode||(typeof bigSel!=="undefined"&&bigSel)||"broker",true);
   body.scrollTop=0}
 
+/* task 412: ← and → step through what the panel showed in this visit, like a browser's buttons: terms, law and source sections (with
+   their scroll spot), the OPCF list and cards, exam book rows. Anything opened while not at the end drops the "forward" steps. Closing the
+   panel starts again. The page's own browser history is never touched. Alt+← / Alt+→ while the panel has focus. */
+let hist=[],at=-1,replay=false,touched=0;
+const hkey=a=>{try{return JSON.stringify(a===undefined?null:a,(k,v)=>v&&v.nodeType?undefined:v)}catch(e){return String(a)}};
+const spot=()=>{const w=body.querySelector(".srcwrap");return {y:body.scrollTop,w:w?w.scrollTop:0}};
+const navB=side.querySelector(".sidenb"),navF=side.querySelector(".sidenf");
+function navUpd(){navB.disabled=at<=0;navF.disabled=at<0||at>=hist.length-1}
+function rec(t,arg){if(replay)return;const e={t,arg,k:hkey(arg)};if(at>=0&&hist[at].t===t&&hist[at].k===e.k)return;
+  if(at>=0)hist[at].spot=spot();hist=hist.slice(0,at+1);hist.push(e);if(hist.length>60)hist.shift();at=hist.length-1;navUpd()}
+function navGo(d){const j=at+d;if(side.hidden||j<0||j>=hist.length)return false;hist[at].spot=spot();at=j;const e=hist[at],t0=++touched;
+  replay=true;try{show(e.t,e.t==="term"&&!e.arg?lastTerm:e.arg)}finally{replay=false}navUpd();
+  const sp=e.spot;if(sp){const put=()=>{if(t0!==touched||at!==j)return;body.scrollTop=sp.y;const w=body.querySelector(".srcwrap");if(w&&sp.w)w.scrollTop=sp.w};
+    put();[60,400,1200].forEach(ms=>setTimeout(put,ms))}   // a view that loads or scrolls itself (the documents) is put back where it was
+  return true}
+navB.addEventListener("click",()=>navGo(-1));navF.addEventListener("click",()=>navGo(1));
+side.addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();e.stopPropagation();navGo(e.key==="ArrowLeft"?-1:1)}});
+["wheel","pointerdown","keydown"].forEach(ev=>body.addEventListener(ev,()=>{touched++},{passive:true}));   // the student's own scrolling wins over a late put-back
+
 let curArg=null;
-function show(t,arg,from){if(t!=="big")giveBigBack();tab=t;curArg=arg;
+function show(t,arg,from){if(t!=="term")rec(t,arg);if(t!=="big")giveBigBack();tab=t;curArg=arg;
   side.querySelectorAll("[data-stab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.stab===t)));
   if(t==="term"){const sel=!arg&&selNow();if(sel&&selView(sel)){}else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}
   else if(t==="opcf")opcfView();
@@ -288,7 +309,7 @@ side.addEventListener("pointerdown",e=>{if(!e.target.closest(".sidetabs,.sidepee
 function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;
     keep(()=>{setW(myW());side.hidden=false;document.body.classList.add("sideopen")},readingEl(opener));tabsIn();headH();pinned=wide()}
   show(t,arg,from);head.focus({preventScroll:true})}
-function close(){if(side.hidden)return;giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
+function close(){if(side.hidden)return;hist=[];at=-1;navUpd();giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
   if(opener&&opener.isConnected&&opener.focus)opener.focus({preventScroll:true});opener=null}
 
 side.addEventListener("click",e=>{const tb=e.target.closest("[data-stab]");if(tb){show(tb.dataset.stab);headH();if(!canHover())tabsOutSoon(1200);return}
@@ -317,7 +338,8 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
   const back={t:tab,arg:tab==="term"&&lastTerm?[lastTerm[0],lastTerm[1]]:curArg,y:body.scrollTop,name:head.textContent.trim()};
   show("term",[a.textContent.trim(),mean(a)],null);
   const b=document.createElement("button");b.type="button";b.className="sideback sideret";b.textContent="← Back to "+(back.name||"the text");
-  b.onclick=()=>{show(back.t,back.arg);requestAnimationFrame(()=>requestAnimationFrame(()=>{body.scrollTop=back.y}))};   /* after the view's own scroll (source.js) */
+  // task 412: the same step as the header's ←, one history: the view before, at its scroll spot
+  b.onclick=()=>{if(navGo(-1))return;show(back.t,back.arg);requestAnimationFrame(()=>requestAnimationFrame(()=>{body.scrollTop=back.y}))};   /* after the view's own scroll (source.js) */
   body.prepend(b);head.focus({preventScroll:true})},true);
 /* A tap on an underlined word opens its meaning. Inside an answer option it must NOT pick that option. */
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("abbr.ab");if(!a||a.closest("#side"))return;
@@ -345,5 +367,5 @@ addEventListener("scroll",tipOff,{capture:true,passive:true});addEventListener("
 addEventListener("keydown",e=>{if(e.key==="Escape")tipOff()},true);
 document.addEventListener("pointerdown",e=>{if(!(e.target.closest&&e.target.closest("abbr.ab")))tipOff()},true);
 
-window.SIDE={lookup,selView,open,close,term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),fit:()=>setW(myW()),docs:(key,from)=>open("docs",key,from),el:side};
+window.SIDE={lookup,selView,open,close,back:()=>navGo(-1),forward:()=>navGo(1),canBack:()=>at>0,canForward:()=>at>=0&&at<hist.length-1,history:()=>hist.map((e,j)=>({t:e.t,arg:e.k,cur:j===at})),term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),fit:()=>setW(myW()),docs:(key,from)=>open("docs",key,from),el:side};
 })();

@@ -5274,6 +5274,38 @@ const FEATURES = {
     if (d.step !== "1" || d.last !== (await sp(d.cap))) bad("Play again did not restart at step 1 with its line: " + JSON.stringify(d));
     await p.evaluate(() => document.getElementById("sub416").STEP.go(0));
   },
+  // task 412: ← and → in the panel's header step through what it showed in this visit (the in-panel "← Back to" is the same step);
+  // a new view drops the forward steps; both ends disabled; Alt+arrows; closing starts again; the browser's own history is untouched.
+  "Side panel: back and forward through what it showed, like a browser (task 412)": async (p, s, bad) => {
+    await go(p, "#course");
+    const h0 = await p.evaluate(() => [history.length, location.hash]);
+    const st = () => p.evaluate(() => ({ head: document.getElementById("sideT").textContent.trim(), b: document.querySelector("#side .sidenb").disabled, f: document.querySelector("#side .sidenf").disabled, n: SIDE.history().length }));
+    await p.evaluate(() => SIDE.term("Subrogation", (GLOSSARY.find("Subrogation") || {}).meaning || "")); await W(400);
+    let a = await st(); if (a.head !== "Subrogation" || !a.b || !a.f) bad("A: " + JSON.stringify(a));
+    const ind = await p.evaluate(() => { const x = [...document.querySelectorAll("#side .sidebody abbr.ab")].find(x => x.dataset.g === "Indemnity"); if (x) x.id = "ab412"; return !!x; });
+    if (!ind) return bad("no Indemnity word inside the Subrogation card");
+    await tap(p, s, "#ab412"); await W(400);
+    a = await st(); if (a.head !== "Indemnity" || a.b || !a.f) bad("B from inside A: " + JSON.stringify(a));
+    if (await p.locator("#side .sideret").count()) { await tap(p, s, "#side .sideret"); await W(400); a = await st();
+      if (a.head !== "Subrogation" || a.f || a.n !== 2) bad("the in-panel '← Back to' is not the same step: " + JSON.stringify(a));
+      await tap(p, s, "#side .sidenf"); await W(400); }
+    await p.evaluate(() => SOURCE.law("reg991", "20", null)); await W(900);
+    a = await st(); const law = a.head; if (/^(Subrogation|Indemnity)$/.test(law) || a.b || !a.f || a.n !== 3) bad("C, a law section: " + JSON.stringify(a));
+    await tap(p, s, "#side .sidenb"); await W(500); a = await st(); if (a.head !== "Indemnity" || a.f) bad("Back once: " + JSON.stringify(a));
+    await tap(p, s, "#side .sidenb"); await W(500); a = await st(); if (a.head !== "Subrogation" || !a.b || a.f) bad("Back twice: " + JSON.stringify(a));
+    await tap(p, s, "#side .sidenf"); await W(500); a = await st(); if (a.head !== "Indemnity" || a.b || a.f) bad("Forward: " + JSON.stringify(a));
+    await p.evaluate(() => SIDE.term("Deductible", (GLOSSARY.find("Deductible") || {}).meaning || "")); await W(400);
+    a = await st(); if (!/^Deductible/.test(a.head) || !a.f || a.n !== 3) bad("opening a new one did not drop Forward: " + JSON.stringify(a));
+    if (!isPhone(s)) { await p.focus("#sideT"); await p.keyboard.press("Alt+ArrowLeft"); await W(400); a = await st(); if (a.head !== "Indemnity") bad("Alt+← did not go back: " + a.head);
+      await p.keyboard.press("Alt+ArrowRight"); await W(400); a = await st(); if (!/^Deductible/.test(a.head)) bad("Alt+→ did not go forward: " + a.head); }
+    await p.evaluate(() => SIDE.close()); await W(300); await p.evaluate(() => SIDE.term("Premium", (GLOSSARY.find("Premium") || {}).meaning || "")); await W(400);
+    a = await st(); if (!a.b || !a.f || a.n !== 1) bad("after close and reopen the history did not start again: " + JSON.stringify(a));
+    const sz = await p.evaluate(() => { const b = document.querySelector("#side .sidenb").getBoundingClientRect(); return [b.width, b.height]; });
+    if (isPhone(s) && (sz[0] < 44 || sz[1] < 44)) bad("phone: the ← button is " + sz.join("×") + " px");
+    const h1 = await p.evaluate(() => [history.length, location.hash]);
+    if (h1[0] !== h0[0] || h1[1] !== h0[1]) bad("the browser's own history changed: " + JSON.stringify([h0, h1]));
+    await p.evaluate(() => SIDE.close());
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
