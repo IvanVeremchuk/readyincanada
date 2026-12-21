@@ -2920,9 +2920,13 @@ addEventListener("resize",setNavH);setNavH();if(document.fonts)document.fonts.re
 
 /* ---------- search ---------- */
 const SEARCH=[];
-Object.values(DECKS).forEach(d=>d.c.forEach(c=>SEARCH.push({k:"Flashcard",t:c[0],a:c[1],go:null})));
+// task 411: a flashcard result had no target (go:null), so a click did nothing. It now opens its own deck on Cards with that card first, face up
+function openCard(k,c){deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue();if(curCard)queue.unshift(curCard);queue=queue.filter(x=>x!==c);queue.unshift(c);nextCard();
+  location.hash="#cards";setTimeout(()=>{const f=$("#fcard");if(f){f.scrollIntoView({block:"center"});f.focus({preventScroll:true})}},80)}
+Object.entries(DECKS).forEach(([k,d])=>d.c.forEach(c=>SEARCH.push({k:"Flashcard",t:c[0],a:c[1],go:()=>openCard(k,c)})));
 Object.entries(NODES).forEach(([id,n])=>SEARCH.push({k:"Big picture",t:n[1],a:n[3],go:()=>{location.hash="#map";setTimeout(()=>{bigSelect(id);$("#big").scrollIntoView({block:"start"})},80)}}));
-document.querySelectorAll("#v-course h3, #v-course h4.figt, #v-map h3").forEach(h=>{const lesson=h.closest("details");SEARCH.push({k:lesson?"Lesson":"Map",t:h.textContent.trim(),a:lesson?lesson.querySelector("summary h3").textContent:"Picture",go:()=>{location.hash=lesson?"#course":"#map";setTimeout(()=>{if(lesson)openUp(h);h.scrollIntoView({block:"start"});window.scrollBy(0,-(document.querySelector("nav.tabs").offsetHeight+8))},80)}})});
+// task 411: "#v-map > h3": the big-picture panel's own title changes with the selected node, so it is not a search target (the Big picture entries are)
+document.querySelectorAll("#v-course h3, #v-course h4.figt, #v-map > h3").forEach(h=>{const lesson=h.closest("details");SEARCH.push({k:lesson?"Lesson":"Map",t:h.textContent.trim(),a:lesson?lesson.querySelector("summary h3").textContent:"Picture",go:()=>{location.hash=lesson?"#course":"#map";setTimeout(()=>{if(lesson)openUp(h);h.scrollIntoView({block:"start"});window.scrollBy(0,-(document.querySelector("nav.tabs").offsetHeight+8))},80)}})});
 Q.forEach(q=>SEARCH.push({k:"Question · "+DOMAINS[q.d],t:q.q,a:"Answer: "+q.o[q.a],go:()=>{topic="all";setMode("practice");location.hash="#practice";setTimeout(()=>{deck=[q];i=0;right=0;render()},60)}}));
 function norm(x){return x.toLowerCase().replace(/[^a-z0-9$%&]+/g," ").trim()}
 function doSearch(){const v=norm($("#q").value),box=$("#qres");if(v.length<2){box.hidden=true;return}
@@ -2936,7 +2940,8 @@ function doSearch(){const v=norm($("#q").value),box=$("#qres");if(v.length<2){bo
     b.onclick=()=>{if(it.go){box.hidden=true;$("#q").value="";it.go()}};box.appendChild(b)});
   box.hidden=false}
 $("#q").addEventListener("input",doSearch);
-$("#q").addEventListener("keydown",e=>{if(e.key==="Escape"){$("#q").value="";$("#qres").hidden=true}});
+$("#q").addEventListener("keydown",e=>{if(e.key==="Escape"){$("#q").value="";$("#qres").hidden=true}
+  else if(e.key==="Enter"){const b=$("#qres").hidden?null:$("#qres").querySelector("button");if(b){e.preventDefault();b.click()}}});   // Enter opens the top result (task 411)
 document.addEventListener("click",e=>{if(!e.target.closest(".searchbar"))$("#qres").hidden=true});
 
 /* lesson "Practise this topic" buttons */

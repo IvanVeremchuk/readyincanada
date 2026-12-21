@@ -4968,6 +4968,45 @@ const FEATURES = {
     if (r.nf == null) bad("the no-fault accident benefits question is gone");
     else for (const w of ["Driver A: at fault", "Driver B: not at fault", "A's own insurer pays", "B's own insurer pays", "only if that policy has them"]) if (!r.nf.includes(w)) bad("no-fault step 2 lacks '" + w + "'");
   },
+  // task 411: a flashcard search result ("OPCF 16") opened nothing: flashcard entries had no target. Every result must open its target, by a
+  // click or tap and by Enter in the box; a flashcard opens its own card face up on Cards. Then one result of each kind.
+  "Search: every result opens its target by click, tap and Enter; a flashcard opens that card (task 411)": async (p, s, bad) => {
+    const card = async how => { const r = await p.evaluate(() => { const f = document.getElementById("fcard"), b = f && f.getBoundingClientRect();
+      return { hash: location.hash, front: (document.getElementById("ffront") || {}).textContent, seen: !!b && b.height > 0 && b.top < innerHeight && b.bottom > 0 && !f.closest("[hidden]") }; });
+      if (r.hash !== "#cards" || r.front !== "OPCF 16" || !r.seen) return bad(how + ": the OPCF 16 card did not open: " + JSON.stringify(r));
+      await tap(p, s, "#fcard"); await W(500);
+      const back = await p.evaluate(() => { const b = document.getElementById("fback"); return b && !b.hidden ? b.textContent : ""; });
+      if (!/Suspends? coverage/.test(back)) bad(how + ": the turned card does not say 'Suspend coverage': " + back); };
+    const type = async v => { await go(p, "#plan");   // the search box: on Today on a phone, above every tab on a computer
+      await p.locator("#q").fill(v); await W(400); };
+    await type("OPCF 16");
+    const has = await p.evaluate(() => { const b = [...document.querySelectorAll("#qres button")].find(b => b.querySelector(".tt").textContent === "OPCF 16"); if (b) b.dataset.t411 = "1"; return !!b; });
+    if (!has) return bad("no 'OPCF 16' result for 'OPCF 16'");
+    await tap(p, s, "#qres button[data-t411]"); await W(700); await card(isPhone(s) ? "tap" : "click");
+    await type("OPCF 16"); const top = await p.evaluate(() => { const b = document.querySelector("#qres button .tt"); return b && b.textContent; });
+    if (top !== "OPCF 16") bad("top result for 'OPCF 16' is " + top); else { await p.locator("#q").press("Enter"); await W(700); await card("Enter"); }
+    // one result of each kind, opened by its button
+    const kinds = await p.evaluate(() => [...new Set(SEARCH.map(x => x.k.replace(/ · .*/, "")))]);
+    for (const k of kinds) {
+      await go(p, "#plan");
+      const t = await p.evaluate(k => { const it = SEARCH.find(x => x.k.replace(/ · .*/, "") === k && x.t.length > 6 && x.t.length < 70); return it ? it.t : null; }, k);
+      if (!t) { bad("no '" + k + "' entry to try"); continue; }
+      await p.locator("#q").fill(t); await W(400);
+      const ok = await p.evaluate(([k, t]) => { const b = [...document.querySelectorAll("#qres button")].find(b => b.querySelector(".kind").textContent.startsWith(k) && b.querySelector(".tt").textContent === t); if (b) b.dataset.t411k = "1"; return !!b; }, [k, t]);
+      if (!ok) { bad(k + ": '" + t + "' is not in its own results"); continue; }
+      await tap(p, s, "#qres button[data-t411k]"); await W(900);
+      const r = await p.evaluate(([k, t]) => { const vis = e => { if (!e) return false; const b = e.getBoundingClientRect(); return b.height > 0 && b.bottom > 0 && b.top < innerHeight && !e.closest("[hidden]"); };
+        const n = s => s.replace(/\s+/g, " ").trim();
+        if (k === "Flashcard") return { ok: location.hash === "#cards" && document.getElementById("ffront").textContent === t && vis(document.getElementById("fcard")) };
+        if (k === "Question") return { ok: location.hash === "#practice" && vis(document.querySelector("#quiz")) && n(document.querySelector("#quiz").textContent).includes(n(t).slice(0, 40)) };
+        if (k === "Big picture") return { ok: location.hash === "#map" && vis(document.getElementById("big")) };
+        if (k === "Law") return { ok: location.hash === "#laws" && vis(document.querySelector("#v-laws details.lwdet[open]")) };
+        if (k === "Step by step") return { ok: location.hash === "#practice" && !!document.querySelector("#xplList details[open]") };
+        const h = [...document.querySelectorAll(k === "Map" ? "#v-map > h3" : "#v-course h3, #v-course h4.figt")].find(h => n(h.textContent) === n(t));
+        return { ok: vis(h), hash: location.hash }; }, [k, t]);
+      if (!r.ok) bad(k + " result '" + t + "' did not open its target " + JSON.stringify(r));
+    }
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
