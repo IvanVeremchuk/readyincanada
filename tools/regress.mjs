@@ -5794,6 +5794,27 @@ const FEATURES = {
     await p.evaluate(() => { mockLeave(); setMode("practice"); });
   },
 
+  // task 461: three topics a learner was unsure of: OPCF 44R's gap, what counts as an automobile, the named insured dies. Each has a picture in lesson 3 and under its
+  // questions, and our own questions. 44R covers a low limit, no insurance and an unidentified car everywhere it is explained; no line gives a number of days after a death.
+  "44R, what is an automobile, the named insured dies: a picture, lesson lines and questions for each (task 461)": async (p, s, bad) => {
+    await go(p, "#course"); await W(400);
+    const r = await p.evaluate(async () => { const o = { out: [] }, say = m => o.out.push(m), IDS = ["opcf44-gap", "what-is-auto", "named-dies"], Wt = ms => new Promise(r => setTimeout(r, ms));
+      for (const id of IDS) { const x = EXPLAINERS.find(x => x.id === id), h = document.querySelector(`#v-course [data-explainer="${id}"], main [data-explainer="${id}"]`); if (!x || !h) { say("no picture in the lesson: " + id); continue; }
+        for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView({ block: "center" }); await Wt(300);
+        const svg = h.querySelector(".xsvg"); if (!svg) { say(id + " is not drawn"); continue; }
+        for (let k = 0; k < x.steps.length; k++) { if (k) h.querySelector('[data-x="next"]').click(); await Wt(700); const b = svg.getBoundingClientRect(), T = [...svg.querySelectorAll(".xp:not(.off)")].flatMap(g => [...g.querySelectorAll("text")].filter(t => t.textContent.trim()).map(t => { const r = t.getBoundingClientRect(), f = g.querySelector("rect.xf"), fr = f && t.classList.contains("xbt") ? f.getBoundingClientRect() : null; return { t: t.textContent, r, fr }; }));
+          T.forEach(a => { if (a.r.left < b.left - 1 || a.r.right > b.right + 1 || a.r.bottom > b.bottom + 1) say(`${id} step ${k + 1}: "${a.t}" is cut off`); if (a.fr && (a.r.left < a.fr.left || a.r.right > a.fr.right)) say(`${id} step ${k + 1}: "${a.t}" is wider than its box`); });
+          T.forEach((a, i) => T.slice(i + 1).forEach(c => { if (Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left) > 1 && Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top) > 2) say(`${id} step ${k + 1}: "${a.t}" over "${c.t}"`); })); } }
+      const h = document.querySelector('[data-explainer="opcf44-gap"] .xtool'), set = (k, v) => { const e = h.querySelector(`[data-i="${k}"]`); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, paid = () => h.querySelector(".xpaid").textContent;
+      if (!h) say("44R has no amounts to move"); else for (const [th, dm, want] of [[200000, 900000, "44R: $700,000"], [500000, 1300000, "44R: $500,000"], [1000000, 1400000, "44R: $0"], [2000000, 3000000, "44R: $0"], [300000, 200000, "44R: $0"]]) { set("their", th); set("dmg", dm); if (!paid().startsWith(want)) say(`their limit ${th}, damages ${dm}: ${paid()}, not ${want}`); }
+      const dies = JSON.stringify(EXPLAINERS.find(x => x.id === "named-dies")) + Q.filter(q => /\bdies\b/.test(q.q) && /239 \(4\)|condition 3/.test(q.e)).map(q => JSON.stringify(q)).join(" "); if (/\b\d+ (consecutive |straight )?days?\b/i.test(dies)) say("a number of days after a death");
+      const ll = new DOMParser().parseFromString(await (await fetch("last-look.html", { cache: "no-store" })).text(), "text/html").getElementById("l50-26").textContent; if (!/not identified/.test(ll) || !/Section 5 pays first/.test(ll) || !/lower than your 44R limit/.test(ll)) say("last look, 44R: " + ll);
+      const oc = document.getElementById("oc-44R"); if (oc && !/none, or is never found/.test(oc.textContent)) say("the 44R card misses uninsured or unidentified drivers");
+      const nq = [["The only named insured on an Ontario auto policy dies", "The spouse is treated as the insured", "named-dies"], ["A homeowner who lived alone dies", "Call the insurer now", "named-dies"], ["An at-fault driver with a $500,000 liability limit", "$500,000", "opcf44-gap"], ["Your client has OPCF 44R with a $1,000,000 limit", "Nothing, because", "opcf44-gap"], ["Which of these needs auto insurance", "A moped", "what-is-auto"], ["A client takes the pedals off an e-bike", "It needs a licence", "what-is-auto"]];
+      for (const [a, k, id] of nq) { const q = Q.find(q => q.q.startsWith(a)); if (!q || !q.o[q.a].startsWith(k)) { say("question or its key: " + a); continue; } const t = q.q + " " + q.o[q.a], x = EXPLAINERS.find(z => z.asks && z.asks.d.includes(q.d) && [].concat(z.asks.re).every(r => r.test(t)) && !(z.asks.not && z.asks.not.test(t))); if (!x || x.id !== id) say(`under "${a}": ${x ? x.id : "no picture"}`); }
+      o.sx = document.documentElement.scrollWidth - document.documentElement.clientWidth; return o; });
+    r.out.slice(0, 12).forEach(bad); if (r.sx > 0) bad(`the page scrolls sideways by ${r.sx}px`);
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

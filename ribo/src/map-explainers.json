@@ -47,5 +47,9 @@
   "sec": "3.3",
   "quote": "You or other insured persons may be legally responsible for the bodily injury to, or death of others, or for damage to the property of others as a result of owning, leasing or operating the automobile or renting or leasing another automobile.",
   "what": "Liability pays for harm to others"
- }
+ },
+ {"id":"x:named-dies","doc":"oap1","sec":"1.4.2","quote":"You agree to inform us of any sale or transfer of your interest in a described automobile except through change of title by succession, death","what":"passing on by death is not a sale to report"},
+ {"id":"x:what-is-auto","doc":"oap1","sec":"1.3","quote":"In this policy, motorized snow vehicle is included in the definition of automobile.","what":"a snowmobile counts as an automobile"},
+ {"id":"x:what-is-auto","doc":"oap1","sec":"2.2.5","quote":"Any trailer used in connection with the automobile is insured for the following coverages:","what":"a trailer follows the car"},
+ {"id":"x:opcf44-gap","doc":"oap1","sec":"5.7.1","quote":"We will not pay more than the minimum limits for automobile liability insurance in the jurisdiction in which the accident happens.","what":"Section 5 pays first, up to the minimum limit"}
 ]

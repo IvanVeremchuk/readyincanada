@@ -6,7 +6,7 @@
    steps:  say = the caption, also read aloud. on = which parts are visible: id:[x, y, text, tone]. Parts not listed fade out.
    The picture is 360 wide; x and y are the middle of each part. Tones: a, b, other, plain.
    film:   optional short video (src, poster, t = heading, info). It loads only when someone taps play.
-   tool:   optional "try it yourself" part below the steps; type names a function in TOOLS (oapmap, priority, fault). An explainer can be only a tool, with no steps.
+   tool:   optional "try it yourself" part below the steps; type names a function in TOOLS (oapmap, priority, gap44, fault). An explainer can be only a tool, with no steps.
    quiz:   one question with its steps hidden until asked. Answers here are not saved in the learner's progress.
    manual: true = no "Play all steps": only Back and Next step, and the voice (Listen) starts off.
    one: true = one screen that plays itself: every step's words under the picture, each lit in turn (task 266).
@@ -282,6 +282,104 @@ const EXPLAINERS=[
  note:"$200,000 is the limit in the book's example. Section 5 pays for car damage only when the uninsured driver is identified (5.2.3).",
  source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 5.2.3, 5.5 and 5.8, printed pages 30, 33, 34 and 35",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
+{id:"opcf44-gap",d:"auto",manual:true,
+ title:"OPCF 44R: the gap above their limit",
+ sub:"OPCF 44R, sections 1.5, 1.6, 3, 4, 6 and 7",
+ about:"The other driver is at fault but has too little insurance. OPCF 44R pays for injury or death above their limit, up to your own 44R limit. Move the amounts and see what it pays.",
+ asks:{d:["auto"],re:/\b44R\b/},
+ height:216,
+ parts:{
+  head:{kind:"text",size:"l"},sum:{kind:"text",size:"m"},low:{kind:"text",size:"s"},
+  dmg:{kind:"box",w:270,h:36,tone:"plain"},lim:{kind:"box",w:300,h:36,tone:"plain"},
+  their:{kind:"box",w:60,h:36,tone:"other"},same:{kind:"box",w:300,h:36,tone:"other"},miss:{kind:"box",w:210,h:36,tone:"b"},pay:{kind:"box",w:210,h:36,tone:"a"},gap:{kind:"box",w:240,h:36,tone:"a"},
+  theirL:{kind:"text",size:"s"},
+  you:{kind:"person",tone:"a"},sp:{kind:"person",tone:"a"},rel:{kind:"person",tone:"a"},youL:{kind:"text",size:"s"},spL:{kind:"text",size:"s"},relL:{kind:"text",size:"s"}},
+ steps:[
+  {say:"Another driver causes the accident and you are badly hurt. The law says that driver owes you $900,000.",
+   on:{head:[180,30,"You are owed $900,000"],dmg:[165,84,"your damages: $900,000"]},cite:"OPCF 44R, s. 3"},
+  {say:"That driver's policy has a limit of $200,000, so their insurer pays $200,000. You are still missing $700,000.",
+   on:{head:[180,30,"Their limit: $200,000"],dmg:[165,84,"your damages: $900,000"],their:[60,134,""],miss:[195,134,"$700,000 missing"],theirL:[60,172,"theirs: $200,000"]},cite:"OPCF 44R, s. 1.5 (a)"},
+  {say:"Your policy has OPCF 44R with a limit of $1,000,000. The most it can pay is your 44R limit minus their limit: $1,000,000 − $200,000 = $800,000.",
+   on:{head:[180,30,"44R fills the gap"],lim:[180,84,"your 44R limit: $1,000,000"],their:[60,134,""],gap:[210,134,"44R: at most $800,000"],theirL:[60,172,"theirs: $200,000"],sum:[180,200,"$1,000,000 − $200,000 = $800,000"]},cite:"OPCF 44R, s. 4"},
+  {say:"You are missing $700,000, and that is under $800,000. So 44R can pay all of it, minus money you get from other sources, such as accident benefits.",
+   on:{head:[180,30,"44R pays the $700,000"],dmg:[165,84,"your damages: $900,000"],their:[60,134,""],pay:[195,134,"44R: $700,000"],theirL:[60,172,"theirs: $200,000"],low:[180,200,"minus other money, such as accident benefits"]},cite:"OPCF 44R, s. 6, 7"},
+  {say:"What if their limit is $1,000,000 too? $1,000,000 − $1,000,000 = $0. There is no gap, so 44R pays nothing, even when your damages are higher.",
+   on:{head:[180,30,"Same limits: $0"],lim:[180,84,"your 44R limit: $1,000,000"],same:[180,134,"their limit: $1,000,000"],sum:[180,184,"$1,000,000 − $1,000,000 = $0"]},cite:"OPCF 44R, s. 1.5 (a), 4"},
+  {say:"The driver has no insurance, or is never found? Section 5 pays first, up to the minimum limit. 44R can add more on top, up to your 44R limit.",
+   on:{head:[180,30,"No insurance, or never found"],lim:[180,84,"your 44R limit"],their:[60,134,""],gap:[210,134,"44R can add more"],theirL:[60,172,"Section 5 first"],low:[180,200,"never found: your word alone is not enough proof"]},cite:"OPCF 44R, s. 1.5 (b), (C), 7 (e); OAP 1, 5.7.1"},
+  {say:"44R covers you, your spouse and your dependent relatives, in your car, in most other cars, or on foot. It pays for injury or death only. It never fixes a car.",
+   on:{head:[180,30,"Your family, not your car"],you:[70,96],sp:[180,96],rel:[290,96],youL:[70,142,"you"],spL:[180,142,"your spouse"],relL:[290,142,"dependent relatives"],low:[180,186,"injury or death only"]},cite:"OPCF 44R, s. 1.6, 3"}],
+ tool:{type:"gap44",limit:1000000,their:200000,dmg:900000},
+ quiz:{
+  q:"Your 44R limit is $2,000,000. The at-fault driver's limit is $500,000. Your damages are $1,200,000 and nothing else is paid. How much does 44R pay?",
+  o:["$700,000","$1,200,000","$1,500,000","$2,000,000"],a:0,
+  yes:"Right: $700,000, the part their insurer doesn't pay.",no:"Not yet. Try again, or look at the steps.",
+  steps:["The most 44R can pay: $2,000,000 − $500,000 = $1,500,000.","What you are missing: $1,200,000 − $500,000 = <b>$700,000</b>.","$700,000 is under $1,500,000, so 44R pays the $700,000."]},
+ note:"Our own numbers, the form's rule. If the Certificate shows no amount for 44R, your 44R limit is your liability limit (s. 1.7).",
+ source:{t:"OPCF 44R, Family Protection Coverage (FSRA form AF-097E, 2026)",u:"https://www.fsrao.ca/media/28621/download"}},
+{id:"what-is-auto",d:"auto",manual:true,
+ title:"What counts as an automobile?",
+ sub:"Insurance Act, section 224 (1); OAP 1, sections 1.3 and 2.2.5",
+ about:"Motorcycle, snowmobile, trailer, e-bike, golf cart: which ones need auto insurance, which follow the car, and which need a look at the home or farm policy.",
+ asks:{d:["auto"],re:/\bmoped|\be-bike|\bsnowmobile|\bATV\b/i},
+ height:216,
+ parts:{
+  head:{kind:"text",size:"l"},low:{kind:"text",size:"s"},low2:{kind:"text",size:"s"},
+  q1:{kind:"box",w:316,h:40,tone:"a"},q2:{kind:"box",w:316,h:40,tone:"b"},
+  v1:{kind:"box",w:104,h:40,tone:"a"},v2:{kind:"box",w:104,h:40,tone:"a"},v3:{kind:"box",w:104,h:40,tone:"a"},
+  w1:{kind:"box",w:154,h:40,tone:"a"},w2:{kind:"box",w:154,h:40,tone:"other"},
+  car:{kind:"car",tone:"a",lamp:1},tr:{kind:"box",w:84,h:34,tone:"b"},bar:{kind:"box",w:26,h:4,tone:"plain"},carL:{kind:"text",size:"s"},trL:{kind:"text",size:"s"},
+  b1:{kind:"box",w:108,h:34,tone:"a"},b2:{kind:"box",w:108,h:34,tone:"b"},b3:{kind:"box",w:108,h:34,tone:"other"},
+  a1:{kind:"text",size:"s"},a2:{kind:"text",size:"s"},a3:{kind:"text",size:"s"},a4:{kind:"text",size:"s"},a5:{kind:"text",size:"s"},c1:{kind:"text",size:"s"},d1:{kind:"text",size:"s"},d2:{kind:"text",size:"s"},d3:{kind:"text",size:"s"}},
+ steps:[
+  {say:"Is it an automobile for insurance? Ask two questions. Does a law say it needs auto insurance? And where is it used: on a road or trail, or only on the owner's land?",
+   on:{head:[180,30,"Ask two questions"],q1:[180,92,"Does a law say: insure it as an auto?"],q2:[180,150,"Road or trail, or the owner's land?"]},cite:"Insurance Act, s. 224 (1)"},
+  {say:"Motorcycle, moped, motorhome: on a road, each needs auto insurance. The law counts all three as motor vehicles.",
+   on:{head:[180,30,"On a road: auto insurance"],v1:[62,100,"Motorcycle"],v2:[180,100,"Moped"],v3:[298,100,"Motorhome"],low:[180,156,"all three are motor vehicles"]},cite:"Compulsory Automobile Insurance Act, s. 1, 2 (1); Highway Traffic Act, s. 1 (1)"},
+  {say:"Snowmobile or ATV: auto insurance on trails and roads. Not needed on land the owner of the machine occupies.",
+   on:{head:[180,30,"Snowmobile, ATV: where?"],w1:[96,100,"Trail or road: yes"],w2:[264,100,"Owner's land: no"],low:[180,156,"OAP 1 counts a snowmobile as an automobile"]},cite:"Motorized Snow Vehicles Act, s. 12 (1), (5); Off-Road Vehicles Act, s. 15 (1), (9); OAP 1, 1.3"},
+  {say:"A trailer used with your car follows the car: it has Liability, Accident Benefits and Uninsured Automobile. Damage to the trailer itself has its own rules.",
+   on:{head:[180,30,"A trailer follows the car"],tr:[98,104,"trailer"],bar:[153,112],car:[206,112],low:[180,160,"Liability, Accident Benefits, Uninsured"],low2:[180,186,"damage to the trailer: own rules"]},cite:"OAP 1, 2.2.5"},
+  {say:"An e-bike that meets the e-bike rules is not a motor vehicle, so it needs no auto insurance. Take the pedals off and it is one: licence, insurance and registration.",
+   on:{head:[180,30,"E-bike: look at the pedals"],w2:[96,100,"Pedals work: no"],w1:[264,100,"Pedals off: yes"],low:[180,156,"pedals off: licence, insurance, registration"]},cite:"Highway Traffic Act, s. 1 (1); Ontario's e-bike page"},
+  {say:"Golf cart: the off-road law leaves it out. Farm tractor: the Highway Traffic Act doesn't count it as a motor vehicle. For both, read the home or farm policy.",
+   on:{head:[180,30,"Golf cart, farm tractor"],w1:[96,100,"Golf cart",'other'],w2:[264,100,"Farm tractor"],low:[180,156,"read the home or farm policy"],low2:[180,182,"home policy: often on a golf course only"]},cite:"Reg. 863, s. 2 (1); Highway Traffic Act, s. 1 (1)"},
+  {say:"So there are three boxes: insured as an auto, follows the car, or read the home or farm policy.",
+   on:{head:[180,30,"Three boxes"],b1:[62,72,"Auto policy"],b2:[180,72,"With the car"],b3:[298,72,"Home or farm"],
+    a1:[62,108,"motorcycle"],a2:[62,130,"moped"],a3:[62,152,"motorhome"],a4:[62,174,"snowmobile"],a5:[62,196,"ATV"],c1:[180,108,"trailer"],d1:[298,108,"e-bike"],d2:[298,130,"golf cart"],d3:[298,152,"farm tractor"]},cite:"Insurance Act, s. 224 (1); OAP 1, 1.3, 2.2.5"}],
+ note:"Kick e-scooters: each city decides if they are allowed and if they need insurance. The e-bike rules change on May 1, 2027.",
+ source:{t:"FSRA: insurance for motorcycles, snowmobiles and other motorized vehicles",u:"https://www.fsrao.ca/consumers/auto-insurance/purchasing-your-policy/insurance-motorcycles-snowmobiles-and-other-motorized-vehicles"}},
+{id:"named-dies",d:"auto",manual:true,
+ title:"The named insured dies: who is covered now?",
+ sub:"Insurance Act, sections 148 and 239 (4); OAP 1, section 1.4",
+ about:"The person named on the policy dies. Who is covered by the car policy and the home policy after that, and what the family or the estate should tell the insurer.",
+ asks:{d:["auto","hab"],re:/\b(named insured|homeowner)\b[^.?]*\b(dies|died)\b/i},
+ height:216,
+ parts:{
+  head:{kind:"text",size:"l"},line:{kind:"box",w:320,h:4,tone:"plain"},dot:{kind:"box",w:14,h:14,tone:"other"},pro:{kind:"box",w:6,h:20,tone:"plain"},dotL:{kind:"text",size:"s"},proL:{kind:"text",size:"s"},
+  car:{kind:"car",tone:"a"},house:{kind:"box",w:76,h:32,tone:"b"},
+  spo:{kind:"box",w:236,h:28,tone:"a"},cus:{kind:"box",w:128,h:28,tone:"a"},rep:{kind:"box",w:100,h:28,tone:"a"},
+  fam:{kind:"box",w:236,h:28,tone:"b"},hrep:{kind:"box",w:236,h:28,tone:"b"},emp:{kind:"box",w:236,h:28,tone:"other"},
+  low:{kind:"text",size:"s"},t1:{kind:"box",w:300,h:32,tone:"plain"},t2:{kind:"box",w:300,h:32,tone:"a"},t3:{kind:"box",w:300,h:32,tone:"b"}},
+ steps:[
+  {say:"The person named on the policy dies. Neither the car policy nor the home policy just stops that day: the law says who is covered next.",
+   on:{head:[180,30,"The named insured dies"],line:[180,66],dot:[104,66],dotL:[104,94,"death"],car:[52,136],house:[52,184,"House"],low:[220,160,"who is covered now?"]},cite:"Insurance Act, s. 239 (4), 148 (condition 3)"},
+  {say:"Car: the spouse of the person who died is treated as the insured.",
+   on:{head:[180,30,"Car: the spouse"],line:[180,66],dot:[104,66],dotL:[104,94,"death"],car:[52,136],spo:[222,130,"spouse: treated as the insured"]},cite:"Insurance Act, s. 239 (4), para. 1"},
+  {say:"Car: anyone properly looking after it for now is treated as the insured too, for that car, until the court confirms who handles the estate. That step is called probate, or administration.",
+   on:{head:[180,30,"Car: whoever looks after it"],line:[180,66],dot:[104,66],dotL:[104,94,"death"],pro:[236,66],proL:[236,94,"probate"],car:[52,136],cus:[170,130,"looks after it"]},cite:"Insurance Act, s. 239 (4), para. 2 (i)"},
+  {say:"Car: the person who handles the estate is also treated as the insured for that car. The law calls them the personal representative.",
+   on:{head:[180,30,"Car: the estate's person"],line:[180,66],dot:[104,66],dotL:[104,94,"death"],car:[52,136],spo:[222,130,"personal representative"]},cite:"Insurance Act, s. 239 (4), para. 2 (ii)"},
+  {say:"House: the insurer still answers for loss or damage after the house passes on by death. In a typical policy, family who lived there and stay are still insured for liability.",
+   on:{head:[180,30,"House: family who stay"],line:[180,66],dot:[104,66],dotL:[104,94,"death"],house:[52,130,"House"],fam:[222,130,"family still living there"]},cite:"Insurance Act, s. 148 (condition 3); a typical home policy"},
+  {say:"House: in a typical policy, the person who handles the estate is insured only for liability from the house and land, while they look after it.",
+   on:{head:[180,30,"House: the estate's person"],line:[180,66],dot:[104,66],dotL:[104,94,"death"],house:[52,130,"House"],hrep:[222,130,"liability from the house only"]},cite:"A typical home policy (wordings differ)"},
+  {say:"The trap: everyone has moved out for good. In a typical policy the house is now vacant, even with the furniture still in it, and most cover can stop. Call the insurer.",
+   on:{head:[180,30,"House empty? Call!"],line:[180,66],dot:[104,66],dotL:[104,94,"death"],house:[52,130,"House",'other'],emp:[222,130,"vacant, even with furniture"],low:[180,186,"most cover can stop: call the insurer"]},cite:"A typical home policy (wordings differ)"},
+  {say:"The car passing on by death is not a sale you must report. A new driver or a new use is. The estate trustee contacts the insurer to cancel or transfer the policies.",
+   on:{head:[180,30,"What to tell the insurer"],t1:[180,78,"passes on by death: not a sale"],t2:[180,124,"new driver or new use: tell them"],t3:[180,170,"estate trustee: cancel or transfer"]},cite:"OAP 1, 1.4.1, 1.4.2; Ontario's guide for seniors"}],
+ note:"The two car rules after the spouse are for the car on the policy, a new car bought before the death, and a temporary substitute.",
+ source:{t:"Insurance Act (Ontario), sections 148 and 239 (4)",u:"https://www.ontario.ca/laws/statute/90i08"}},
 {id:"who-pays-what",d:"auto",
  title:"Who pays what after an accident?",
  sub:"OAP 1, sections 3 to 7",
@@ -722,6 +820,24 @@ const TOOLS={
    q(".xwhy").textContent=why;
    const w=v=>(100*v/L).toFixed(2)+"%";q(".pi").style.width=w(pI);q(".gap").style.width=w(gap);q(".pc").style.width=w(pC)}
   I.oninput=C.oninput=upd;upd();box.appendChild(d)},
+ // OPCF 44R: the most it pays is your 44R limit minus their limit (s. 4), and never more than what is still missing (s. 6). Two amounts to move; the 44R limit stays.
+ gap44(box,t){
+  const d=document.createElement("div");d.className="xtool";
+  d.innerHTML=`<h4>Try it: move the amounts</h4><p class="xhint">Your 44R limit is ${money(t.limit)}. The other driver is at fault, and nothing else is paid.</p>
+<label class="xsl"><span>Their limit: <b data-o="their"></b></span><input type="range" data-i="their" min="200000" max="2000000" step="100000" value="${t.their}"></label>
+<label class="xsl"><span>Your damages: <b data-o="dmg"></b></span><input type="range" data-i="dmg" min="100000" max="3000000" step="100000" value="${t.dmg}"></label>
+<div class="xbar" aria-hidden="true"><i class="pi"></i><i class="gap"></i><i class="pc"></i></div>
+<div class="xout" aria-live="polite"><p class="xpaid"></p><p class="xwhy"></p></div>`;
+  const q=s=>d.querySelector(s),T=q('[data-i="their"]'),D=q('[data-i="dmg"]');
+  function upd(){
+   const th=+T.value,dm=+D.value,most=Math.max(0,t.limit-th),they=Math.min(th,dm),miss=dm-they,pay=Math.min(miss,most),left=miss-pay;
+   q('[data-o="their"]').textContent=money(th);q('[data-o="dmg"]').textContent=money(dm);T.setAttribute("aria-valuetext",money(th));D.setAttribute("aria-valuetext",money(dm));
+   q(".xpaid").innerHTML=`<b>44R: ${money(pay)}</b> · <b>Their insurer: ${money(they)}</b><span>${left?`Not paid by either: ${money(left)}.`:"Your damages are paid in full."}</span>`;
+   q(".xwhy").textContent=!miss?"Their insurer pays all of it, so 44R has nothing to add."
+    :!most?`Their limit is not lower than your ${money(t.limit)}, so there is no gap and 44R pays nothing.`
+    :`The most 44R can pay: ${money(t.limit)} − ${money(th)} = ${money(most)}. Still missing: ${money(dm)} − ${money(they)} = ${money(miss)}. It pays the lower one.`;
+   const w=v=>(100*v/dm).toFixed(2)+"%";q(".pi").style.width=w(they);q(".gap").style.width=w(left);q(".pc").style.width=w(pay)}
+  T.oninput=D.oninput=upd;upd();box.appendChild(d)},
  // Sections 3 to 7: which coverage answers for a chosen share of fault. Says yes / part / no with the reason; draws only percentages the text gives.
  fault(box){
   const ic=b=>`<svg class="xic" viewBox="0 0 40 32" aria-hidden="true">${b}</svg>`,CARI=(x,c)=>`<g transform="translate(${x} 0)"><rect x="-9" y="14" width="18" height="7" rx="3" class="${c}"/><path d="M-6 14L-3 9H3L6 14Z" class="${c}"/><circle cx="-5" cy="22" r="2.4" class="xicw"/><circle cx="5" cy="22" r="2.4" class="xicw"/></g>`;
