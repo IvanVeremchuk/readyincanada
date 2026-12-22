@@ -81,7 +81,7 @@ const MEAN={
  manager:"The person the Council appoints to issue certificates, keep the register and receive written complaints (RIB Act s. 8 (2), s. 13 (1), (5), s. 16 (1) (a)).",
  insurer:"An insurance company. It takes the premium and pays covered claims.",
  "insurer-unlicensed":"An insurer not licensed under the Insurance Act. A broker may use one only if the client is told the risks and agrees in writing, and licensed insurers can't give enough insurance at reasonable rates or on the form needed (Reg. 991 s. 10 (1)).",
- lgic:"The Ontario government when it makes appointments, such as the 3 non-members of RIBO's Council (RIB Act s. 6 (2)).",
+ lgic:"The Ontario government when it makes appointments, such as the public members of RIBO's Council (RIB Act s. 6 (2)).",
  minister:"Ontario's Minister of Finance. Gets RIBO's annual report (RIB Act s. 10 (1)).",
  ribo:"Registered Insurance Brokers of Ontario, the body that licenses and disciplines insurance brokers.",
  police:"Officers who enforce the law. They take reports of accidents."};

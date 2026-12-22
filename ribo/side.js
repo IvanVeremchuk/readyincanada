@@ -370,8 +370,12 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 /* task 252: an answered option is a disabled button, and a browser sends no click, mouse or hover event into one, so its terms looked tappable
    but did nothing. Pointer events still arrive: a tap (down and up on the same term) opens its meaning. */
 let downAb=null;const abIn=e=>{const a=e.target.closest&&e.target.closest("abbr.ab");return a&&!a.closest("#side")&&a.closest("button:disabled,[disabled]")?a:null};
-document.addEventListener("pointerdown",e=>{downAb=abIn(e)},true);
-document.addEventListener("pointerup",e=>{const a=abIn(e);if(!a||a!==downAb)return;downAb=null;e.preventDefault();const t=document.querySelector(".abtip");if(t)t.hidden=true;open("term",[a.textContent,mean(a)],a.closest("button")||a)},true);
+/* task 457: on a phone the panel opened under the finger, and the click that ends the same tap landed on a word in it: a tap on "CCIR" showed RIBO.
+   That one click, at the same spot and before any new press, is dropped. */
+let spent=null;
+addEventListener("click",e=>{const s=spent;spent=null;if(s&&e.isTrusted&&e.detail&&Date.now()-s.t<700&&Math.hypot(e.clientX-s.x,e.clientY-s.y)<12){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener("pointerdown",e=>{spent=null;downAb=abIn(e)},true);
+document.addEventListener("pointerup",e=>{const a=abIn(e);if(!a||a!==downAb)return;downAb=null;spent={x:e.clientX,y:e.clientY,t:Date.now()};e.preventDefault();const t=document.querySelector(".abtip");if(t)t.hidden=true;open("term",[a.textContent,mean(a)],a.closest("button")||a)},true);
 /* a mouse over any word with a meaning (on the page, in the panel, in an answered option) shows the short box: the only tip it gets (task 380) */
 document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const t=document.querySelector(".abtip");if(!t)return;
   const a=e.target.closest&&e.target.closest("abbr.ab"),m=a&&!ownCard(a)&&mean(a);

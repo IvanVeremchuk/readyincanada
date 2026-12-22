@@ -18,7 +18,9 @@ window.LAWS=(function(){
   /* "← Back to your question": opened from another tab (Practice, a mock result, Cards), the Laws tab shows a sticky chip that returns there, at the same place */
   function backChip(from,y){const v=document.getElementById("v-laws");if(!v)return;let c=document.getElementById("lawBack");
     if(!c){c=document.createElement("button");c.type="button";c.id="lawBack";c.className="lawback";c.setAttribute("data-noabbr","");v.prepend(c);
-      c.onclick=()=>{const f=c._from,yy=c._y;c.hidden=true;location.hash=f;[60,350].forEach(t=>setTimeout(()=>scrollTo({top:yy,behavior:"instant"}),t))};
+      /* task 457: the tab's own scroll to the question card (route) ran between these two, and on a busy computer after them: the page ended there, not at the answer */
+      c.onclick=()=>{const f=c._from,yy=c._y,put=()=>scrollTo({top:yy,behavior:"instant"});c.hidden=true;window.placeBack=true;
+        addEventListener("hashchange",()=>{put();[60,350].forEach(t=>setTimeout(put,t))},{once:true});location.hash=f};
       addEventListener("hashchange",()=>{if(!/^#laws/.test(location.hash))c.hidden=true})}
     c._from=from;c._y=y;c.textContent=/^#cards/.test(from)?"← Back to your card":/^#practice/.test(from)?"← Back to your question":"← Back";c.hidden=false}
   function open(id,at,sec){const from=location.hash||"";if(from&&!/^#laws/.test(from))backChip(from,scrollY);

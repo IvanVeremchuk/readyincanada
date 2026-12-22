@@ -2017,7 +2017,8 @@ let lastView=null;
 function route(){const h=location.hash.replace("#","");const v=views.includes(h)?h:"plan";
   if(lastView&&lastView!==v)window.scrollTo(0,0);lastView=v;document.body.dataset.tab=v;
   views.forEach(n=>{$("#v-"+n).hidden=n!==v});
-  if(v==="practice")setTimeout(()=>{const c=document.querySelector("#quiz .qcard");if(c&&$("#mockUI").hidden&&(i>0||answered))underNav(c)},200);
+  const placed=window.placeBack;window.placeBack=false;   // "Back to your question" returns to its own place (laws.js)
+  if(v==="practice"&&!placed)setTimeout(()=>{const c=document.querySelector("#quiz .qcard");if(c&&$("#mockUI").hidden&&(i>0||answered))underNav(c)},200);
   document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(v==="progress"&&typeof renderProgress==="function")renderProgress();
   if(v==="plan"&&typeof renderReadiness==="function"){renderReadiness();renderRoad();renderToday()}
@@ -3102,7 +3103,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="topics.js?v=36"></script>
 <script src="tts.js?v=1"></script>
 <script src="extras.js?v=30"></script>
-<script src="side.js?v=28"></script>
+<script src="side.js?v=29"></script>
 <script src="opcf.js?v=15"></script>
 <script src="source.js?v=23"></script>
 <script src="cites.js?v=13"></script>
@@ -3133,7 +3134,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="dcpd.js?v=7"></script>
 <script src="penmap.js?v=2"></script>
 <script src="pics.js?v=30"></script>
-<script src="laws/laws.js?v=6"></script>
+<script src="laws/laws.js?v=7"></script>
 <script src="laws/ui.js?v=1"></script>
 <script src="laws/oap.js?v=5"></script>
 <script src="laws/oap2.js?v=2"></script>

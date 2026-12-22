@@ -214,7 +214,11 @@ const FEATURES = {
     if (r.hash !== "#laws") bad("did not open the Laws tab");
     if (!want || r.sn.replace(/^s\.\s*/, "") !== want.replace(/^s\.\s*/, "")) bad(`cited s. ${got}, the crash player shows '${r.sn}'`);
     if (!/Back to your question/.test(r.chip)) return bad("no 'Back to your question' chip");
+    // task 457: once back at the answer the page stays there: a second scroll went to the question card and, on a busy computer, won
+    await p.evaluate(() => { const c = document.getElementById("lawBack"), L = window.__back = { want: c._y, at: false, left: null }; const see = () => { if (location.hash === "#practice") { if (Math.abs(scrollY - L.want) <= 60) L.at = true; else if (L.at && L.left === null) L.left = Math.round(scrollY); } }; addEventListener("scroll", see); });
     await tap(p, s, "#lawBack"); await W(900);
+    const moved = await p.evaluate(() => window.__back);
+    if (!moved.at || moved.left !== null) bad(`Back: ${moved.at ? `the page left the answer again, to ${moved.left}px` : "never reached the answer"} (${Math.round(moved.want)}px)`);
     const b = await p.evaluate(() => ({ hash: location.hash, y: scrollY, ans: !!document.querySelector("#quiz .fb > .srcbtn.srccite") }));
     if (b.hash !== "#practice" || !b.ans) bad(`Back went to ${b.hash}, answer shown: ${b.ans}`);
     if (Math.abs(b.y - y0) > 60) bad(`Back landed at ${Math.round(b.y)}px, the answer was at ${Math.round(y0)}px`);
@@ -478,11 +482,13 @@ const FEATURES = {
     await go(p, "#course");
     await p.evaluate(() => { [...document.querySelectorAll("details.lesson")].find(d => /^3\./.test(d.querySelector("summary h3").textContent.trim())).open = true; });
     await W(600);
-    const r = await p.evaluate(() => ({ folds: document.querySelectorAll(".pfold").length, open: document.querySelectorAll(".pfold[open]").length,
+    const r = await p.evaluate(() => ({ folds: document.querySelectorAll(".pfold").length, open: document.querySelectorAll(".pfold[open]").length, names: [...document.querySelectorAll(".pfold > summary .pft")].map(x => x.textContent.trim()),
       list: !!document.querySelector('[data-explainer="oap-map"] .omlist') && getComputedStyle(document.querySelector('[data-explainer="oap-map"] .omlist')).display !== "none" }));
-    if (r.folds !== 10) bad(`${r.folds} folds in Lesson 3, expected 10`);   // 10 since task 152 (uninsured car damage)
+    if (r.folds !== 13) bad(`${r.folds} folds in Lesson 3, expected 13`);   // 10 since task 152 (uninsured car damage); 13 since task 461: the three parts named below
+    for (const h of ["OPCF 44R: the gap above their limit", "What counts as an automobile?", "The named insured dies: who is covered now?"]) if (r.names.filter(n => n === h).length !== 1) bad(`Lesson 3 has no one part "${h}": ${r.names.join(" | ")}`);
+    if (new Set(r.names).size !== r.folds || r.names.some(n => !n)) bad("Lesson 3: two parts share a name, or one has none: " + r.names.join(" | "));
     if (isPhone(s) && (r.open || !r.list)) bad(`phone: ${r.open} folds open / poster list shown: ${r.list}`);
-    if (!isPhone(s) && r.open !== 10) bad(`desktop: ${r.open} of 10 folds open`);
+    if (!isPhone(s) && r.open !== 13) bad(`desktop: ${r.open} of 13 folds open`);
     // every picture a Practice answer can attach stays picture-sized
     const big = await p.evaluate(() => [...document.querySelectorAll("#v-course h4.figt")].map(h => { const t = h.textContent.trim(), n = figNodes(t) || [];
       return [t, n.reduce((a, e) => a + (e.outerHTML || "").length, 0)]; }).filter(x => x[1] > 20000).map(x => x[0]));
@@ -2531,11 +2537,13 @@ const FEATURES = {
         if (!q.e.includes(must)) out.push(`${id} lost "${must.slice(0, 60)}"`);
         const w = q.e.split("Why not the others:"); if (w.length !== 2 || (w[1].match(/“[^”]+”/g) || []).length !== 3) out.push(`${id}: not three wrong-answer lines`); });
       const e = k => window.RIBO_MOCKS[k.split("#")[0]].q[+k.split("#")[1]].e;
+      // task 442: exam1#9 stands alone now, so the condition is in the question itself, not "assumed here"
+      if (!/30% at fault in an Ontario collision with an insured car/.test(window.RIBO_MOCKS.exam1.q[9].q)) out.push("exam1#9: the question no longer says Ontario and an insured car");
       // task 312: mock 3 Q100 (boarder's belongings) has one right answer: no option says "unless the boarder is listed as a named insured", which was also true
       { const q = window.RIBO_MOCKS.exam3.q[99]; if (!/unrelated boarder/.test(q.q) || q.a !== 2 || q.o.some(o => /named insured/i.test(o)) || /named insured/i.test(q.e) || !q.o[3].includes("fire is not an insured peril")) out.push("exam3#99: option D can be read as right again"); }
       if (/95\/5 split|part that goes to bodily injury/.test(e("exam1#74"))) out.push("exam1#74 reads as a split again");
       if (/Expenses of Visitors, Housekeeping/.test(e("exam2#69"))) out.push("exam2#69 puts Housekeeping in the 30-day group again");
-      return out; }, [["exam1#4", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam1#9", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam1#25", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam2#93", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam2#100", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam3#15", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam3#95", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["gaps#15", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["gaps#24", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam1#15", "a left turn at an intersection while being passed"], ["exam1#40", "or, if the insured agreed to it, electronically"], ["exam1#45", "or, if the insured consented, electronically"], ["exam1#61", "only for the renter's liability for the driver's negligence"], ["exam1#74", "the 95/5 priority applies here"], ["exam1#74", "the 95% on which injury claims come first"], ["exam2#57", "only if the insured is covered for a nuclear hazard under it and is also insured under a nuclear energy hazard liability policy"], ["exam2#69", "Housekeeping and Home Maintenance is in the 10-business-day group"], ["exam3#29", "(Alberta is taken to be one of the five here)"], ["exam5#0", "forgets that $150 of the deductible is left after the car ($300 − $150)"], ["exam5#58", "when the policy insures them, and Specified Perils does"], ["exam5#82", "Being convicted, after October 1, 1981,"], ["gaps#16", "knowingly misrepresenting or not disclosing information required in the application"], ["gaps#16", "to the insurer's prejudice"]]);
+      return out; }, [["exam1#4", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam1#9", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1). "], ["exam1#25", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam2#93", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam2#100", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam3#15", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam3#95", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["gaps#15", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["gaps#24", "DC-PD needs an Ontario accident with another insured car involved (OAP 1 s. 6.1); assumed here. "], ["exam1#15", "a left turn at an intersection while being passed"], ["exam1#40", "or, if the insured agreed to it, electronically"], ["exam1#45", "or, if the insured consented, electronically"], ["exam1#61", "only for the renter's liability for the driver's negligence"], ["exam1#74", "the 95/5 priority applies here"], ["exam1#74", "the 95% on which injury claims come first"], ["exam2#57", "only if the insured is covered for a nuclear hazard under it and is also insured under a nuclear energy hazard liability policy"], ["exam2#69", "Housekeeping and Home Maintenance is in the 10-business-day group"], ["exam3#29", "(Alberta is taken to be one of the five here)"], ["exam5#0", "forgets that $150 of the deductible is left after the car ($300 − $150)"], ["exam5#58", "when the policy insures them, and Specified Perils does"], ["exam5#82", "Being convicted, after October 1, 1981,"], ["gaps#16", "knowingly misrepresenting or not disclosing information required in the application"], ["gaps#16", "to the insurer's prejudice"]]);
     if (r.length) bad(r.slice(0, 8).join("; "));
   },
 
@@ -4211,6 +4219,17 @@ const FEATURES = {
         const no = []; for (const it of [...new Set([l[0], l[l.length - 1]])]) { const r = await tap380(p, s, open, inPanel, it); if (r !== "ok") no.push(`'${it.w}' [${it.cls}] ${r}`); }
         if (no.length) bad(`${name}: tapped ${kind}: ${no.join("; ")}`); }
     }
+    // task 457: every underlined word in an answered option, tapped once, opens its own meaning and keeps it: on a phone the panel opened under the
+    // finger and the end of the same tap opened a word in the panel ("CCIR" showed RIBO). Not a sample: which option comes first is random.
+    { await p.evaluate(() => SIDE.close()); await VIEWS380["practice, answered, every Details open"](p); await W(700);
+      const n = await p.evaluate(() => { const l = [...document.querySelectorAll("#quiz .opts .opt abbr.ab")]; l.forEach((a, i) => { a.dataset.op457 = i; }); return l.length; });
+      if (n < 4) bad(`only ${n} underlined words in the answered options`);
+      for (let k = 0; k < n; k++) { await p.evaluate(k => { SIDE.close(); document.querySelector(`[data-op457="${k}"]`).scrollIntoView({ block: "center", behavior: "instant" }); }, k); await W(300);
+        const at = await p.evaluate(k => { const a = document.querySelector(`[data-op457="${k}"]`), r = a.getClientRects()[0]; return { w: a.textContent.trim(), m: a.dataset.mean, x: r.left + Math.min(r.width / 2, 10), y: r.top + r.height / 2 }; }, k);
+        if (isPhone(s)) await p.touchscreen.tap(at.x, at.y); else await p.mouse.click(at.x, at.y); await W(700);
+        const g = await p.evaluate(() => ({ open: !document.getElementById("side").hidden, h: document.getElementById("sideT").textContent.trim(), t: document.querySelector("#side .sidebody").textContent }));
+        if (!g.open || g.h !== at.w.replace(/['’]s$/, "") || !g.t.includes(at.m.slice(0, 30))) bad(`an answered option: tapping '${at.w}' shows ${g.open ? `'${g.h}'` : "nothing"}`); }
+      await p.evaluate(() => SIDE.close()); }
     // every kind was found and tried somewhere
     for (const k of ["abbr.ab", "abbr.gl", "abbr.cv", "a.cite", ".lwterm", "[data-pw]", "panel abbr.gl"]) if (!seen[k]) bad(`no underlined ${k} found in any view`);
     // in the panel: a word in a law section opens on the Term tab; Back returns to the same section, at the same place
@@ -4615,10 +4634,16 @@ const FEATURES = {
     const SAYS = { committee: /must set up.*Qualification and Registration.*Complaints.*Discipline.*may add others/, "committee-complaints": /investigates complaints[\s\S]*refer/, "committee-discipline": /hears[\s\S]*Penalties/, "committee-qrc": /decides who is eligible.*exams.*training/, "board-inquiry": /board of inquiry/, broker: /unless registered/, "broker-principal": /names an individual broker[\s\S]*Directs and supervises/,
       investigator: /appoint investigators of misconduct or incompetence/, "court-div": /appeal to the Divisional Court/, "court-superior": /order to comply[\s\S]*not be paid out[\s\S]*trustee/, council: /board of directors[\s\S]*8 individual members elected.*3 non-members/, "fsra-ceo": /examines RIBO's affairs every year and reports to the Minister/, manager: /appoints the Manager[\s\S]*issues or renews a certificate[\s\S]*registers[\s\S]*written complaints/i,
       "insurer-unlicensed": /the client consented in writing.*licensed insurers at reasonable rates or on the form needed/, lgic: /3 non-members appointed by the Lieutenant Governor/, minister: /annual report/ };
-    let cited = 0; for (const [k, t] of Object.entries(r.means)) { const m = /\((RIB Act|Reg\. 991) (s\. .+)\)\.$/.exec(t); if (!m) { if (/\bs\. ?\d/.test(t)) bad(`${k}: its section can't be read`); if (SAYS[k]) bad(`${k} cites no section`); continue; } let lines = "", sec = "";
+    let cited = 0; for (const [k, t] of Object.entries(r.means)) { // every bracket that cites a section is read, wherever it stands; one with no law's name belongs to the law named before it
+      let act = ""; const br = [...t.matchAll(/\((?:(RIB Act|Reg\. 991) )?(s\. (?:[^()]|\([^()]*\))+)\)/g)].map(b => ({ act: act = b[1] || act, s: b[2] })), m = br.length && [0, br[0].act, br.map(b => b.s).join(", ")];
+      if ((t.match(/\bs\. ?\d/g) || []).length !== br.reduce((n, b) => n + b.s.match(/\bs\. ?\d/g).length, 0) || br.some(b => !b.act || b.act !== br[0].act)) { bad(`${k}: a section can't be read`); continue; }
+      if (!m) { if (SAYS[k]) bad(`${k} cites no section`); continue; } let lines = "", sec = "";
       for (const part of m[2].split(", ")) { if (part.startsWith("s. ")) sec = /^s\. ([\d.]+)/.exec(part)[1]; const c = (part.startsWith("s. ") ? part.slice(3) : sec + part).replace(/\s/g, ""), hit = LAW[m[1]].filter(([x]) => x === c || x.startsWith(c + "(") || x.startsWith(c + ",") || x.startsWith(c + "-") ); cited++;
         if (!hit.length) bad(`${k} cites ${m[1]} s. ${c}, which is not on the law page`); lines += hit.map(x => x[1]).join("\n") + "\n"; }
       if (!SAYS[k]) bad(`${k} cites a section this check doesn't compare`); else if (!SAYS[k].test(lines)) bad(`${k}: ${m[2]} doesn't say that on the law page`); }
+    // task 442: the Council's size today is RIBO's page, 8 and 3 is the Act: each number stands with its own source, here and on the law page
+    if (!/Today: 9 elected brokers and 4 public members \(RIBO's Council page\)\. The Act itself says 8 and 3 \(s\. 6 \(2\)\)\.$/.test(r.means.council)) bad("council: today's 9 and 4 and the Act's 8 and 3 are not told apart: " + r.means.council);
+    if (!/9 elected brokers and 4 public members today \(the Act itself says 8 and 3\)/.test(fs.readFileSync(new URL("../ribo/laws/rib.js", import.meta.url), "utf8"))) bad("RIB Act page: the Council's line doesn't tell today from the Act");
     if (cited < 22) bad(`only ${cited} cited sections compared`); console.log(`      ${cited} cited sections compared with the law pages`);
     // the real way: select the words on the page with the Term tab open
     await p.evaluate(() => { const q = Q.concat(MQ).find(q => PROCSTEPS[qid(q.q)] && PROCSTEPS[qid(q.q)].actors.some(a => a.name === "Unlicensed insurer")); topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelectorAll("#quiz .opts .opt")[q.a].click(); }); await W(700);
