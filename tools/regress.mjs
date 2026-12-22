@@ -899,6 +899,35 @@ const FEATURES = {
     else { if (!/7\.1\.2/.test(sd.src)) bad(`Collision panel has no "See it in OAP 1 (s. 7.1.2)": '${sd.src}'`); if (!/tips (or rolls )?over/.test(sd.body)) bad("Collision panel has no meaning"); }
   },
 
+  // task 462: a deck of short sentences that contain an insurance word. The word is marked, nothing on the front gives its meaning away (no tip, no
+  // tappable word), every meaning names its section or says that wordings differ, and every "See it" link opens a place that exists.
+  "Cards: words in a sentence, the word marked, each meaning with its source (task 462)": async (p, s, bad) => {
+    await go(p, "#cards"); const chip = p.locator("#deckChips button", { hasText: "Words in a sentence" }); if (!(await chip.count())) return bad("no 'Words in a sentence' deck");
+    const before = await p.evaluate(() => document.querySelector("#fhint").textContent);
+    await (isPhone(s) ? chip.tap() : chip.click()); await W(300);
+    const r = await p.evaluate(async () => { const out = [], F = document.querySelector("#ffront"), B = document.querySelector("#fback"), C = DECKS.word.c, wait = ms => new Promise(ok => setTimeout(ok, ms));
+      if (C.length !== 40 || new Set(C.map(c => c[4].toLowerCase())).size !== 40) out.push(`${C.length} cards, not 40 different words`);
+      for (const c of C) { queue = [c]; nextCard(); await wait(20); const n = c[4], m = F.querySelectorAll("mark");
+        if (m.length !== 1 || m[0].textContent !== n || F.textContent !== c[0]) out.push(`${n}: the word is not marked once in its sentence`);
+        if (F.querySelector("abbr,a,[title],[data-mean]")) out.push(`${n}: the front gives the meaning away`); if (!B.hidden) out.push(`${n}: the back shows before the tap`);
+        if (c[0].split(/\s+/).length > 26) out.push(`${n}: the sentence is long`);
+        document.querySelector("#fcard").click(); await wait(20); const a = document.querySelector("#fsee a");
+        if (B.hidden || B.textContent.trim() !== c[1]) out.push(`${n}: the back is not its meaning`);
+        if (!/\((?:for example, )?(?:OAP 1|RIB Act|Reg\. 991|By-Law No\. 3|general insurance principle)|Wordings differ by (?:insurer|bond)|Ontario Policy Change Form/.test(c[1])) out.push(`${n}: the meaning names no source`);
+        const law = /OAP 1, \d/.test(c[1]) ? "oap" : ""; if (law ? c[2] !== "oap" : c[2] === "oap") out.push(`${n}: its link is not to the law it cites`); if (!!c[3] !== !document.querySelector("#fsee").hidden || (c[3] && (!a || a.dataset.at !== c[3]))) out.push(`${n}: its link is wrong`);
+        if (document.scrollingElement.scrollWidth > innerWidth + 1) out.push(`${n}: sideways scroll`); }
+      const at = [...new Set(C.filter(c => c[3]).map(c => c[2] + " " + c[3]))]; for (const x of at) { const [law, a] = x.split(" "); LAWS.open(law, a); await wait(350); if (!document.getElementById(a.split("|")[0])) out.push(`no such place: ${x}`); }
+      return out; });
+    r.slice(0, 12).forEach(bad);
+    // the progress is kept, and the next deck is a plain one again
+    await go(p, "#cards"); const k = await p.evaluate(async () => { deckKey = "word"; const c = DECKS.word.c[0]; queue = [c]; nextCard(); document.querySelector("#fcard").click(); await new Promise(ok => setTimeout(ok, 450)); grade(true); const id = "word|" + c[4].toLowerCase(), one = JSON.parse(localStorage.getItem("ribo-cards") || "{}")[id];
+      cardMem[id] = { k: 2, t: 1 }; const was = c[0]; c[0] = was + " Reworded."; buildDeckChips(); newQueue(); const chip = [...document.querySelectorAll("#deckChips button")].find(b => /Words in a sentence/.test(b.textContent)).textContent, stat = document.querySelector("#v-cards .fstat").textContent; c[0] = was; return { one, chip, stat }; });
+    if (!k.one || k.one.k !== 1) bad("a card got right is not saved under its word: " + JSON.stringify(k.one));
+    if (!/\(1 of 40 known\)/.test(k.chip) || !/1 of 40 known/.test(k.stat)) bad(`a reworded sentence loses its card's progress: "${k.chip}", "${k.stat.slice(0, 40)}"`);
+    const o = await p.evaluate(() => { deckKey = "term"; buildDeckChips(); newQueue(); const f = document.querySelector("#fcard"); return { c: f.className, m: !!f.querySelector("mark"), h: document.querySelector("#fhint").textContent, na: f.hasAttribute("data-noabbr") }; });
+    if (/wordc/.test(o.c) || o.m || o.h !== before || o.na) bad("the next deck keeps the word deck's look: " + JSON.stringify(o));
+  },
+
   "Cards: Numbers and OPCF sources": async (p, s, bad) => {
     if (isPhone(s)) return;
     await go(p, "#cards");
@@ -2790,11 +2819,12 @@ const FEATURES = {
   // task 457: a random mock is saved by each question's place in Q. Parking two questions moved 350 others, so an unfinished mock would have come back
   // with other questions against its answers. The parked two are asked nowhere, their places hold new questions, and every other place is as it was;
   // an answer saved for a parked question is cleared at the first load only.
-  "Parked questions: no other question moves, a saved random mock keeps its answers (task 457)": async (p, s, bad) => {
+  "Question places: no question moves, a saved random mock keeps its answers (tasks 457, 462)": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(() => { const ids = Q.map(q => q.id); return { parked: (Q.parked || []).map(q => qid(q.q)), asked: (Q.parked || []).filter(q => Q.concat(MQ).some(x => x.q === q.q)).length,
+    const r = await p.evaluate(() => { const ids = Q.map(q => q.id); return { back: ["kdc85r", "cdc150"].map(x => ids.lastIndexOf(x) + (ids.indexOf(x) === ids.lastIndexOf(x) ? "" : " twice")), notes: Q.filter(q => ["kdc85r", "cdc150"].includes(q.id)).filter(q => q.o[q.a].startsWith("OPCF 27B") && /written agreements/.test(q.e) && /OPCF 27B, 2\.1, 3\.2/.test(q.e)).length,
       at: [["6tq6vo", 181], ["1onkixq", 258], ["hzd9p0", 270]].filter(([id, k]) => ids[k] !== id).map(x => x.join(" not at ")), last: ids.indexOf(Q.find(q => q.q.startsWith("During one policy term, Priya's insurer")).id), swap: [Q[166].q, Q[454].q] }; });
-    if (r.parked.join() !== "kdc85r,cdc150" || r.asked) bad(`parked: ${r.parked}, still asked: ${r.asked}`);
+    // task 462: the two OPCF 27B questions are asked again, with their old ids, after every other question
+    if (r.back.join() !== "651,652" || r.notes !== 2) bad(`the two OPCF 27B questions are at ${r.back.join(" and ")}, not 651 and 652; ${r.notes} of 2 explain the written agreement`);
     if (r.at.length || r.last !== 515) bad(`questions moved: ${r.at.join("; ")}; the live bank's last one is at ${r.last}, not 515`);
     // every place, not only questions.js's own: the law questions join the list too, and four new questions once moved all 131 of them. The fingerprint is the
     // order of the live bank (647 questions) before task 461, places 166 and 454 left out. If it differs, a question moved or lost its id: fix that, not this line

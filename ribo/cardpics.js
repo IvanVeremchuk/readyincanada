@@ -33,6 +33,7 @@ function iconFor(deck,front,back){const t=front+" "+back;
   if(deck==="abbr"){for(const [k,re] of Object.entries(ABBR))if(re.test(front))return I[k];return I.reg}
   if(deck==="cov")return /^Home|dwelling|contents|living/i.test(t)?I.house:/Section|auto|car|collision|DCPD|liability/i.test(t)?I.car:I.shield;
   if(deck==="num")return /\bdays?\b|weeks?|months?|years?/i.test(back)?I.cal:/\$/.test(back)?I.money:I.num;
+  if(deck==="word"){const c=(window.WORDCARDS||[]).find(c=>c[0]===front);return I[c&&c[5]]||I.shield}
   if(deck==="term")return I.scale;
   if(deck==="laws")return I.law;
   if(/travel|trip|OHIP/i.test(t))return I.plane;
@@ -48,4 +49,5 @@ function decorate(){
   pic.innerHTML=iconFor(deckKey,String(curCard[0]),String(curCard[1]))}
 const _nc=nextCard;nextCard=function(){_nc.apply(this,arguments);decorate()};
 decorate();
+if(window.wordCard)wordCard();   // the marked word of "Words in a sentence" (wordcards.js)
 })();
