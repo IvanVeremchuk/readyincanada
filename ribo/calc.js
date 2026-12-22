@@ -5,6 +5,10 @@
    Its result is display only: it never picks, fills or marks an answer. It is fixed in place, so nothing on the page moves.
    Brackets ( ) work too (task 242): the inner sum first. It is our own calculator, not a copy of the exam's.
    No % key (task 458): the exam calculator has none, so a percent is pressed × 75 ÷ 100 here too, and % on a keyboard does nothing.
+   Notes (task 460): in a mock only, a "Notes" button in its head opens a notes field to the RIGHT of the keys, to write each result down. Folded, it takes
+   no room, and every mock starts folded. Beside a question the page moves aside for it; docked on a phone the keys regroup. The text is kept in that mock's
+   own run (mock.notes), on this device only: a fold, another question or a reload keeps it; finishing, leaving or starting another mock clears it. It is in
+   no link, no result and is never read aloud. Practice and "Your turn" have no notes.
    "Recipes" in its head opens the math recipes beside it (task 245, recipes.js), which can press a row of keys here one by one.
    Keys: + - * / = ( ) . and the number pad work while it is open; after a click on it, digits, Enter, Backspace, Delete, C and Esc do too.
    The expression line has a caret (task 321): a click or tap between two signs puts it there, ← → Home End move it, and keys, ⌫ and Delete work at it. */
@@ -22,7 +26,7 @@ const keysOf=q=>{if(!q||!q.o||!wantsCalc(q.q,q.o))return "";const main=String(q.
   for(const m of main.matchAll(/(\d+(?:\.\d+)?)% ?[×x] ?\$?(\d[\d,]*(?:\.\d+)?)|\$?(\d[\d,]*(?:\.\d+)?) ?[×x] ?(\d+(?:\.\d+)?)%/g)){const p=+(m[1]||m[4]),a=num(m[2]||m[3]);
     if(!(p>0&&p<100))continue;const r=+(a*p/100).toFixed(2),f=n=>n.toLocaleString("en-US",{maximumFractionDigits:2});return `${f(a)} × ${p} ÷ 100 = ${f(r)}`}
   return ""};
-const fine=matchMedia("(hover:hover) and (pointer:fine)"),CW=196,GAP=16;
+const fine=matchMedia("(hover:hover) and (pointer:fine)"),CW=196,NW=372,GAP=16;
 
 const css=document.createElement("style");css.textContent=`
 .calc{position:fixed;z-index:60;width:${CW}px;box-sizing:border-box;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.16);padding:8px 10px 10px}
@@ -49,13 +53,20 @@ const css=document.createElement("style");css.textContent=`
 .calc .ckeys .op{color:var(--accent)}
 .calc .ckeys .eq{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .calc .chint{margin:7px 0 0;font-size:12px;line-height:1.3;color:var(--muted)}
+.calc .cnote{display:none} .calc.noting .cbody{display:flex;gap:8px} .calc.noting .cleft{flex:0 0 174px;min-width:0} .calc.noting .cnote{display:block;flex:1 1 0;min-width:0} .calc.noting{width:${NW}px}
+.calc .cnote textarea{display:block;width:100%;height:100%;min-height:120px;box-sizing:border-box;resize:none;margin:0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:16px/1.35 var(--body)}
+.calc .cnote textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.calc .cnb{display:none} .calc.hasnote .cnb{display:block;margin-left:0} .calc.hasnote .crec[hidden]+.cnb{margin-left:auto} .calc .cnb[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.calc.hasnote:not(.noting) .cdrag{min-width:28px} .calc.hasnote:not(.noting) .crec{padding:0 6px;font-size:12px} .calc.hasnote.dock:not(.noting) .chead>span{display:none}   /* four things in one 196px head */
 .calc.dock{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 body.calcdock{padding-bottom:var(--calcdock,372px)}
 /* task 275: on a phone the docked calculator is one short band across the bottom (3 rows of 7 keys), so the answers stay readable above it */
 /* the keys as on a phone calculator: the 7 8 9 / 4 5 6 / 1 2 3 block on the left, then 0 . =, then the operators, brackets, C and ⌫ (two rows tall) */
 @media (max-width:600px){.calc.dock{left:8px;right:8px;width:auto;padding:6px 8px 8px}.calc.dock .ckeys{grid-template-columns:repeat(7,1fr);gap:4px}.calc.dock .ckeys button{min-height:40px}
   .calc.dock .ckeys [data-k="7"]{grid-area:1/1}.calc.dock .ckeys [data-k="8"]{grid-area:1/2}.calc.dock .ckeys [data-k="9"]{grid-area:1/3}.calc.dock .ckeys [data-k="4"]{grid-area:2/1}.calc.dock .ckeys [data-k="5"]{grid-area:2/2}.calc.dock .ckeys [data-k="6"]{grid-area:2/3}.calc.dock .ckeys [data-k="1"]{grid-area:3/1}.calc.dock .ckeys [data-k="2"]{grid-area:3/2}.calc.dock .ckeys [data-k="3"]{grid-area:3/3}.calc.dock .ckeys [data-k="0"]{grid-area:1/4}.calc.dock .ckeys [data-k="."]{grid-area:2/4}.calc.dock .ckeys [data-k="="]{grid-area:3/4}.calc.dock .ckeys [data-k="÷"]{grid-area:1/5}.calc.dock .ckeys [data-k="×"]{grid-area:1/6}.calc.dock .ckeys [data-k="C"]{grid-area:1/7}.calc.dock .ckeys [data-k="−"]{grid-area:2/5}.calc.dock .ckeys [data-k="+"]{grid-area:2/6}.calc.dock .ckeys [data-k="⌫"]{grid-area:2/7/4/8}.calc.dock .ckeys [data-k="("]{grid-area:3/5}.calc.dock .ckeys [data-k=")"]{grid-area:3/6}
-  .calc.dock .cres{margin-bottom:6px}
+  /* notes open on a phone (task 460): the keys regroup into 4 rows of 5 on the left, still 40px, and the notes take the right side */
+  .calc.dock.noting .cleft{flex-basis:216px} .calc.dock.noting .ckeys{grid-template-columns:repeat(5,1fr)}.calc.dock.noting .ckeys [data-k="7"]{grid-area:1/1}.calc.dock.noting .ckeys [data-k="8"]{grid-area:1/2}.calc.dock.noting .ckeys [data-k="9"]{grid-area:1/3}.calc.dock.noting .ckeys [data-k="÷"]{grid-area:1/4}.calc.dock.noting .ckeys [data-k="C"]{grid-area:1/5}.calc.dock.noting .ckeys [data-k="4"]{grid-area:2/1}.calc.dock.noting .ckeys [data-k="5"]{grid-area:2/2}.calc.dock.noting .ckeys [data-k="6"]{grid-area:2/3}.calc.dock.noting .ckeys [data-k="×"]{grid-area:2/4}.calc.dock.noting .ckeys [data-k="⌫"]{grid-area:2/5}.calc.dock.noting .ckeys [data-k="1"]{grid-area:3/1}.calc.dock.noting .ckeys [data-k="2"]{grid-area:3/2}.calc.dock.noting .ckeys [data-k="3"]{grid-area:3/3}.calc.dock.noting .ckeys [data-k="−"]{grid-area:3/4}.calc.dock.noting .ckeys [data-k="("]{grid-area:3/5}.calc.dock.noting .ckeys [data-k="0"]{grid-area:4/1}.calc.dock.noting .ckeys [data-k="."]{grid-area:4/2}.calc.dock.noting .ckeys [data-k="="]{grid-area:4/3}.calc.dock.noting .ckeys [data-k="+"]{grid-area:4/4}.calc.dock.noting .ckeys [data-k=")"]{grid-area:4/5}
+  .calc.dock.noting{width:auto} .calc.dock .cres{margin-bottom:6px}
   body.calcdock nav.tabs{position:static}}   /* while it is docked the tab bar scrolls away with the page: question, answers and calculator fit on one screen */
 .calcbtn{border:1px solid var(--line);background:var(--paper);color:var(--accent);font:600 12px/13px var(--mono);text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:0 9px;cursor:pointer;margin:-1px 0 -1px auto}   /* no taller than the tags: the row must not grow */
 .calcbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
@@ -65,11 +76,21 @@ document.head.appendChild(css);
 
 const box=document.createElement("section");box.className="calc";box.hidden=true;box.setAttribute("aria-label","Calculator");box.setAttribute("data-noabbr","");
 const K=[["(","op"],[")","op"],["C","clear"],["⌫","back"],["7"],["8"],["9"],["÷","op"],["4"],["5"],["6"],["×","op"],["1"],["2"],["3"],["−","op"],["0"],["."],["=","eq"],["+","op"]];   // five full rows of four
-box.innerHTML=`<div class="chead"><button type="button" class="cdrag" aria-label="Move the calculator (arrow keys; double-click puts it back)" title="Drag to move. Double-click: back to its place.">⠿</button><span>Calculator</span><button type="button" class="crec" hidden>Recipes</button><button type="button" class="cx" aria-label="Close the calculator">×</button></div>
-<div class="cexpr" aria-hidden="true"><span></span></div><output class="cres" aria-live="polite">0</output>
-<div class="ckeys">${K.map(([t,c])=>`<button type="button" data-k="${t}"${c?` class="${c==="clear"||c==="back"?"op":c}"`:""}>${t}</button>`).join("")}</div>
+box.innerHTML=`<div class="chead"><button type="button" class="cdrag" aria-label="Move the calculator (arrow keys; double-click puts it back)" title="Drag to move. Double-click: back to its place.">⠿</button><span>Calculator</span><button type="button" class="crec" hidden>Recipes</button><button type="button" class="crec cnb" aria-pressed="false">Notes</button><button type="button" class="cx" aria-label="Close the calculator">×</button></div>
+<div class="cbody"><div class="cleft"><div class="cexpr" aria-hidden="true"><span></span></div><output class="cres" aria-live="polite">0</output>
+<div class="ckeys">${K.map(([t,c])=>`<button type="button" data-k="${t}"${c?` class="${c==="clear"||c==="back"?"op":c}"`:""}>${t}</button>`).join("")}</div></div>
+<div class="cnote"><textarea maxlength="2000" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Notes for this mock" placeholder="Write each result down"></textarea></div></div>
 ${fine.matches?'<p class="chint">Click it, then type. Esc closes.</p>':""}`;
 document.body.appendChild(box);
+/* ---- notes for the mock that is running (task 460) ---- */
+const noteEl=box.querySelector(".cnote textarea"),noteB=box.querySelector(".cnb");let noteOf=null;
+const curMock=()=>{try{return typeof mock!=="undefined"&&mock&&!mock.done?mock:null}catch(e){return null}};
+// the field shows only for a question of the running mock, and always holds that mock's own text
+function noteSync(){const c=card(),m=!owner&&c&&c.closest("#mockUI")?curMock():null;box.classList.toggle("hasnote",!!m);if(m!==noteOf){noteOf=m;noteEl.value=m&&typeof m.notes==="string"?m.notes:"";noting(false)}}   // another mock: folded, with its own text
+function noting(on){box.classList.toggle("noting",on);noteB.setAttribute("aria-pressed",String(on));noteB.title=on?"Fold the notes":"Notes for this mock"}
+noteEl.addEventListener("input",()=>{const m=curMock();if(!m||m!==noteOf)return;m.notes=noteEl.value;try{saveMock()}catch(e){}});
+noteB.onclick=()=>{const on=!box.classList.contains("noting");noting(on);auto=false;if(on){place();fit();noteEl.focus({preventScroll:true})}else{noteEl.blur();place()}};
+
 const exprEl=box.querySelector(".cexpr span"),resEl=box.querySelector(".cres");
 
 /* ---- the arithmetic: numbers, + − × ÷ with the usual order; anything else, a % too, is not a sum ---- */
@@ -127,15 +148,23 @@ let isOpen=false,auto=false,cur=null,wasAns=false,lastIn=false;
 let owner=null;   // task 242: the "Your turn" box whose button opened the calculator; null = the question card of Practice or a mock
 /* a box inside a folded <details> keeps its layout boxes in some browsers, so the fold is asked directly */
 function shown(z){if(!z.isConnected||!z.getClientRects().length)return false;for(let d=z.closest("details");d;d=d.parentElement&&d.parentElement.closest("details"))if(!d.open)return false;return true}
-function room(c){const r=c.getBoundingClientRect();return r.left-GAP-CW>=8?r.left-GAP-CW:null}
+function room(c,W){W=W||CW;const r=c.getBoundingClientRect();return r.left-GAP-W>=8?Math.floor(r.left-GAP-W):null}
+/* the page's left edge moves right by n: its column keeps its width while the window can hold both, then narrows */
+function lane(n){const w=document.querySelector(".wrap");if(!w)return;if(!n){if(w.style.marginLeft||w.style.marginRight){w.style.marginLeft="";w.style.marginRight=""}return}
+  const r=w.getBoundingClientRect(),P=w.parentElement,cs=getComputedStyle(P),pl=P.getBoundingClientRect().left+parseFloat(cs.paddingLeft),cw=P.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),l=Math.ceil(r.left+n-pl);
+  if(cw-l<600)return;   // too narrow for both: it docks at the bottom instead
+  w.style.marginLeft=l+"px";w.style.marginRight=Math.max(0,cw-l-r.width)+"px"}
 /* task 268: moved by its head (drag, or arrow keys on the handle), it keeps that spot for this visit: place() puts it back there, kept on screen.
    Beside the question it moves anywhere; docked (a phone, or no room) it moves only up and down. A double-click on the handle forgets the spot. */
 const PK="ribo-calc-pos";let pos=(()=>{try{return JSON.parse(sessionStorage.getItem(PK))||{}}catch(e){return {}}})();
 const keep=()=>{try{sessionStorage.setItem(PK,JSON.stringify(pos))}catch(e){}};
 const clampX=x=>Math.round(Math.max(8,Math.min(innerWidth-box.offsetWidth-8,x))),clampY=y=>Math.round(Math.max(8,Math.min(innerHeight-box.offsetHeight-8,y)));
-function place(){let c=owner||card();if(!c)return;
+function place(){let c=owner||card();if(!c)return;noteSync();
   if(c.closest(".mrpanel"))c=document.querySelector(".wrap")||c;   // opened from a recipe in the Recipes panel: it stands left of the page, or docks; never over the page
-  const x=room(c);
+  // the notes are open beside a question: the page moves right by as much as they need (its text keeps its width when the window has the room), and back when they fold
+  const wide=box.classList.contains("noting"),W=wide?NW:CW;lane(0);
+  if(wide){const need=8+NW+GAP-c.getBoundingClientRect().left;if(need>0)lane(need)}
+  const x=room(c,W);
   if(x!==null){box.classList.remove("dock");dockPad(false);box.style.bottom="";
     if(pos.free){box.style.left=clampX(pos.free[0])+"px";box.style.top=clampY(pos.free[1])+"px";return}
     box.style.left=x+"px";box.style.top=Math.max(8,Math.min(150,innerHeight-box.offsetHeight-12))+"px";return}
@@ -165,7 +194,7 @@ function fit(){if(!box.classList.contains("dock")||pos.dock!=null)return;const c
   const nav=document.querySelector("nav.tabs"),nb=nav&&/sticky|fixed/.test(getComputedStyle(nav).position)?Math.max(0,nav.getBoundingClientRect().bottom):0,top=box.getBoundingClientRect().top;
   const end=(c.querySelector(".opts")||c).getBoundingClientRect().bottom,start=(c.querySelector(".qtext")||c).getBoundingClientRect().top;
   if(end>top-8){const d=Math.min(end-top+8,start-nb-8);if(d>0)scrollBy({top:d})}}
-function close(){if(!isOpen){owner=null;return}isOpen=false;auto=false;lastIn=false;owner=null;box.hidden=true;box.classList.remove("dock");dockPad(false);
+function close(){if(!isOpen){owner=null;return}isOpen=false;auto=false;lastIn=false;owner=null;box.hidden=true;lane(0);box.classList.remove("dock");dockPad(false);
   if(box.contains(document.activeElement))document.activeElement.blur();sync()}
 /* every Calculator button: pressed only on the one whose question the calculator is open for */
 function sync(){document.querySelectorAll(".calcbtn").forEach(b=>{const on=isOpen&&(b._turn||null)===owner;b.setAttribute("aria-pressed",String(on));b.title=on?"Hide the calculator":"Show a calculator"})}
@@ -208,7 +237,8 @@ let tq=0;new MutationObserver(()=>{if(tq)return;tq=setTimeout(()=>{tq=0;turns()}
 /* ---- keys: in capture, ahead of the answer keys (A-D, 1-4, Enter), which skip a key whose default is prevented ---- */
 document.addEventListener("pointerdown",e=>{lastIn=box.contains(e.target)},true);
 document.addEventListener("keydown",e=>{if(!isOpen||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
-  const t=e.target,inside=box.contains(t)||(lastIn&&(t===document.body||!t.closest));
+  const t=e.target;if(t===noteEl){if(e.key==="Escape"){e.preventDefault();e.stopPropagation();noteEl.blur()}return}   // what is typed in the notes stays there: no sum, no answer picked
+  const inside=box.contains(t)||(lastIn&&(t===document.body||!t.closest));
   if(!inside&&t.closest&&t.closest("input,select,textarea,[contenteditable],.side,dialog"))return;
   const k=e.key,pad=/^Numpad/.test(e.code);
   let v=null;

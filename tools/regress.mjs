@@ -5753,6 +5753,47 @@ const FEATURES = {
     if (!isPhone(s)) { await p.click(".calc .cres"); await p.keyboard.type("8000%*75%/100"); await p.keyboard.press("Enter"); await W(150); const v = await p.evaluate(() => document.querySelector(".calc .cres").textContent); if (v !== "6,000") bad("typed 8000%*75%/100, the calculator shows " + v + ", so % does something"); }
   },
 
+  // task 460: notes with the calculator, in a mock only (Practice and "Your turn" have no button for them). Folded in every new mock; opened, the field is to the
+  // right of the keys, and the answers stay clear of it. Kept with that mock's own run (a fold, another question, a reload), gone when the mock is finished, left or
+  // started again, never in a shared link or a result. What is typed there picks no answer and presses no key.
+  "Mock notes: folded in a mock, open to the right of the keys, for that mock only (task 460)": async (p, s, bad) => {
+    const NOTE = "8,000 x 50 / 100 = 4000 abcd1 zq-note", ph = isPhone(s);
+    await go(p, "#practice"); await W(500);
+    // Practice has the calculator but no notes
+    const pr = await p.evaluate(async () => { const q = Q.find(q => CALC.needsMath(q.q, q.o)); setMode("practice"); deck = [q]; i = 0; answered = false; render(); await new Promise(r => setTimeout(r, 300)); if (!CALC.isOpen()) document.querySelector("#quiz .calcbtn").click(); await new Promise(r => setTimeout(r, 200));
+      const b = document.querySelector(".calc"), o = { open: CALC.isOpen(), note: !!b.querySelector(".cnote").getClientRects().length, btn: !!b.querySelector(".cnb").getClientRects().length }; b.querySelector(".cx").click(); const z = document.createElement("div"); z.className = "xquiz"; z.style.cssText = "margin:20px"; z.innerHTML = "<h4>Your turn</h4><p class=xq></p><div class=opts></div>"; document.querySelector("main,.wrap").prepend(z); CALC.openFor(z); await new Promise(r => setTimeout(r, 200)); o.turn = !!b.querySelector(".cnb").getClientRects().length || !!b.querySelector(".cnote").getClientRects().length; o.turnOpen = CALC.isOpen(); b.querySelector(".cx").click(); z.remove(); return o; });
+    if (!pr.open || pr.note || pr.btn || !pr.turnOpen || pr.turn) bad(`Practice and Your turn must have no notes: ${JSON.stringify(pr)}`);
+    const toMath = () => p.evaluate(async () => { const k = mock.qs.findIndex((_, j) => CALC.needsMath(mq(j).q, mq(j).o)); mock.cur = k; mock.ans[k] = null; saveMock(); mockRender(); mockToCard(); await new Promise(r => setTimeout(r, 350)); return k; });
+    const openIt = async () => { if (!(await p.evaluate(() => CALC.isOpen()))) { await tap(p, s, "#mockUI .calcbtn"); await W(350); } };
+    const R = () => p.evaluate(() => { const b = document.querySelector(".calc"), r = b.getBoundingClientRect(), n = b.querySelector("textarea"), a = document.querySelector("#mockUI .opts").getBoundingClientRect(), v = e => !!e.getClientRects().length, f = v(n) && n.getBoundingClientRect();
+      return { dock: b.classList.contains("dock"), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), ansBottom: Math.round(a.bottom), ansLeft: Math.round(a.left), field: v(n), fw: f ? Math.round(f.width) : 0, fh: f ? Math.round(f.height) : 0, fs: parseFloat(getComputedStyle(n).fontSize), keys: v(b.querySelector(".ckeys")), kr: Math.round(b.querySelector(".ckeys").getBoundingClientRect().right), kmin: Math.round(Math.min(...[...b.querySelectorAll(".ckeys button")].flatMap(e => [e.getBoundingClientRect().width, e.getBoundingClientRect().height]))), kn: new Set([...b.querySelectorAll(".ckeys button")].map(e => { const q = e.getBoundingClientRect(); return Math.round(q.left) + "," + Math.round(q.top); })).size, fl: f ? Math.round(f.left) : 0, qTop: Math.round(document.querySelector("#mockUI .qtext").getBoundingClientRect().top), qw: Math.round(document.querySelector("#mockUI .qcard").getBoundingClientRect().width), res: v(b.querySelector(".cres")), btn: v(b.querySelector(".cnb")), pressed: b.querySelector(".cnb").getAttribute("aria-pressed"), val: n.value, vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth - innerWidth, head: [...b.querySelectorAll(".chead>*")].filter(v).every(e => e.getBoundingClientRect().right <= r.right && e.getBoundingClientRect().left >= r.left) }; });
+    await p.evaluate(() => { store.set("ribo-mock-run", null); setMode("mock"); mockStart("gaps"); }); await W(500);
+    const k = await toMath(); await openIt(); const r0 = await R();
+    if (!r0.btn || r0.field || !r0.keys || !r0.head || r0.pressed !== "false" || (!ph && !r0.dock && r0.right - r0.left !== 196)) bad(`a mock's calculator should open with one Notes button and the notes folded: ${JSON.stringify(r0)}`);
+    if (ph && r0.ansBottom > r0.top + 1 && r0.qTop > 150) bad(`the calculator covers the answers by ${r0.ansBottom - r0.top}px`);
+    await tap(p, s, ".calc .cnb"); await W(350); const r1 = await R();
+    if (!r1.field || !r1.keys || !r1.res || !r1.head || r1.pressed !== "true" || r1.fl < r1.kr || r1.fs < 16 || r1.fw < 110 || r1.fh < 120 || r1.sw > 1 || r1.bottom > r1.vh + 1 || r1.right > r1.vw || r1.left < 0) bad(`opened, the notes should be right of the keys and on screen: ${JSON.stringify(r1)}`);
+    if (r1.kn !== 20 || r1.kmin < (ph ? 36 : 34)) bad(`with the notes open, ${r1.kn} keys have their own place and the smallest side is ${r1.kmin}px`);
+    if (r1.dock ? r1.ansBottom > r1.top + 1 && r1.qTop > 150 : r1.right > r1.ansLeft) bad(`the open notes cover the answers: ${JSON.stringify(r1)}`);
+    if (!ph && r1.qw < r0.qw - 1) bad(`the question got narrower: ${r0.qw}px, then ${r1.qw}px`);
+    await tap(p, s, ".calc .cnote textarea"); await p.keyboard.type(NOTE); await W(150);
+    const ty = await p.evaluate(() => ({ note: mock.notes, saved: (store.get("ribo-mock-run", {}) || {}).notes, ans: mock.ans[mock.cur], cur: mock.cur, ex: CALC.state().ex }));
+    if (ty.note !== NOTE || ty.saved !== NOTE || ty.ans !== null || ty.cur !== k || ty.ex) bad(`after typing: ${JSON.stringify(ty)}`);
+    await p.keyboard.press("Escape"); await W(100);
+    // the link and the page hold none of it
+    const sh = await p.evaluate(() => { const l = SHARE.link(); return l + JSON.stringify(SHARE.dec(l.split("#s=")[1])); }); if (/zq-note|notes/.test(sh)) bad("the notes are in the shared link");
+    // another question, then a reload and Resume: the same notes
+    await p.evaluate(() => { mock.cur = mock.cur ? 0 : 1; saveMock(); mockRender(); }); await W(300); await toMath(); await openIt(); if ((await R()).val !== NOTE) bad("the notes are lost after another question");
+    { const o = (await R()).field; await tap(p, s, ".calc .cnb"); await W(250); const f = await R(); if (f.field === o || f.val !== NOTE) bad(`a tap on Notes: field shown ${o}, then ${f.field}, text "${f.val}"`); if (f.field) { await tap(p, s, ".calc .cnb"); await W(200); } const e = await R(); if (e.field || e.sw > 1 || Math.abs(e.qw - r0.qw) > 1) bad(`folded again: ${JSON.stringify(e)}`); }
+    await p.reload(); await W(1200); await p.evaluate(() => { setMode("mock"); mockResumeSaved(); }); await W(500); await toMath(); await openIt(); if ((await R()).val !== NOTE) bad("a reload and Resume lose the notes");
+    // finished: gone from the saved run and not in the result; a new mock and a mock after Leave start empty
+    const fin = await p.evaluate(async () => { mock.ans = mock.ans.map((_, j) => mq(j).a); mockFinish(); await new Promise(r => setTimeout(r, 500)); let all = ""; for (let j = 0; j < localStorage.length; j++) all += localStorage.getItem(localStorage.key(j)); return { left: /zq-note/.test(all), page: document.body.textContent.includes("zq-note"), open: CALC.isOpen() }; });
+    if (fin.left || fin.page || fin.open) bad(`after Finish: notes still saved ${fin.left}, on the page ${fin.page}, calculator open ${fin.open}`);
+    for (const how of ["start", "leave"]) { if (how === "leave") { await p.evaluate(() => { mock.notes = "zq-note"; saveMock(); mockLeave(); }); await W(200); if (await p.evaluate(() => /zq-note/.test(localStorage.getItem("ribo-mock-run") || ""))) bad("Leave keeps the notes"); }
+      await p.evaluate(() => { setMode("mock"); mockStart("gaps"); }); await W(400); await toMath(); await openIt(); const v = await R(); if (v.val || v.field) bad(`a new mock (${how}) opens with "${v.val}", notes shown ${v.field}`); }
+    await p.evaluate(() => { mockLeave(); setMode("practice"); });
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

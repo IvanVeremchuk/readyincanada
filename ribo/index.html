@@ -2391,7 +2391,7 @@ function mockPaceN(){const ms=mock.ms||MOCK_MS,n=mock.qs.length,gone=Math.max(0,
 function mockBehind(){return mockPaceN()-Math.max(mock.cur+1,mock.ans.filter(a=>a!==null).length)>10}
 function mockPace(){return mockBehind()?"Behind pace: guess, flag, move on":"On pace: question "+mockPaceN()+" by now"}
 function mockFinish(){
-  clearInterval(tickId);mock.done=true;
+  clearInterval(tickId);mock.done=true;delete mock.notes;   // task 460: the calculator's notes end with their mock
   const answered=mock.ans.filter(a=>a!==null).length,nf=answered<mock.qs.length/2;   // fewer than half answered (or time ran out on an abandoned run): "not finished", not scored
   if(nf)mock.nf=true;saveMock();
   let right=0;
