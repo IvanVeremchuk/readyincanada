@@ -2460,6 +2460,21 @@ const FEATURES = {
       return out; });
     r.forEach(bad);
   },
+  // batch 2: the wait after two failed exams (RIBO's page) and the Insurance Act cites, which open Ontario's official copy: the Act isn't on this site
+  "Retake wait with both dates; Insurance Act cites are links with their condition (tasks 459, 475)": async (p, s, bad) => {
+    await go(p, "#plan");
+    const t = await p.evaluate(() => { const r = [...document.querySelectorAll("#v-plan td")].find(x => x.textContent === "Retakes"); return r ? r.nextElementSibling.textContent : ""; });
+    if (!/8 months until December 31, 2026, 3 months from January 1, 2027/.test(t)) bad("the Retakes line: " + t);
+    await go(p, "#practice"); await p.evaluate(() => CITES.load());
+    for (const [id, want, say] of [["1thr1jm", ["148, condition 1"], /Condition 1: misrepresentation/], ["1owhded", ["148, conditions 6 and 9"], /Condition 6.*Condition 9/s], ["1gho9ya", ["128", "148, condition 11"], /umpire/]]) {
+      await p.evaluate(id => { const q = Q.concat(MQ).find(z => z.id === id); topic = "mockredo"; redoDeck = [q]; start(); document.querySelector(`#quiz .opt[data-oi="${q.tw.o}"]`).click(); }, id); await W(500);
+      const r = await p.evaluate(() => { const l = [...document.querySelectorAll('#quiz .fb a.cite[data-law="ins"]')], a = l[0]; if (!a) return { secs: [] };
+        a.dispatchEvent(new FocusEvent("focusin", { bubbles: true })); const b = document.querySelector(".citepop"), go = b.querySelector("button"); let url = ""; const w = window.open; window.open = u => { url = u; return null; }; const box = b.textContent; go.click(); window.open = w;
+        return { secs: l.map(x => x.dataset.sec), box, btn: go.textContent, url }; });
+      if (r.secs.join("|") !== want.join("|") || !say.test(r.box || "") || r.btn !== "Open on e-Laws" || r.url !== "https://www.ontario.ca/laws/statute/90i08") bad(`${id}: ${JSON.stringify(r)}`); }
+    const other = await p.evaluate(() => { const d = document.createElement("p"); d.textContent = "Compulsory Automobile Insurance Act, s. 128. Insurance Act s. 268 (2). Under the Insurance Act (Reg. 991 s. 10 (2))."; document.body.append(d); CITES.scan(d, null); const o = [...d.querySelectorAll("a.cite")].map(a => a.dataset.law + " " + a.dataset.sec).join("|"); d.remove(); return o; });
+    if (other !== "reg991 10 (2)") bad("other Acts' sections: " + other);
+  },
   // task 475: the numbers a visitor reads before opening the course are the course's own: the home page's four boxes and the description search engines and link previews show
   "Public counts: the home page and the page descriptions match the course (task 475)": async (p, s, bad) => {
     await go(p, "#course");

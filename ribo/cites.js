@@ -5,13 +5,16 @@
    No give-aways: question stems and answer options get links only after the answer (mock exams: only on the review).
    Data: src/cites-<law>.json ({law, sec, title, summary, quote?}); src/terms-oap.json for the Term panel. */
 (function(){
-const LAWS={oap:{name:"OAP 1",doc:"oap1"},sabs:{name:"SABS"},fdr:{name:"Fault Determination Rules (Reg. 668)"},rib:{name:"RIB Act"},reg991:{name:"Reg. 991"},bylaw:{name:"By-Law No. 3"}};
+const LAWS={oap:{name:"OAP 1",doc:"oap1"},sabs:{name:"SABS"},fdr:{name:"Fault Determination Rules (Reg. 668)"},rib:{name:"RIB Act"},reg991:{name:"Reg. 991"},bylaw:{name:"By-Law No. 3"},ins:{name:"Insurance Act",url:"https://www.ontario.ca/laws/statute/90i08"}};
 const IDX={};let TERMS={},ready=null;
 const norm=s=>String(s).toLowerCase().replace(/\s+/g,"");
 function load(){return ready=ready||Promise.all(Object.keys(LAWS).filter(l=>l!=="bylaw").map(l=>fetch("src/cites-"+l+".json").then(r=>r.ok?r.json():[]).catch(()=>[])))
   .then(ls=>{ls.flat().forEach(c=>{if(c&&c.law&&c.sec)IDX[c.law+"|"+norm(c.sec)]=c});return fetch("src/terms-oap.json").then(r=>r.ok?r.json():{}).catch(()=>({}))})
   .then(t=>{TERMS=t||{}})}
-function find(law,sec){let k=norm(sec);
+// the Insurance Act (task 475b): only the sections in cites-ins.json; "148, conditions 6 and 9" shows both conditions
+const insFind=sec=>{const [s,c]=String(sec).split(/,?\s*\(?conditions?\s*/i),l=((c||"").match(/\d+/g)||[]).map(n=>IDX["ins|"+norm(s)+"c"+n]).filter(Boolean);
+  return l.length?{title:l.map(x=>x.title).join("; "),summary:l.map(x=>x.summary).join("\n")}:IDX["ins|"+norm(s)]||null};
+function find(law,sec){if(law==="ins")return insFind(sec);let k=norm(sec);
   for(;;){if(IDX[law+"|"+k])return IDX[law+"|"+k];
     if(/,(?:para(?:graph)?\.?|rule)[\d.]+$/.test(k))k=k.replace(/,(?:para(?:graph)?\.?|rule)[\d.]+$/,"");   // its section's card
     else if(/\([^()]*\)$/.test(k))k=k.replace(/\([^()]*\)$/,"");else if(law==="oap"&&/\.\d+$/.test(k))k=k.replace(/\.\d+$/,"");else return null}}
@@ -52,7 +55,10 @@ function scan(root,defLaw){if(!root)return;defLaw=defLaw===undefined?lawFor(root
       if(m[1]){law=lawOf(m[1]);continue}
       let L=law,sec,label=m[0];
       if(m[2]){if(L&&L!=="oap")continue;L="oap";sec="Section "+m[3]}                       // "Section 6", "sections 3 to 7" (links the first)
-      else if(m[5]){if(!L||L==="bylaw")continue;if(/Insurance Act,?\s*$/i.test(t.slice(Math.max(0,m.index-16),m.index)))continue;sec=(m[5]+(m[6]||"")).trim()}   // "s. 19 (3)": needs a law named before it; never after "Insurance Act" (no text here; task 346)
+      else if(m[5]){const bf=(before+t.slice(0,m.index)).slice(-60);
+        if(/Insurance Act,?\s*(?:s\.\s*\d+\s*(?:and|,)\s*)?$/i.test(bf)){sec=m[5]+(m[6]||"");if(/Automobile Insurance Act/i.test(bf)||!find("ins",sec))continue;L="ins";   // this cite only: a bare "s. 10 (1)" after it is still its own law's
+          const c=t.slice(m.index+label.length).match(/^(?:, conditions? \d+(?:(?:, | and )\d+)*| \(conditions? \d+(?:(?:, | and )\d+)*\))/i);if(c){label+=c[0];sec+=c[0].replace(/[()]/g,"");RX.lastIndex=m.index+label.length}}
+        else{if(!L||L==="bylaw")continue;sec=(m[5]+(m[6]||"")).trim()}}   // "s. 19 (3)": needs a law named before it
       else if(m[7]){if(L&&L!=="oap")continue;if(/para\.?\s*$/i.test(t.slice(Math.max(0,m.index-6),m.index)))continue;
         if(!L&&!/[(,]\s*$/.test(t.slice(Math.max(0,m.index-3),m.index)))continue;           // a bare "1.7.3" counts only after "OAP" or inside brackets
         if(NOTOAP.test((before+t.slice(0,m.index)).slice(-60)))continue;
@@ -100,7 +106,7 @@ function show(a){const x=info(a);clearTimeout(hideT);
   if(!pop){pop=document.createElement("div");pop.className="citepop";pop.setAttribute("role","tooltip");pop.setAttribute("data-noabbr","");pop.setAttribute("data-nocite","");document.body.appendChild(pop);
     pop.addEventListener("mouseenter",()=>clearTimeout(hideT));pop.addEventListener("mouseleave",()=>{hideT=setTimeout(hide,250)});
     pop.addEventListener("click",e=>{if(e.target.closest("button")&&popFor)open(popFor)})}
-  const go=x.pdf?"Open in the document":x.L==="bylaw"?"Where to read it":window.SOURCE&&SOURCE.lawMatch&&SOURCE.lawMatch(x.L,a.dataset.sec)?"Open in Laws":"";
+  const go=x.pdf?"Open in the document":x.L==="ins"?"Open on e-Laws":x.L==="bylaw"?"Where to read it":window.SOURCE&&SOURCE.lawMatch&&SOURCE.lawMatch(x.L,a.dataset.sec)?"Open in Laws":"";
   const pic=sketch(x.L,a.dataset.sec);   // a picture of the rule (pics.js), when there is one: no gap when there isn't
   pop.innerHTML=`<p class="ct">${x.head}</p>${pic?`<div class="citepic">${pic}</div>`:""}${x.c?`<b>${esc(x.c.title||"")}</b>${String(x.c.summary||"").split("\n").map(l=>`<p>${esc(l)}</p>`).join("")}`:""}${go?`<button type="button">${go}</button>`:""}`;
   popFor=a;pop.hidden=false;const r=a.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
@@ -112,6 +118,7 @@ function sketch(L,sec){try{const s=typeof window.picForCite==="function"&&picFor
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function open(a){const x=info(a);
   if(x.pdf&&window.SOURCE&&SOURCE.cite){hide();SOURCE.cite("oap1",a.dataset.sec,x.c&&x.c.quote);return}
+  if(x.L==="ins"){hide();window.open(LAWS.ins.url,"_blank","noopener");return}   // the Act isn't on this site: Ontario's official copy
   if(x.L==="bylaw"&&window.SOURCE&&SOURCE.official){hide();SOURCE.official("bylaw",a.dataset.sec,a.isConnected?a:null);return}   // task 401: RIBO's by-laws aren't on this site: their official page
   if(window.SOURCE&&SOURCE.law&&SOURCE.law(x.L,a.dataset.sec,a.isConnected?a:null)){hide();return}   // its Laws-tab text, in the side panel
   if(a.isConnected)show(a)}   // the Laws tab has no rule for it: the box stays, with no button
