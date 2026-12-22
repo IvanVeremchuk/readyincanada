@@ -3,7 +3,8 @@
 //   - syntax: node --check on every .js and .mjs file under ribo/, and the inline <script> blocks of the .html pages
 //     compiled as classic scripts (never run);
 //   - JSON: every .json and .webmanifest file under ribo/ parses;
-//   - privacy: no local machine path (a home folder or a temp folder) in any text file the site serves.
+//   - privacy: no local machine path (a home folder or a temp folder) in any text file the site serves;
+//   - drafts (task 472): no file in a drafts/ folder is in git: every file in this branch is published, so working notes were readable by anyone.
 // The word caps, banned-word and glossary checks stay in their regress.mjs blocks: they read what the page renders
 // (render(), missEl(), the glossary built at load), so a source-only copy could give a different verdict.
 import fs from "fs"; import path from "path"; import vm from "vm"; import { execFile } from "child_process"; import { fileURLToPath } from "url";
@@ -38,6 +39,9 @@ export async function staticChecks(root = repo) {
     if (/\.(json|webmanifest)$/i.test(f)) try { JSON.parse(txt); } catch (e) { fails.push(`JSON: ${rel(f)}: ${e.message}`); }
     const lm = txt.match(LOCAL); if (lm) fails.push(`privacy: ${rel(f)} line ${txt.slice(0, lm.index).split("\n").length}: a local path ("${lm[0]}")`);
   }
+  // what git holds is what gets published (a draft only on this disk is not); with no git here, what is on the disk
+  const drafts = await new Promise(res => execFile("git", ["-C", root, "ls-files", "-z"], { maxBuffer: 1e8 }, (err, out) => res(err ? walk(root).map(rel) : out.split("\0"))));
+  const pub = drafts.filter(f => /(^|\/)drafts?\//i.test(f)); if (pub.length) fails.push(`drafts: ${pub.length} file(s) of a drafts folder would be published: ${pub.slice(0, 5).join(", ")}`);
   return { files: files.length, scripts: js.length, fails };
 }
 
