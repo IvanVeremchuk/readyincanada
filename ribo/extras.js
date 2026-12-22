@@ -5,7 +5,10 @@ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ================= lessons: find and open one ================= */
 function lessonEl(n){return [...document.querySelectorAll("#v-course details.lesson")].find(d=>{const h=d.querySelector("summary h3");return h&&h.textContent.trim().startsWith(n+".")})}
-function openLesson(n){location.hash="#course";setTimeout(()=>{const d=lessonEl(n);if(!d)return;d.open=true;d.scrollIntoView({block:"start",behavior:reduced?"auto":"smooth"})},90)}
+// its title lands right below the sticky tabs (scroll-margin in index.html); it glides only inside the Course tab, and the keyboard goes on from there
+function openLesson(n){const here=location.hash==="#course";location.hash="#course";setTimeout(()=>{const d=lessonEl(n);if(!d)return;d.open=true;
+  d.scrollIntoView({block:"start",behavior:reduced||!here?"auto":"smooth"});d.querySelector("summary").focus({preventScroll:true})},90)}
+window.openLesson=openLesson;
 document.addEventListener("click",e=>{const a=e.target.closest("[data-lesson]");if(!a)return;e.preventDefault();openLesson(+a.dataset.lesson)});
 
 /* ================= practice: a custom set from any topic item ================= */
