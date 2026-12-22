@@ -149,7 +149,8 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 .steps li::before{content:counter(st);position:absolute;left:10px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--card);font:700 12px var(--display);display:grid;place-items:center}
 .steps li b{display:block;color:var(--ink);font-size:15px}
 .nope{color:var(--bad);font-weight:600;font-size:14.5px}
-.ogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+/* one form per row (task 425): its picture, its number, then the words in their own column, wide enough for one line. opcf.js draws the pictures */
+.ogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:8px}
 .ogrid > div{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c-auto);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:5px;font-size:14px}
 .ogrid > div > b{font:700 15px var(--display)}
 .ogrid em{font:700 12.5px var(--mono);font-style:normal;background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:1px 5px;margin-right:6px;color:var(--c-auto)}
@@ -1052,8 +1053,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <p class="cap">An <b>endorsement</b> is a change added to the policy. In Ontario auto it is an <b>OPCF</b> (Ontario Policy Change Form): a numbered form that adds, removes or changes cover. Example: OPCF 43 removes the depreciation deduction for a new car.</p>
 <div class="ogrid">
  <div class="o1"><b>Who drives</b><span><em>2</em> named persons drive other cars</span><span><em>28</em> reduce for a named person</span><span><em>28A</em> exclude a driver</span></div>
- <div class="o2"><b>Value of the car</b><span><em>19</em> stated value: old form, not in FSRA's current table</span><span><em>19A</em> agreed value</span><span><em>38</em> agreed limit for electronics</span><span><em>43</em> no depreciation (new car)</span><span><em>40</em> fire deductible</span></div>
- <div class="o3"><b>How it's used</b><span><em>5</em> rent or lease out</span><span><em>16 / 17</em> suspend / reinstate</span><span><em>20</em> rental car after loss</span><span><em>27</em> damage to rentals you drive</span><span><em>27B</em> business version</span></div>
+ <div class="o2"><b>Value of the car</b><span><em>19</em> stated value: old form, not in FSRA's current table</span><span><em>19A</em> agreed value</span><span><em>38</em> agreed limit for electronics</span><span><em>40</em> fire deductible</span><span><em>43</em> no depreciation (new car)</span></div>
+ <div class="o3"><b>How it's used</b><span><em>5</em> rent or lease out</span><span><em>16</em> suspend</span><span><em>17</em> reinstate</span><span><em>20</em> rental car after loss</span><span><em>27</em> damage to rentals you drive</span><span><em>27B</em> business version of 27</span></div>
  <div class="o4"><b>Protection</b><span><em>23A</em> lienholder</span><span><em>39</em> accident waiver: old form, not in FSRA's current table</span><span><em>44R</em> family protection</span><span><em>47R</em> optional accident benefits</span><span><em>48</em> offset tort deductibles</span><span><em>49</em> no DCPD</span></div>
 </div>
 <h4 class="figt">Deadlines and numbers</h4>
@@ -1086,24 +1087,32 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <p class="cap"><b>Rule:</b> no non-earner benefit for the first 4 weeks after the complete inability starts, none before age 18, and none more than 104 weeks after the accident. (SABS s. 12 (3))</p>
       <div data-explainer="non-earner-18"></div>
       <h3>Endorsements (OPCFs) to know by number</h3>
-      <div class="tbl"><table>
+      <div class="tbl"><table class="octbl">
         <thead><tr><th>OPCF</th><th>Purpose</th></tr></thead>
         <tbody>
+          <tr><td>2</td><td>Cover named persons when they drive, rent or lease other cars</td></tr>
           <tr><td>5</td><td>Permission to rent or lease the car to someone else</td></tr>
-          <tr><td>16 / 17</td><td>Suspend coverage (e.g. car stored for winter) / reinstate it</td></tr>
-          <tr><td>19 / 19A</td><td>19A: Agreed Value of Automobiles (a value agreed up front instead of actual cash value). 19 (a stated-value limit) is not in FSRA's current OPCF table (checked Dec 2026).</td></tr>
+          <tr><td>16</td><td>Suspend coverage (e.g. car stored for winter)</td></tr>
+          <tr><td>17</td><td>Reinstate the coverage that 16 suspended</td></tr>
+          <tr><td>19</td><td>Old form: a stated-value limit. Not in FSRA's current OPCF table (checked Dec 2026).</td></tr>
+          <tr><td>19A</td><td>Agreed Value of Automobiles (a value agreed up front instead of actual cash value)</td></tr>
           <tr><td>20</td><td>Coverage for Transportation Replacement (rental car after a covered loss)</td></tr>
           <tr><td>23A</td><td>Lienholder Protection, protecting the lender's interest</td></tr>
           <tr><td>27</td><td>Liability for damage to non-owned automobiles (rentals, borrowed cars)</td></tr>
-          <tr><td>28 / 28A</td><td>Reduce coverage for a named person / exclude a named driver: if that driver drives anyway, no coverage at all (not even for passengers), except the Accident Benefits the law requires</td></tr>
-          <tr><td>39</td><td>Accident waiver (first at-fault accident doesn't raise the rate). Not in FSRA's current OPCF table (checked Dec 2026).</td></tr>
+          <tr><td>27B</td><td>Business version of 27: non-owned vehicles in the business's care, custody or control</td></tr>
+          <tr><td>28</td><td>Reduce coverage for a named person</td></tr>
+          <tr><td>28A</td><td>Exclude a named driver: if that driver drives anyway, no coverage at all (not even for passengers), except the Accident Benefits the law requires</td></tr>
+          <tr><td>38</td><td>Agreed Limit for Automobile Electronic Accessories and Equipment</td></tr>
+          <tr><td>39</td><td>Old form: accident waiver (first at-fault accident doesn't raise the rate). Not in FSRA's current OPCF table (checked Dec 2026).</td></tr>
           <tr><td>40</td><td>Fire Deductible</td></tr>
           <tr><td>43 / 43A</td><td>Removing depreciation deduction (new car replaced or paid at new value)</td></tr>
           <tr><td>44R</td><td>Family Protection. Injury or death: adds money when the at-fault driver has too little insurance, none, or is never found, up to your own 44R limit</td></tr>
           <tr><td>47R</td><td>Optional accident benefits endorsement (new with the 2026 reform)</td></tr>
+          <tr><td>48</td><td>Offset tort deductibles</td></tr>
           <tr><td>49</td><td>Agreement Not to Recover, the DCPD opt-out</td></tr>
         </tbody>
       </table></div>
+      <p data-ocsave></p>
       <ul>
         <li><b>Fault Determination Rules</b> (R.R.O. 1990, Reg. 668) set fault from diagrams, not from what drivers say. Hitting the car in front from behind, in the same lane (a rear-end) = 100% at fault. Chain reactions and lane changes have their own rules.</li>
         <li><b>DCPD math</b>: three small sums. Damage × your not-at-fault % ÷ 100. Deductible × that same % ÷ 100. First result − second result = payment (OAP 1, 6.4.2). The at-fault part is paid only under Collision or All Perils, minus its deductible at your at-fault % (7.3).</li>

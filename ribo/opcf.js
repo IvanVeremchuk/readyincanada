@@ -48,14 +48,17 @@ const BY={};D.forEach(r=>{BY[r[0]]={n:r[0],fsra:r[1],name:r[2],does:r[3],sell:r[
 
 /* ---------- small pictures: a car with a symbol ---------- */
 const CAR=`<g class="oc-car"><path d="M14 50 L20 36 Q23 30 30 30 L62 30 Q69 30 73 36 L82 50 Q90 51 90 58 L90 62 L8 62 L8 58 Q8 51 14 50Z"/><rect x="26" y="35" width="18" height="12" rx="2" class="oc-win"/><rect x="48" y="35" width="20" height="12" rx="2" class="oc-win"/><circle cx="26" cy="63" r="7" class="oc-tyre"/><circle cx="72" cy="63" r="7" class="oc-tyre"/></g>`;
+const DOL=(x,y)=>`<path transform="translate(${x} ${y})" d="M4 -3.4Q3 -5.2 0 -5.2Q-4 -5.2 -4 -2.6Q-4 0 0 0Q4 0 4 2.6Q4 5.2 0 5.2Q-3 5.2 -4 3.4M0 -7.4V7.4" class="oc-g"/>`;
 const SYM={
+ radio:`<rect x="91" y="12" width="32" height="21" rx="4" class="oc-s"/><circle cx="101" cy="22.5" r="4.5" class="oc-s"/><path d="M112 19H118M112 26H118" class="oc-s"/>`,
+ offset:`<path d="M96 9V35M90 29L96 35L102 29" class="oc-s"/>${DOL(114,22)}`,
  wheel:`<circle cx="104" cy="24" r="14" class="oc-s"/><circle cx="104" cy="24" r="4" class="oc-sf"/><path d="M104 10V20M92 30l9-4M116 30l-9-4" class="oc-s"/>`,
  key:`<circle cx="98" cy="22" r="7" class="oc-s"/><path d="M105 22H122M116 22V29M121 22V27" class="oc-s"/>`,
  pause:`<rect x="94" y="10" width="7" height="26" rx="2" class="oc-sf"/><rect x="107" y="10" width="7" height="26" rx="2" class="oc-sf"/>`,
  play:`<path d="M96 9L120 23L96 37Z" class="oc-sf"/>`,
- tag:`<path d="M92 12H112L122 22L112 32H92Z" class="oc-s"/><text x="101" y="27" class="oc-t">$</text>`,
+ tag:`<path d="M92 12H112L122 22L112 32H92Z" class="oc-s"/>${DOL(105,22)}`,
  tagok:`<path d="M92 12H112L122 22L112 32H92Z" class="oc-s"/><path d="M96 22L101 27L110 17" class="oc-s"/>`,
- rental:`<rect x="92" y="10" width="30" height="22" rx="4" class="oc-s"/><text x="98" y="26" class="oc-t">R</text><path d="M106 32V40" class="oc-s"/>`,
+ rental:`<rect x="92" y="10" width="30" height="22" rx="4" class="oc-s"/><path d="M104 26V16H108Q111 16 111 18.7Q111 21.4 108 21.4H104M107.5 21.4L111 26" class="oc-g"/><path d="M106 32V40" class="oc-s"/>`,
  rental2:`<path d="M94 14H120M114 8L120 14L114 20M120 30H94M100 24L94 30L100 36" class="oc-s"/>`,
  bank:`<path d="M92 18L107 8L122 18Z" class="oc-sf"/><path d="M96 20V32M103 20V32M111 20V32M118 20V32M92 34H122" class="oc-s"/>`,
  brief:`<rect x="92" y="14" width="30" height="20" rx="3" class="oc-s"/><path d="M101 14V9H113V14M92 22H122" class="oc-s"/>`,
@@ -66,29 +69,52 @@ const SYM={
  sparkle:`<path d="M106 6L109 19L122 22L109 25L106 38L103 25L90 22L103 19Z" class="oc-sf"/>`,
  shield:`<path d="M107 6L122 12V22Q122 33 107 39Q92 33 92 22V12Z" class="oc-s"/><path d="M100 22L105 28L115 16" class="oc-s"/>`,
  plus:`<rect x="92" y="8" width="30" height="30" rx="6" class="oc-s"/><path d="M107 14V32M98 23H116" class="oc-s"/>`,
- nodcpd:`<circle cx="107" cy="22" r="14" class="oc-s"/><text x="98" y="27" class="oc-t oc-ts">$</text><path d="M97 12L117 32" class="oc-x"/>`
+ nodcpd:`<circle cx="107" cy="22" r="14" class="oc-s"/>${DOL(107,22)}<path d="M97 12L117 32" class="oc-x"/>`
 };
+/* 38 and 48 have no card (FSRA titles only), but each has a picture */
+const PIC={38:"radio",48:"offset"};D.forEach(r=>{PIC[r[0]]=r[6]});
+const icon=n=>PIC[n]?`<svg class="ocpic ocicon" viewBox="6 4 120 68" aria-hidden="true">${CAR}${SYM[PIC[n]]}</svg>`:"";
+/* task 425: every row of the four groups (lesson 3's card; #night, the side panel and the questions show copies of it) and of the course's
+   table gets its form's picture, the one on the form's card, so a row and its card are easy to match */
+function rows(root){root.querySelectorAll(".ogrid span>em").forEach(em=>{const sp=em.parentNode;if(!sp.querySelector(".ocicon"))sp.insertAdjacentHTML("afterbegin",icon(em.textContent.split("/")[0].trim()))});
+  root.querySelectorAll("table.octbl tbody td:first-child").forEach(td=>{if(td.querySelector(".ocicon"))return;const n=td.textContent.trim();const ns=n.split("/").map(x=>x.trim());td.innerHTML=`<div class="ocno">${icon(ns[0])}<div>${ns.map(x=>`<em>${esc(x)}</em>`).join(" ")}</div></div>`})}
+/* the phone picture of all the forms: made from the four groups by tools/opcf-picture.mjs; "made" is what it was made from (a check compares) */
+const PHONE={file:"docs/opcf-forms-phone.png",made:"1bfqm55"};
+const save=()=>`<a class="ocsave" href="${PHONE.file}" download="opcf-forms.png" data-noabbr>Save all the forms as a phone picture</a>`;
+const plain=e=>{const c=e.cloneNode(true);c.querySelectorAll(".abx,em,svg").forEach(x=>x.remove());return c.textContent.replace(/\s+/g," ").trim()};
+const groups=()=>[...document.querySelectorAll("#v-course .ogrid>div")].map(d=>({name:plain(d.querySelector(":scope>b")),rows:[...d.querySelectorAll(":scope>span")].map(s=>{const n=s.querySelector("em").textContent.trim();return {n,words:plain(s),icon:icon(n)}})}));
+const sum=()=>{let h=5381;for(const c of JSON.stringify(groups()))h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
 function pic(k,n){return `<svg class="ocpic" viewBox="0 0 130 74" role="img" aria-label="Picture for OPCF ${esc(n)}">${CAR}${SYM[k]||""}</svg>`}
 
 const css=`
 .occ{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr 96px;gap:4px 12px;align-items:start}
 .occ .ocn{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.occ .ocn b{font:800 18px var(--mono);color:var(--accent)} .occ .ocn span{font:700 17px var(--display)}
+.occ .ocn b{font:800 16px var(--mono);color:var(--c-auto);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:2px 7px;align-self:center} .occ .ocn span{font:700 17px var(--display)}
 .occ .ocbody{display:flex;flex-direction:column;gap:6px;min-width:0}
 .occ .ocdoes{font-size:16px;line-height:1.45;margin:0} .occ .ocsell{font-size:15px;margin:0} .occ .ocsell b{color:var(--muted);font-weight:700}
 .occ .ocfsra{font-size:13px;color:var(--muted);margin:0}
 .ocpic{width:96px;height:auto;display:block}
-.ocpic .oc-car path{fill:color-mix(in srgb,var(--accent) 22%,var(--card));stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.ocpic .oc-car path{fill:color-mix(in srgb,var(--c-auto) 18%,var(--card));stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
 .ocpic .oc-win{fill:var(--paper);stroke:var(--ink);stroke-width:1.5} .ocpic .oc-tyre{fill:var(--ink)}
-.ocpic .oc-s{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.ocpic .oc-sf{fill:var(--accent);stroke:none} .ocpic .oc-x{stroke:var(--bad,#c0392b);stroke-width:3.5;stroke-linecap:round}
-.ocpic .oc-t{font:800 15px var(--mono);fill:var(--accent)}
+.ocpic .oc-g{fill:none;stroke:var(--c-auto);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ocpic .oc-s{fill:none;stroke:var(--c-auto);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ocpic .oc-sf{fill:var(--c-auto);stroke:none} .ocpic .oc-x{stroke:var(--bad,#c0392b);stroke-width:3.5;stroke-linecap:round}
 .ocmini{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
-.ocmini .ocpic{width:64px;flex:0 0 64px} .ocmini p{margin:0;font-size:15px;line-height:1.4} .ocmini b{font-family:var(--mono);color:var(--accent)}
+.ocmini .ocpic{width:64px;flex:0 0 64px} .ocmini p{margin:0;font-size:15px;line-height:1.4} .ocmini b{font-family:var(--mono);color:var(--c-auto)}
 .ocmini button{margin-left:auto;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:600 14px var(--body,inherit);cursor:pointer;flex:0 0 auto}
 .ocjump{display:flex;flex-wrap:wrap;gap:6px} .ocjump button{min-height:40px;min-width:48px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:700 14px var(--mono);cursor:pointer}
+.ogrid>div>span{position:relative;display:block;padding:8px 0 8px 94px;min-height:36px;line-height:1.4;text-wrap:pretty}
+.ogrid .ocicon,.ogrid>div>span>em{position:absolute;top:50%;transform:translateY(-50%)} .ogrid .ocicon{left:0;width:44px}
+.ogrid>div>span>em{left:47px;min-width:40px;margin:0;text-align:center;line-height:1.4}
+@media (max-width:640px){.ogrid>div{padding:10px 8px} #v-course .ogrid{margin:0 -8px}}
+.ocno{display:flex;align-items:center;gap:4px} .ocno>div{display:flex;flex-direction:column;gap:3px} .ocno .ocicon{width:44px;flex:none}
+.ocno em{font:700 12.5px/1.4 var(--mono);min-width:40px;text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--c-auto)}
+table.octbl td{vertical-align:middle} table.octbl th:first-child{width:104px}
+@media (max-width:640px){.ocno{flex-direction:column;align-items:flex-start;gap:2px} table.octbl th:first-child{width:60px}}
+.ocsave{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font:700 15px var(--body,inherit)}
 .occompact{margin:4px 0 2px} .occompact .ogrid>div{font-size:14.5px}
-.occompact .ocrow{cursor:pointer;border-radius:8px;padding:4px 6px;margin:0 -6px;min-height:32px;outline:2px solid transparent;outline-offset:0}
+.occompact .ogrid>div>span{min-height:44px;padding-top:12px;padding-bottom:12px}
+.occompact .ogrid>div>.ocrow{cursor:pointer;border-radius:8px;outline:2px solid transparent;outline-offset:0}
 .occompact .ocrow:hover{background:color-mix(in srgb,var(--c-auto) 10%,transparent)}
 .occompact .ocrow:focus-visible{outline-color:var(--c-auto);background:color-mix(in srgb,var(--c-auto) 10%,transparent)}
 .ocback{display:block;min-height:44px;margin:10px 0 6px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--accent);font:700 15px var(--body,inherit);cursor:pointer;scroll-margin-top:8px}
@@ -139,10 +165,11 @@ document.addEventListener("click",e=>{const row=e.target.closest(".ocrow");if(!r
   shown=null;openCard(row)});
 document.addEventListener("keydown",e=>{const row=e.target.closest&&e.target.closest(".ocrow");if(row&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openCard(row)}});
 function list(){const top=compact();let h=`<p class="sidenote">An OPCF (Ontario Policy Change Form) is an endorsement: a change form added to the auto policy (OAP 1). It adds, removes or changes coverage. These are the ones the exam uses.</p>
-${top?top+`<p class="sidenote">Point at a form, or tap it once, for a preview; click or tap again for its card below.</p>`:`<div class="ocjump" aria-label="Jump to an OPCF">${D.map(r=>`<button type="button" data-ocjump="${r[0]}">${r[0]}</button>`).join("")}</div>`}`;
+${top?top+`<p class="sidenote">Point at a form, or tap it once, for a preview; click or tap again for its card below.</p>`+save():`<div class="ocjump" aria-label="Jump to an OPCF">${D.map(r=>`<button type="button" data-ocjump="${r[0]}">${r[0]}</button>`).join("")}</div>`}`;
   Object.entries(GROUPS).forEach(([g,t])=>{h+=`<h3 class="ocgrp">${esc(t)}</h3>`+D.filter(r=>r[5]===g).map(r=>card(r[0])).join("")});return h}
 const nums=t=>[...new Set((String(t).match(/OPCF\s?\d{1,2}[A-Z]?(?:\s?(?:\/|and|or|to|,)\s?\d{1,2}[A-Z]?)*/g)||[]).flatMap(m=>m.replace(/^OPCF\s?/,"").match(/\d{1,2}[A-Z]?/g)||[]))].filter(n=>BY[n]);
 
+rows(document);document.querySelectorAll("[data-ocsave]").forEach(p=>{p.innerHTML=save()});
 document.addEventListener("click",e=>{const j=e.target.closest("[data-ocjump]");if(j){const c=document.getElementById("oc-"+j.dataset.ocjump);if(c){c.scrollIntoView({block:"start"});c.setAttribute("tabindex","-1");c.focus({preventScroll:true})}return}
   const b=e.target.closest("[data-opcf]");if(b&&window.SIDE){SIDE.term("OPCF "+b.dataset.opcf,"Ontario Policy Change Form",b)}});
 
@@ -184,5 +211,5 @@ if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){_
 /* task 410: one tap to the four-groups card: Today's "OPCFs in four groups" link, and the first search result for "OPCF" */
 document.addEventListener("click",e=>{const a=e.target.closest("[data-opcf4]");if(a&&window.SIDE){e.preventDefault();SIDE.opcf(a)}});
 if(typeof SEARCH!=="undefined")SEARCH.unshift({k:"OPCF",t:"OPCFs in four groups",a:"The course's endorsements on one card: who drives, value of the car, how it's used, protection",pin:/^(opcfs?|opcfs? in four groups|endorsements?|endorsements? opcfs?)$/,go:()=>window.SIDE&&SIDE.opcf(document.getElementById("q"))});
-window.OPCFREF={card,mini,list,at,nums,pic:(n)=>{const o=BY[n];return o?pic(o.pic,o.n):""},get:n=>BY[n],all:D.map(r=>r[0])};
+window.OPCFREF={icon,groups,sum,phone:PHONE,card,mini,list,at,nums,pic:(n)=>{const o=BY[n];return o?pic(o.pic,o.n):""},get:n=>BY[n],all:D.map(r=>r[0])};
 })();

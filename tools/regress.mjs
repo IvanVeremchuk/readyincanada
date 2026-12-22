@@ -5556,6 +5556,30 @@ const FEATURES = {
     console.log(`      ${on.filter(x => x.cm).length} claims-made and ${on.filter(x => !x.cm).length} occurrence pictures`);
   },
 
+  // task 425: the four groups and the course's OPCF table list the same forms, each with the icon of its card; a number and its words never share
+  // a column, and the short names stay on one line; the phone picture is there and was made from today's four groups
+  "OPCF forms: one row each, with its card's icon, the same in the four groups and the table; a phone picture (task 425)": async (p, s, bad) => {
+    const look = sel => p.evaluate(sel => { const g = document.querySelector(sel); if (!g) return null; const R = e => e.getBoundingClientRect(), b = R(g);
+      return { over: Math.round(b.right - document.documentElement.clientWidth), rows: [...g.querySelectorAll(":scope>div>span")].map(sp => { const em = sp.querySelector("em"), ic = sp.querySelector(".ocicon"), rg = document.createRange(); rg.setStartAfter(em); rg.setEndAfter(sp.lastChild);
+        const w = [...rg.getClientRects()].filter(x => x.width > 1), e = R(em), i = ic && R(ic); return { n: em.textContent.trim(), t: OPCFREF.groups().flatMap(x => x.rows).find(x => x.n === em.textContent.trim())?.words || "", icon: ic ? ic.innerHTML : "", iw: i ? Math.round(i.width) : 0, spelled: !!sp.querySelector(".abx"),
+          bad: !i || i.right > e.left + 1 || w.some(x => x.left < e.right || x.right > R(sp.parentNode).right + 1), lines: new Set(w.map(x => Math.round(x.bottom / 8))).size, h: Math.round(R(sp).height) }; }) }; }, sel);
+    const test = (n, r) => { if (!r) return bad(n + ": no four groups"); if (r.rows.length !== 20) bad(`${n}: ${r.rows.length} rows, want 20`); if (r.over > 0) bad(`${n}: ${r.over}px off the screen`);
+      for (const x of r.rows) { if (x.bad || x.iw < 40) bad(`${n}: ${x.n} runs into its icon, number or edge: ` + JSON.stringify([x.iw, x.lines])); if (!/old form/.test(x.t) && !x.spelled && x.h > 46)   // #night spells short names out
+          bad(`${n}: ${x.n} "${x.t}" wraps (${x.h}px)`); } };
+    for (const v of isPhone(s) ? [p.viewportSize()] : [{ width: 1280, height: 900 }, { width: 1440, height: 900 }]) { await p.setViewportSize(v); await go(p, "#course");
+      await p.evaluate(() => { const e = document.querySelector("#v-course .ogrid"); openUp(e); e.scrollIntoView(); }); await W(200); const c = await look("#v-course .ogrid"); test(`Course ${v.width}`, c);
+      await p.evaluate(() => openUp(document.querySelector("table.octbl"))); await W(300);   // on a phone one section of a lesson is open at a time
+      const t = await p.evaluate(() => [...document.querySelectorAll("table.octbl tbody tr")].map(tr => { const td = tr.cells[0], a = td.querySelector(".ocicon"), e = td.querySelector("em"), r = td.getBoundingClientRect(); return { old: /^Old form/.test(tr.cells[1].textContent.trim()), n: [...td.querySelectorAll("em")].map(x => x.textContent.trim()).join(" / "), icon: a ? a.innerHTML : "", out: !e || [...td.querySelectorAll("em")].some(x => x.getBoundingClientRect().right > r.right + 1), w: Math.round(tr.cells[1].clientWidth), wide: tr.closest(".tbl").scrollWidth > tr.closest(".tbl").clientWidth + 1 }; }));
+      const num = n => n.split("/")[0].trim(), key = l => l.map(x => num(x.n)).sort().join(); if (key(t) !== key(c.rows)) bad(`the table lists ${key(t)}, the four groups ${key(c.rows)}`);
+      for (const x of t) { const g = c.rows.find(y => y.n === num(x.n)); if (x.old !== /^(19|39)$/.test(x.n)) bad(`table ${x.n}: "Old form" ${x.old ? "on a current form" : "missing"}`); if (x.out || x.wide || x.w < 200) bad(`table ${x.n}: ` + JSON.stringify([x.out, x.wide, x.w])); if (g && x.icon !== g.icon) bad(`table ${x.n}: another icon than in the four groups`); }
+      await p.evaluate(() => SIDE.opcf()); await W(500); test(`panel ${v.width}`, await look("#side .occompact .ogrid"));
+      const cards = await p.evaluate(() => [...document.querySelectorAll("#side .occ")].map(c => [c.id.slice(3), c.querySelector(".ocpic").innerHTML])); for (const [n, h] of cards) if ((c.rows.find(y => y.n === n) || {}).icon !== h) bad(`card ${n}: another picture than its row`); if (cards.length < 18) bad(`${cards.length} cards`);
+      await p.evaluate(() => SIDE.close()); }
+    await go(p, "#night"); await settle(p, 4000, () => !!document.querySelector("#v-night .nopcf .ogrid")); test("#night", await look("#v-night .nopcf .ogrid"));
+    const f = await p.evaluate(async () => { const a = document.querySelector("#v-course .ocsave"), r = a && await fetch(a.href), im = new Image(); if (r) { im.src = URL.createObjectURL(await r.blob()); await im.decode().catch(() => {}); } SIDE.opcf(); await new Promise(z => setTimeout(z, 300)); const n = document.querySelectorAll("#side .ocsave").length; SIDE.close();
+      return { a: !!a, dl: a && a.download, ok: r && r.ok, w: im.naturalWidth, h: im.naturalHeight, made: OPCFREF.phone.made, sum: OPCFREF.sum(), n }; });
+    if (!f.a || !f.dl || !f.ok || f.w !== 1170 || f.h < 3000 || f.n !== 1) bad("the phone picture: " + JSON.stringify(f)); if (f.made !== f.sum) bad(`the phone picture is older than the four groups (${f.made}, now ${f.sum}): run tools/opcf-picture.mjs`);
+  },
   // review of Dec 22, 1: beside Share, ← →, ☆ and Close a phone (and a narrow panel) left the title about 80px, less than most terms
   "Side panel: the whole title shows, beside or above its buttons (review 1)": async (p, s, bad) => {
     // on a desktop the panel is narrower in a smaller window, so both sizes
