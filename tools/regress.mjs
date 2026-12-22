@@ -597,7 +597,7 @@ const FEATURES = {
     let e = await p.evaluate(() => ({ eb: $("#quiz .eyebrow").textContent, b: [...document.querySelectorAll("#quiz .rowbtns .btn")].map(x => x.textContent + (x.classList.contains("ghost") ? "~" : "")),
       p: $("#quiz .qcard p").textContent, n: document.querySelectorAll("#quiz details.rmiss details.miss").length, open: document.querySelector("#quiz details.rmiss").open }));
     if (e.b[0] !== "Redo the 3 I got wrong" || e.b[1] !== "Next round~") bad("round end buttons: " + e.b.join(" | "));
-    if (e.n !== 3 || e.open) bad(`folded miss list: ${e.n} items, open ${e.open}`);
+    if (e.n !== 3 || !e.open) bad(`miss list (task 423: starts open): ${e.n} items, open ${e.open}`);
     if (!/^Below the 75% pass mark\. Missed: \d+ \w+/.test(e.p) || /matching lesson/.test(e.p)) bad(`mixed round text: '${e.p}'`);
     await tap(p, s, "#redoRound"); await W(400);
     const r = await p.evaluate(() => ({ topic, n: deck.length, sel: $("#topicSel").selectedOptions[0].text, top: Math.round($("#quiz .qcard").getBoundingClientRect().top) }));
@@ -4851,6 +4851,7 @@ const FEATURES = {
       const li = e.closest("li"); e.querySelector(".eotwo").click(); return { small, out: [...e.querySelectorAll("svg,.spx")].some(x => x.getBoundingClientRect().right > b.right + 1), wide: document.documentElement.scrollWidth > innerWidth + 1, row: li.previousElementSibling.getAttribute("aria-expanded"), noread: li.hasAttribute("data-noread") }; });
     if (look.small < 12 || look.out || look.wide || look.row === "true" || !look.noread) bad("looks: " + JSON.stringify(look));
     for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme }); await W(100);
+      await settle(p, 3000, () => document.querySelector("#v-night .eop").getAnimations({ subtree: true }).every(a => a.playState !== "running"));   // the boxes fade to the new colours: measure the end
       const c = await p.evaluate(() => { const lum = c => { const m = c.match(/[\d.]+/g).map(Number), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); }, r = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05), e = document.querySelector("#v-night .eop"), cs = x => getComputedStyle(e.querySelector(x));
         return [r(cs(".eoeo").color, cs(".eoeo").backgroundColor), r(cs(".eofi").color, cs(".eofi").backgroundColor), r(cs(".eofcup + .eow").fill, cs(".eofcup").fill), r(cs(".p1").fill, cs(".f1").fill), r(cs(".eot").fill, getComputedStyle(e).backgroundColor)].map(x => Math.round(x * 10) / 10); });
       if (c.some(x => x < 4.5)) bad(`${scheme} contrast: ${c}`); }
@@ -5514,6 +5515,87 @@ const FEATURES = {
       if (two !== x.cm) bad(`${x.id}: two tests ${two ? "shown on an occurrence question" : "missing"}`);
       if (x.cm && !(/2024/.test(all) && /[Nn]ot covered/.test(x.t[x.t.length - 1]) && /2021/.test(x.t[x.t.length - 1]))) bad(`${x.id}: no covered (2024) and not covered (2021) example, not covered last`); }
     console.log(`      ${on.filter(x => x.cm).length} claims-made and ${on.filter(x => !x.cm).length} occurrence pictures`);
+  },
+
+  // review of Dec 22, 1: beside Share, ← →, ☆ and Close a phone (and a narrow panel) left the title about 80px, less than most terms
+  "Side panel: the whole title shows, beside or above its buttons (review 1)": async (p, s, bad) => {
+    // on a desktop the panel is narrower in a smaller window, so both sizes
+    for (const v of isPhone(s) ? [p.viewportSize()] : [{ width: 1280, height: 900 }, { width: 1440, height: 900 }]) { await p.setViewportSize(v); await go(p, "#course"); let first = true;
+    for (const w of ["Deductible", "Subrogation", "Comprehensive", "Endorsement", "Statutory Accident Benefits Schedule"]) {
+      await p.evaluate(w => SIDE.term(w, (GLOSSARY.find(w) || {}).meaning || "x"), w); await W(first ? 500 : 60); first = false;   // the panel slides in
+      const r = await p.evaluate(w => { const h = document.getElementById("sideT"), rg = document.createRange(); rg.selectNodeContents(h);
+        const t = [...rg.getClientRects()], b = h.getBoundingClientRect(), btn = [...document.querySelectorAll("#side .sidehead button")].map(x => x.getBoundingClientRect());
+        return { t: h.textContent, over: Math.round(Math.max(...t.map(x => x.right)) - b.right), hit: t.some(x => btn.some(y => x.left < y.right - 1 && x.right > y.left + 1 && x.top < y.bottom - 1 && x.bottom > y.top + 1)), lines: Math.round(b.height / 24), w: Math.round(b.width), out: btn.filter(y => y.right > innerWidth + 1 || y.width < 30).length }; }, w);
+      if (r.over > 0 || r.hit || r.lines > 2 || r.out) bad(`${v.width} px, "${r.t}": ` + JSON.stringify(r));
+    } }
+  },
+  // review 2: a shared question must leave the receiver's own unfinished round, stats, day log, best score and ticks alone, also when it is answered
+  "Share: opening and answering a shared question changes nothing the reader has saved (review 2)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const own = await p.evaluate(() => { topic = "auto"; roundSize = 10; setMode("practice"); buildFilters(); start(); best.auto = 62; best.weak10 = 40; store.set("ribo-best", best);
+      for (let k = 0; k < 3; k++) { const q = deck[i]; document.querySelector(`#quiz .opt[data-oi="${q.a}"]`).click(); document.getElementById("next").click(); }
+      return { n: deck.length, i, id: deck[i].id, q: Q.find(x => x.d === "hab").id }; });
+    if (own.i !== 3) return bad("setup: " + JSON.stringify(own));
+    const KEYS = ["ribo-round-run", "ribo-best", "ribo-stats", "ribo-log", "ribo-lastread"], snap = () => p.evaluate(K => K.map(k => localStorage.getItem(k)), KEYS), same = (a, b, when) => a.forEach((x, k) => { if (x !== b[k]) bad(`${when}: ${KEYS[k]} changed`); });
+    const base = p.url().split("#")[0], link = base + "#s=" + await p.evaluate(q => SHARE.enc({ v: 1, tab: "practice", q, t: "weak10" }), own.q), a = await snap();
+    await p.goto("about:blank"); await p.goto(link); await W(2000);
+    if (!(await p.evaluate(q => deck.length === 1 && deck[0].id === q, own.q))) return bad("the shared question didn't open");
+    same(a, await snap(), "opening the link");
+    const clock = () => p.evaluate(() => { const f = store.get("ribo-focus-run", {}); return JSON.stringify([f.run, f.left]); }), ck = await clock(); if (/^\[true/.test(ck)) bad("the reader's own round keeps its clock running behind the shared question");
+    await p.evaluate(() => document.querySelector(`#quiz .opt[data-oi="${deck[0].a}"]`).setAttribute("data-r2", "")); await tap(p, s, "#quiz .opt[data-r2]"); await W(300);
+    same(a, await snap(), "answering it"); await tap(p, s, "#next"); await W(300); same(a, await snap(), "its end card"); if (await clock() !== ck) bad("the round's clock moved: " + ck + " to " + await clock());
+    const end = await p.textContent("#quiz"); if (/Exam-ready|100%/.test(end) || !/doesn't count in your progress/.test(end)) bad("end card: " + end.slice(0, 160));
+    if (!(await p.$("#sharedBack"))) return bad("no way back to the reader's own round");
+    await tap(p, s, "#sharedBack"); await W(300);
+    const b = await p.evaluate(() => ({ n: deck.length, i, id: deck[i].id, topic })); if (b.n !== own.n || b.i !== 3 || b.id !== own.id || b.topic !== "auto") bad("back to the round: " + JSON.stringify(b));
+  },
+  // review 3: a tick made weeks before the exam is not the last read; on exam morning the plan still shows the day before's ticks
+  "Today, one day to go: only what was done that day counts as done (review 3)": async (p, s, bad) => {
+    await go(p, "#plan");
+    const r = await p.evaluate(() => { const at = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; }, z = n => String(n).padStart(2, "0"), ymd = d => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+      const set = (exam, when) => { const v = ymd(at(exam)), t = when === 0 ? Date.now() : +at(when); store.set("ribo-examdate", v); $("#examDate").value = v; store.set("ribo-lastread", { [v]: { night: t, q10: t, list: t } }); const d = log.days[today()]; if (d) d.r = []; renderToday();
+        return [document.querySelectorAll("#today ol.final>li.fdone").length, /All done/.test($("#today").textContent), ["night", "q10", "list"].filter(k => LASTREAD.done(k)).length].join(); };
+      return { old: set(1, -28), yesterday: set(1, -1), now: set(1, 0), morning: set(0, -1) }; });
+    if (r.old !== "0,false,0" || r.yesterday !== "0,false,0") bad("ticks from an earlier day still count: " + JSON.stringify(r));
+    if (r.now !== "3,true,3" || r.morning.split(",")[2] !== "3") bad("ticks of the day don't count: " + JSON.stringify(r));
+  },
+  // review 4: the button says "no progress, answers or name", so no filter (My mistakes), no mock, no heading that counts days or misses
+  "Share: the link carries no filter, mock, days left or number wrong (review 4)": async (p, s, bad) => {
+    await go(p, "#plan");
+    await p.evaluate(() => { const d = new Date(Date.now() + 864e5), z = n => String(n).padStart(2, "0"), v = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; store.set("ribo-examdate", v); $("#examDate").value = v; renderToday(); $("#today").scrollIntoView(); }); await W(200);
+    const seen = [["Today", await p.evaluate(() => SHARE.state())]];
+    await go(p, "#practice"); await p.evaluate(() => { topic = "review"; setMode("practice"); deck = Q.slice(0, 3); i = 0; render(); }); seen.push(["My mistakes", await p.evaluate(() => SHARE.state())]);
+    if (!seen[1][1].q) bad("the question itself is missing from the link");
+    await p.evaluate(() => { setMode("mock"); }); await W(200); const m = await p.evaluate(() => SHARE.state()); seen.push(["mock start page", m]); if (m.q) bad("the mock start page shares a hidden Practice question");
+    await go(p, "#progress"); seen.push(["Progress", await p.evaluate(() => SHARE.state())]);
+    for (const [n, o] of seen) { const k = Object.keys(o).filter(k => !["v", "tab", "q", "p"].includes(k)); if (k.length || /review|exam|wrong|\bday/i.test(JSON.stringify(o))) bad(`${n}: ${JSON.stringify(o)}`); }
+  },
+  // review 5 and 6: a heading in a closed lesson, or on a page that loads late, is opened and shown; one OPCF card is shared as that card;
+  // landing on a page's end by a link is not reading it; "Link copied" shows above the panel
+  "Share: a link opens its closed lesson and its OPCF card; the message shows over the panel (review 5, 6)": async (p, s, bad) => {
+    await go(p, "#course"); const base = p.url().split("#")[0];
+    const open = async o => { const l = base + "#s=" + await p.evaluate(o => SHARE.enc({ v: 1, ...o }), o); await p.goto("about:blank"); await p.goto(l); await W(2500); };
+    const h = await p.evaluate(() => [...document.querySelectorAll("#v-course details:not([open]) h4.figt")].find(x => /Occurrence vs claims-made/.test(x.textContent)).textContent.replace(/\s+/g, " ").trim());
+    await open({ tab: "course", h });
+    const c = await p.evaluate(h => { const x = [...document.querySelectorAll("#v-course h4.figt")].find(x => x.textContent.replace(/\s+/g, " ").trim() === h), r = x.getBoundingClientRect(), nb = document.querySelector("nav.tabs").getBoundingClientRect().bottom; return { h: r.height, top: Math.round(r.top), nb: Math.round(nb), vh: innerHeight }; }, h);
+    if (!c.h || c.top < c.nb - 2 || c.top > c.vh * 0.6) bad(`"${h}" in a closed lesson: ` + JSON.stringify(c));
+    const nh = await p.evaluate(async () => { await NIGHT.load(); store.set("ribo-lastread", {}); return [...document.querySelectorAll("#v-night .nbody h2")].pop().textContent.replace(/\s+/g, " ").trim(); });
+    await open({ tab: "night", h: nh }); await W(800);
+    const n = await p.evaluate(h => { const x = [...document.querySelectorAll("#v-night .nbody h2")].find(x => x.textContent.replace(/\s+/g, " ").trim() === h); return { top: x ? Math.round(x.getBoundingClientRect().top) : null, vh: innerHeight, read: localStorage.getItem("ribo-lastread") }; }, nh);
+    if (n.top === null || n.top < 0 || n.top > n.vh) bad(`night page heading "${nh}": ` + JSON.stringify(n)); if (/"night"/.test(n.read || "")) bad("opening a link marked the night page as read");
+    await p.evaluate(() => SIDE.open("opcf", { oc: "44R" })); await W(300); const o = await p.evaluate(() => SHARE.state()); if (!o.p || o.p.oc !== "44R") bad("the open OPCF card isn't in the link: " + JSON.stringify(o));
+    await open({ tab: "course", p: { tab: "opcf", oc: "44R" } }); const t = await p.textContent("#sideT"); if (t !== "OPCF 44R") bad("the shared card opened " + t);
+    await p.evaluate(() => { try { navigator.share = undefined; } catch (e) {} }); await tap(p, s, "#side .sharebtn"); await W(300);
+    const m = await p.evaluate(() => { const m = document.querySelector(".sharemsg"); if (!m || m.hidden) return "none"; const r = m.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + 8); return m.contains(e) ? "" : "covered by " + (e && (e.className || e.id)); });
+    if (m) bad("the message after Share: " + m);
+  },
+  // review 7: ☆ on the empty Terms tab acted on the view before it and unpinned it
+  "Side panel pins: the empty Terms tab has nothing to pin (review 7)": async (p, s, bad) => {
+    await go(p, "#course"); await p.evaluate(() => { getSelection().removeAllRanges(); SIDE.opcf(); }); await W(200);
+    const n = await p.evaluate(() => SIDE.pins().length); await tap(p, s, '#side [data-stab="term"]'); await W(200);
+    const r = await p.evaluate(() => { const b = document.querySelector("#side .sidepin"); b.click(); return { head: document.getElementById("sideT").textContent, dis: b.disabled, n: SIDE.pins().length }; });
+    if (r.head !== "Terms" || !r.dis || r.n !== n) bad(`empty Terms: ${JSON.stringify(r)}, pins before ${n}`);
+    await tap(p, s, '#side [data-stab="opcf"]'); await W(200); if (await p.evaluate(() => document.querySelector("#side .sidepin").disabled)) bad("☆ stays off on the OPCF list");
   },
 
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {

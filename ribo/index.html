@@ -1964,7 +1964,13 @@ const stats=store.get("ribo-stats",{});   // id -> {s:seen, c:correct, w:wrong, 
 const log=store.get("ribo-log",{days:{},mocks:[]});
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function dayEntry(){const t=today();return log.days[t]||(log.days[t]={a:0,c:0,m:0})}
-function record(q,ok){const s=stats[q.id]||(stats[q.id]={s:0,c:0,w:0,k:0,l:0});
+/* a question opened from a shared link (share.js): the one-question deck is marked, and while it is on screen nothing the reader already has
+   is saved over: not their unfinished round, their stats, the day's log or a best score. The round's own clock is held until they go back to it */
+let sharedDeck=null;const isShared=()=>!!sharedDeck&&deck===sharedDeck;
+function openShared(q){setMode("practice");   // first: it ticks the round's clock
+  if(!isShared()&&ft.deck===deck){if(ft.run){ft.left=ftLeft();ft.run=false}ftSave()}
+  sharedDeck=deck=[q];i=0;right=0;roundMiss=[];render()}
+function record(q,ok){if(isShared())return;const s=stats[q.id]||(stats[q.id]={s:0,c:0,w:0,k:0,l:0});
   s.s++;s.l=Date.now();if(ok){s.c++;s.k++}else{s.w++;s.k=0}
   const d=dayEntry();d.a++;if(ok)d.c++;store.set("ribo-stats",stats);store.set("ribo-log",log)}
 const needsReview=q=>{const s=stats[q.id];return s&&s.w>0&&s.k<2};
@@ -2036,6 +2042,9 @@ function orderFor(q){let h=(roundSeed^Number.parseInt(qid(String(q.id)+"|"+q.q),
   const o=[0,1,2,3];for(let k=3;k>0;k--){const j=Math.floor(rnd()*(k+1));[o[k],o[j]]=[o[j],o[k]]}return o}
 function render(){
   const box=$("#quiz");$("#progress").style.width=(i/deck.length*100)+"%";
+  if(i>=deck.length&&isShared()){const r=store.get("ribo-round-run",null),mine=!!r&&(r.i>0||(r.picks||[]).length>0);
+    box.innerHTML=`<div class="qcard"><div class="eyebrow">Shared question</div><div class="qtext">${reveal?"That was the shared question.":right?"Right.":"Not this time."}</div><p>It doesn't count in your progress.</p><div class="rowbtns"><button class="btn" type="button" id="sharedBack">${mine?"Back to my round":"Start practice"}</button></div></div>`;
+    $("#sharedBack").onclick=()=>{if(!restoreRound())start()};$("#counter").textContent="";return}
   if(i>=deck.length&&reveal){box.innerHTML=`<div class="qcard"><div class="eyebrow">Study set complete</div><div class="qtext">You read through all ${deck.length} questions with answers shown.</div><p>Turn off "Show answers right away" to test yourself and record a score.</p><div><button class="btn" type="button" id="again">Go through again</button></div></div>`;
     $("#again").onclick=start;$("#counter").textContent="";return}
   if(i>=deck.length){store.set("ribo-round-run",null);const pct=Math.round(right/deck.length*100);
@@ -2124,7 +2133,7 @@ function showAnswer(q,opts,btn,ok){
   if(btn&&!btn.querySelector(".yours")){const y=document.createElement("span");y.className="yours";y.textContent="Your answer";btn.appendChild(y)}
   const fb=document.querySelector(".fb");fb.hidden=false;
   const label=btn?(ok?"Correct.":"Not quite. Correct answer: "+q.o[q.a]+"."):"Answer: "+q.o[q.a]+".";
-  fb.innerHTML=`<div class="explain"><b class="${btn&&!ok?"no":"ok"}"></b> <span></span></div><div class="nextrow" style="margin-top:12px"><button class="btn" type="button" id="next" data-key-next>${i+1<deck.length?"Next question":(reveal?"Finish":"See score")}</button></div>`;
+  fb.innerHTML=`<div class="explain"><b class="${btn&&!ok?"no":"ok"}"></b> <span></span></div><div class="nextrow" style="margin-top:12px"><button class="btn" type="button" id="next" data-key-next>${i+1<deck.length?"Next question":(reveal||isShared()?"Finish":"See score")}</button></div>`;
   fb.querySelector(".explain b").textContent=label;
   const w=whyNot(q);
   if(w){fb.querySelector(".explain span").textContent=w.main;
@@ -2148,7 +2157,7 @@ function missEl(q,a,f){const el=document.createElement("details");el.className="
   const body=el.querySelector(".mbody"),w=whyNot(q),ex=el.querySelector(".ex");
   if(w){ex.textContent=w.main;ex.appendChild(whyNotList(w,q,a===null?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
   else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(body,q,true);if(window.XPL)XPL.qlink(body,q);if(window.RECIPES)RECIPES.qlink(body,q);return el}
-function saveRound(p){if(!deck.length)return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom,picks})}
+function saveRound(p){if(!deck.length||isShared())return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom,picks})}
 function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
   const byId={};Q.concat(MQ).forEach(q=>{byId[q.id]=q});const d=r.ids.map(id=>byId[id]);if(d.some(x=>!x))return false;
   topic=r.topic||"smart";deck=d;if(topic==="mockredo"){redoDeck=d.slice();redoFrom=r.from||"mock"}i=r.i;right=r.right||0;roundMiss=Array.isArray(r.miss)?r.miss.filter(m=>byId[m[0]]):[];if(r.seed!=null)roundSeed=r.seed;picks=Array.isArray(r.picks)?r.picks:[];picksDeck=deck;ftLoad();buildFilters();render();
@@ -2167,14 +2176,14 @@ $("#reveal").onclick=()=>{reveal=!reveal;store.set("ribo-reveal",reveal);$("#rev
    a hidden page's timers; the 250 ms tick only redraws and notices 0:00). A round's clock waits to start until Practice is on screen, and
    it waits while the mock exam is open (that has its own clock); after that, another tab of this site doesn't stop it. Off with "Focus timer".
    A reload, or the switch off and on, carries on with the same clock: its state is saved with the round, and as each clock is an end time,
-   the time away counts (a clock that ran out while away shows "Time ran out"). Only a new round or "Keep going" start a fresh 1:00. */
+   the time away counts (a clock that ran out while away shows "Time ran out"). A question opened from a shared link holds it. Only a new round or "Keep going" start a fresh 1:00. */
 const FT_START=60000,FT_CAP=300000;
 let ftOn=store.get("ribo-focus",true)!==false,ft={run:false,end:0,left:FT_START,out:false,streak:0,armed:true,hi:0,deck:null},fx={i:-1,deck:null,end:0,len:0},ftFlashId=0;
 $("#focusT").setAttribute("aria-pressed",ftOn);
-function ftActive(){return ftOn&&!reveal&&deck.length>0&&i<deck.length&&ft.deck===deck}
+function ftActive(){return ftOn&&!isShared()&&!reveal&&deck.length>0&&i<deck.length&&ft.deck===deck}
 /* the clock's state, saved whenever it changes, for this round only (its seed and first question) */
 let ftSig="";
-function ftSave(){if(!deck.length||ft.deck!==deck)return;const v={seed:roundSeed,id0:deck[0].id,run:ft.run,end:ft.end,left:ft.left,out:ft.out,streak:ft.streak,armed:ft.armed,hi:ft.hi,
+function ftSave(){if(!deck.length||isShared()||ft.deck!==deck)return;const v={seed:roundSeed,id0:deck[0].id,run:ft.run,end:ft.end,left:ft.left,out:ft.out,streak:ft.streak,armed:ft.armed,hi:ft.hi,
   fi:fx.deck===deck?fx.i:-1,fend:fx.end,flen:fx.len},sig=JSON.stringify(v);if(sig!==ftSig){ftSig=sig;store.set("ribo-focus-run",v)}}
 function ftLoad(){const v=store.get("ribo-focus-run",null);if(!v||v.seed!==roundSeed||!deck.length||v.id0!==deck[0].id)return;
   ft={run:!!v.run,end:+v.end||0,left:Math.max(0,+v.left||0),out:!!v.out,streak:v.streak|0,armed:!!v.armed,hi:Math.min(v.hi|0,deck.length-1),deck};
@@ -2839,11 +2848,13 @@ function todayNext(){const ed=$("#examDate"),cal=ed?examDays(ed.value):null;if(c
   return`<a class="btn tdnext" href="#plan" data-noabbr>Back to today's plan${n?`: next is ${e(n)}`:": every step is done"}</a>`}
 /* task 423: the last read's three steps (the night-before page, the Quick 10, the exam-day list) remember they're done, per exam date
    (a new date starts fresh). Done by doing them (the page read to its end or "Done reading", a Quick 10 finished, the list opened) or ticked by hand.
-   A step ticked off by hand stays off until it is done again. */
+   A step ticked off by hand stays off until it is done again. A tick (or a hand untick, kept as a minus time) counts only on the day it was
+   made or, for the plan on exam morning, when it was made the day before the exam: something opened weeks earlier is not the last read. */
 const LASTREAD={key:()=>store.get("ribo-examdate","")||"none",all:()=>store.get("ribo-lastread",{}),
-  get(k){return(this.all()[this.key()]||{})[k]},
+  get(k){const v=(this.all()[this.key()]||{})[k];if(!v)return undefined;const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),on=ymd(new Date(Math.abs(v)));
+    const x=this.key()==="none"?null:new Date(this.key()+"T12:00"),eve=x&&(x.setDate(x.getDate()-1),ymd(x));return on===today()||on===eve?(v>0?v:0):undefined},
   done(k){const v=this.get(k);return v?true:v===0?false:k==="q10"&&((log.days[today()]||{}).r||[]).includes("weak10")},
-  set(k,on){const a=this.all(),d=a[this.key()]=a[this.key()]||{};d[k]=on?Date.now():0;store.set("ribo-lastread",a);
+  set(k,on){const a=this.all(),d=a[this.key()]=a[this.key()]||{};d[k]=on?Date.now():-Date.now();store.set("ribo-lastread",a);
     if(typeof renderToday==="function")try{renderToday()}catch(e){}}};
 window.LASTREAD=LASTREAD;
 function finalDays(box,left,mist){
@@ -3057,7 +3068,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="topics.js?v=35"></script>
 <script src="tts.js?v=1"></script>
 <script src="extras.js?v=30"></script>
-<script src="side.js?v=27"></script>
+<script src="side.js?v=28"></script>
 <script src="opcf.js?v=14"></script>
 <script src="source.js?v=23"></script>
 <script src="cites.js?v=13"></script>
@@ -3067,7 +3078,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="calc.js?v=9"></script>
 <script src="examday.js?v=6"></script>
 <script src="eopic.js?v=1"></script>
-<script src="night.js?v=6"></script>
+<script src="night.js?v=7"></script>
 <script src="book.js?v=1"></script>
 <script src="mock/weak.js?v=2"></script>
 <script src="finalplan.js?v=3"></script>
@@ -3083,7 +3094,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="mathsteps.js?v=6"></script>
 <script src="procsteps.js?v=5"></script>
 <script src="pforms.js?v=1"></script>
-<script src="share.js?v=1"></script>
+<script src="share.js?v=2"></script>
 <script src="icons.js?v=8"></script>
 <script src="dcpd.js?v=6"></script>
 <script src="penmap.js?v=2"></script>

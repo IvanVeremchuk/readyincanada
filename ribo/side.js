@@ -10,6 +10,9 @@ const css=`
 .sidebox{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .sidehead{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--line);padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sidehead h2{flex:1;min-width:0;margin:0;font:700 19px var(--display);line-height:1.25}
+/* the title has its own row above the buttons unless the panel is wide: beside five buttons a phone left it about 80px, less than most terms */
+.sidehead{flex-wrap:wrap}.sidehead h2{flex:1 0 100%;order:-1;overflow-wrap:break-word}.sidehead .sidepin{margin-left:auto}
+.sidehead{container-type:inline-size}@container (min-width:620px){.sidehead h2{flex:1;order:0}.sidehead .sidepin{margin-left:0}}
 .sidenav{display:flex;gap:4px;flex:none;margin-left:-6px}.sidenav button{min-width:40px;min-height:40px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:700 18px/1 var(--body,inherit);cursor:pointer}
 .sidenav button:disabled{opacity:.35;cursor:default}@media (max-width:640px),(pointer:coarse){.sidenav button{min-width:44px;min-height:44px}}
 .sidepin{flex:none;min-width:40px;min-height:40px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font:700 20px/1 var(--body,inherit);cursor:pointer}
@@ -188,7 +191,8 @@ function termView(word,full,src){rec("term",[word,full]);
   // task 358: an unlicensed insurer's meaning ends with "See the map" (quarters.js): may a client buy cover from one?
   if(window.QUARTERS&&/\bunlicensed insurers?\b|\binsurers? not licensed\b/i.test(key+" "+(full||"")))body.appendChild(QUARTERS.mapLink());
 }
-function termEmpty(){lastTerm=null;head.textContent="Terms";body.innerHTML=PROMPT}
+let noTerm=false;   // the empty Terms tab: nothing to pin, and not the view before it
+function termEmpty(){lastTerm=null;head.textContent="Terms";body.innerHTML=PROMPT;noTerm=true;pinUpd()}
 /* a selected word or short name (up to 4 words): its glossary entry, matched on the entry's own name or label, never a longer or nearby one */
 function selNow(){const s=getSelection&&getSelection();if(!s||s.isCollapsed||!s.rangeCount)return null;
   const n=s.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement);if(!el||el.closest("#side,input,textarea,select,[contenteditable],.sp .sphd .spt"))return null;   // a picture title selected plays the picture (task 416)
@@ -233,7 +237,7 @@ const hkey=a=>{try{return JSON.stringify(a===undefined?null:a,(k,v)=>v&&v.nodeTy
 const spot=()=>{const w=body.querySelector(".srcwrap");return {y:body.scrollTop,w:w?w.scrollTop:0}};
 const navB=side.querySelector(".sidenb"),navF=side.querySelector(".sidenf");
 function navUpd(){navB.disabled=at<=0;navF.disabled=at<0||at>=hist.length-1;if(typeof pinUpd==="function")pinUpd()}
-function rec(t,arg){if(replay)return;const e={t,arg,k:hkey(arg)};if(at>=0&&hist[at].t===t&&hist[at].k===e.k)return;
+function rec(t,arg){if(noTerm){noTerm=false;pinUpd()}if(replay)return;const e={t,arg,k:hkey(arg)};if(at>=0&&hist[at].t===t&&hist[at].k===e.k)return;
   if(at>=0)hist[at].spot=spot();hist=hist.slice(0,at+1);hist.push(e);if(hist.length>60)hist.shift();at=hist.length-1;navUpd()}
 function navGo(d){const j=at+d;if(side.hidden||j<0||j>=hist.length)return false;hist[at].spot=spot();at=j;const e=hist[at],t0=++touched;
   replay=true;try{show(e.t,e.t==="term"&&!e.arg?lastTerm:e.arg)}finally{replay=false}navUpd();
@@ -245,7 +249,7 @@ side.addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key=
 ["wheel","pointerdown","keydown"].forEach(ev=>body.addEventListener(ev,()=>{touched++},{passive:true}));   // the student's own scrolling wins over a late put-back
 
 let curArg=null;
-function show(t,arg,from){if(t!=="term")rec(t,arg);if(t!=="big")giveBigBack();tab=t;curArg=arg;
+function show(t,arg,from){noTerm=false;if(t!=="term")rec(t,arg);pinUpd();if(t!=="big")giveBigBack();tab=t;curArg=arg;
   side.querySelectorAll("[data-stab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.stab===t)));
   if(t==="term"){const sel=!arg&&selNow();if(sel&&selView(sel)){}else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}
   else if(t==="opcf"){opcfView(arg);body.scrollTop=0;if(arg&&arg.oc&&window.OPCFREF&&OPCFREF.at)OPCFREF.at(arg.oc);return}
@@ -325,7 +329,7 @@ side.addEventListener("pointerdown",e=>{if(!e.target.closest(".sidetabs,.sidepee
 
 function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;pinsDraw();
     keep(()=>{setW(myW());side.hidden=false;document.body.classList.add("sideopen")},readingEl(opener));tabsIn();headH();pinned=wide()}
-  show(t,arg,from);head.focus({preventScroll:true})}
+  show(t,arg,from);headH();head.focus({preventScroll:true})}
 function close(){if(side.hidden)return;hist=[];at=-1;navUpd();giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
   if(opener&&opener.isConnected&&opener.focus)opener.focus({preventScroll:true});opener=null}
 
@@ -408,10 +412,10 @@ function pinsDraw(){const d=pinsGet(),cur=at>=0&&hist[at]?pid(hist[at].t,hist[at
   pinsEl.innerHTML=d.items.map(x=>{const ok=alive(x);return `<div class="pintab${ok?"":" pingone"}"><button type="button" class="pinopen${x.id===cur?" on":""}" data-pin="${esc(x.id)}" title="${esc(ok?x.title:"Moved: "+x.title)}">${esc(ok?x.short:"moved")}</button>`+
     `<button type="button" class="pinx" data-unpin="${esc(x.id)}" aria-label="Unpin ${esc(x.title)}" title="Unpin">★</button></div>`}).join("");
   pinUpd();document.querySelectorAll(".picpin[data-pid]").forEach(b=>{const on=d.items.some(x=>x.id===b.dataset.pid);b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",on?"Unpin from the side tabs":"Pin to the side tabs");b.title=on?"Unpin from the side tabs":"Pin to the side tabs"})}
-function pinUpd(){const e=at>=0&&hist[at];pinB.disabled=!e;const on=!!e&&isPinned(pid(e.t,e.arg));pinB.setAttribute("aria-pressed",String(on));pinB.textContent=on?"★":"☆";
+function pinUpd(){const e=!noTerm&&at>=0&&hist[at];pinB.disabled=!e;const on=!!e&&isPinned(pid(e.t,e.arg));pinB.setAttribute("aria-pressed",String(on));pinB.textContent=on?"★":"☆";
   pinB.setAttribute("aria-label",on?"Unpin this from the side tabs":"Pin this to the side tabs");pinB.title=on?"Unpin":"Pin to the side tabs";
   const id=e?pid(e.t,e.arg):"";pinsEl.querySelectorAll(".pinopen").forEach(b=>b.classList.toggle("on",b.dataset.pin===id))}
-pinB.addEventListener("click",()=>{const e=at>=0&&hist[at];if(!e)return;const id=pid(e.t,e.arg);if(isPinned(id))pinDel(id);else pinAdd(e.t,e.arg,e.t==="opcf"&&!e.arg?STARTER.title:head.textContent,e.t==="opcf"&&!e.arg?STARTER.short:null)});
+pinB.addEventListener("click",()=>{const e=!noTerm&&at>=0&&hist[at];if(!e)return;const id=pid(e.t,e.arg);if(isPinned(id))pinDel(id);else pinAdd(e.t,e.arg,e.t==="opcf"&&!e.arg?STARTER.title:head.textContent,e.t==="opcf"&&!e.arg?STARTER.short:null)});
 function movedView(x){head.textContent="Moved";body.innerHTML=`<p>This pinned item has moved or was renamed: <b>${esc(x.title)}</b>.</p><button type="button" class="sideback" data-unpin="${esc(x.id)}">Unpin it</button>`}
 function openPin(id){const x=pinsGet().items.find(y=>y.id===id);if(!x)return;if(!alive(x)){movedView(x);return}show(x.t,x.t==="term"?x.arg:x.arg===null?undefined:x.arg);pinUpd()}
 side.addEventListener("click",e=>{const u=e.target.closest("[data-unpin]");if(u){e.stopImmediatePropagation();pinDel(u.dataset.unpin);if(head.textContent==="Moved")termEmpty();return}

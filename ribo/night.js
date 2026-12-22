@@ -132,7 +132,7 @@ if(P.id==="v-night"){const pr=V.querySelector(".nprint"),w=document.createElemen
   const b=w.firstChild,paint=()=>{const on=!!(window.LASTREAD&&LASTREAD.done("night"));b.setAttribute("aria-pressed",on);b.textContent=on?"✓ Read. Not done yet? Tap to undo":"Done reading"};
   b.onclick=()=>{if(!window.LASTREAD)return;LASTREAD.set("night",!LASTREAD.done("night"));paint()};
   if("IntersectionObserver" in window)new IntersectionObserver(es=>{if(!es.some(e=>e.isIntersecting)||V.hidden||location.hash!==P.hash||!V.querySelector(".nbody h2"))return;   // only once the page has loaded
-    if(window.LASTREAD&&LASTREAD.get("night")===undefined)LASTREAD.set("night",1);paint()}).observe(w);   // a hand "not done" is not undone by scrolling
+    if(window.LASTREAD&&LASTREAD.get("night")===undefined&&!(window.SHARE&&SHARE.jumped()))LASTREAD.set("night",1);paint()}).observe(w);   // a hand "not done" is not undone by scrolling; a shared link that lands at the end is not reading
   addEventListener("hashchange",()=>{if(location.hash===P.hash)paint()});paint()}
 function show(){if(location.hash===P.hash)load()}
 addEventListener("hashchange",show);show();
