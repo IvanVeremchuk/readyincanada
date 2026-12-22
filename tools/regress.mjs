@@ -2766,6 +2766,11 @@ const FEATURES = {
       at: [["6tq6vo", 181], ["1onkixq", 258], ["hzd9p0", 270]].filter(([id, k]) => ids[k] !== id).map(x => x.join(" not at ")), last: ids.indexOf(Q.find(q => q.q.startsWith("During one policy term, Priya's insurer")).id), swap: [Q[166].q, Q[454].q] }; });
     if (r.parked.join() !== "kdc85r,cdc150" || r.asked) bad(`parked: ${r.parked}, still asked: ${r.asked}`);
     if (r.at.length || r.last !== 515) bad(`questions moved: ${r.at.join("; ")}; the live bank's last one is at ${r.last}, not 515`);
+    // every place, not only questions.js's own: the law questions join the list too, and four new questions once moved all 131 of them. The fingerprint is the
+    // order of the live bank (647 questions) before task 461, places 166 and 454 left out. If it differs, a question moved or lost its id: fix that, not this line
+    const live = await p.evaluate(() => { const ids = Q.map(q => q.id); [166, 454].forEach(k => ids[k] = "-"); const s = ids.slice(0, 647).join(" "); let h = 5381; for (let k = 0; k < s.length; k++) h = ((h << 5) + h + s.charCodeAt(k)) >>> 0;
+      return { h: h.toString(36), law: Q.map((q, k) => q.law ? k : -1).filter(k => k >= 0) }; });
+    if (live.h !== "rw9tca") bad(`the first 647 places are not the live bank's (${live.h}); law questions at ${live.law[0]} to ${live.law[live.law.length - 1]}, not 516 to 646`);
     if (!/^Which of these needs auto insurance/.test(r.swap[0]) || !/^A client takes the pedals off an e-bike/.test(r.swap[1])) bad("places 166 and 454: " + r.swap.map(x => x.slice(0, 40)).join(" | "));
     const load = async first => { await p.evaluate(first => { if (first) localStorage.removeItem("ribo-swap457"); localStorage.setItem("ribo-mock-run", JSON.stringify({ set: null, qs: [165, 166, 167, 454], orders: [0, 1, 2, 3].map(() => [0, 1, 2, 3]), ans: [1, 2, 3, 0], flags: [false, true, true, false], cur: 0, ms: 6e6, end: Date.now() + 6e6, done: false })); }, first);
       await p.reload(); await W(900); return p.evaluate(() => { const r = JSON.parse(localStorage.getItem("ribo-mock-run")); return JSON.stringify([r.ans, r.flags]); }); };
