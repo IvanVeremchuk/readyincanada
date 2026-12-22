@@ -5587,10 +5587,11 @@ const FEATURES = {
     const r = await p.evaluate(() => { const out = [], D = document.createElement("div"), rows = OPCFREF.groups().flatMap(g => g.rows), card = n => { D.innerHTML = OPCFREF.card(n) || ""; return D.textContent; };
       for (const x of rows) if (!card(x.n)) out.push(`no card for ${x.n}`);
       for (const n of ["2", "16", "17", "27B", "28", "28A", "38", "48"]) if (!/Source: \S/.test(card(n))) out.push(`card ${n} names no source`);
-      for (const [n, re] of [["16", /Comprehensive isn't on the form's list/], ["16", /less than 45 days in a row/], ["28", /Liability and Loss or Damage/], ["38", /whichever is less.*\$1,500 in total \(7\.7\)/], ["48", /\$10,000 per accident.*large award.*died.*\$5,000/]]) if (!re.test(card(n))) out.push(`card ${n} lost ${re}`);
-      if (/rent/i.test(card("27B"))) out.push("card 27B says rent: the form's title doesn't");
+      for (const [n, re] of [["16", /Comprehensive isn't on the form's list/], ["16", /less than 45 days in a row/], ["16", /collision part of All Perils/], ["17", /doesn't reach back/], ["27B", /type of car the form names.*written agreement/], ["28", /Liability and Loss or Damage.*take away Collision or All Perils/], ["48", /spouse and dependent relatives, but not a friend/], ["38", /whichever is less.*\$1,500 in total \(7\.7\)/], ["48", /\$10,000 per accident.*large award.*died.*\$5,000/]]) if (!re.test(card(n))) out.push(`card ${n} lost ${re}`);
+      if (/rent/i.test(card("27B"))) out.push("card 27B says rent: the form doesn't");
       if (Q.concat(MQ).some(q => /usually keeping comprehensive/i.test(q.e || ""))) out.push("a question says OPCF 16 usually keeps comprehensive");
       const deck = DECKS.opcf.c.map(c => c[0].replace("OPCF ", "")); for (const n of ["38", "48"]) if (!deck.includes(n)) out.push(`no flashcard for ${n}`);
+      const z = XPL.EXPLAINERS.find(x => x.id === "theft-two-payments").quiz; z.o.forEach((o, i) => { if (i !== z.a && !(z.why && z.why[i])) out.push(`the stolen-car question has no "why not" for "${o}"`); });
       return out; }); r.forEach(bad);
     // the picture, step by step: every word inside the picture, no two labels on each other
     const T = '[data-explainer="theft-two-payments"]', has = await p.evaluate(T => { const h = document.querySelector(T); if (!h) return false; for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView(); return !!h.querySelector(".xbox"); }, T);
