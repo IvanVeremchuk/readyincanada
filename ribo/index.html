@@ -1970,7 +1970,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     d.querySelector("button").onclick=function(){d.remove()};var sb=document.querySelector(".searchbar");if(sb)sb.after(d);else document.body.prepend(d)});
 })();
 </script>
-<script src="questions.js?v=33"></script>
+<script src="questions.js?v=34"></script>
 <script src="laws/sabs-play.js?v=4"></script>
 <script src="laws/fsra-play.js?v=3"></script>
 <script src="laws/fdr-play.js?v=5"></script>
@@ -1985,6 +1985,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <script src="mock/gaps.js?v=11"></script>
 <script src="tracks.js?v=8"></script>
 <script src="bookdeck.js?v=6"></script>
+<script src="wordcards.js?v=1"></script>
 <script src="recipes.js?v=7"></script>
 <script>
 const DOMAINS={gen:"General",auto:"Auto",hab:"Habitational",com:"Commercial",trv:"Travel"};
@@ -2597,15 +2598,19 @@ const DECKS={
  term:{n:"Principles and terms",c:[["Indemnity","Back to where you were before the loss, no profit"],["Contribution","Two policies split the same loss"],["Insurable interest","You must lose money; for property, at the time of loss"],["Utmost good faith","Both sides must disclose material facts"],["Subrogation","After paying, the insurer recovers from whoever caused the loss"],["Proximate cause","The dominant, effective cause of the loss"],["Deductible","The amount you agree to pay yourself toward each claim. The insurer pays only the loss above it (OAP 1, 6.4.2 and 7.3)"],["Peril","A cause of loss: fire, theft, hail"],["Physical hazard","A tangible condition: old wiring, oily rags"],["Moral hazard","A person's dishonesty or motives"],["Co-insurance formula","Carried ÷ required × loss"],["DCPD formula","Damage × % not at fault"],["Loss ratio","Claims incurred ÷ premiums earned"],["Occurrence policy","Covers injury that happens during the policy"],["Claims-made policy","Covers claims made during the policy, for work after the retro date"],["Tail","Extended reporting period after a claims-made policy ends"],["3-D policy (3-D bond)","Dishonesty, Disappearance, Destruction: employee dishonesty + money and securities"],["Surety bond parties","Principal, obligee, surety"],["Performance bond","Guarantees the work will be finished"],["Tied selling","Forcing one product to get another: prohibited"],["Negative option billing","Charging unless the client says no: prohibited"]]}
 };
 if((window.LAWCARDS||[]).length)DECKS.laws={n:"Laws",c:window.LAWCARDS.map(c=>[c[0],c[1]])};
+/* "Words in a sentence" (task 462): front = a sentence with the word marked, back = its plain meaning (wordcards.js) */
+if((window.WORDCARDS||[]).length)DECKS.word={n:"Words in a sentence",c:window.WORDCARDS};
 /* "Where is it in the book?": front = a checked cite summary, back = its section and heading (bookdeck.js, built and checked by tools/build-bookdeck.mjs); 10 a round, policy first */
 if((window.BOOKCARDS||[]).length)DECKS.book={n:"Where is it in the book?",c:window.BOOKCARDS,round:10};
 /* "Math recipes" (task 245): front = the kind of calculation, back = its calculator steps and worked example (recipes.js, from the checked recipe cards); a turned card links to its picture and keys */
 if((window.MATHCARDS||[]).length)DECKS.math={n:"Math recipes",c:window.MATHCARDS};
 const cardMem=store.get("ribo-cards",{});   // "deck|front" -> {k: times known in a row, t: last seen}
 let deckKey=store.get("ribo-deck","abbr"),queue=[],curCard=null,flipped=false;
-function cid(c){return deckKey+"|"+c[0]}
+// a card is saved under its front; "Words in a sentence" saves the word instead, so a sentence can be reworded and its card stays known (task 462)
+function ckey(k,c){return k+"|"+(k==="word"?c[4].toLowerCase():c[0])}
+function cid(c){return ckey(deckKey,c)}
 function buildDeckChips(){const box=$("#deckChips");box.innerHTML="";Object.entries(DECKS).forEach(([k,d])=>{const b=document.createElement("button");b.type="button";b.className="chip";
-  const known=d.c.filter(c=>(cardMem[k+"|"+c[0]]||{}).k>=2).length;b.textContent=`${d.n} (${known} of ${d.c.length} known)`;b.setAttribute("aria-pressed",k===deckKey);
+  const known=d.c.filter(c=>(cardMem[ckey(k,c)]||{}).k>=2).length;b.textContent=`${d.n} (${known} of ${d.c.length} known)`;b.setAttribute("aria-pressed",k===deckKey);
   b.onclick=()=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue()};box.appendChild(b)});
   // the book deck names its documents by their short names: say once what OAP 1 is
   let n=$("#deckNote");if(!n){n=document.createElement("p");n.id="deckNote";n.className="cap";n.setAttribute("data-noabbr","");box.after(n)}
@@ -2801,7 +2806,7 @@ function ringSvg(p,cls){const r=26,c=2*Math.PI*r,v=Math.max(0,Math.min(1,p||0));
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="${r}"/><circle class="fg ${cls}" cx="32" cy="32" r="${r}" stroke-dasharray="${(c*v).toFixed(1)} ${c.toFixed(1)}"/><text x="32" y="33">${p==null?"—":Math.round(v*100)+"%"}</text></svg>`}
 function renderReadiness(){let att=0,cor=0,seen=0;Q.forEach(q=>{if(stats[q.id])seen++});allQs().forEach(q=>{const st=stats[q.id];if(st){att+=st.s;cor+=st.c}});
   const lf=lastFullMock(),acc=att?cor/att:null,lastMock=lf?lf.pct/100:null;
-  let cTot=0,cKnown=0;Object.entries(DECKS).forEach(([k,d])=>d.c.forEach(c=>{cTot++;if(((cardMem[k+"|"+c[0]]||{}).k||0)>=2)cKnown++}));
+  let cTot=0,cKnown=0;Object.entries(DECKS).forEach(([k,d])=>d.c.forEach(c=>{cTot++;if(((cardMem[ckey(k,c)]||{}).k||0)>=2)cKnown++}));
   const cls=(v,good,ok)=>v==null?"low":v>=good?"ok":v>=ok?"mid":"low";
   const items=[[seen/Q.length,"Questions seen",`${seen} of ${Q.length}`,cls(seen/Q.length,.6,.3)],
     [acc,"Accuracy (practice and mocks)",att?`${cor} of ${att} answers right`:"Answer some questions",cls(acc,.8,.7)],
@@ -3123,7 +3128,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="cites.js?v=13"></script>
 <script src="realdocs.js?v=3"></script>
 <script src="votes.js?v=4"></script>
-<script src="cardpics.js?v=1"></script>
+<script src="cardpics.js?v=2"></script>
 <script src="calc.js?v=10"></script>
 <script src="examday.js?v=7"></script>
 <script src="eopic.js?v=1"></script>
