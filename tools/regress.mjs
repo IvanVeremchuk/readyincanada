@@ -522,7 +522,7 @@ const FEATURES = {
   },
   "Course: step-only explainers, and their link under an answer": async (p, s, bad) => {
     await go(p, "#course");
-    for (const [id, n] of [["dcpd-collision-50", 6], ["fault-moves", 9], ["non-earner-18", 6], ["cancel-notice", 7], ["uninsured-car-damage", 5]]) {
+    for (const [id, n] of [["dcpd-collision-50", 6], ["fault-moves", 9], ["non-earner-18", 6], ["cancel-notice", 7], ["uninsured-car-damage", 7]]) {
       const r0 = await p.evaluate(id => { const h = document.querySelector(`[data-explainer="${id}"]`); if (!h) return null;
         for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView();
         const b = h.querySelector(".xbox"); return b && { play: !!b.querySelector('[data-x="play"]'), voice: (b.querySelector('[data-x="voice"]') || { getAttribute: () => "" }).getAttribute("aria-pressed") === "true" }; }, id);
@@ -5629,6 +5629,27 @@ const FEATURES = {
     if (!m || !SRC.test(m.t)) bad("the Who's who caption has no source: " + JSON.stringify(m)); else if (m.wide > 1) bad("the Map runs off the screen by " + m.wide + " px");
     if (m) console.log("      caption links: " + (m.links.join(" · ") || "none"));
   },
+  // task 388: a hit-and-run driver found later: not insured → Section 5 (5.2.3); insured → DCPD (6.1). The picture opens on the same hit-and-run
+  // step as before; both branches fit the picture, name their section, and say they are the policy's wording applied.
+  "Explainer: a hit-and-run driver found later, two branches, each with its section (task 388)": async (p, s, bad) => {
+    await go(p, "#course");
+    const X = '[data-explainer="uninsured-car-damage"]';
+    if (!(await p.evaluate(sel => { const h = document.querySelector(sel); if (!h) return false; for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView(); return true; }, X))) return bad("the picture is not in the Course");
+    const look = () => p.evaluate(sel => { const h = document.querySelector(sel), sv = h.querySelector("svg.xsvg"), f = sv.getBoundingClientRect(), R = e => e.getBoundingClientRect();
+      const on = [...sv.querySelectorAll(".xp:not(.off)")], ts = on.map(g => g.querySelector("text")).filter(t => t && t.textContent.trim());
+      const out = ts.filter(t => { const r = R(t); return r.left < f.left - 1 || r.right > f.right + 1 || r.top < f.top - 1 || r.bottom > f.bottom + 1; }).map(t => t.textContent);
+      const box = on.filter(g => g.querySelector("rect.xf") && g.querySelector(".xbt")).filter(g => R(g.querySelector(".xbt")).width > R(g.querySelector("rect")).width - 4).map(g => g.textContent), over = [];
+      ts.forEach((a, i) => ts.slice(i + 1).forEach(b => { const x = R(a), y = R(b); if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 5) over.push(a.textContent + " / " + b.textContent); }));
+      return { n: h.querySelector(".xn").textContent, t: ts.map(t => t.textContent).join(" | "), cite: h.querySelector(".xcite").textContent, say: h.querySelector(".xdpop").textContent, out, box, over, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }, X);
+    const next = async () => { await tap(p, s, X + ' [data-x="next"]'); await W(700); };
+    for (let k = 0; k < 4; k++) await next();
+    const a = await look(); await next(); const b = await look();
+    for (const [r, n, words, cite, say] of [[a, "Step 5 of 7", ["Found later, not insured", "Section 5 pays", "up to $25,000", "less $300"], /^The policy's wording applied: OAP 1, 5\.1\.2 and 5\.2\.3$/, /no “found later” rule/], [b, "Step 6 of 7", ["Found later, insured", "DCPD pays", "own insurer"], /^The policy's wording applied: OAP 1, 6\.1 and 6\.4\.1$/, /must be in Ontario.*wording applied/]]) {
+      if (r.n !== n) bad(`${r.n}, not ${n}`); for (const w of words) if (!r.t.includes(w)) bad(`${n}: the picture lacks "${w}": ${r.t}`);
+      if (!cite.test(r.cite)) bad(`${n}: cite line: ${r.cite}`); if (!say.test(r.say)) bad(`${n}: the full line: ${r.say}`);
+      if (r.out.length) bad(`${n}: text runs off the picture: ${r.out.join(", ")}`); if (r.box.length) bad(`${n}: text wider than its box: ${r.box.join(", ")}`); if (r.over.length) bad(`${n}: words on top of each other: ${r.over.join(", ")}`); if (r.wide > 1) bad(`${n}: the page runs ${r.wide} px off the screen`); }
+    if (/DCPD pays/.test(a.t)) bad("the insured branch shows before its step");
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
@@ -6279,10 +6300,10 @@ const FEATURES = {
     const T = got["3wy1pt"]; if (T && T.cites.some(c => /8 \(2\)/.test(c))) bad("3wy1pt: Provincial Offences Act s. 8 (2) is linked as another law's section: " + T.cites.join(" | "));   // the site has no POA text
     const G = got["19dxvuo"]; if (G) for (const sec of ["1.8.4", "7.4.2"]) if (!G.cites.some(c => c.startsWith("oap:" + sec))) bad(`19dxvuo: no OAP 1 ${sec} link: ${G.cites.join(" | ")}`);
     const H = got.up71go; if (H && !/^Show me step by step: Hit-and-run: Section 5 pays nothing for the car/.test(H.xpl)) bad("up71go: the step-by-step link is not the hit-and-run one: " + H.xpl);
-    if (H && H.step !== "Step 4 of 5") bad(`up71go: the explainer opens on "${H.step}", not its hit-and-run step 4 of 5`);
+    if (H && H.step !== "Step 4 of 7") bad(`up71go: the explainer opens on "${H.step}", not its hit-and-run step 4 of 7`);
     // the Section 5 explainer elsewhere still starts at step 1
     const x0 = await p.evaluate(() => { const h = document.querySelector('[data-explainer="uninsured-car-damage"]'); if (!h) return "none"; XPL.mount(h, XPL.EXPLAINERS.find(x => x.id === "uninsured-car-damage")); return (h.querySelector(".xn") || {}).textContent || ""; });
-    if (x0 !== "none" && x0 !== "Step 1 of 5") bad("the Section 5 explainer in the Course no longer starts at step 1: " + x0);
+    if (x0 !== "none" && x0 !== "Step 1 of 7") bad("the Section 5 explainer in the Course no longer starts at step 1: " + x0);
     // the two new questions: in Practice (not a law set), four options, their right answers, a Source-pane entry each
     const nq = await p.evaluate(() => ["1dl67rx", "1azyems"].map(id => { const q = Q.find(x => x.id === id); return q ? { d: q.d, law: !!q.law, n: q.o.length, key: q.o[q.a] } : null; }));
     if (!nq[0] || nq[0].d !== "auto" || nq[0].law || nq[0].n !== 4 || nq[0].key !== "Nothing, because this loss is excluded") bad("new s. 7.2.2 question 1: " + JSON.stringify(nq[0]));

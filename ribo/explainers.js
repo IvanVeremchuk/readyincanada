@@ -501,14 +501,16 @@ const EXPLAINERS=[
  title:"Uninsured driver hits your car: $25,000 at most, $300 deductible",
  ex:{say:"$6,000 of damage",nums:[/\$6,000/],short:"uninsured driver hits your car, $25,000 at most, $300 deductible"},
  at:{re:/never identified|hit-and-run/i,k:3,title:"Hit-and-run: Section 5 pays nothing for the car"},   // task 346: a hit-and-run question opens on its own step
- sub:"OAP 1, section 5.2.3",
- about:"An identified driver with no insurance damages your car: Section 5 pays, less $300, up to $25,000. A hit-and-run driver who is never found: Section 5 pays nothing for the car.",
+ sub:"OAP 1, sections 5.2.3 and 6.1",
+ about:"An identified driver with no insurance damages your car: Section 5 pays, less $300, up to $25,000. A hit-and-run driver who is never found: Section 5 pays nothing for the car. Found later: it depends on whether that car is insured.",
  asks:{d:["auto"],re:[/\b(uninsured|unidentified|hit-and-run)\b/i,/\b(car|automobile|vehicle)\b[^?]*\bdamage|\bdamages?\b[^?]*\b(car|automobile|vehicle)\b/i],not:/\binjur|\b9[05]%/i},
  height:220,
  parts:{
   head:{kind:"text",size:"l"},mine:{kind:"car",tone:"a",lamp:1},them:{kind:"car",tone:"other",lamp:1},hit:{kind:"burst"},
   mineL:{kind:"text",size:"s",tone:"a"},themL:{kind:"text",size:"s"},
   dmg:{kind:"box",w:300,h:40,tone:"plain"},pay:{kind:"box",w:285,h:40,tone:"a"},ded:{kind:"box",w:15,h:40,tone:"b"},
+  fork:{kind:"brace",w:170,tone:"plain"},no:{kind:"box",w:150,h:32,tone:"plain"},yes:{kind:"box",w:150,h:32,tone:"plain"},   // task 388: found later, two ways
+  no1:{kind:"text",size:"s"},no2:{kind:"text",size:"s"},no3:{kind:"text",size:"s"},yes1:{kind:"text",size:"s"},yes2:{kind:"text",size:"s"},yes3:{kind:"text",size:"s"},
   payL:{kind:"text",size:"s",tone:"a"},dedL:{kind:"text",size:"s",tone:"b"},line1:{kind:"text",size:"s"},line2:{kind:"text",size:"s"}},
  steps:[
   {say:"An identified driver with no insurance hits your client's car: $6,000 of damage. The client has only the mandatory coverages.",
@@ -519,6 +521,11 @@ const EXPLAINERS=[
    on:{head:[180,28,"Paid: $5,700"],dmg:[180,80,"$6,000 damage"],pay:[172.5,140,"$5,700"],ded:[322.5,140,""],payL:[172.5,180,"Section 5 pays"],dedL:[300,110,"$300"],line2:[180,204,"most it pays: $25,000"]}},
   {say:"Now a hit-and-run: the driver is never identified. Section 5 does not pay for the car. Optional Loss or Damage coverage, if your client bought it, may pay. OAP 1, 5.2.3, note.",
    on:{head:[180,28,"Hit-and-run: not Section 5"],mine:[220,110],them:[60,110],hit:[176,96],mineL:[220,150,"your client"],themL:[60,150,"never found"],line1:[180,180,"car: optional Loss or Damage only"]}},
+  // task 388: OAP 1 has no "found later" sentence; these two apply its own wording (5.1.2, 5.2.3; 6.1, 6.4.1), and say so
+  {say:"The hit-and-run driver is found later, and that car has no insurance. The driver is now identified, so Section 5 pays what your client could legally recover for the car: up to $25,000, after the $300 deductible. OAP 1 has no “found later” rule: this is its wording applied. OAP 1, 5.1.2 and 5.2.3.",cite:"The policy's wording applied: OAP 1, 5.1.2 and 5.2.3",
+   on:{head:[180,28,"Found later, not insured"],them:[180,72],fork:[180,98,null,null,180],no:[95,124,"Not insured","b"],yes:[265,124,"Insured"],no1:[95,164,"Section 5 pays"],no2:[95,186,"up to $25,000,"],no3:[95,206,"less $300"]}},
+  {say:"Found later, and that car is insured: your client's own insurer pays under Direct Compensation - Property Damage (DCPD), for the part that is not your client's fault. The accident must be in Ontario. This too is the policy's wording applied. OAP 1, 6.1 and 6.4.1.",cite:"The policy's wording applied: OAP 1, 6.1 and 6.4.1",
+   on:{head:[180,28,"Found later, insured"],them:[180,72],fork:[180,98,null,null,180],no:[95,124,"Not insured","plain"],yes:[265,124,"Insured","a"],no1:[95,164,"Section 5 pays"],no2:[95,186,"up to $25,000,"],no3:[95,206,"less $300"],yes1:[265,164,"DCPD pays"],yes2:[265,186,"from the client's"],yes3:[265,206,"own insurer"]}},
   {say:"Injuries are different: Section 5 also covers your client's injuries caused by an uninsured or an unidentified car. When injuries and car damage are both claimed, see the 95% and 5% explainer. OAP 1, 5.2.1 and 5.5.",
    on:{head:[180,28,"Injuries: still Section 5"],mine:[220,110],them:[60,110],mineL:[220,150,"your client"],themL:[60,150,"never found"],line1:[180,180,"injuries: Section 5 (5.2.1)"],line2:[180,204,"car: not Section 5"]}}],
  quiz:{
@@ -527,8 +534,8 @@ const EXPLAINERS=[
   yes:"Right: only optional Loss or Damage.",no:"Not yet. Try again, or look at the steps.",
   steps:["The driver is never identified, so Section 5 doesn't pay for the car (5.2.3, note).","DCPD needs another car that is insured, which can't be shown here (6.1). Accident Benefits are for injuries.","So: <b>optional Loss or Damage Coverage, if bought</b>."]},
  noteShort:"The $6,000 example is mock exam 1, #79; the question is #82.",
- note:"The insurer pays the lower of the repair cost and the car's actual cash value, minus the deductible (5.4.4), and never more than the minimum liability limits (5.7.1). The $6,000 example is mock exam 1, #79; the question is #82.",
- source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 5.2.1, 5.2.3 and 5.5",
+ note:"Section 5 pays the lower of the repair cost and the car's actual cash value, minus the deductible (5.4.4), and never more than the minimum liability limits (5.7.1). DCPD also needs the other car's insurer to be licensed in Ontario or filed with FSRA, and your client not to have opted out of DCPD (6.1). The $6,000 example is mock exam 1, #79; the question is #82.",
+ source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 5.1.2, 5.2.1, 5.2.3, 5.5, 6.1 and 6.4.1",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}}
 ];
 
