@@ -131,7 +131,7 @@ const TOPICS=[
   ["Aggregate","Aggregate limit","The most the policy pays for all claims together in one policy term. A brokerage's errors and omissions (E&O) policy needs at least $3 million per claim and $6 million aggregate (By-Law No. 3 s. 4.3 (c)).",/aggregate/i,5]]},
  {h:"Professional and cyber",note:"Mistakes in advice, management decisions, and data.",items:[
   ["Occurrence vs claims-made","Occurrence vs claims-made","Occurrence: covers injury that happens during the policy, whenever the claim comes. Claims-made: covers claims made during the policy, for work after the retroactive date.",/occurrence|claims-made/i,5],
-  ["Retro date","Retroactive date","The earliest date of work a claims-made policy looks back to. Work done before it isn't covered.",/retro/i,5],
+  ["Retro date","Retroactive date","The earliest date of covered work: a claims-made policy doesn't cover work done before it.",/retro/i,5],
   ["Tail","Tail: extended reporting period","Extra time after a claims-made policy ends, for example on retirement, to report claims about past work.",/tail|extended reporting/i,5],
   ["E&O","E&O: Errors and Omissions","Professional liability for mistakes in advice or services, such as for brokers, accountants and consultants.",{d:"com",re:/E&O|errors and omissions|professional liability|malpractice/i},5],
   ["D&O","D&O: Directors and Officers liability","Protects a company's directors and officers against claims about their management decisions.",/D&O|directors and officers/i,5],

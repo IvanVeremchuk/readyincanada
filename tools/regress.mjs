@@ -5497,6 +5497,7 @@ const FEATURES = {
       const b = p.locator(V + " .cmtwo"); await b.scrollIntoViewIfNeeded();
       if (await b.locator("ol>li").count() !== 2) bad(v + ": not two tests");
       if (!(await p.evaluate(V => { const g = [...document.querySelectorAll(V + ' g[data-box="Claims-made"]')][0]; return g && /if both tests pass/.test(g.textContent); }, V))) bad(v + ": the picture's label names only one test");
+      if (!/someone asks to be paid for a loss/.test(await b.locator("ol>li").first().innerText())) bad(v + ": \"claim made\" isn't in plain words");
       if (await b.locator(".cmex").evaluate(d => d.open)) bad(v + ": the example should wait for a tap");
       await tap(p, s, V + " .cmtwo summary"); await W(200);
       const r = await b.evaluate(e => ({ open: e.querySelector(".cmex").open, t: e.querySelector(".cmex").innerText.replace(/\s+/g, " "), wide: e.scrollWidth - e.clientWidth, sum: e.querySelector("summary").offsetHeight }));
@@ -5505,7 +5506,7 @@ const FEATURES = {
       if (!/▾/.test(await b.evaluate(e => getComputedStyle(e.querySelector("summary"), "::after").content))) bad(v + ": the example's heading has no arrow");
     }
     await go(p, "#practice");
-    const g = await p.evaluate(() => (GLOSSARY.find("Retroactive date") || {}).meaning || ""); if (!/^The earliest date of work a claims-made policy looks back to[.;] work done before it isn't covered\.$/i.test(g)) bad("glossary: " + g);
+    const g = await p.evaluate(() => (GLOSSARY.find("Retroactive date") || {}).meaning || ""); if (!/^The earliest date of covered work: a claims-made policy doesn't cover work done before it\.$/i.test(g)) bad("glossary: " + g);
     const pics = await p.evaluate(() => Q.filter(q => q.d === "com" && /claims[- ]made|occurrence/i.test(q.q + " " + q.o[q.a])).map(q => { deck = [q, Q[0]]; i = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click();
       const e = [...document.querySelectorAll("#quiz .sp")].find(x => /OCCURRENCE: when it happens/.test(x.textContent)); return { id: qid(q.q), cm: /claims[- ]made|retroactive/i.test(q.q + " " + q.o[q.a]), t: e ? [...e.querySelectorAll(".sps")].map(x => x.textContent.replace(/\s+/g, " ")) : null }; }));
     const on = pics.filter(x => x.t); if (!on.some(x => x.cm) || !on.some(x => !x.cm)) bad("no claims-made or no occurrence question with the picture: " + JSON.stringify(on.map(x => [x.id, x.cm])));
