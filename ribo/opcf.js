@@ -37,7 +37,7 @@ const D=[
  ["43","Removing Depreciation Deduction","No depreciation (new car)",
   "For a new or nearly new car, a loss is paid without taking off depreciation (value lost with age), for a set time. OPCF 43A does the same for a leased car.","A client buys a new car, or one that's nearly new. Who can get it depends on the car's age and the time since purchase: a 6-year-old used car usually doesn't qualify.","value","sparkle"],
  ["44R","Family Protection Coverage","Family protection",
-  "If the at-fault driver's liability limit is too low, this pays the gap for you and your family, up to your own liability limit.","Almost every client: it protects the family against drivers with low limits.","prot","shield"],
+  "For injury or death when the at-fault driver has too little insurance, none, or is never found. It adds to what that driver's policy or Section 5 pays, up to your own 44R limit. It doesn't pay for car damage.","Almost every client: it protects the family against drivers with low limits or no insurance.","prot","shield"],
  ["47R","Optional accident benefits coverage & priority of payment","Optional accident benefits",
   "Adds optional accident benefits on top of the standard ones and deals with which insurer pays first (priority of payment). It's part of the July 1, 2026 changes.","A client who wants more than the standard accident benefits, such as higher limits or extra benefits.","prot","plus"],
  ["49","Agreement Not to Recover for Loss or Damage from an Automobile Collision (for Ontario Automobile Policy OAP 1)","Agreement Not to Recover: no DCPD",
