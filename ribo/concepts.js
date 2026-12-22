@@ -439,12 +439,12 @@ const C=[
  test:q=>/claims[- ]made|occurrence[- ](form|basis|based|policy|wording|trigger)/i.test(txt(q)),
  steps:q=>[
   {cap:"Occurrence: covers injury or damage that HAPPENS during the policy, whenever the claim comes",html:row([["Before","none"],["Policy period: the injury or damage happens ✓","a"],["Claim comes later: still covered","pot"]])},
-  {cap:"Claims-made: covers claims MADE during the policy, for work after the retroactive date",html:row([["Retroactive date → work","pot"],["Policy period: the claim is made ✓","b"],["Claim made after: not covered, unless an extended reporting period was bought","none"]])}].concat(
+  {cap:"Claims-made: covers claims MADE during the policy, for work after the retroactive date",html:row([["Retroactive date → work","pot"],["Policy period: the claim is made ✓","b"],["Claim made after: not covered, unless an extended reporting period applies","none"]])}].concat(
   /* task 424: on a claims-made question, the two tests (the explanation of t0xjvl), then a covered and a not covered example. t0xjvl's own last step is the not covered one */
   /claims[- ]made|retroactive/i.test(q.q+" "+q.o[q.a])?[
-  {cap:"Claims-made has TWO tests: 1) the claim is made during the policy year, 2) the work was done on or after the retro date",html:row([["1. Claim made in the policy year ✓","pot"],["2. Work done on or after the retro date ✓","pot"],["Both pass: covered","a"]])},
-  qd(q)==="t0xjvl"?{cap:"Example: retro date Jan 1, 2023. Work done in 2024, claim made in 2026: both tests pass. Covered",html:row([["Jan 1, 2023: retro date","pot"],["2024: work done ✓","a"],["2026: claim made ✓","a"]],true)}
-  :{cap:"Example: retro date Jan 1, 2023. Both claims are made in the policy year, 2026. Work done in 2024: covered. Work done in 2021: not covered",html:row([["Work 2024 ✓ + claim 2026 ✓: covered","a"],["Work 2021 ✗ (before the retro date) + claim 2026 ✓: not covered","none"]])}]:[]).concat(qd(q)==="t0xjvl"?[
+  {cap:"Claims-made has TWO tests: 1) the claim is made during the policy year, 2) the work was done on or after the retro date",html:row([["1. Claim made in the policy year ✓","pot"],["2. Work done on or after the retro date ✓","pot"],["Both pass, and the claim is reported on time: covered","a"]])},
+  qd(q)==="t0xjvl"?{cap:"Example: retro date Jan 1, 2023. Work done in 2024, claim made and reported in 2026: both tests pass. Covered",html:row([["Jan 1, 2023: retro date","pot"],["2024: work done ✓","a"],["2026: claim made ✓","a"]],true)}
+  :{cap:"Example: retro date Jan 1, 2023. Both claims are made and reported in the policy year, 2026. Work done in 2024: covered. Work done in 2021: not covered",html:row([["Work 2024 ✓ + claim 2026 ✓: covered","a"],["Work 2021 ✗ (before the retro date) + claim 2026 ✓: not covered","none"]])}]:[]).concat(qd(q)==="t0xjvl"?[
   {cap:"This question: the claim is made in 2026 ✓, but the work was done in 2021, before the January 1, 2023 retroactive date ✗. Not covered",html:row([["2021: work done ✗","none"],["Jan 1, 2023: retroactive date","pot"],["2026: claim made ✓","b"]],true)}]:[])},
 
 /* 1. E&O: topics.js "E&O" entries: professional liability for a broker's own mistakes, such as forgetting an endorsement the

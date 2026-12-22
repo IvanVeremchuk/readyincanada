@@ -5512,10 +5512,11 @@ const FEATURES = {
       if (await b.locator("ol>li").count() !== 2) bad(v + ": not two tests");
       if (!(await p.evaluate(V => { const g = [...document.querySelectorAll(V + ' g[data-box="Claims-made"]')][0]; return g && /if both tests pass/.test(g.textContent); }, V))) bad(v + ": the picture's label names only one test");
       if (!/someone asks to be paid for a loss/.test(await b.locator("ol>li").first().innerText())) bad(v + ": \"claim made\" isn't in plain words");
+      if (!/Many policies also ask for a third thing: the claim must be reported to the insurer/.test((await b.innerText()).replace(/\s+/g, " "))) bad(v + ": nothing says that many policies need the claim reported to the insurer");
       if (await b.locator(".cmex").evaluate(d => d.open)) bad(v + ": the example should wait for a tap");
       await tap(p, s, V + " .cmtwo summary"); await W(200);
       const r = await b.evaluate(e => ({ open: e.querySelector(".cmex").open, t: e.querySelector(".cmex").innerText.replace(/\s+/g, " "), wide: e.scrollWidth - e.clientWidth, sum: e.querySelector("summary").offsetHeight }));
-      if (!r.open || !/✓ Covered Work done in 2024, claim made in 2026/.test(r.t) || !/✗ Not covered Work done in 2021 \(before the retro date\), claim made in 2026/.test(r.t)) bad(v + " example: " + JSON.stringify(r));
+      if (!r.open || !/✓ Covered Work done in 2024, claim made and reported to the insurer in 2026/.test(r.t) || !/✗ Not covered Work done in 2021 \(before the retro date\), claim made in 2026/.test(r.t)) bad(v + " example: " + JSON.stringify(r));
       if (r.wide > 0 || r.sum < 44) bad(v + ": " + JSON.stringify(r));
       if (!/▾/.test(await b.evaluate(e => getComputedStyle(e.querySelector("summary"), "::after").content))) bad(v + ": the example's heading has no arrow");
     }
