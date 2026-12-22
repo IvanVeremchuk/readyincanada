@@ -2324,7 +2324,7 @@ let mock=null,tickId=null,leaveArm=false;
 function saveMock(){store.set(MOCKSAVE.KEY,mock&&{...mock,v:1,qs:undefined,ids:mock.qs.map((x,k)=>mq(k).id),picks:mock.ans.map((a,k)=>a===null?null:MOCKSAVE.hash(mq(k).o[a]))})}
 /* the saved run, ready to use. A question that isn't on the site any more, or an answer nobody can place (id null), gives way to an unanswered question
    of the same kind: for a random mock one of the subject that is missing, for a fixed mock the one in that slot; the weak-topics mock gets shorter.
-   blank: the questions whose answer or flag was lost, cut: how many the mock got shorter by; mockRender tells the learner */
+   blank: the questions that lost their answer, fresh: the ones that are another question now, cut: how many the mock got shorter by; mockRender tells the learner */
 function mockRead(){const s=store.get(MOCKSAVE.KEY,null);if(!s||!Array.isArray(s.ids)||!s.ids.length||!Array.isArray(s.ans))return null;
   const src=s.set==="weak"?Q.concat(MQ):s.set?(SETS[s.set]||{}).q||[]:Q,at=new Map();src.forEach((q,k)=>{if(!at.has(q.id))at.set(q.id,k)});
   let qs=s.ids.map(id=>at.has(id)?at.get(id):-1),dirty=false;
@@ -2335,9 +2335,9 @@ function mockRead(){const s=store.get(MOCKSAVE.KEY,null);if(!s||!Array.isArray(s
     const free=s.set?src.map((q,k)=>k):shuffle(src.map((q,k)=>k)),take=k=>{if(s.set==="weak")return -1;
       let x=s.set&&k<src.length&&!used.has(k)?k:-1;if(x<0&&!s.set)x=free.find(y=>!used.has(y)&&need[src[y].d]>0)??-1;if(x<0)x=free.find(y=>!used.has(y))??-1;
       if(x>=0){used.add(x);need[src[x].d]--}return x};
-    const rows=qs.map((x,k)=>x>=0?{k,x}:{k,x:take(k),lost:s.ans[k]!=null||!!(s.flags||[])[k],hole:true}).filter(o=>o.x>=0);if(!rows.length)return null;
-    const was=new Set(s.blank||[]);s.cut=(s.cut||0)+qs.length-rows.length;
-    s.blank=rows.map((o,j)=>o.lost||was.has(o.k)?j:-1).filter(j=>j>=0);s.cur=Math.max(0,rows.findIndex(o=>o.k>=(s.cur||0)));
+    const rows=qs.map((x,k)=>x>=0?{k,x}:{k,x:take(k),hole:true}).filter(o=>o.x>=0);if(!rows.length)return null;
+    const was=f=>{const o=new Set(s[f]||[]);return (r,j)=>o.has(r.k)||(f==="fresh"&&r.hole)?j:-1};const blank=rows.map(was("blank")),fresh=rows.map(was("fresh"));s.cut=(s.cut||0)+qs.length-rows.length;
+    s.blank=blank.filter(j=>j>=0&&!fresh.includes(j));s.fresh=fresh.filter(j=>j>=0);s.cur=Math.max(0,rows.findIndex(o=>o.k>=(s.cur||0)));
     s.orders=rows.map(o=>o.hole?shuffle([0,1,2,3]):s.orders[o.k]);s.flags=rows.map(o=>o.hole?false:!!(s.flags||[])[o.k]);s.ans=rows.map(o=>o.hole?null:s.ans[o.k]);
     qs=rows.map(o=>o.x);s.ids=qs.map(x=>src[x].id);dirty=true}
   if(!s.done&&(dirty||!Array.isArray(s.picks))){s.picks=s.ans.map((a,k)=>a==null?null:MOCKSAVE.hash(src[qs[k]].o[a]));store.set(MOCKSAVE.KEY,s)}
@@ -2358,6 +2358,9 @@ SETS.weak={title:"Weak-topics mock",minutes:60,q:(()=>{const w=store.get("ribo-w
   Q.concat(MQ).forEach(q=>{if(!by[q.id])by[q.id]=q});const qs=w.ids.map(id=>by[id]);return qs.every(Boolean)?qs:[]})()};
 const mq=k=>mock.set&&SETS[mock.set]?SETS[mock.set].q[mock.qs[k]]:Q[mock.qs[k]];
 mockConvert();
+/* the old save is still there: mocksave.js couldn't tell its questions. It stays as it is, and the mock page says so until its time is up */
+function mockUnsure(){const o=store.get(MOCKSAVE.OLD,null),s=store.get(MOCKSAVE.KEY,null);return o&&!o.done&&Array.isArray(o.qs)&&o.end>Date.now()&&!(s&&s.end===o.end)?
+  `<p class="mlost" role="status">Your unfinished mock from before the site was updated can't be opened, because we can't tell for sure which questions it had; it is kept on this device as it was.</p>`:""}
 function mockIntro(){
   const saved=savedMock();
   const box=$("#mockUI");
@@ -2365,7 +2368,7 @@ function mockIntro(){
   const short=Object.keys(SETS).filter(k=>k!=="weak"&&(SETS[k].q||[]).length<115),hasWeak=!!window.WEAKMOCK,full=Object.keys(SETS).filter(k=>(SETS[k].q||[]).length>=115);
   box.innerHTML=`<div class="qcard"><div class="eyebrow">Timed mock exams</div>
     <p>You won't see answers until you finish. Before the timer starts, a short page tells you how it works and how to leave.</p>
-    ${resume?'<div class="rowbtns"><button class="btn" type="button" id="mResume">Resume your unfinished exam</button></div>':""}
+    ${mockUnsure()}${resume?'<div class="rowbtns"><button class="btn" type="button" id="mResume">Resume your unfinished exam</button></div>':""}
     ${hasWeak?`<h4 class="mpick">Your weak topics</h4><p>Built from your own wrong answers saved on this device: the questions you missed, then more on your weakest topics. Timed like the exam, 1.5 minutes a question. <a href="#finalplan" data-finalplan>Plan for your last 3 days</a></p><div class="rowbtns" id="mWeak"></div>`:""}
     ${short.length?`<h4 class="mpick">Short on time</h4><p>${GAPS_WHAT}</p><div class="rowbtns" id="mShort"></div>`:""}
     <h4 class="mpick">Full mock exams: 115 questions, 3 hours</h4>
@@ -2433,10 +2436,10 @@ function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floo
 function runTimer(){clearInterval(tickId);tickId=setInterval(()=>{if(!mock||mock.done){clearInterval(tickId);return}
   const left=mock.end-Date.now();const t=$("#mTimer");if(t){t.textContent=fmt(left);t.classList.toggle("low",left<15*60*1000)}const p=$("#mPace");if(p){p.textContent=mockPace();p.classList.toggle("behind",mockBehind())}
   if(left<=0)mockFinish();},1000)}
-/* after an update of the site: which questions lost their answer, until each has one again */
-function mockLost(){const b=(mock.blank||[]).filter(k=>mock.ans[k]===null),c=mock.cut||0,few=b.slice(0,12).map(k=>k+1).join(", ");if(!b.length&&!c)return "";
-  const kept=mock.ans.some(a=>a!==null)?" Your other answers are kept.":"",lost=!b.length?"":(b.length===1?` Question ${few} is blank again: please answer it.`:` ${b.length} questions are blank again: ${few}${b.length>12?" and more":""}. Please answer them.`)+kept;
-  return `<p class="mlost" role="status">The site was updated during your mock.${lost}${c?` ${c===1?"1 question was":c+" questions were"} taken off the site, so this mock now has ${mock.qs.length}.`:""}</p>`}
+/* after an update of the site: which questions lost their answer or are another question now, until each has an answer */
+function mockLost(){const open=a=>(a||[]).filter(k=>mock.ans[k]===null),c=mock.cut||0,b=open(mock.blank),f=open(mock.fresh);if(!b.length&&!c&&!f.length)return "";
+  const say=(a,one,many)=>!a.length?"":a.length===1?` Question ${a[0]+1} ${one}: please answer it.`:` ${a.length} questions ${many}: ${a.slice(0,12).map(k=>k+1).join(", ")}${a.length>12?" and more":""}. Please answer them.`;
+  return `<p class="mlost" role="status">The site was updated during your mock.${say(f,"is a new one","are new ones")}${say(b,"is blank again","are blank again")}${(b.length||f.length)&&mock.ans.some(a=>a!==null)?" Your other answers are kept.":""}${c?` ${c===1?"1 question was":c+" questions were"} taken off the site, so this mock now has ${mock.qs.length}.`:""}</p>`}
 let lostAt=null;   // the first question seen after the update has that line on its card; after that it stands above the number grid
 function mockRender(){
   const box=$("#mockUI");const k=mock.cur;const q=mq(k);const n=mock.qs.length,lost=mockLost();if(!lost)lostAt=null;else if(lostAt===null)lostAt=k;
