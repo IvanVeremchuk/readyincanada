@@ -3468,6 +3468,22 @@ const FEATURES = {
     if (!/Answer every question \(our plan\)\. A blank can't earn a mark/.test(t)) bad("Exam day: the blank line is not marked as our plan");
   },
 
+  // task 459: 12 questions whose right answer has a near twin; the words that decide are marked in both options once answered, never before
+  "Near twins: the words that decide are marked in both options after answering (task 459)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const ids = await p.evaluate(() => { const seen = new Set(); return Q.concat(MQ).filter(q => q.tw && !seen.has(q.id) && seen.add(q.id)).map(q => { const n = x => x.toLowerCase().split(/\s+/), A = n(q.o[q.a]), B = n(q.o[q.tw.o]), at = (t, w) => t.split(w).length - 1;
+      return { id: q.id, d: q.d, key: q.o[q.a], twin: q.o[q.tw.o], wrong: q.tw.o === q.a, k: at(q.o[q.a], q.tw.k), t: at(q.o[q.tw.o], q.tw.t), rest: q.o[q.a].replace(q.tw.k, "#") === q.o[q.tw.o].replace(q.tw.t, "#"), why: !!whyNot(q) }; }); });
+    const per = {}; ids.forEach(x => { per[x.d] = (per[x.d] || 0) + 1; if (x.wrong || !x.k || !x.t || !x.why) bad(`${x.id}: ${JSON.stringify(x)}`); if (!x.rest && x.id !== "1yfjj5b") bad(`${x.id}: the two options differ in more than the marked words`); });
+    if (ids.length < 12 || ["auto", "hab", "com", "gen"].some(d => (per[d] || 0) < 3)) bad("near twins per area: " + JSON.stringify(per));
+    for (const pickTwin of [true, false]) for (const x of ids) {
+      const r = await p.evaluate(([id, tw]) => { const q = Q.concat(MQ).find(z => z.id === id); topic = "mockredo"; redoDeck = [q]; start(); const i0 = deck.findIndex(z => z.id === id); i = i0; render();
+        const before = document.querySelectorAll("#quiz .twm").length; document.querySelector(`#quiz .opt[data-oi="${tw ? q.tw.o : q.a}"]`).click();
+        const m = oi => [...document.querySelectorAll(`#quiz .opt[data-oi="${oi}"] .twm`)].map(e => e.textContent).join("|"), l = document.querySelector("#quiz .explain .twl"), K = oi => document.querySelector(`#quiz .opt[data-oi="${oi}"] .k`).textContent, t = document.querySelector(`#quiz .opt[data-oi="${q.a}"] .k+span`).textContent;
+        return { before, k: m(q.a) === q.tw.k, t: m(q.tw.o) === q.tw.t, line: l && l.textContent, want: `What decides: ${q.tw.k} (${K(q.a)}), not ${q.tw.t} (${K(q.tw.o)}).`, text: t === q.o[q.a], wide: document.documentElement.scrollWidth - innerWidth }; }, [x.id, pickTwin]);
+      if (r.before || !r.k || !r.t || r.line !== r.want || !r.text || r.wide > 0) bad(`${x.id}, ${pickTwin ? "twin" : "right"} picked: ${JSON.stringify(r)}`); }
+    const miss = await p.evaluate(id => { const q = Q.concat(MQ).find(z => z.id === id), e = missEl(q, q.tw.o, false); return { c: [...e.querySelectorAll("summary .twm")].map(x => x.textContent).join("|"), w: q.tw.t + "|" + q.tw.k, l: (e.querySelector(".twl") || {}).textContent }; }, "1fkk4k3");
+    if (miss.c !== miss.w || miss.l !== "What decides: in excess of, not up to.") bad("the missed-question card: " + JSON.stringify(miss));
+  },
   "Practice explanations keep the law's condition (task 307)": async (p, s, bad) => {
     // a check of all Practice questions against ribo/laws: 18 explanations get the law's condition or the right cite; questions and answers are unchanged
     await go(p, "#practice");
