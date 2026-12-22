@@ -1,7 +1,7 @@
 {
   "name": "RIBO Level 1 Self-Study",
   "short_name": "RIBO Prep",
-  "description": "Free self-study for the RIBO Level 1 Ontario insurance broker exam: lessons, practice questions, mock exam, audio and progress tracking.",
+  "description": "Free self-study for the RIBO Level 1 Ontario insurance broker exam: lessons, practice questions, mock exams, audio and progress tracking.",
   "start_url": "./#practice",
   "scope": "./",
   "display": "standalone",
