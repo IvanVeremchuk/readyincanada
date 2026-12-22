@@ -5485,7 +5485,34 @@ const FEATURES = {
     await tap(p, s, "#side .sidenb"); await W(400); a = await st(); if (a.head !== "Subrogation") bad("a second ← should reach the term: " + JSON.stringify(a));
     await p.evaluate(() => { SIDE.close(); SIDE.open("opcf", { oc: "44R" }); }); await W(400); a = await st(); if (!a.card || a.hist !== "opcf*") bad("the card opened directly: " + JSON.stringify(a));
     await tap(p, s, "#side .ocback"); await W(500); a = await st(); if (a.head !== "Endorsements (OPCF)" || a.back || !a.focus) bad("Back from a card opened directly: " + JSON.stringify(a));
-    const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 0) bad(`page ${wide} px too wide`);
+    const wide = await p.evaluate(() => { SIDE.open("opcf", { oc: "44R" }); const h = document.getElementById("sideT"); return [document.documentElement.scrollWidth - innerWidth, h.scrollWidth - h.clientWidth]; }); if (wide[0] > 0 || wide[1] > 0) bad(`page ${wide[0]} px too wide, heading ${wide[1]} px over its box`);
+  },
+
+  // task 424: a learner couldn't tell what the retroactive date does: claims-made's two tests in words, then one covered and one not covered
+  // example with dates, under the picture (course and Map) and in the claims-made questions' step picture; the glossary says it plainly
+  "Claims-made: two tests and a dated example, covered and not covered; retroactive date in plain words (task 424)": async (p, s, bad) => {
+    for (const v of ["#course", "#map"]) {
+      await go(p, v); const V = "#v-" + v.slice(1), n = await p.locator(V + " .cmtwo").count(); if (n !== 1) { bad(`${v}: ${n} two-test boxes`); continue; }
+      await p.evaluate(V => { const e = document.querySelector(V + " .cmtwo"); for (let d = e.parentElement.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; }, V); await W(200);
+      const b = p.locator(V + " .cmtwo"); await b.scrollIntoViewIfNeeded();
+      if (await b.locator("ol>li").count() !== 2) bad(v + ": not two tests");
+      if (!(await p.evaluate(V => { const g = [...document.querySelectorAll(V + ' g[data-box="Claims-made"]')][0]; return g && /if both tests pass/.test(g.textContent); }, V))) bad(v + ": the picture's label names only one test");
+      if (await b.locator(".cmex").evaluate(d => d.open)) bad(v + ": the example should wait for a tap");
+      await tap(p, s, V + " .cmtwo summary"); await W(200);
+      const r = await b.evaluate(e => ({ open: e.querySelector(".cmex").open, t: e.querySelector(".cmex").innerText.replace(/\s+/g, " "), wide: e.scrollWidth - e.clientWidth, sum: e.querySelector("summary").offsetHeight }));
+      if (!r.open || !/✓ Covered Work done in 2024, claim made in 2026/.test(r.t) || !/✗ Not covered Work done in 2021 \(before the retro date\), claim made in 2026/.test(r.t)) bad(v + " example: " + JSON.stringify(r));
+      if (r.wide > 0 || r.sum < 44) bad(v + ": " + JSON.stringify(r));
+      if (!/▾/.test(await b.evaluate(e => getComputedStyle(e.querySelector("summary"), "::after").content))) bad(v + ": the example's heading has no arrow");
+    }
+    await go(p, "#practice");
+    const g = await p.evaluate(() => (GLOSSARY.find("Retroactive date") || {}).meaning || ""); if (!/^The earliest date of work a claims-made policy looks back to[.;] work done before it isn't covered\.$/i.test(g)) bad("glossary: " + g);
+    const pics = await p.evaluate(() => Q.filter(q => q.d === "com" && /claims[- ]made|occurrence/i.test(q.q + " " + q.o[q.a])).map(q => { deck = [q, Q[0]]; i = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click();
+      const e = [...document.querySelectorAll("#quiz .sp")].find(x => /OCCURRENCE: when it happens/.test(x.textContent)); return { id: qid(q.q), cm: /claims[- ]made|retroactive/i.test(q.q + " " + q.o[q.a]), t: e ? [...e.querySelectorAll(".sps")].map(x => x.textContent.replace(/\s+/g, " ")) : null }; }));
+    const on = pics.filter(x => x.t); if (!on.some(x => x.cm) || !on.some(x => !x.cm)) bad("no claims-made or no occurrence question with the picture: " + JSON.stringify(on.map(x => [x.id, x.cm])));
+    for (const x of on) { const all = x.t.join(" | "), two = /TWO tests/.test(all);
+      if (two !== x.cm) bad(`${x.id}: two tests ${two ? "shown on an occurrence question" : "missing"}`);
+      if (x.cm && !(/2024/.test(all) && /[Nn]ot covered/.test(x.t[x.t.length - 1]) && /2021/.test(x.t[x.t.length - 1]))) bad(`${x.id}: no covered (2024) and not covered (2021) example, not covered last`); }
+    console.log(`      ${on.filter(x => x.cm).length} claims-made and ${on.filter(x => !x.cm).length} occurrence pictures`);
   },
 
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {

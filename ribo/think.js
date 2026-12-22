@@ -84,7 +84,7 @@ const TERMS={
  prudent:["Prudent","careful and sensible"],
  occpol:["Occurrence policy","covers injury that happens during the policy, whenever the claim comes"],
  cmpol:["Claims-made policy","covers claims made during the policy, for work after the retroactive date"],
- retro:["Retroactive date","the earliest date of work a claims-made policy covers"],
+ retro:["Retroactive date","the earliest date of work a claims-made policy looks back to; work done before it isn't covered"],
  adjust:["Adjustment of claims","working out and settling a claim"],
  misc:["Misconduct","breaking the conduct rules for brokers (Reg. 991)"],
  holdout:["Holding out","presenting yourself or your business to the public as something: as a broker, as an agent, or under a certain name"],
