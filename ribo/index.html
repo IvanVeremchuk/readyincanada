@@ -232,7 +232,7 @@ button .abx,.node .abx{font-size:.85em}
 .ltoc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px;font-size:14px}
 .ltoc b{flex-basis:100%;font-size:13px;color:var(--muted);font-weight:600}
 .ltoc button{border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:13.5px;padding:5px 11px;min-height:34px;cursor:pointer;text-align:left}
-details.lesson h4.figt{scroll-margin-top:calc(var(--navh,110px) + 10px)}
+details.lesson,details.lesson h4.figt,#tkGloss{scroll-margin-top:calc(var(--navh,110px) + 10px)}   /* opened by a link: the title stops below the sticky tabs */
 @media (max-width:600px){.gfab span{display:none}.gfab{width:52px;height:52px;padding:0;border-radius:50%;justify-content:center}body{padding-bottom:96px}}
 .gbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:55;display:flex;align-items:center;gap:4px;background:var(--ink);color:var(--paper);border-radius:999px;padding:6px 8px;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:calc(100vw - 20px)}
 .gbar button{border:0;background:transparent;color:inherit;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font:700 14px var(--body)}
@@ -350,10 +350,10 @@ g.rd-badge circle{stroke:var(--accent);stroke-width:5}
 .ring{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center}
 .ring svg{width:64px;height:64px;display:block}
 .ring .bg{fill:none;stroke:var(--line);stroke-width:8} .ring .fg{fill:none;stroke-width:8;stroke-linecap:round;transform:rotate(-90deg);transform-origin:32px 32px}
-.ring .fg.ok{stroke:var(--ok)} .ring .fg.mid{stroke:var(--c-trv)} .ring .fg.low{stroke:var(--bad)}
+.ring .fg.ok{stroke:var(--ok)} .ring .fg.mid{stroke:var(--c-trv)} .ring .fg.low{stroke:var(--bad)} .ring .fg.none{stroke:none}
 .ring text{fill:var(--ink);font:800 15px var(--display);text-anchor:middle;dominant-baseline:central}
 .ring b{display:block;font:700 14.5px var(--display)} .ring span{font-size:13px;color:var(--muted);line-height:1.3}
-.verdict{font:800 17px var(--display)} .verdict.ok{color:var(--ok)} .verdict.mid{color:var(--warn)} .verdict.low{color:var(--bad)}
+.verdict{font:800 17px var(--display)} .verdict.ok{color:var(--ok)} .verdict.mid{color:var(--warn)} .verdict.low{color:var(--bad)} .verdict.none{color:var(--muted);font:inherit}
 .road{list-style:none;margin:0;padding:0 0 0 22px;border-left:3px solid var(--line);display:flex;flex-direction:column;gap:12px}
 .road li{position:relative;font-size:14.5px;line-height:1.4}
 .road li::before{content:"";position:absolute;left:-31px;top:3px;width:15px;height:15px;border-radius:50%;background:var(--card);border:3px solid var(--line)}
@@ -417,7 +417,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .qres{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:9;background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:60vh;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px}
 .qres button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;color:var(--ink);font:inherit;cursor:pointer}
 .qres button:hover,.qres button:focus-visible{background:var(--accent-soft)}
-.qres small{display:block;color:var(--muted);font-size:12.5px} .qres .kind{font:600 11px var(--mono);text-transform:uppercase;color:var(--accent);letter-spacing:.05em}
+.qres small{display:block;color:var(--muted);font-size:12.5px} .qres .kind{font:600 11px var(--mono);text-transform:uppercase;color:var(--accent);letter-spacing:.05em;margin-right:8px}
 .qres .ans{display:block;margin-top:2px;font-size:14px}
 .today{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .today h2{margin:0;font-size:20px}
@@ -446,7 +446,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .rset>summary #rsetSum{color:var(--muted)}.rset>summary::-webkit-details-marker{display:none}.rset>summary{list-style:none;position:relative;padding-right:92px}.rset>summary::after{content:"Change \25BE";position:absolute;right:14px;top:10px;color:var(--accent);font-weight:700}.rset[open]>summary::after{content:"Close \25B4"}.rset[open]>summary{margin-bottom:12px}.rset{display:flex;flex-direction:column}.rset>.controls+.controls{margin-top:12px}
 @media (min-width:641px){.rset>summary{display:none}}
 @media (max-width:640px){
- body:not([data-tab="plan"]) .wrap>.eyebrow,body:not([data-tab="plan"]) .wrap>h1,body:not([data-tab="plan"]) .searchbar,#v-practice>p.cap{display:none}
+ body:not([data-tab="plan"]) .wrap>.eyebrow,body:not([data-tab="plan"]) .wrap>h1,body:not([data-tab="plan"]) .wrap>.sitewhat,body:not([data-tab="plan"]) .searchbar,#v-practice>p.cap{display:none}
  body:not([data-tab="plan"]) .wrap{padding-top:6px}body:not([data-tab="plan"]) nav.tabs{margin-top:0}   /* no blank band above the tabs when the title is hidden (task 274) */
  #nightPractice,#lastPractice{display:none}body.exam3 #nightPractice,body.exam3 #lastPractice{display:flex;padding:10px 14px}body.exam3 #nightPractice>span,body.exam3 #lastPractice>span{display:none}
 }
@@ -495,6 +495,7 @@ h3{font-size:18px;font-weight:700}
 p{margin:0}
 a{color:var(--accent)}
 code,.mono{font-family:var(--mono);font-size:.88em}
+.sitewhat{margin:6px 0 -12px;font-size:15px;line-height:1.4;color:var(--muted)} body[data-tab="book"] .wrap>.sitewhat{display:none}
 .eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .lede{color:var(--muted);max-width:62ch;margin-top:10px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:22px}
@@ -594,7 +595,8 @@ body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock
 .ftime .fmath{color:var(--ink);letter-spacing:0}
 #quiz .nextrow:has(.fread){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .fread{font:500 12px/1 var(--mono);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.fread small{font:inherit;letter-spacing:.06em;text-transform:uppercase}
+.ftime small,.fread small{font:500 12.5px/1 var(--body);letter-spacing:0}
+.ftnote{flex:1;margin:0;font-size:13.5px;line-height:1.4} @media (max-width:760px){.ftnote{order:1;flex:0 0 100%}}   /* beside the arrows on a computer, a line of its own on a phone */
 .fread b{font:700 15px/1 var(--mono);color:var(--ink)}
 @media (max-width:640px){#quiz .fb .nextrow:has(.fread){flex-wrap:nowrap} #quiz .fb .nextrow:has(.fread) .btn{flex:1;min-width:0;width:auto}}
 @keyframes ftglow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--coral) 45%,transparent)}}
@@ -657,6 +659,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <div class="wrap">
   <div class="eyebrow">Ontario · General insurance broker licence · 2026 exam outline</div>
   <h1>RIBO Level 1 Self-Study</h1>
+  <p class="sitewhat" data-noabbr data-nogloss>Free lessons and practice for the Ontario insurance broker exam. For beginners. No account needed.</p>
   <p class="lede">A study plan, a short course and original practice questions for the RIBO Level 1 exam (the first licence for a new broker). It works on its own or alongside a course, and pairs with RIBO's free official documents. Plan on about four weeks.</p>
 
   <div class="facts" aria-label="Exam facts">
@@ -1453,9 +1456,10 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <div class="controls">
         <button class="btn ghost" id="restart" type="button">New round</button>
         <button class="chip" type="button" id="reveal" aria-pressed="false">Show answers right away</button>
-        <button class="chip sw" type="button" id="focusT" aria-pressed="true" title="A clock for practice only: a right answer adds time. It never changes your score.">Focus timer</button>
-        <span class="qcount"><span class="qctr"><span class="eyebrow" id="counter"></span><span class="ftime" id="ftime" role="timer" aria-label="Focus timer: time left" hidden><b class="fclock">1:00</b><span class="fmath" hidden></span><span class="fstreak" hidden></span><span class="fplus" aria-hidden="true"></span></span></span><span class="qarrows" id="qnav" hidden><button class="qarr" type="button" id="qPrev" aria-label="Previous question" data-key-prev disabled>‹</button><button class="qarr" type="button" id="qNext" aria-label="Next question" disabled>›</button></span></span>
+        <button class="chip sw" type="button" id="focusT" aria-pressed="true" title="A clock for practice only: a right answer adds time. At 0:00 the round pauses. It never changes your score.">Focus timer</button>
+        <span class="qcount"><span class="qctr"><span class="eyebrow" id="counter"></span><span class="ftime" id="ftime" role="timer" aria-label="Focus timer: time to answer" aria-describedby="ftNote" hidden><small>Time to answer</small> <b class="fclock">1:00</b><span class="fmath" hidden></span><span class="fstreak" hidden></span><span class="fplus" aria-hidden="true"></span></span></span><span class="qarrows" id="qnav" hidden><button class="qarr" type="button" id="qPrev" aria-label="Previous question" data-key-prev disabled>‹</button><button class="qarr" type="button" id="qNext" aria-label="Next question" disabled>›</button></span></span>
       </div>
+      <p class="cap ftnote" id="ftNote" hidden>Focus timer: a right answer adds time. At 0:00 the round only pauses. Your score and your place are kept.</p>
       <div class="bar" aria-hidden="true"><i id="progress"></i></div>
       <div id="quiz" data-keys></div>
     </div>
@@ -1470,7 +1474,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 
   <!-- MAP -->
   <section class="view" id="v-map" hidden>
-    <p>The whole exam on one screen. Each topic shows its % of the exam and the things you need to know inside it. Below are pictures for each topic, so you can see which coverage pays for what.</p>
+    <p>The whole exam on one long page: scroll down to see every topic. Each topic shows its % of the exam and the things you need to know inside it. Below are pictures for each topic, so you can see which coverage pays for what.</p>
 
     <h2 id="big">The big picture: how it all connects</h2>
     <p class="cap">Five layers, from the rules down to what happens with a client. <b>Tap any item</b> to highlight everything connected to it. Faded items are not connected to the one you picked. Items marked <span class="pdf">PDF</span> are in RIBO's reference document, which is on your screen during the real exam.</p>
@@ -2259,11 +2263,11 @@ function ftTick(){const want=ftWaiting()&&!$("#practiceUI").hidden&&(!ft.armed||
   else if(!ft.run&&want&&ft.left>0){ft.run=true;ft.armed=false;ft.end=Date.now()+ft.left}
   if(ft.run&&Date.now()>=ft.end){ft.run=false;ft.left=0;ft.out=true;ft.streak=0;ftOutCard()}
   ftDraw()}
-function ftDraw(){ftSave();const el=$("#ftime");if(!el)return;const on=ftActive();if(el.hidden===on)el.hidden=!on;
+function ftDraw(){ftSave();const el=$("#ftime");if(!el)return;const on=ftActive(),note=$("#ftNote");if(el.hidden===on)el.hidden=!on;if(note&&note.hidden===on)note.hidden=!on;
   const nr=$("#quiz .nextrow"),rd=nr&&nr.querySelector(".fread"),reading=on&&fx.deck===deck&&fx.i===i&&picks[i]!=null&&nr;
   if(!reading&&rd){rd.remove();const n=$("#next");if(n)n.classList.remove("nudge")}
   const qn=$("#qNext");if(!reading&&qn&&qn.classList.contains("nudge"))qn.classList.remove("nudge");   // the top arrow is not redrawn with the question
-  if(reading){let r=rd;if(!r){r=document.createElement("span");r.className="fread";r.setAttribute("role","timer");r.setAttribute("aria-label","Time to read the answer");r.title="Time to read the answer. Next always works.";r.innerHTML='<small>Read</small> <b></b>';nr.appendChild(r)}
+  if(reading){let r=rd;if(!r){r=document.createElement("span");r.className="fread";r.setAttribute("role","timer");r.setAttribute("aria-label","Time to read the answer. Next always works.");r.title="Time to read the answer. Next always works.";r.innerHTML='<small>Time to read</small> <b></b>';nr.appendChild(r)}
     const l=fx.end-Date.now(),t=ftFmt(l),b=r.querySelector("b"),z=l<=0,n=$("#next");if(b.textContent!==t)b.textContent=t;r.classList.toggle("nudge",z);if(n)n.classList.toggle("nudge",z);if(qn)qn.classList.toggle("nudge",z&&!!n)}
   if(!on)return;
   const l=ftLeft(),c=el.querySelector(".fclock"),t=ftFmt(l);if(c.textContent!==t)c.textContent=t;el.classList.toggle("low",l<15000);
@@ -2817,14 +2821,17 @@ function renderReadiness(){let att=0,cor=0,seen=0;Q.forEach(q=>{if(stats[q.id])s
   const lf=lastFullMock(),acc=att?cor/att:null,lastMock=lf?lf.pct/100:null;
   let cTot=0,cKnown=0;Object.entries(DECKS).forEach(([k,d])=>d.c.forEach(c=>{cTot++;if(((cardMem[ckey(k,c)]||{}).k||0)>=2)cKnown++}));
   const cls=(v,good,ok)=>v==null?"low":v>=good?"ok":v>=ok?"mid":"low";
-  const items=[[seen/Q.length,"Questions seen",`${seen} of ${Q.length}`,cls(seen/Q.length,.6,.3)],
-    [acc,"Accuracy (practice and mocks)",att?`${cor} of ${att} answers right`:"Answer some questions",cls(acc,.8,.7)],
-    [lastMock,"Last full mock exam",lastMock==null?"Take a full timed mock":"Goal: 85% or more",cls(lastMock,.85,.75)],
-    [cTot?cKnown/cTot:0,"Flashcards known",`${cKnown} of ${cTot}`,cls(cKnown/cTot,.7,.4)]];
+  // no answers yet (task 484): no red, and no second "start here"; the Today card has the one first step
+  const c0=(v,good,ok)=>!att&&!v?"none":cls(v,good,ok);
+  const items=[[seen/Q.length,"Questions seen",`${seen} of ${Q.length}`,c0(seen/Q.length,.6,.3)],
+    [acc,"Accuracy (practice and mocks)",att?`${cor} of ${att} answers right`:"No answers yet",c0(acc,.8,.7)],
+    [lastMock,"Last full mock exam",lastMock==null?(att?"Take a full timed mock":"No mock exam yet"):"Goal: 85% or more",c0(lastMock,.85,.75)],
+    [cTot?cKnown/cTot:0,"Flashcards known",`${cKnown} of ${cTot}`,c0(cKnown/cTot,.7,.4)]];
   $("#readiness").innerHTML=items.map(([p,t,sub,c])=>`<div class="ring">${ringSvg(p,c)}<div><b>${t}</b><span>${sub}</span></div></div>`).join("");
   let v,vc;if(lastMock!=null&&lastMock>=.85&&acc!=null&&acc>=.8){v="Exam-ready. Keep it fresh with a mock every few days.";vc="ok"}
   else if((lastMock!=null&&lastMock>=.75)||(acc!=null&&acc>=.75)){v="Getting close. Focus on your weakest topic and take another mock.";vc="mid"}
-  else{v=att?"Keep building: practise by topic, then take a timed mock.":"Start here: answer some practice questions and take your first mock.";vc="low"}
+  else if(!att){v="Nothing to measure yet. This fills in as you answer questions.";vc="none"}
+  else{v="Keep building: practise by topic, then take a timed mock.";vc="low"}
   $("#readyVerdict").innerHTML=`<span class="verdict ${vc}">${v}</span>`}
 
 /* ---------- study plan: road to the exam ---------- */
@@ -2863,7 +2870,7 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
 /* ---------- Practice on a phone: topic, size, drills and 'Show answers' fold into one 'Round settings' row ---------- */
 (()=>{const ui=$("#practiceUI"),f=$("#filters"),row=$("#restart").parentNode,ctr=$("#counter");if(!ui||!f||!row)return;
   const d=document.createElement("details");d.className="rset";d.innerHTML='<summary><b>Round settings</b><span id="rsetSum"></span></summary>';
-  ui.insertBefore(d,f);d.appendChild(f);d.appendChild(row);if(ctr){const cr=document.createElement("div");cr.className="ctrrow";ui.insertBefore(cr,ui.querySelector(".bar"));cr.appendChild(ctr.closest(".qcount")||ctr);   // task 215: the ‹ › arrows move with the counter
+  ui.insertBefore(d,f);d.appendChild(f);d.appendChild(row);if(ctr){const cr=document.createElement("div");cr.className="ctrrow";ui.insertBefore(cr,ui.querySelector(".bar"));cr.appendChild(ctr.closest(".qcount")||ctr);cr.appendChild($("#ftNote"));   // task 215: the ‹ › arrows move with the counter
     const ol=document.createElement("button");ol.type="button";ol.className="opcflink";ol.dataset.noabbr="";ol.textContent="OPCF list ›";ol.title="All OPCF endorsements, in the side panel";
     ol.onclick=()=>window.SIDE&&SIDE.open("opcf",null,ol);cr.appendChild(ol)}
   const sum=()=>{const ts=$("#topicSel"),fixed=ts&&/^(weak|mockredo)/.test(ts.value);   // drills have their own size: leave the round size out
@@ -3002,13 +3009,15 @@ function renderToday(){const box=$("#today");if(!box)return;box._steps=null;
   else if(mist>=10)next=[`Review your ${mist} mistakes`,"They leave the list once you get each right twice in a row.","review","Review mistakes"];
   else if(seen>=120&&daysSinceMock>4)next=["Take a timed mock exam","115 questions in the exam's mix. It shows you where you stand.","mock","Start a mock exam"];
   else next=["Do a 20-question Smart round","Mixes your mistakes, unseen questions and your weakest topic.","smart","Start Smart round"];
+  // task 484: before the first answer the question goal is the 20 of the first step; the other two goals join once anything is done
+  const none=!Object.keys(stats).length&&!log.mocks.length,fresh=none&&!sm&&!Object.values(log.days).some(x=>x.a||x.k||x.m),qGoal=none&&!sm?20:30;
   const g=(v,goal)=>`<div class="gb"><i style="width:${Math.min(100,v/goal*100)}%"></i></div>`;
   box.innerHTML=`<h2>Today${left!=null&&left>=0?` · <span class="cap">${left} day${left===1?"":"s"} to your exam</span>`:""}</h2>
    <div class="next"><b>${next[0]}</b>${next[1]}</div>
    <div class="rowbtns"><button class="btn" type="button" id="goNext">${next[3]}</button><button class="btn ghost" type="button" id="goCards">Flashcards</button></div>
-   <div class="goals"><div class="goal"><b>${d.a}/30</b>questions${g(d.a,30)}</div><div class="goal"><b>${cardsToday}/15</b>flashcards${g(cardsToday,15)}</div><div class="goal"><b>${Math.round((d.m||0)/60)}/20</b>min listened${g((d.m||0)/60,20)}</div></div>`;
+   <div class="goals"><div class="goal"><b>${d.a}/${qGoal}</b>questions${g(d.a,qGoal)}</div>${fresh?"":`<div class="goal"><b>${cardsToday}/15</b>flashcards${g(cardsToday,15)}</div><div class="goal"><b>${Math.round((d.m||0)/60)}/20</b>min listened${g((d.m||0)/60,20)}</div>`}</div>`;
   $("#goNext").onclick=()=>{const k=next[2];
-    if(k==="course"){location.hash="#course";setTimeout(()=>{const l=document.querySelectorAll("details.lesson")[1];if(l){l.open=true;l.scrollIntoView({block:"start"})}},80);return}
+    if(k==="course"){openLesson(1);return}   // extras.js: found by its number, not its place in the list (task 484)
     if(k==="mock"){location.hash="#practice";setMode("mock");return}
     if(k==="resume"){location.hash="#practice";mockResumeSaved();setTimeout(mockToCard,60);setTimeout(mockToCard,300);return}
     topic=k;setMode("practice");location.hash="#practice";buildFilters();start()};
@@ -3031,16 +3040,28 @@ Object.entries(DECKS).forEach(([k,d])=>d.c.forEach(c=>SEARCH.push({k:"Flashcard"
 Object.entries(NODES).forEach(([id,n])=>SEARCH.push({k:"Big picture",t:n[1],a:n[3],go:()=>{location.hash="#map";setTimeout(()=>{bigSelect(id);$("#big").scrollIntoView({block:"start"})},80)}}));
 // task 411: "#v-map > h3": the big-picture panel's own title changes with the selected node, so it is not a search target (the Big picture entries are)
 document.querySelectorAll("#v-course h3, #v-course h4.figt, #v-map > h3").forEach(h=>{const lesson=h.closest("details");SEARCH.push({k:lesson?"Lesson":"Map",t:h.textContent.trim(),a:lesson?lesson.querySelector("summary h3").textContent:"Picture",go:()=>{location.hash=lesson?"#course":"#map";setTimeout(()=>{if(lesson)openUp(h);h.scrollIntoView({block:"start"});window.scrollBy(0,-(document.querySelector("nav.tabs").offsetHeight+8))},80)}})});
-Q.forEach(q=>SEARCH.push({k:"Question · "+DOMAINS[q.d],t:q.q,a:"Answer: "+q.o[q.a],go:()=>{topic="all";setMode("practice");location.hash="#practice";setTimeout(()=>{deck=[q];i=0;right=0;render()},60)}}));
+Q.forEach(q=>SEARCH.push({k:"Question · "+DOMAINS[q.d],t:q.q,a:"Answer: "+q.o[q.a],go:()=>{topic="all";setMode("practice");location.hash="#practice";setTimeout(()=>{deck=[q];i=0;right=0;render();underNav(document.querySelector("#quiz .qcard"))},60)}}));
 function norm(x){return x.toLowerCase().replace(/[^a-z0-9$%&]+/g," ").trim()}
+/* task 484: the word itself first. The site's own meaning of a word it explains, read live, never written here: the "Words in a sentence" cards,
+   the glossary (its own name or label, never a longer or nearby one), a word with a dotted line, a hard word. A name two areas share
+   gives one line for each, with its area. A word with no meaning on the site gives none */
+function meanings(v){const n0=GLOSSARY.norm(v),ns=[n0,n0.replace(/s$/,""),n0.replace(/es$/,"")].filter(Boolean),is=t=>ns.includes(GLOSSARY.norm(t)),bare=x=>String(x).replace(/\s*\([^)]*\)/g,"").trim();
+  const cap=t=>t.charAt(0).toUpperCase()+t.slice(1),w=(window.WORDCARDS||[]).find(c=>is(c[4]));if(w)return [[cap(w[4]),w[1]]];
+  const own=e=>[e.name].concat(e.alt||[]).some(k=>[k,bare(k),(/:\s*(.+)$/.exec(k)||[])[1],(/·\s*(.+)$/.exec(k)||[])[1]].some(x=>x&&(is(x)||is(bare(x)))));
+  const all=GLOSSARY.all().filter(own),one=all.find(e=>!e.d)||all.find(e=>e.d==="gen");
+  if(one)return [[one.name,one.meaning]];
+  if(all.length)return all.filter((e,k)=>all.findIndex(x=>x.d===e.d)===k).map(e=>[e.name,e.meaning,DOMAINS[e.d]]);
+  const e=(window.GLOSSLINK&&GLOSSLINK.entry(v,""))||(window.HARDWORDS&&HARDWORDS.find(v));return e?[[cap(e.name),e.meaning]]:[]}
 function doSearch(){const v=norm($("#q").value),box=$("#qres");if(v.length<2){box.hidden=true;return}
   const words=v.split(" ");const hits=[];
   SEARCH.forEach(it=>{const t=norm(it.t),a=norm(it.a);if(!words.every(w=>t.includes(w)||a.includes(w)))return;
     let sc=(t===v?20:0)+(t.startsWith(v)?8:0)+(t.includes(v)?5:0)+(it.k==="Flashcard"?3:0)+(it.k==="Big picture"?2:0)-t.length/200+(it.pin&&it.pin.test(v)?100:0);hits.push([sc,it])});   // task 410: a pinned entry is first for its own words
   hits.sort((x,y)=>y[0]-x[0]);const top=hits.slice(0,12).map(h=>h[1]);
+  const mean=window.GLOSSARY?meanings($("#q").value).map(([t,a,d])=>({k:"Meaning"+(d?" · "+d:""),t,a,whole:true,go:()=>SIDE.term(t,a,$("#q"))})):[];
+  top.splice(top[0]&&top[0].pin&&/^opcf/.test(v)?1:0,0,...mean);   // "OPCF" itself keeps its four-groups card first (task 410), the meaning right after it
   box.innerHTML=top.length?"":'<p class="cap" style="padding:8px">Nothing found. Try a shorter word.</p>';
   top.forEach(it=>{const b=document.createElement("button");b.type="button";b.innerHTML='<span class="kind"></span><span class="tt"></span><span class="ans"></span>';
-    b.querySelector(".kind").textContent=it.k;b.querySelector(".tt").textContent=it.t.length>110?it.t.slice(0,110)+"…":it.t;b.querySelector(".ans").textContent=it.a.length>140?it.a.slice(0,140)+"…":it.a;
+    b.querySelector(".kind").textContent=it.k;b.querySelector(".tt").textContent=it.t.length>110?it.t.slice(0,110)+"…":it.t;b.querySelector(".ans").textContent=it.a.length>140&&!it.whole?it.a.slice(0,140)+"…":it.a;
     b.onclick=()=>{if(it.go){box.hidden=true;$("#q").value="";it.go()}};box.appendChild(b)});
   box.hidden=false}
 $("#q").addEventListener("input",doSearch);

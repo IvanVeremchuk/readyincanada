@@ -350,6 +350,7 @@ const FEATURES = {
     // round 3 #2: after a mock (and nothing else) Progress said 0 seen, accuracy "—", and "Am I ready?" used the Gaps mock as the last exam
     await go(p, "#practice");
     await p.evaluate(() => { setMode("mock"); mockStart("gaps"); mock.ans = mock.ans.map(() => 0); mockFinish(); }); await W(500);
+    await p.evaluate(() => { location.hash = "#plan"; }); await W(400);   // "Am I ready?" is drawn when Today opens: read it after the mock, not the one from before it (task 484)
     await p.evaluate(() => { location.hash = "#progress"; }); await W(800);
     const r = await p.evaluate(() => ({ tiles: document.getElementById("pTiles").innerText.replace(/\s+/g, " "),
       topics: [...document.querySelectorAll("#pDomains .num")].map(x => x.textContent.trim()),
@@ -4081,6 +4082,82 @@ const FEATURES = {
     if (r.ibao.length !== 1 || !/not a regulator/.test(r.ibao[0])) bad(`"IBAO" lost "not a regulator" (the trap: RIBO is the regulator): ${JSON.stringify(r.ibao).slice(0, 200)}`);
   },
 
+  // task 484: "Open Lesson 1" opened the abbreviations table (it took the second lesson in the list). Every link that opens lesson N must open
+  // that lesson, with its title on the screen right below the sticky tabs.
+  "Course: every 'open lesson' link lands on that lesson's title (task 484)": async (p, s, bad) => {
+    const at = () => p.evaluate(() => { const nb = document.querySelector("nav.tabs").getBoundingClientRect().bottom;
+      const h = [...document.querySelectorAll("#v-course details.lesson")].map(d => ({ d, r: d.querySelector("summary").getBoundingClientRect() })).filter(x => x.r.height && x.r.top >= nb - 1).sort((a, b) => a.r.top - b.r.top)[0];
+      return { hash: location.hash, first: h ? h.d.querySelector("summary h3").textContent.trim() : "", open: !!h && h.d.open, gap: h ? Math.round(h.r.top - nb) : -1, focus: !!h && document.activeElement === h.d.querySelector("summary") }; });
+    // wait until the page has stood still for 5 looks (it glides inside the Course tab)
+    const still = async () => { await W(250); await p.waitForFunction(() => { const y = scrollY, w = window.__y484 || {}; window.__y484 = w.y === y ? { y, n: w.n + 1 } : { y, n: 0 }; return window.__y484.n >= 5; }, null, { timeout: 5000, polling: 60 }).catch(() => {}); };
+    const check = async (n, how) => { await still(); const r = await at();
+      if (r.hash !== "#course" || !r.first.startsWith(n + ".") || !r.open || r.gap < 0 || r.gap > 40 || !r.focus) bad(`${how}: lesson ${n}'s title is not right below the tabs: ${JSON.stringify(r)}`); };
+    await go(p, "#plan");
+    const label = await p.$eval("#goNext", b => b.textContent.trim());
+    if (label !== "Open Lesson 1") return bad(`a new student's button says "${label}"`);
+    await tap(p, s, "#goNext"); await check(1, "Open Lesson 1 on Today");
+    // the links by number (the topic map's "Lesson N", the week plan's): from another tab, and from inside the Course tab
+    for (const from of ["#map", "#course"]) for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      await p.evaluate(h => { document.querySelectorAll("#v-course details.lesson").forEach(d => { d.open = false; }); location.hash = h; scrollTo(0, 0); }, from); await W(150);
+      await p.evaluate(n => { const a = document.createElement("a"); a.href = "#course"; a.dataset.lesson = n; document.body.appendChild(a); a.click(); a.remove(); }, n);
+      await check(n, `a Lesson ${n} link from ${from}`); }
+  },
+
+  // task 484: the first screen says what the site is, for whom, that it is free and needs no account, and the first step is still on it
+  "Today: the first screen says what this is, and that it is free (task 484)": async (p, s, bad) => {
+    await go(p, "#plan");
+    const r = await p.evaluate(() => { const e = document.querySelector(".sitewhat"), R = x => x.getBoundingClientRect(), h = document.querySelector(".wrap > h1");
+      if (!e) return null; const lh = parseFloat(getComputedStyle(e).lineHeight), b = R(document.getElementById("goNext"));
+      return { t: e.textContent, under: R(e).top >= R(h).bottom - 1, bottom: R(e).bottom, lines: Math.round(R(e).height / lh), btn: Math.round(b.bottom), h: innerHeight,
+        pass: document.querySelectorAll("input[type=password]").length }; });
+    if (!r) return bad("no line under the title says what the site is");
+    for (const w of [/\bfree\b/i, /exam/i, /Ontario/, /broker/, /beginners/i, /no account/i]) if (!w.test(r.t)) bad(`the line under the title lacks ${w}: "${r.t}"`);
+    if (!r.under || r.bottom > r.h / 3) bad("the line is not right under the title: " + JSON.stringify(r));
+    if (r.lines > 2) bad(`the line takes ${r.lines} lines`);
+    if (r.btn > r.h) bad(`the Today button is below the first screen (${r.btn} of ${r.h})`);
+    if (r.pass) bad("there is a password box, but the line says no account");
+    if (isPhone(s)) { await p.evaluate(() => { location.hash = "#practice"; }); await W(400);
+      if (await p.evaluate(() => document.querySelector(".sitewhat").getBoundingClientRect().height)) bad("the line shows on Practice on a phone, where the title is hidden"); }
+  },
+
+  // task 484: a new student read "Start with Lesson 1, then a 20-question round" at the top, "Start here: ... take your first mock" in red below, and 0/30
+  "Today: a new student gets one start instruction, no red (task 484)": async (p, s, bad) => {
+    await go(p, "#plan");
+    const look = () => p.evaluate(() => { const c = document.createElement("i"); c.style.color = "var(--bad)"; document.body.appendChild(c); const red = getComputedStyle(c).color; c.remove();
+      const v = document.querySelector("#readyVerdict .verdict");
+      return { next: document.querySelector("#today .next").textContent, goals: [...document.querySelectorAll("#today .goal")].map(g => g.textContent.trim()), verdict: v.textContent, vred: getComputedStyle(v).color === red,
+        rings: document.querySelector("#readiness").textContent, ringRed: [...document.querySelectorAll("#readiness .fg")].filter(x => getComputedStyle(x).stroke === red).length }; });
+    let r = await look();
+    if (!/^Start with Lesson 1, then a 20-question round/.test(r.next)) bad("the first step is: " + r.next);
+    if (r.goals.join() !== "0/20questions") bad("a new student's goals don't match the 20-question round: " + r.goals.join(" | "));
+    if (/\bstart\b|take|answer some/i.test(r.verdict + " " + r.rings)) bad(`"Am I ready?" gives a second start instruction: ${r.verdict} / ${r.rings}`);
+    if (r.vred || r.ringRed) bad(`red for a new student: the line ${r.vred}, ${r.ringRed} rings`);
+    // someone with answers keeps the card and the line as they were
+    await p.evaluate(() => { record(Q[0], true); record(Q[1], false); renderReadiness(); renderToday(); }); r = await look();
+    if (!/^Do a 20-question Smart round/.test(r.next) || r.goals.join() !== "2/30questions,0/15flashcards,0/20min listened") bad("a returning student's Today card changed: " + JSON.stringify(r));
+    if (!/^Keep building/.test(r.verdict) || !/Take a full timed mock/.test(r.rings)) bad("a returning student's 'Am I ready?' changed: " + JSON.stringify(r));
+  },
+
+  // task 484: "premium" listed five flashcards that use the word and never said what it means
+  "Search: a word the site explains shows its meaning first (task 484)": async (p, s, bad) => {
+    await go(p, "#plan");
+    const top = async v => { await p.locator("#q").fill(v); await W(300); return p.evaluate(() => [...document.querySelectorAll("#qres button")].map(b => ["kind", "tt", "ans"].map(k => b.querySelector("." + k).textContent))); };
+    // [typed, the name shown, words of its meaning]; every meaning must be a line the site already has
+    for (const [v, name, re] of [["premium", /^Premium$/, /price you pay for the insurance/], ["Deductible", /^Deductible$/, /part of a claim you pay yourself/], ["subrogation", /^Subrogation$/, /insurer recovers/],
+      ["endorsements", /^Endorsement$/, /change added to a policy/], ["underwriter", /^Underwriter$/, /accepts and prices risks/], ["SABS", /^SABS$/, /Statutory Accident Benefits Schedule/]]) {
+      const r = (await top(v))[0]; if (!r) { bad(`'${v}': no results`); continue; }
+      if (!/^Meaning/.test(r[0]) || !name.test(r[1]) || !re.test(r[2])) { bad(`'${v}': the first result is ${JSON.stringify(r)}`); continue; }
+      if (!(await p.evaluate(m => [].concat(WORDCARDS.map(c => c[1]), GLOSSARY.all().map(e => e.meaning), GLOSSLINK.forms ? [...GLOSSLINK.forms().values()].map(e => e.meaning) : []).includes(m), r[2]))) bad(`'${v}': the meaning is not a line of the site's own: ${r[2]}`); }
+    for (const v of ["zebra", "a", "premium payment", "broker keep"]) { const r = await top(v); if (r.some(x => /^Meaning/.test(x[0]))) bad(`'${v}' is not a term, but has a meaning: ${JSON.stringify(r[0])}`); }
+    if (((await top("OPCF"))[0] || [])[1] !== "OPCFs in four groups") bad("OPCF: the four groups lost the first place");
+    if (!(await top("OPCF"))[1] || !/^Meaning/.test((await top("OPCF"))[1][0])) bad("OPCF: its meaning is not right after the four groups");
+    // it opens the word in the side panel, by a tap and by Enter
+    for (const how of ["tap", "Enter"]) { await top("premium"); if (how === "tap") await tap(p, s, "#qres button"); else await p.locator("#q").press("Enter"); await W(500);
+      const r = await p.evaluate(() => ({ open: !document.getElementById("side").hidden, t: document.getElementById("side").textContent, list: document.getElementById("qres").hidden }));
+      if (!r.open || !/price you pay for the insurance/.test(r.t) || !r.list) bad(`${how} on the meaning doesn't open the word: ${JSON.stringify({ ...r, t: r.t.slice(0, 120) })}`);
+      await p.evaluate(() => SIDE.close()); await W(300); }
+  },
+
   "Practice: focus timer (task 379)": async (p, s, bad) => {
     // a fixed clock: Date.now() moves only when clk() moves it; the page's own timers keep running, so the 250 ms tick redraws
     let now = Date.parse("2026-12-19T15:00:00Z");
@@ -4098,13 +4175,16 @@ const FEATURES = {
     await p.evaluate(() => { deck = Q.filter(q => !ftMath(q)).slice(0, 14); i = 0; right = 0; render(); }); await W(400);
     let r = await st();
     if (!r.shown || r.clock !== "1:00" || r.left !== 60000 || !r.run) bad("a round does not start at 1:00, running: " + JSON.stringify(r));
+    // task 484: a beginner reads what the clock counts, and that nothing is lost at 0:00
+    const say = await p.evaluate(() => ({ l: $("#ftime small").textContent, n: $("#ftNote").textContent, seen: $("#ftNote").getBoundingClientRect().height > 0, by: $("#ftime").getAttribute("aria-describedby") }));
+    if (say.l !== "Time to answer" || !say.seen || say.by !== "ftNote" || !/0:00 the round only pauses.*score and your place are kept/.test(say.n)) bad("the clock is not explained: " + JSON.stringify(say));
     // the question clock: it stops on a pick; right +1:00, from the 3rd in a row +1:30, from the 5th +2:00; never above 5:00; wrong +0 and no streak
     await clk(10);
     r = await answer(true);
     if (r.left !== 110000 || r.run || r.plus !== "+1:00") bad(`1st right answer: expected 1:50, stopped, "+1:00": ${JSON.stringify(r)}`);
     await clk(100); r = await st();
     if (r.left !== 110000) bad(`the question clock ran on while the answer showed: ${r.left} ms`);
-    if (!/^Read \d:\d\d$/.test(r.read)) bad(`no reading clock beside Next: "${r.read}"`);
+    if (!/^Time to read \d:\d\d$/.test(r.read)) bad(`no reading clock beside Next: "${r.read}"`);
     await next(); r = await st();
     if (!r.run || r.read) bad("the next question: the question clock does not run, or a reading clock is left: " + JSON.stringify(r));
     r = await answer(true);
@@ -4129,12 +4209,12 @@ const FEATURES = {
     if (fm !== "1,1,2,4,5,5,2") bad(`reading minutes for 5, 120, 130, 250+picture, 600+picture, 2000, 10+picture words: ${fm}, expected 1,1,2,4,5,5,2`);
     const wc = await p.evaluate(() => { const fb = document.querySelector("#quiz .fb"); return { w: (fb.querySelector(".explain").textContent.match(/\S+/g) || []).length, pic: !!fb.querySelector(".qfig,.qpic,.qxpl,.rcp") }; });
     const want = Math.min(5, Math.max(1, Math.ceil(wc.w / 120)) + (wc.pic ? 1 : 0));
-    if (r.len !== want || r.read !== `Read ${want}:00`) bad(`reading clock for ${wc.w} words${wc.pic ? " and a picture" : ""}: ${r.len} min, "${r.read}", expected ${want}`);
+    if (r.len !== want || r.read !== `Time to read ${want}:00`) bad(`reading clock for ${wc.w} words${wc.pic ? " and a picture" : ""}: ${r.len} min, "${r.read}", expected ${want}`);
     await clk(want * 60 - 2); r = await st();
-    if (r.nudge || r.read !== "Read 0:02") bad(`2 s before the end: "${r.read}", glowing ${r.nudge}`);
+    if (r.nudge || r.read !== "Time to read 0:02") bad(`2 s before the end: "${r.read}", glowing ${r.nudge}`);
     await clk(3); r = await st();
     const glow = await p.evaluate(() => ({ next: getComputedStyle(document.getElementById("next")).animationName, clock: getComputedStyle(document.querySelector("#quiz .fread b")).animationName }));
-    if (!r.nudge || r.read !== "Read 0:00" || glow.next === "none" || glow.clock === "none") bad(`at 0:00 the reading clock and Next do not pulse: ${r.read} ${JSON.stringify(glow)}`);
+    if (!r.nudge || r.read !== "Time to read 0:00" || glow.next === "none" || glow.clock === "none") bad(`at 0:00 the reading clock and Next do not pulse: ${r.read} ${JSON.stringify(glow)}`);
     if (r.left !== 260000 || r.out) bad("the question clock moved while the answer was read");
     await p.emulateMedia({ reducedMotion: "reduce" }); await W(200);
     const calm = await p.evaluate(() => { const c = document.createElement("i"); c.style.color = "var(--coral)"; document.body.appendChild(c); const coral = getComputedStyle(c).color; c.remove();
@@ -4196,6 +4276,7 @@ const FEATURES = {
     await sw(); r = await st();
     const off = await p.evaluate(() => ({ pressed: $("#focusT").getAttribute("aria-pressed"), stored: store.get("ribo-focus", true), sum: ($("#rsetSum") || {}).textContent || "" }));
     if (off.pressed !== "false" || off.stored !== false || r.shown || r.run) bad("Focus timer off: " + JSON.stringify({ ...off, shown: r.shown }));
+    if (await p.$eval("#ftNote", e => e.getBoundingClientRect().height)) bad("the timer's line still shows with the timer off");
     if (!/no timer/.test(off.sum)) bad("the Round settings line does not say the timer is off: " + off.sum);
     await p.reload(); await W(1500); r = await st();
     if ((await p.$eval("#focusT", b => b.getAttribute("aria-pressed"))) !== "false" || r.shown) bad("Focus timer off is not remembered after a reload");
@@ -4207,7 +4288,7 @@ const FEATURES = {
     await clk(20); await p.reload(); await W(1500); r = await st();
     if (!r.run || r.left !== 40000) bad(`a reload at 0:40: expected the clock to carry on at 0:40, got ${r.clock} (${r.left} ms)`);
     await answer(true); await p.reload(); await W(1500); r = await st();
-    if (r.run || r.left !== 100000 || !/^Read \d:\d\d$/.test(r.read)) bad(`a reload with the answer showing: expected the clock held at 1:40 and the reading clock back: ${JSON.stringify(r)}`);
+    if (r.run || r.left !== 100000 || !/^Time to read \d:\d\d$/.test(r.read)) bad(`a reload with the answer showing: expected the clock held at 1:40 and the reading clock back: ${JSON.stringify(r)}`);
     await next(); await clk(30);
     await p.goto("about:blank"); now += 25000; await p.clock.setFixedTime(new Date(now)); await go(p, "#practice"); await W(1500); r = await st();
     if (!r.run || r.left !== 45000) bad(`25 s away from the page at 1:10: expected 0:45 left, got ${r.clock} (${r.left} ms)`);
