@@ -441,7 +441,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .plannext{margin:16px 0 8px}.plannext .btn{display:block;width:100%;min-height:48px;padding:14px 16px;font-size:1.05em;text-align:center;box-sizing:border-box}
 .tdnext{display:block;width:100%;min-height:48px;margin-top:14px;padding:14px 16px;font-size:1.05em;text-align:center;box-sizing:border-box} .final .fdtick{display:table;margin:2px 0 4px;padding:1px 10px;border-radius:999px;background:#e3f1ec;color:#0f5e56;font-weight:700;font-size:13.5px}.final .btn{margin-top:6px}
 .today .vtime{margin:0}
-.ckline{display:block;margin-top:8px;font-weight:600;font-variant-numeric:tabular-nums}.wnh{margin:12px 0 4px;font-weight:700}.wnl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.wnl li{padding:6px 0 6px 10px;border-left:3px solid var(--line);line-height:1.45}.wnl li.mine{border-left-color:var(--accent)}.wnl .wk{font-weight:800;margin-right:6px}.wnl .wo{font-weight:700}.wnl .wy{font-style:normal;font-size:.85em;font-weight:700;color:var(--accent);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
+.twm{background:var(--warn-soft);color:inherit;font-weight:700;border-radius:4px;padding:0 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}.twl{display:block;margin-top:8px}.ckline{display:block;margin-top:8px;font-weight:600;font-variant-numeric:tabular-nums}.wnh{margin:12px 0 4px;font-weight:700}.wnl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.wnl li{padding:6px 0 6px 10px;border-left:3px solid var(--line);line-height:1.45}.wnl li.mine{border-left-color:var(--accent)}.wnl .wk{font-weight:800;margin-right:6px}.wnl .wo{font-weight:700}.wnl .wy{font-style:normal;font-size:.85em;font-weight:700;color:var(--accent);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
 .rset>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:15px}
 .rset>summary #rsetSum{color:var(--muted)}.rset>summary::-webkit-details-marker{display:none}.rset>summary{list-style:none;position:relative;padding-right:92px}.rset>summary::after{content:"Change \25BE";position:absolute;right:14px;top:10px;color:var(--accent);font-weight:700}.rset[open]>summary::after{content:"Close \25B4"}.rset[open]>summary{margin-bottom:12px}.rset{display:flex;flex-direction:column}.rset>.controls+.controls{margin-top:12px}
 @media (min-width:641px){.rset>summary{display:none}}
@@ -1972,8 +1972,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 </script>
 <script src="questions.js?v=33"></script>
 <script src="laws/sabs-play.js?v=4"></script>
-<script src="laws/fsra-play.js?v=3"></script>
-<script src="laws/fdr-play.js?v=5"></script>
+<script src="laws/fsra-play.js?v=4"></script>
+<script src="laws/fdr-play.js?v=6"></script>
 <script src="laws/rib-play.js?v=6"></script>
 <script src="laws/reg991-play.js?v=7"></script>
 <script src="laws/drill-play.js?v=5"></script>
@@ -2163,12 +2163,19 @@ function whyNot(q){const e=String(q.e||""),k=e.indexOf("Why not the others:");if
     items.push({ois,r,colon:/:/.test(m[3])})}
   if(used.size!==q.o.length-1)return null;
   return {main,items}}
+/* task 459: near twins. q.tw = {o: the option that differs from the right one only in its wording, k: the words that decide in the right one, t: the same spot in the twin}.
+   Once answered, those words are marked in both options, and one line under the explanation names them. */
+function twWord(q,oi){return !q.tw?"":oi===q.a?q.tw.k:oi===q.tw.o?q.tw.t:""}
+function twMark(el,q,oi){const w=twWord(q,oi),n=w&&el&&[...el.childNodes].reverse().find(x=>x.nodeType===3&&x.data.includes(w));if(!n)return;
+  const m=document.createElement("mark"),r=n.splitText(n.data.lastIndexOf(w));r.splitText(w.length);m.className="twm";m.textContent=w;r.replaceWith(m)}
+function twLine(q,letter){if(!q.tw)return "";const p=document.createElement("span"),mk=oi=>{const m=document.createElement("mark"),L=letter?letter(oi):"";m.className="twm";m.textContent=twWord(q,oi);p.append(m,L?` (${L})`:"")};
+  p.className="twl";p.dataset.noread="";p.append("What decides: ");mk(q.a);p.append(", not ");mk(q.tw.o);p.append(".");return p}
 /* the list itself; picked = the option the student chose (its line first), letter(oi) = its letter on screen, or null */
 function whyNotList(w,q,picked,letter){const box=document.createElement("div");box.className="wn";
   box.innerHTML=`<p class="wnh">Why not the others</p><ul class="wnl"></ul>`;const ul=box.querySelector("ul");
   w.items.slice().sort((x,y)=>y.ois.includes(picked)-x.ois.includes(picked)).forEach(it=>{const li=document.createElement("li"),mine=it.ois.includes(picked);if(mine)li.className="mine";
     it.ois.forEach((oi,n)=>{if(n){li.append(" · ")}const L=letter?letter(oi):"";if(L){const k=document.createElement("span");k.className="wk";k.textContent=L;li.appendChild(k)}
-      const o=document.createElement("span");o.className="wo";o.textContent=q.o[oi];li.appendChild(o);
+      const o=document.createElement("span");o.className="wo";o.textContent=q.o[oi];twMark(o,q,oi);li.appendChild(o);
       if(oi===picked){const y=document.createElement("em");y.className="wy";y.textContent="Your answer";li.appendChild(y)}});
     const r=document.createElement("span");r.className="wr";r.textContent=(it.colon?": ":" ")+it.r;li.appendChild(r);ul.appendChild(li)});
   return box}
@@ -2177,6 +2184,8 @@ function calcLine(q){const t=window.CALC&&CALC.keys?CALC.keys(q):"",p=document.c
 function showAnswer(q,opts,btn,ok){
   opts.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(+b.dataset.oi===q.a)b.classList.add("right")});
   if(btn&&!ok)btn.classList.add("wrong");
+  const letter=oi=>{const k=opts.querySelector(`.opt[data-oi="${oi}"] .k`);return k?k.textContent:""};
+  if(q.tw&&!opts.querySelector(".twm"))opts.querySelectorAll(".opt").forEach(b=>twMark(b.querySelector(".k+span"),q,+b.dataset.oi));
   if(btn&&!btn.querySelector(".yours")){const y=document.createElement("span");y.className="yours";y.textContent="Your answer";btn.appendChild(y)}
   const fb=document.querySelector(".fb");fb.hidden=false;
   const label=btn?(ok?"Correct.":"Not quite. Correct answer: "+q.o[q.a]+"."):"Answer: "+q.o[q.a]+".";
@@ -2184,9 +2193,9 @@ function showAnswer(q,opts,btn,ok){
   fb.querySelector(".explain b").textContent=label;
   const w=whyNot(q);
   if(w){fb.querySelector(".explain span").textContent=w.main;
-    fb.querySelector(".explain").appendChild(whyNotList(w,q,btn?+btn.dataset.oi:-1,oi=>{const k=opts.querySelector(`.opt[data-oi="${oi}"] .k`);return k?k.textContent:""}))}
+    fb.querySelector(".explain").appendChild(whyNotList(w,q,btn?+btn.dataset.oi:-1,letter))}
   else fb.querySelector(".explain span").textContent=q.e;
-  fb.querySelector(".explain span").after(calcLine(q));
+  fb.querySelector(".explain span").after(twLine(q,letter),calcLine(q));
   addFigLink(fb,q,false);if(window.XPL)XPL.qlink(fb,q);if(window.RECIPES)RECIPES.qlink(fb,q);
   $("#next").onclick=()=>{i++;render();const c=$("#quiz .qcard"),nav=document.querySelector("nav.tabs");if(!c)return;
     if(i<deck.length){centerQ();return}   // task 215: the new question in the middle of the screen
@@ -2201,9 +2210,9 @@ function missEl(q,a,f){const el=document.createElement("details");el.className="
   el.querySelector(".yours").textContent="Your answer: "+(a===null?"(no answer)":q.o[a]);
   if(a===null)el.querySelector(".yours").hidden=true;   // its list already says "you didn't answer"
   if(a===q.a)el.querySelector(".yours").className="corr";
-  el.querySelector(".corr:last-child").textContent="Correct: "+q.o[q.a];
+  el.querySelector(".corr:last-child").textContent="Correct: "+q.o[q.a];if(a!==q.a)[[".yours",a],[".corr",q.a]].forEach(([c,oi])=>twMark(el.querySelector(c),q,oi));
   const body=el.querySelector(".mbody"),w=whyNot(q),ex=el.querySelector(".ex");
-  if(w){ex.textContent=w.main;ex.append(calcLine(q),whyNotList(w,q,a===null?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
+  if(w){ex.textContent=w.main;ex.append(twLine(q),calcLine(q),whyNotList(w,q,a===null?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
   else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(body,q,true);if(window.XPL)XPL.qlink(body,q);if(window.RECIPES)RECIPES.qlink(body,q);return el}
 function saveRound(p){if(!deck.length||isShared())return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom,picks})}
 function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
@@ -3116,7 +3125,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 </script>
 <script src="topics.js?v=36"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=30"></script>
+<script src="extras.js?v=31"></script>
 <script src="side.js?v=29"></script>
 <script src="opcf.js?v=15"></script>
 <script src="source.js?v=23"></script>

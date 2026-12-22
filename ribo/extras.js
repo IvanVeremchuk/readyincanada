@@ -97,7 +97,7 @@ const keys=Object.keys(ABBR).sort((a,b)=>b.length-a.length).map(k=>k==="OPCF"?"O
 const ABRE=new RegExp("(^|[^\\w&-])("+keys.join("|")+")(?![\\w&-])","g");
 const fullOf=m=>ABBR[m]||(m.startsWith("OPCF")?(/^OPCFs\b/.test(m)?"Ontario Policy Change Forms":"Ontario Policy Change Form"):"");
 const SKIP="h1,svg,script,style,textarea,input,select,option,abbr,.abx,[data-noabbr],nav,code,title,.sr";
-const NOEXP="#qres,.opt,.wnl .wo,#ffront,.split";   // underline only, never a spelled-out name: search results, option quotes, flashcard fronts, coloured bar segments
+const NOEXP="#qres,.opt,.wnl .wo,.twl,#ffront,.split";   // underline only, never a spelled-out name: search results, option quotes, flashcard fronts, coloured bar segments
 const BLOCK="p,li,td,th,h1,h2,h3,h4,summary,button,figcaption,label,.tdet,.qtext,.explain,.legend>div,div";
 const seen=new WeakMap();
 function processText(tn){const p=tn.parentElement;if(!p||p.closest(SKIP))return;const s=tn.nodeValue;ABRE.lastIndex=0;if(!ABRE.test(s))return;ABRE.lastIndex=0;
