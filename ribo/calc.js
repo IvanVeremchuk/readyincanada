@@ -53,7 +53,7 @@ const css=document.createElement("style");css.textContent=`
 .calc .ckeys .op{color:var(--accent)}
 .calc .ckeys .eq{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .calc .chint{margin:7px 0 0;font-size:12px;line-height:1.3;color:var(--muted)}
-.calc .cnote{display:none} .calc.noting .cbody{display:flex;gap:8px} .calc.noting .cleft{flex:0 0 174px;min-width:0} .calc.noting .cnote{display:block;flex:1 1 0;min-width:0} .calc.noting{width:${NW}px}
+.calc .cnote{display:none} .calc.noting .cbody{display:flex;gap:8px;margin-top:6px} .calc.noting .cleft{flex:0 0 174px;min-width:0} .calc.noting .cnote{display:block;flex:1 1 0;min-width:0} .calc.noting{width:${NW}px}
 .calc .cnote textarea{display:block;width:100%;height:100%;min-height:120px;box-sizing:border-box;resize:none;margin:0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:16px/1.35 var(--body)}
 .calc .cnote textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .calc .cnb{display:none} .calc.hasnote .cnb{display:block;margin-left:0} .calc.hasnote .crec[hidden]+.cnb{margin-left:auto} .calc .cnb[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
