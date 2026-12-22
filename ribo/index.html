@@ -424,6 +424,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .final{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:14px}.final li{font-size:15.5px;line-height:1.45}.final li b{display:block;font-size:16.5px}
 /* phones: once answered, "Next question" stays at the bottom of the screen while the answer is read (round 3 #8) */
 @media (max-width:640px){#quiz .fb .nextrow{position:sticky;bottom:0;z-index:5;margin:12px -16px 0!important;padding:10px 76px calc(10px + env(safe-area-inset-bottom,0px)) 16px;background:var(--paper);box-shadow:0 -8px 12px -10px rgba(0,0,0,.3)} #quiz .fb .nextrow .btn{width:100%}} .final li.fdone>b{color:var(--muted)}
+.final .fdm{margin-left:8px;min-height:44px} .final li.fdone .fdm{margin-left:0;margin-top:6px}
 .final li.fdone summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:32px} .final li.fdone summary::-webkit-details-marker{display:none}
 .final li.fdone summary b{color:var(--muted);font-weight:600} .final li.fdone summary .fdtick{margin:0} .final li.fdone details[open] summary{margin-bottom:4px}
 /* task 278: "Do this next" is one soft tinted card that holds the whole step, its number too; the text starts where steps 2-4 start, and the pill has its own line */
@@ -626,7 +627,9 @@ body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock
 .rowbtns{display:flex;gap:8px;flex-wrap:wrap}
 .miss{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px}
 /* a mock result's misses: folded, the summary shows the question and both answers; the filter chips sit above the lists */
-details.miss{display:block} details.rmiss{margin-top:14px} details.rmiss>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center} .rmlist{display:flex;flex-direction:column;gap:10px}
+details.miss{display:block} details.rmiss{margin-top:14px} details.rmiss>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+/* task 423: the list of misses starts open (a learner read the closed one as an empty heading); its heading shows it folds */
+details.rmiss>summary::after{content:"\25BE";margin-left:8px;color:var(--muted)} details.rmiss:not([open])>summary::after{content:"\25B8"} .rmlist{display:flex;flex-direction:column;gap:10px}
 details.miss>summary{display:flex;flex-direction:column;gap:6px;cursor:pointer;list-style:none}
 details.miss>summary::-webkit-details-marker{display:none}
 details.miss>summary::after{content:"Show why";color:var(--accent);font:600 14px var(--body);text-decoration:underline;text-underline-offset:3px}
@@ -2014,6 +2017,7 @@ function render(){
     $("#again").onclick=start;$("#counter").textContent="";return}
   if(i>=deck.length){store.set("ribo-round-run",null);const pct=Math.round(right/deck.length*100);
     {const d=dayEntry();d.r=d.r||[];if(!d.r.includes(topic))d.r.push(topic);store.set("ribo-log",log)}   // rounds finished today, for Today's final-days ticks
+    if(topic==="weak10"&&window.LASTREAD)LASTREAD.set("q10",1);   // task 423: the last read's Quick 10
     if(!best[topic]||pct>best[topic]){best[topic]=pct;store.set("ribo-best",best)}
     // task 147 #4: redo what this round missed; the misses folded below; a redo round never says "exam-ready"
     const byId={};deck.forEach(q=>{byId[q.id]=q});const ms=roundMiss.map(([id,a])=>[byId[id],a]).filter(m=>m[0]),n=ms.length,isRedo=topic==="mockredo",oneArea=!!DOMAINS[topic];
@@ -2024,7 +2028,7 @@ function render(){
     const tn=todayNext();
     const b1=n?`<button class="btn${tn?" ghost":""}" type="button" id="redoRound">${isRedo?`Redo again (${n})`:`Redo the ${n} I got wrong`}</button>`:"";
     const b2=isRedo?`<button class="btn${n||tn?" ghost":""}" type="button" id="toMixed">Back to mixed practice</button>`:`<button class="btn${n||tn?" ghost":""}" type="button" id="again">Next round</button>`;
-    box.innerHTML=`<div class="qcard"><div class="eyebrow">${isRedo?"Redo complete":"Set complete"}</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${say}</p><div class="rowbtns">${b1}${b2}${tn?"":`<a class="btn ghost" href="#plan">Back to Today</a>`}</div>${tn}${n?`<details class="rmiss"><summary>The ${n} you got wrong</summary><div class="rmlist"></div></details>`:""}</div>`;
+    box.innerHTML=`<div class="qcard"><div class="eyebrow">${isRedo?"Redo complete":"Set complete"}</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${say}</p><div class="rowbtns">${b1}${b2}${tn?"":`<a class="btn ghost" href="#plan">Back to Today</a>`}</div>${tn}${n?`<details class="rmiss" open><summary>The ${n} you got wrong</summary><div class="rmlist"></div></details>`:""}</div>`;
     if(n){const l=box.querySelector(".rmlist");ms.forEach(([q,a])=>l.appendChild(missEl(q,a,false)));
       $("#redoRound").onclick=()=>{redoDeck=ms.map(m=>m[0]);redoFrom="round";topic="mockredo";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}}
     if($("#again"))$("#again").onclick=start;
@@ -2810,13 +2814,22 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("[data-plannext
 function todayNext(){const ed=$("#examDate"),cal=ed?examDays(ed.value):null;if(cal==null||cal<1||cal>7)return"";
   renderToday();const n=($("#today")||{})._next,e=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
   return`<a class="btn tdnext" href="#plan" data-noabbr>Back to today's plan${n?`: next is ${e(n)}`:": every step is done"}</a>`}
+/* task 423: the last read's three steps (the night-before page, the Quick 10, the exam-day list) remember they're done, per exam date
+   (a new date starts fresh). Done by doing them (the page read to its end or "Done reading", a Quick 10 finished, the list opened) or ticked by hand.
+   A step ticked off by hand stays off until it is done again. */
+const LASTREAD={key:()=>store.get("ribo-examdate","")||"none",all:()=>store.get("ribo-lastread",{}),
+  get(k){return(this.all()[this.key()]||{})[k]},
+  done(k){const v=this.get(k);return v?true:v===0?false:k==="q10"&&((log.days[today()]||{}).r||[]).includes("weak10")},
+  set(k,on){const a=this.all(),d=a[this.key()]=a[this.key()]||{};d[k]=on?Date.now():0;store.set("ribo-lastread",a);
+    if(typeof renderToday==="function")try{renderToday()}catch(e){}}};
+window.LASTREAD=LASTREAD;
 function finalDays(box,left,mist){
   const go={mock:k=>{location.hash="#practice";setMode("mock");mockReady(k);setTimeout(mockTop,50)},   // again after route() scrolls the new tab to the top
     last:k=>{location.hash="#practice";setMode("mock");mock=null;mockResult(mockLastAll()[k])},
     resume:()=>{location.hash="#practice";mockResumeSaved();setTimeout(mockToCard,60);setTimeout(mockToCard,300)},
     topic:t=>{topic=t;setMode("practice");location.hash="#practice";buildFilters();start()},
     deck:k=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue();location.hash="#cards"},
-    examday:()=>{location.hash="#course";setTimeout(()=>{const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");if(!h)return;
+    examday:()=>{LASTREAD.set("list",1);location.hash="#course";setTimeout(()=>{const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");if(!h)return;
       const l=h.closest("details");if(l)l.open=true;h.scrollIntoView({block:"start"});window.scrollBy(0,-((document.querySelector("nav.tabs")||{}).offsetHeight||0)-8)},80)}};
   const done=new Set((log.mocks||[]).map(m=>m.set).filter(Boolean)),nq=k=>(SETS[k].q||[]).length;
   const todo=Object.keys(SETS).filter(k=>nq(k)>=115).find(k=>!done.has(k)),gapsK=Object.keys(SETS).find(k=>nq(k)&&nq(k)<115);
@@ -2837,9 +2850,10 @@ function finalDays(box,left,mist){
   let head,sub="Do these in order.",steps=[];
   if(left<=0){head="Exam day. Good luck!";sub="From Lesson 8:"}
   else if(left===1){head="One day to go: the last read";
-    steps=[["The night-before page","Deadlines, numbers, OPCFs and the short list for home, commercial and travel, to read here.","Open it",()=>{location.hash="#night"}],
-      ["A 10-question morning drill",`10 questions on the hard topics: ${WEAK.map(w=>w[0].replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())).join(", ").replace(/, ([^,]*)$/," and $1")}. Stop after it.`,"Quick 10",()=>go.topic("weak10")],
-      ["The exam-day list","From Lesson 8: when to arrive, what to bring, pacing.","Open the list",go.examday]]}
+    steps=[["The night-before page","Deadlines, numbers, OPCFs and the short list for home, commercial and travel, to read here.","Open it",()=>{location.hash="#night"},LASTREAD.done("night")?"Done":null,"night"],
+      ["A 10-question morning drill",`10 questions on the hard topics: ${WEAK.map(w=>w[0].replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())).join(", ").replace(/, ([^,]*)$/," and $1")}. Stop after it.`,"Quick 10",()=>go.topic("weak10"),LASTREAD.done("q10")?"Done":null,"q10"],
+      ["The exam-day list","From Lesson 8: when to arrive, what to bring, pacing.","Open the list",go.examday,LASTREAD.done("list")?"Done":null,"list"]];
+    if(steps.every(x=>x[4]))sub="All done. Rest; light review only."}
   else if(left<=3){head=`${left} days to go: close the gaps`;
     const gm=gapsK&&mockToday(gapsK);
     if(gapsK)steps.push(gm?[`The ${SETS[gapsK].title||"Gaps mock"}`,"Its result lists what you got wrong, with a button to redo just those.","Redo its misses",()=>go.last(gapsK),`Done today: ${gm.pct}%`]
@@ -2864,12 +2878,14 @@ function finalDays(box,left,mist){
   const day=Math.max(left,0),firstTodo=steps.findIndex(x=>!x[4]&&x[2]);   // the filled button: the first step not done yet
   box._next=firstTodo>=0?steps[firstTodo][0].replace(/<[^>]+>/g,""):"";   // task 248: the result screens name it ("Back to today's plan: next is …")
   box.innerHTML=`<h2>Today · <span class="cap">${day?`${day} day${day===1?"":"s"} to your exam`:"exam day"}</span></h2><div class="next"><b>${head}</b>${sub}</div>`+
-    (steps.length?`<ol class="final">${steps.map((x,k)=>{const bt=x[2]?`<br><button class="btn${k===firstTodo?"":" ghost"}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:"";
+    (steps.length?`<ol class="final">${steps.map((x,k)=>{const bt=(x[2]||x[5])?`<br>${x[2]?`<button class="btn${k===firstTodo?"":" ghost"}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:""}${x[5]?`<button class="btn ghost fdm" type="button" data-fdm="${k}" aria-pressed="${!!x[4]}" data-noabbr>${x[4]?"Not done yet":"✓ Mark done"}</button>`:""}`:"";   // task 423: x[5] = a step ticked by hand
       return x[4]?`<li class="fdone"><details><summary><b>${x[0]}</b><span class="fdtick">✓ ${x[4]}</span></summary>${x[1]}${bt}</details></li>`   // task 248: done = one line with a ✓; tap to open
         :`<li${k===firstTodo?' class="fnow" aria-current="step"':""}><b>${x[0]}</b>${x[1]}${bt}</li>`}).join("")}</ol>`:"");
   if(left<=0){const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");
     let n=h&&h.nextElementSibling;while(n&&(n.matches("ol.vtime")||n.matches(".pace"))){box.appendChild(n.cloneNode(true));n=n.nextElementSibling}}
-  box._steps=steps;box.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>{planAt=plainT(steps[+b.dataset.fd][0]);steps[+b.dataset.fd][3]()})}
+  box._steps=steps;box.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>{planAt=plainT(steps[+b.dataset.fd][0]);steps[+b.dataset.fd][3]()});
+  box.querySelectorAll("[data-fdm]").forEach(b=>b.onclick=()=>{const k=+b.dataset.fdm;LASTREAD.set(steps[k][5],!steps[k][4]);   // task 423: tick by hand; focus stays on that step
+    const li=$("#today").querySelectorAll("ol.final>li")[k],f=li&&(li.querySelector("summary")||li.querySelector("[data-fdm]"));if(f)f.focus()})}
 
 /* ---------- Today: one next step + daily goals ---------- */
 function renderToday(){const box=$("#today");if(!box)return;box._steps=null;
@@ -3026,12 +3042,12 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="votes.js?v=4"></script>
 <script src="cardpics.js?v=1"></script>
 <script src="calc.js?v=9"></script>
-<script src="examday.js?v=5"></script>
+<script src="examday.js?v=6"></script>
 <script src="eopic.js?v=1"></script>
-<script src="night.js?v=5"></script>
+<script src="night.js?v=6"></script>
 <script src="book.js?v=1"></script>
 <script src="mock/weak.js?v=2"></script>
-<script src="finalplan.js?v=2"></script>
+<script src="finalplan.js?v=3"></script>
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=38"></script>
 <script src="think.js?v=13"></script>

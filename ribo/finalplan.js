@@ -48,7 +48,7 @@ function days(){
      ["Weak-topics mock, timed","1 h",`${wk?WEAKMOCK.N:40} questions: up to ${wk?WEAKMOCK.MISS:24} you got wrong, most-missed first (yesterday's mock counts too), then your weakest topics.`,wk&&!wl?[["Start the weak-topics mock",()=>go.mock("weak")]]:[],wl?`Done today: ${wl.pct}%`:""],
      ["Its misses, then \"My mistakes\"","45 min",mist?`Redo what you got wrong, then your list: ${mist} question${mist===1?"":"s"} now. Each leaves after two right answers in a row.`:"Redo what you got wrong. Your mistakes list is empty right now.",mist?[["Review mistakes",()=>go.topic("review")]]:[]],
      ["Cards: Numbers and OPCFs","30 min","Limits, deadlines, fees and the endorsements. Say each answer before you flip.",[["Numbers",()=>go.deck("num")],["OPCFs",()=>go.deck("opcf")]]],
-     ["The night-before sheet","30 min","One slow pass, on one page. Tap any term or line for more.",[["Open the sheet",go.sheet]]],
+     ["The night-before sheet","30 min","One slow pass, on one page. Tap any term or line for more.",[["Open the sheet",go.sheet]],window.LASTREAD&&LASTREAD.done("night")?"Done":"","night"],   // task 423: the same tick as Today
      ["Pack, then rest","15 min",`Original, valid government photo ID: not expired, no photocopy or phone copy${C("Rule 1.2")}. Water in a clear container with no label${C("Rule 2.12")}. Your route: be there at least 30 minutes before the start${C("Rule 3.1")}. No late studying. Go to bed at your usual time.`,[["Exam day list",go.examday]]]]},
    {name:"Exam morning",goal:"Warm up only",time:"about 20 minutes",steps:[
      ["Ten warm-up questions","15 min","Optional: 10 questions on the hard topics, then stop. No mock and nothing new this morning.",[["Quick 10",()=>go.topic("weak10")]]],
@@ -64,7 +64,7 @@ function paint(){
     :left<0?"Your exam date has passed. Set a new date on Today to see the days.":"";
   dlg.querySelector(".xdb").innerHTML=`<p class="fpintro"><b>About 3 to 4 hours a day, then stop.</b> Nothing new now: only fix what you get wrong. This is our study advice. RIBO's own rules are on the <a href="#examday" data-examday>Exam day</a> list.</p>
   ${when?`<p class="fpwhen">${when}</p>`:""}
-  ${D.map((d,k)=>{const now=left===2-k;return `<section class="fpday${now?" now":""}"><h3>${v?esc(date(2-k)):d.name}${now?' <span class="fpnow">Today</span>':""} <small>${v?d.name+" · ":""}${d.time}</small></h3><p class="fpgoal">${d.goal}</p><ol>${d.steps.map(s=>`<li><b>${s[0]}</b>${s[1]?` <span class="fpt">${s[1]}</span>`:""}${s[4]?` <span class="fpdone">✓ ${s[4]}</span>`:""}<br>${s[2]}${s[3].length?`<div class="fpb">${s[3].map(b=>`<button class="btn ghost" type="button" data-fpa="${acts.push(b[1])-1}">${b[0]}</button>`).join("")}</div>`:""}</li>`).join("")}</ol></section>`}).join("")}
+  ${D.map((d,k)=>{const now=left===2-k;return `<section class="fpday${now?" now":""}"><h3>${v?esc(date(2-k)):d.name}${now?' <span class="fpnow">Today</span>':""} <small>${v?d.name+" · ":""}${d.time}</small></h3><p class="fpgoal">${d.goal}</p><ol>${d.steps.map(s=>`<li><b>${s[0]}</b>${s[1]?` <span class="fpt">${s[1]}</span>`:""}${s[4]?` <span class="fpdone">✓ ${s[4]}</span>`:""}<br>${s[2]}${s[3].length||s[5]?`<div class="fpb">${s[3].map(b=>`<button class="btn ghost" type="button" data-fpa="${acts.push(b[1])-1}">${b[0]}</button>`).join("")}${s[5]&&window.LASTREAD?`<button class="btn ghost" type="button" data-fpm="${s[5]}" aria-pressed="${!!s[4]}">${s[4]?"Not done yet":"✓ Mark done"}</button>`:""}</div>`:""}</li>`).join("")}</ol></section>`}).join("")}
   <p class="xdsrc">The rule numbers are RIBO's Exam Rules, as on the Exam day list. Check them again before your exam. Everything else here is our advice, not a RIBO rule.</p>`}
 function build(){dlg=document.createElement("dialog");dlg.className="xday fplan";dlg.setAttribute("aria-labelledby","fplanT");dlg.setAttribute("data-noabbr","");
   dlg.innerHTML=`<div class="xdh"><h2 id="fplanT" tabindex="-1" autofocus>Your last 3 days</h2><button type="button" class="xdx" aria-label="Close">×</button></div><div class="xdb"></div>`;
@@ -72,6 +72,7 @@ function build(){dlg=document.createElement("dialog");dlg.className="xday fplan"
   dlg.querySelector(".xdx").onclick=()=>dlg.close();
   dlg.addEventListener("click",e=>{if(e.target===dlg){dlg.close();return}
     const b=e.target.closest("[data-fpa]");if(b){dlg.close();acts[+b.dataset.fpa]();return}
+    const m=e.target.closest("[data-fpm]");if(m){const k=m.dataset.fpm;LASTREAD.set(k,!LASTREAD.done(k));paint();const n=dlg.querySelector(`[data-fpm="${k}"]`);if(n)n.focus();return}   // task 423
     if(e.target.closest("[data-examday]"))dlg.close()})}   // the Exam day list opens on its own click handler
 function open(){if(!dlg)build();paint();if(!dlg.open)dlg.showModal();dlg.querySelector(".xdb").scrollTop=0;dlg.scrollTop=0;
   const n=dlg.querySelector(".fpday.now");if(n)n.scrollIntoView({block:"start"})}

@@ -70,9 +70,9 @@ function build(){dlg=document.createElement("dialog");dlg.className="xday";dlg.s
   paintClock()}
 function paintClock(){const v=dlg.querySelector("#xdayStart").value;dlg.querySelector("#xdayRows").innerHTML=rows(v);
   dlg.querySelectorAll(".xclk").forEach(c=>c.hidden=!v)}
-function open(){if(!dlg)build();if(!dlg.open)dlg.showModal();dlg.querySelector(".xdb").scrollTop=0;dlg.scrollTop=0}
+function open(){if(window.LASTREAD)LASTREAD.set("list",1);if(!dlg)build();if(!dlg.open)dlg.showModal();dlg.querySelector(".xdb").scrollTop=0;dlg.scrollTop=0}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("[data-examday]");if(!a)return;e.preventDefault();open()});
 if(location.hash==="#examday")setTimeout(open,400);
 addEventListener("hashchange",()=>{if(location.hash==="#examday")open()});
-window.EXAMDAY={open};
+window.EXAMDAY={open};   // task 423: opening the list ticks the last read's step 3
 })();

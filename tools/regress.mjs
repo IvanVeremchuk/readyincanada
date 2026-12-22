@@ -5369,6 +5369,104 @@ const FEATURES = {
     await p.evaluate(() => { SIDE.close(); localStorage.removeItem("ribo-pins"); });
     p.off("pageerror", onErr); if (errs.length) bad("page errors: " + errs.slice(0, 3).join(" | "));
   },
+  // task 423: a learner did the night-before page and the Quick 10, but Today's "One day to go" still said "Do this next" on step 1 with nothing ticked
+  "Today, one day to go: each step is ticked when done or by hand, per exam date; Do this next moves on (task 423)": async (p, s, bad) => {
+    await go(p, "#plan");
+    const setUp = () => p.evaluate(() => { const d = new Date(Date.now() + 864e5), z = n => String(n).padStart(2, "0");
+      const v = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; store.set("ribo-examdate", v); $("#examDate").value = v; renderToday(); return v; });
+    const ed = await setUp();
+    await p.evaluate(() => { store.set("ribo-lastread", {}); const dd = log.days[today()]; if (dd && dd.r) dd.r = dd.r.filter(t => t !== "weak10"); renderToday(); });
+    const st = () => p.evaluate(() => { const lis = [...document.querySelectorAll("#today ol.final>li")];
+      return { n: lis.length, now: lis.findIndex(l => l.classList.contains("fnow")), done: lis.map(l => l.classList.contains("fdone") ? 1 : 0).join(""),
+        sub: document.querySelector("#today .next").textContent, hand: document.querySelectorAll("#today [data-fdm]").length }; });
+    let r = await st();
+    if (r.n !== 3 || r.now !== 0 || r.done !== "000" || r.hand !== 3) bad(`start: ${JSON.stringify(r)}, expected 3 steps, the first "Do this next", none done, 3 hand ticks`);
+    // 1: open the night-before page with its own button and read to the end
+    await tap(p, s, '#today ol.final>li:nth-child(1) [data-fd]'); await W(400);
+    await p.waitForFunction(() => location.hash === "#night" && document.querySelector("#v-night .nbody h2"), null, { timeout: 15000 });
+    if (await p.evaluate(() => LASTREAD.done("night"))) bad("the night page counted as read before it was scrolled");
+    await p.locator("#v-night .ndone").scrollIntoViewIfNeeded(); await W(600);
+    if (!(await p.evaluate(() => LASTREAD.done("night")))) bad("reading the night page to its end didn't tick step 1");
+    if ((await p.textContent("#v-night [data-ndone]")).indexOf("✓") < 0) bad("the night page's end button doesn't show it's read");
+    await go(p, "#plan"); await setUp(); r = await st();
+    if (r.done !== "100" || r.now !== 1) bad(`after the night page: ${JSON.stringify(r)}, expected step 1 done and "Do this next" on step 2`);
+    // 2: a Quick 10 round that finishes
+    await tap(p, s, '#today ol.final>li:nth-child(2) [data-fd]'); await W(600);
+    if (!(await p.evaluate(() => topic === "weak10" && deck.length === 10))) bad("Quick 10 didn't start 10 hard-topic questions");
+    await p.evaluate(() => { i = deck.length; render(); }); await W(300);   // the round's own end screen
+    await go(p, "#plan"); await setUp(); r = await st();
+    if (r.done !== "110" || r.now !== 2) bad(`after the Quick 10: ${JSON.stringify(r)}, expected steps 1-2 done, "Do this next" on step 3`);
+    // 3: open the exam-day list
+    await tap(p, s, '#today ol.final>li:nth-child(3) [data-fd]'); await W(500);
+    await go(p, "#plan"); await setUp(); r = await st();
+    if (r.done !== "111" || r.now !== -1 || !/All done\. Rest; light review only\./.test(r.sub)) bad(`all three: ${JSON.stringify(r)}, expected all done and "All done. Rest; light review only."`);
+    // by hand: untick step 2 (open its line first), then tick it back
+    await tap(p, s, '#today ol.final>li:nth-child(2) summary'); await W(200);
+    await tap(p, s, '#today ol.final>li:nth-child(2) [data-fdm]'); await W(300); r = await st();
+    if (r.done !== "101" || r.now !== 1 || /All done/.test(r.sub)) bad(`untick step 2 by hand: ${JSON.stringify(r)}`);
+    if (!(await p.evaluate(() => document.activeElement && document.activeElement.closest("#today ol.final>li:nth-child(2)")))) bad("focus left the step that was ticked");
+    await tap(p, s, '#today ol.final>li:nth-child(2) [data-fdm]'); await W(300); r = await st();
+    if (r.done !== "111") bad(`tick step 2 back by hand: ${JSON.stringify(r)}`);
+    // the ticks are kept per exam date, and survive a reload
+    const kept = await p.evaluate(ed => Object.keys(store.get("ribo-lastread", {})[ed] || {}).sort().join(","), ed);
+    if (kept !== "list,night,q10") bad(`stored for ${ed}: "${kept}"`);
+    await p.reload(); await W(1200); await go(p, "#plan"); await setUp(); r = await st();
+    if (r.done !== "111") bad(`after a reload: ${JSON.stringify(r)}`);
+    // the last-3-days plan shows the night-before step with the same tick, and its hand tick changes Today too
+    await tap(p, s, "#today [data-finalplan]"); await W(500);
+    const li = 'dialog.fplan li:has([data-fpm="night"])';
+    if (!(await p.locator(li).count())) bad("the plan's night-before step has no tick");
+    else {
+      if (!/✓ Done/.test(await p.textContent(li))) bad("the plan doesn't show the night-before step as done");
+      await tap(p, s, 'dialog.fplan [data-fpm="night"]'); await W(300);
+      if (/✓ Done/.test(await p.textContent(li))) bad("the plan's hand tick didn't untick it");
+      await p.evaluate(() => document.querySelector("dialog.fplan").close()); r = await st();
+      if (r.done !== "011" || r.now !== 0) bad(`Today after the plan's untick: ${JSON.stringify(r)}`);
+    }
+    // a step ticked off by hand is not ticked again by scrolling the page; "Done reading" ticks it
+    await go(p, "#night"); await p.waitForFunction(() => document.querySelector("#v-night .nbody h2"), null, { timeout: 15000 });
+    await p.locator("#v-night .ndone").scrollIntoViewIfNeeded(); await W(600);
+    if (await p.evaluate(() => LASTREAD.done("night"))) bad("scrolling the page undid a hand untick");
+    await tap(p, s, "#v-night [data-ndone]"); await W(300);
+    if (!(await p.evaluate(() => LASTREAD.done("night")))) bad('"Done reading" didn\'t tick step 1');
+    // the end card of a round names no step when all three are done (a learner saw "next is The night-before page")
+    await p.evaluate(() => { ["night", "q10", "list"].forEach(k => LASTREAD.set(k, 1)); });
+    const tn = await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = todayNext(); return d.textContent; });
+    if (/next is/.test(tn)) bad(`the round's end card with all three done: "${tn}"`);
+    // the step buttons are big enough to tap
+    await go(p, "#plan"); await setUp();
+    const small = await p.$$eval("#today [data-fdm]", bs => bs.filter(b => b.offsetParent && b.getBoundingClientRect().height < 43).length);
+    if (small) bad(`${small} hand-tick buttons under 44 px`);
+  },
+
+  // task 423: a learner finished a "My mistakes" round 18/20 and saw "The 2 you got wrong" with nothing under it
+  "Practice: a My mistakes round with 2 wrong lists those 2 under its end card (task 423)": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => { const qs = Q.slice(0, 20);   // 20 questions on the mistakes list
+      qs.forEach(q => { stats[q.id] = { s: 1, c: 0, w: 1, k: 0 }; }); store.set("ribo-stats", stats);
+      });
+    const n0 = await p.evaluate(() => mistakes().length);
+    if (n0 < 20) { bad(`setup: only ${n0} on the mistakes list`); return; }
+    await p.evaluate(() => { topic = "review"; setMode("practice"); buildFilters(); start(); });
+    await W(300);
+    if (!(await p.evaluate(() => topic === "review" && deck.length >= 2))) { bad("the My mistakes round didn't start"); return; }
+    const len = await p.evaluate(() => deck.length);
+    for (let k = 0; k < len; k++) {   // two wrong, the rest right: picked by tapping the real option buttons
+      const wrong = k < 2;
+      await p.evaluate(w => { const q = deck[i], b = [...document.querySelectorAll("#quiz .opt")].find(x => (+x.dataset.oi === q.a) !== w); b.setAttribute("data-t423", ""); }, wrong);
+      await p.locator("#quiz .opt[data-t423]").evaluate(b => b.scrollIntoView({ block: "center" }));
+      await tap(p, s, "#quiz .opt[data-t423]"); await W(80);
+      await tap(p, s, "#next"); await W(80);
+    }
+    await W(300);
+    const r = await p.evaluate(() => { const d = document.querySelector("#quiz details.rmiss"); if (!d) return null;
+      const rows = [...d.querySelectorAll(".rmlist>details.miss")];
+      return { head: d.querySelector("summary").textContent, open: d.open, rows: rows.length, shown: rows.filter(x => x.offsetHeight > 20 && x.textContent.trim().length > 20).length }; });
+    if (!r) bad("no list of misses on the end card");
+    else if (r.rows !== 2 || r.shown !== 2 || !r.open || !/The 2 you got wrong/.test(r.head)) bad(`end card: ${JSON.stringify(r)}, expected "The 2 you got wrong" open with 2 rows showing`);
+    else console.log(`      ${r.head}: ${r.shown} rows showing`);
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

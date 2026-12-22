@@ -40,6 +40,7 @@ const css=`
 .rview .nmore .qfig{margin:8px 0 0}
 .rview .nmore .nnone{color:var(--muted)}
 .rview .nprint{margin:22px 0 0;font-size:14px;color:var(--muted)}
+.rview .ndone{margin:22px 0 0} .rview .ndone button{min-height:44px} .rview .ndone button[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
 .rview .cred{font-size:12.5px;color:var(--muted)}
 .rview .nk{white-space:normal}
 .rview .nbody .nopcf{margin:4px 0 6px} .rview .nbody .nopcf .cap{font-size:15px}
@@ -125,6 +126,14 @@ function toggle(row){const was=row.getAttribute("aria-expanded")==="true";closeA
   else row.appendChild(box)}
 V.addEventListener("click",e=>{if(e.target.closest(".nmore,a,button,abbr,input,summary,.eop"))return;if(getSelection&&String(getSelection()).length>2)return;const row=e.target.closest(".nrow");if(row)toggle(row)});
 V.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("nrow")){e.preventDefault();toggle(e.target)}});
+// task 423: the night page counts as read (Today's last read, step 1) when its end is reached after it loaded, or by "Done reading" there
+if(P.id==="v-night"){const pr=V.querySelector(".nprint"),w=document.createElement("p");w.className="ndone";w.dataset.noread="";
+  w.innerHTML='<button type="button" class="btn ghost" data-ndone aria-pressed="false"></button>';(pr||V.lastElementChild).before(w);
+  const b=w.firstChild,paint=()=>{const on=!!(window.LASTREAD&&LASTREAD.done("night"));b.setAttribute("aria-pressed",on);b.textContent=on?"✓ Read. Not done yet? Tap to undo":"Done reading"};
+  b.onclick=()=>{if(!window.LASTREAD)return;LASTREAD.set("night",!LASTREAD.done("night"));paint()};
+  if("IntersectionObserver" in window)new IntersectionObserver(es=>{if(!es.some(e=>e.isIntersecting)||V.hidden||location.hash!==P.hash||!V.querySelector(".nbody h2"))return;   // only once the page has loaded
+    if(window.LASTREAD&&LASTREAD.get("night")===undefined)LASTREAD.set("night",1);paint()}).observe(w);   // a hand "not done" is not undone by scrolling
+  addEventListener("hashchange",()=>{if(location.hash===P.hash)paint()});paint()}
 function show(){if(location.hash===P.hash)load()}
 addEventListener("hashchange",show);show();
 const api={load,toggle,closeAll};if(P.id==="v-night")window.NIGHT=api;else window.LASTLOOK=api;
