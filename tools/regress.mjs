@@ -482,13 +482,13 @@ const FEATURES = {
     await go(p, "#course");
     await p.evaluate(() => { [...document.querySelectorAll("details.lesson")].find(d => /^3\./.test(d.querySelector("summary h3").textContent.trim())).open = true; });
     await W(600);
-    const r = await p.evaluate(() => ({ folds: document.querySelectorAll(".pfold").length, open: document.querySelectorAll(".pfold[open]").length, names: [...document.querySelectorAll(".pfold > summary .pft")].map(x => x.textContent.trim()),
+    const r = await p.evaluate(() => ({ folds: document.querySelectorAll(".pfold").length, open: document.querySelectorAll(".pfold[open]").length, names: [...document.querySelectorAll(".pfold > summary .pft")].map(x => { const c = x.cloneNode(true); c.querySelectorAll(".abx").forEach(a => a.remove()); return c.textContent.trim(); }),   // without the spelled-out "(Ontario Policy Change Form)"
       list: !!document.querySelector('[data-explainer="oap-map"] .omlist') && getComputedStyle(document.querySelector('[data-explainer="oap-map"] .omlist')).display !== "none" }));
-    if (r.folds !== 13) bad(`${r.folds} folds in Lesson 3, expected 13`);   // 10 since task 152 (uninsured car damage); 13 since task 461: the three parts named below
-    for (const h of ["OPCF 44R: the gap above their limit", "What counts as an automobile?", "The named insured dies: who is covered now?"]) if (r.names.filter(n => n === h).length !== 1) bad(`Lesson 3 has no one part "${h}": ${r.names.join(" | ")}`);
+    if (r.folds !== 14) bad(`${r.folds} folds in Lesson 3, expected 14`);   // 10 since task 152 (uninsured car damage); 14 since tasks 461 and 404: the four parts named below
+    for (const h of ["The car is stolen: two separate payments", "OPCF 44R: the gap above their limit", "What counts as an automobile?", "The named insured dies: who is covered now?"]) if (r.names.filter(n => n === h).length !== 1) bad(`Lesson 3 has no one part "${h}": ${r.names.join(" | ")}`);
     if (new Set(r.names).size !== r.folds || r.names.some(n => !n)) bad("Lesson 3: two parts share a name, or one has none: " + r.names.join(" | "));
     if (isPhone(s) && (r.open || !r.list)) bad(`phone: ${r.open} folds open / poster list shown: ${r.list}`);
-    if (!isPhone(s) && r.open !== 13) bad(`desktop: ${r.open} of 13 folds open`);
+    if (!isPhone(s) && r.open !== 14) bad(`desktop: ${r.open} of 14 folds open`);
     // every picture a Practice answer can attach stays picture-sized
     const big = await p.evaluate(() => [...document.querySelectorAll("#v-course h4.figt")].map(h => { const t = h.textContent.trim(), n = figNodes(t) || [];
       return [t, n.reduce((a, e) => a + (e.outerHTML || "").length, 0)]; }).filter(x => x[1] > 20000).map(x => x[0]));
