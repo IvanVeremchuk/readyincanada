@@ -57,7 +57,7 @@ function keyFor(name,role,ctx){name=String(name||"").trim();
   return {committee:"committee",broker:"broker",insurer:"insurer",client:"client",court:"court-div",regulator:"fsra"}[role]||null}
 const forActor=(name,role,ctx)=>{const k=keyFor(name,role,ctx);return k&&KEY[k]?KEY[k].svg:null};
 const svg=(k,px)=>{const s=k==="police"||k==="clock"||k==="calendar"?EXTRA[k]:KEY[k]&&KEY[k].svg;return s?(px?`<span style="font-size:${px}px;line-height:0;display:inline-block">${s}</span>`:s):""};
-const CEOHOOK="In By-Law No. 3, 'CEO' means RIBO's own chief executive: the RIB Act calls this person the Manager. (In the RIB Act and Reg. 991, 'Chief Executive Officer' means FSRA's.)";
+const CEOHOOK="In By-Law No. 3, 'CEO' means RIBO's own chief executive: the RIB Act calls this person the Manager (Consolidated By-Law No. 1 & 2 s. 1.1; By-Law No. 3 s. 1.1 (a)). (In the RIB Act and Reg. 991, 'Chief Executive Officer' means FSRA's.)";
 function hookFor(k,name){const b=KEY[k];if(!b||!b.hook||PLAINAL[String(name||"").toLowerCase().replace(/\s+/g," ")])return "";if(k==="manager"&&/CEO|Chief Executive/i.test(name))return CEOHOOK;return `${b.hook} (${b.cite})`}
 /* task 394: what each body is, in plain words. The hook helps you remember it; this says what it is. The Term tab shows it when the glossary and
    the flashcards have no line for the name ("Unlicensed insurer"). Every name above ends at one of these keys, so none is left without one. */

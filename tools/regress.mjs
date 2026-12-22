@@ -5609,6 +5609,26 @@ const FEATURES = {
     await tap(p, s, '#side [data-stab="opcf"]'); await W(200); if (await p.evaluate(() => document.querySelector("#side .sidepin").disabled)) bad("☆ stays off on the OPCF list");
   },
 
+  // task 399: "CEO" in By-Law No. 3 is RIBO's Manager: every place that says so names the source, and no picture's caption on screen grew
+  "Icons: 'CEO' is RIBO's Manager, with its by-law source (task 399)": async (p, s, bad) => {
+    const SRC = /Consolidated By-Law No\. 1 & 2 s\. 1\.1; By-Law No\. 3 s\. 1\.1 \(a\)/;
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const I = window.ICONS, all = [...Q, ...MQ], out = { hook: I.hookFor ? I.hookFor("manager", "RIBO's CEO") : null, cards: [] };
+      for (const id of ["1l9qjk5", "bfqd48", "cc7832", "z4qmav"]) { const q = all.find(q => qid(q.q) === id), k = q && PICS.steps(q); if (!k) { out.cards.push({ id, gone: true }); continue; }
+        const e = [...k[1].querySelectorAll(".sps")].find(e => /means RIBO's Manager/.test(e.textContent)); if (!e) { out.cards.push({ id, none: true }); continue; }
+        out.cards.push({ id, cap: e.querySelector(".spc").textContent, more: (e.querySelector(".spm .spk") || { textContent: "" }).textContent }); }
+      return out; });
+    if (r.hook != null && !SRC.test(r.hook)) bad("the Manager icon's CEO line has no source: " + r.hook);
+    for (const c of r.cards) { if (c.gone || c.none) bad(`${c.id}: no picture step says who the CEO is`); else { if (!SRC.test(c.more)) bad(`${c.id}: Details has no source: ${c.more}`); if (/Consolidated/.test(c.cap)) bad(`${c.id}: the source is on the main screen: ${c.cap}`); } }
+    // the tooltip a learner sees, after the answer
+    const h = await p.evaluate(async () => { const q = [...Q, ...MQ].find(x => /notify RIBO's CEO in writing/.test(x.q)); deck = [q]; i = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click(); await new Promise(r => setTimeout(r, 700));
+      return [...document.querySelectorAll("#quiz abbr[data-hook]")].map(a => a.dataset.mean).filter(t => /own chief executive/.test(t)); });
+    if (!h.length || !h.every(t => SRC.test(t))) bad("the CEO tooltip after the answer: " + JSON.stringify(h));
+    await go(p, "#map");
+    const m = await p.evaluate(() => { const c = [...document.querySelectorAll("#v-map p.cap")].find(x => /own chief executive/.test(x.textContent)); return c && { t: c.textContent, links: [...c.querySelectorAll("a,button")].map(a => a.textContent + " → " + JSON.stringify(a.dataset)), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    if (!m || !SRC.test(m.t)) bad("the Who's who caption has no source: " + JSON.stringify(m)); else if (m.wide > 1) bad("the Map runs off the screen by " + m.wide + " px");
+    if (m) console.log("      caption links: " + (m.links.join(" · ") || "none"));
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");

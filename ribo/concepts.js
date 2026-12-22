@@ -182,7 +182,7 @@ function abSteps(q){const ids=abq(q),st=[{cap:"Since July 1, 2026, only medical,
    conduct line list (RIBO's exam book: Reg. 991, the RIB Act, By-Law No. 3, OAP 1). By-Laws are paraphrased, never quoted.
    The rule's name is the picture's title. Shown only for the questions mapped below (by qid). Kinds: steps, a DO/DON'T card,
    or "which body". In By-Law No. 3, "CEO" means RIBO's Manager; in Reg. 991 s. 10, "Chief Executive Officer" is FSRA's CEO. */
-const GEN="General principle (not in the exam book)",BYCEO=" In By-Law No. 3, “CEO” means RIBO's Manager.";
+const GEN="General principle (not in the exam book)",CEOSRC=" (Consolidated By-Law No. 1 & 2 s. 1.1; By-Law No. 3 s. 1.1 (a))",BYCEO=" In By-Law No. 3, “CEO” means RIBO's Manager"+CEOSRC+".";
 // id: [title, cite, line, kind, data]   steps: [step, ...] · dd: [[yes label, items], [no label, items]] · body: [[name, what], ...]
 const CR={
  "qual-individual":["Who can be a registered broker (person)","Reg. 991 s. 5 (1) (a), (d)","Adult, of good character, no conviction or licence refusal that makes them unfit, meets the education rules, keeps up continuing education.","dd",
@@ -358,7 +358,9 @@ const bodyRow=(b,on)=>`<div class="cfbody">${b.map(([n,w],k)=>`<div class="spx $
    The full line in CR stays as checked and opens under "Details". */
 const CRS={"other-jurisdiction":"A broker or agent regulator outside Ontario finds you incompetent or guilty of misconduct: tell RIBO. (Reg. 991 s. 14 para. 15)",
  "trust-invest":"Only the five kinds listed in the boxes. (Reg. 991 s. 16 (5))"};
-function crSteps(r,sh){const [,cite,line,kind,d]=r,rule=`${line} (${cite})`;
+// task 399: the source of "CEO = Manager" waits under "Details"; the caption on screen stays the line without it
+const crShort=t=>t.includes(CEOSRC)?S.capFit(t.replace(CEOSRC,""))[0]:"";
+function crSteps(r,sh){const [,cite,line,kind,d]=r,rule=`${line} (${cite})`;sh=sh||crShort(rule);
   // task 409: each step adds its own box (no dashed boxes waiting in grey); the body card: all boxes, then each one alone
   if(kind==="steps")return d.map((t,k)=>({cap:t,html:vstack(d.slice(0,k+1),k)})).concat([{cap:rule,short:sh,html:vstack(d.concat(["The rule"]),d.length)}]);
   if(kind==="dd")return [{cap:`${rule} ${d[0][0]}: ${d[0][1].join("; ")}. ${d[1][0]}: ${d[1][1].join("; ")}.`,short:sh||rule,html:ddCols(d,"play")}];   // one pair that plays; the lists' words under Details (HQ)
@@ -366,7 +368,7 @@ function crSteps(r,sh){const [,cite,line,kind,d]=r,rule=`${line} (${cite})`;
 // task 403: the E&O card is the E&O and fidelity picture that plays (eopic.js), not a row of boxes
 const eoPic=id=>id==="eo-bylaw"&&window.EOPIC?EOPIC.html():"";
 function crAll(q){const ids=cq(q),r0=CR[ids[0]],st=eoPic(ids[0])?[{cap:`${r0[2]} (${r0[1]})`,html:eoPic(ids[0])}]:crSteps(r0,CRS[ids[0]]);
-  for(const id of ids.slice(1)){const r=CR[id];st.push({cap:`Also: ${r[2]} (${r[1]})`,short:CRS[id]?`Also: ${CRS[id]}`:"",html:eoPic(id)||(r[3]==="steps"?vstack(r[4],r[4].length):r[3]==="dd"?ddCols(r[4],-1):bodyRow(r[4],-1))})}
+  for(const id of ids.slice(1)){const r=CR[id],also=`Also: ${r[2]} (${r[1]})`;st.push({cap:also,short:CRS[id]?`Also: ${CRS[id]}`:crShort(also),html:eoPic(id)||(r[3]==="steps"?vstack(r[4],r[4].length):r[3]==="dd"?ddCols(r[4],-1):bodyRow(r[4],-1))})}
   return st}
 {const c3=document.createElement("style");c3.textContent=`.sp .cfdn{text-align:center;font:700 14px/1 var(--body,system-ui,sans-serif);color:var(--muted);margin:1px 0} .sp .cfdd{display:flex;gap:8px;align-items:flex-start} .sp .cfcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px} .sp .cfbody{display:flex;gap:6px;flex-wrap:wrap} .sp .cfbody>.spx{flex:1 1 120px;min-width:0;flex-direction:column}
 .sp .cfseq{display:flex;gap:6px;align-items:stretch} .sp .cfseq.cfdown{flex-direction:column;gap:2px} .sp .cfseq.cfdown .cfdn{margin:0}
