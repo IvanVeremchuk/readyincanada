@@ -53,7 +53,7 @@ const OWN={
  // topics.js, "Peril vs hazard (physical, moral)", one part each
  "Peril or hazard?":{
   "Peril":["Peril","Causes the loss: fire, theft, wind."],
-  "Hazard":["Hazard","Makes a loss more likely or worse. Physical hazard is a thing (oily rags, bad wiring). Moral hazard is a person's dishonesty (inflating a claim)."]},
+  "Hazard":["Hazard","Makes a loss more likely or worse. Physical hazard is a thing (oily rags, bad wiring). Moral hazard is about the person: dishonesty (inflating a claim) or carelessness (sometimes called morale hazard)."]},
  // the three forms from topics.js; the two kinds of cover from think.js
  "Policy forms: how wide is the coverage?":{heads:["Basic","Broad","Comprehensive"],"Basic":"Basic form: named perils","Broad":"Broad form","Comprehensive":"Comprehensive form: all risks","Named perils":"Named perils","All risks":"All risks","Building":"Coverage A: Dwelling"},
  // topics.js, "Mandatory accident benefits since July 2026"; think.js: optional benefits, catastrophic, and "Non-catastrophic" (mock exam 3, question 78)

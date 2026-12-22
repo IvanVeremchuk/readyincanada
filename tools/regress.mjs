@@ -2755,7 +2755,7 @@ const FEATURES = {
   "Section 7 questions: conditions kept, same ids, and three new ones (missiles, the surface of the ground, All Perils)": async (p, s, bad) => {
     await go(p, "#practice"); await W(400);
     const r = await p.evaluate(() => { const out = [], find = t => Q.concat(MQ).filter(q => q.q.startsWith(t)), words = t => t.trim().split(/\s+/).length;
-      const OLD = [["Your client is 100% at fault, has no collision or all perils coverage", "1tki5ij", 2, ["Read “100% at fault” as a collision with another car", "A loss with no collision, such as fire, theft or hail, is a different claim: comprehensive or specified perils, if bought (OAP 1, 7.1.2)"]],
+      const OLD = [["Your client hits another insured car in Ontario and is 100% at fault. They have no collision or all perils coverage", "1tki5ij", 2, ["A loss with no collision, such as fire, theft or hail, is a different claim: comprehensive or specified perils, if bought (OAP 1, 7.1.2)"]],
         ["Your client's car is damaged in a collision in New York State", "qh8u2f", 1, ["covers incidents in Canada and the United States (OAP 1, 1.2)"]],
         ["A client's car is stolen and not recovered. Which coverage pays?", "1fzvwvm", 1, ["unless the option is all perils (OAP 1, 7.2.3)", "a sale the client agreed to, even one brought about by fraud (OAP 1, 7.2.1)"]],
         ["Lucy is driving in Winnipeg, Manitoba", "hkik9v", 3, ["anywhere in Canada (OAP 1 s. 1.2, 7.1.2)"]]];
@@ -3070,7 +3070,7 @@ const FEATURES = {
     const inRes = await p.evaluate(() => { const q = MQ.find(q => /40% at fault for a collision in Ontario/.test(q.q)) || MQ.find(q => PICS.parse(q)); return !!missEl(q, (q.a + 1) % 4, false).querySelector(".qpic"); });
     if (!inRes) bad("no picture in a mock result");
     // task 173 (a): DC-PD + Collision, mock 1: the 70/30 split, each part less its share of its own deductible, and the client's $650
-    const f = await p.evaluate(() => { const q = MQ.find(q => /^Same accident: \$8,000 of damage, client 30% at fault/.test(q.q)); if (!q) return null;
+    const f = await p.evaluate(() => { const q = MQ.find(q => /^Your client is 30% at fault in an Ontario collision with an insured car\. Her car has \$8,000/.test(q.q)); if (!q) return null;
       const el = missEl(q, (q.a + 1) % 4, false), pic = el.querySelector(".qpic"), x = el.querySelector(".qxpl summary");
       return { pic: pic && pic.textContent, xpl: x && x.textContent }; });
     if (!f || !f.pic) bad("no fault picture for the DC-PD + Collision question");
@@ -3378,7 +3378,7 @@ const FEATURES = {
       return { v: v && v.o[v.a], ve: v && v.e, b: b && b.o[b.a], be: b && b.e }; });
     if (!t286.v || /30 days/.test(t286.v) || !/not the law \(30 days in a row is common\)/.test(t286.ve)) bad(`vacancy question: right answer "${t286.v}" should give no day count; the explanation says the wording sets it`);
     const f286 = await p.evaluate(() => { const g = re => (Q.find(x => re.test(x.q)) || {}).e || ""; return { car: g(/^A client drives a friend's car occasionally/), ab: g(/^Which statement about Ontario's no-fault accident benefits/), tr: g(/^The brokerage is short of cash for this month's rent/) }; });
-    if (/Uninsured Automobile and DCPD/.test(f286.car) || !/Not DCPD: the friend's car is described in the friend's own policy \(2\.2\.3 \(7\)\)/.test(f286.car)) bad("friend's car: DCPD is listed without its condition (OAP 1, 2.2.3 (7))");
+    if (/Uninsured Automobile and DCPD/.test(f286.car) || !/Damage to the friend's car goes to the friend's own policy: your DCPD doesn't cover it \(2\.2\.3 \(7\)\)/.test(f286.car)) bad("friend's car: DCPD is listed without its condition (OAP 1, 2.2.3 (7))");
     if (!/for a minor injury, medical and rehab together up to \$3,500 plus HST \(s\. 18 \(1\)\)/.test(f286.ab) || /attendant care are mandatory, up to \$3,500/.test(f286.ab) || !/a car you own or regularly use gets only Accident Benefits \(2\.2\.3 \(5\)\)/.test(f286.car) || !/Parts II, IV, V and VI/.test(f286.ab)) bad("no-fault benefits: the minor-injury cap or the optional Parts are missing");
     if (!/Premiums are trust money \(RIB Act, s\. 32 \(1\)\)/.test(f286.tr)) bad("trust account: premiums as trust money should cite RIB Act s. 32 (1)");
     if (!t286.b || /RIBO/.test(t286.b) || !/s\. 16 \(4\), para\. 4/.test(t286.be) || !/s\. 15 \(1\), para\. 16/.test(t286.be)) bad(`coworker question: right answer "${t286.b}"; the explanation needs Reg. 991 s. 16 (4) para. 4 and s. 15 (1) para. 16`);
@@ -3455,7 +3455,7 @@ const FEATURES = {
         [/^A client wants to rent their personal car to strangers/, /excluded, except certain accident benefits \(OAP 1, 1\.8\.3\)/],
         [/^Your client's car is damaged in a collision in New York State/, /its owner or driver is identified \(OAP 1, 5\.1\.2, 5\.2\.3\)/],
         [/^What is the purpose of the deductible under Section 7/, /none for fire or lightning, if you are insured for them/],
-        [/^A client asks what the minimum limit is for uninsured automobile coverage/, /Section 5's limit is the minimum liability limit, \$200,000 in Ontario: the most it pays/],
+        [/^What is the most Section 5 \(uninsured automobile\) pays for one accident in Ontario/, /Section 5's limit is the minimum liability limit, \$200,000 in Ontario: the most it pays/],
         [/^A client's car is written off\. They still owe \$25,000/, /at most the actual cash value, less the deductible/],
         [/^A client owns a rare classic car/, /set the car's value in advance/],
         [/^OPCF 28 \(reduction of coverage for named persons\)/, /except the accident benefits the law requires \(OAP 1, 1\.3\)/],
@@ -5680,6 +5680,26 @@ const FEATURES = {
     if (!/Today: 9 \+ 4RIBO's Council page/.test(c.t)) bad("the Council picture's 5th step: " + c.t.slice(0, 80)); if (!c.n.includes("9 + 4") || !c.n.includes("8 + 3")) bad("the RIB Act numbers miss a Council size"); if (c.wide || c.out) bad("the Council picture runs off the side");
   },
 
+  // task 442, the medium rows: reworded questions keep their old id (saved progress, picture, source, shared link), no question names "the
+  // Corporation" or a bare CEO in its options, no mock question has an empty source, and the pictures say what their question says.
+  "Question bank: reworded questions keep their id, RIBO and FSRA named, sources filled (task 442, medium)": async (p, s, bad) => {
+    await p.addInitScript(() => { if (!localStorage.getItem("ribo-stats")) localStorage.setItem("ribo-stats", JSON.stringify({ "1tki5ij": { s: 2, c: 1, w: 1, k: 0, l: 1 }, "18qrxyn": { s: 1, c: 0, w: 1, k: 0, l: 1 } })); });
+    await go(p, "#practice"); await W(500);
+    const r = await p.evaluate(() => { const out = [], all = Q.concat(MQ), by = id => all.find(q => q.id === id), key = id => { const q = by(id); return q ? q.o[q.a] : ""; }, pic = id => { const e = by(id) && PICS.figure(by(id)); return e ? e.textContent.replace(/\s+/g, " ") : ""; };
+      for (const [id, t] of [["1hvpjnj", /^After an accident, the other driver asks the client to pay/], ["1tki5ij", /^Your client hits another insured car in Ontario/], ["9o6pqg", /^What is the most Section 5/], ["18qrxyn", /^Your client is 30% at fault in an Ontario collision/]]) if (!by(id) || !t.test(by(id).q)) out.push(id + ": the reworded question lost its id");
+      const m = mistakes().map(q => q.id); for (const id of ["1tki5ij", "18qrxyn"]) if (!m.includes(id)) out.push(id + ": saved progress from before the rewording is not used");
+      if (!/DC-PD pays only the not-at-fault part/.test(pic("1tki5ij")) || !/\$7,350/.test(pic("18qrxyn"))) out.push("a reworded question lost its picture");
+      all.forEach(q => { q.o.forEach(o => { if (/\bthe Corporation\b/.test(o)) out.push(q.id + ": an option says the Corporation"); }); });
+      Object.entries(SETS).forEach(([k, x]) => { if (/^exam/.test(k)) x.q.forEach((q, n) => { if (!q.s) out.push(`${k} #${n + 1}: no source`); if (/TD Insurance Homeowner[^)]*Coverage [A-D]\b/.test(q.s || "")) out.push(`${k} #${n + 1}: the source gives one insurer's own letter`); }); });
+      if (!/^Notify RIBO's CEO/.test(key("1l9qjk5")) || !/FSRA's Chief Executive Officer/.test(key("omw8m6"))) out.push("a CEO without its body: " + key("1l9qjk5") + " / " + key("omw8m6"));
+      if (!/after notice/.test(key("i6lj9t")) || !/30 calendar days/.test(by("i6lj9t").e.split("Why not")[0])) out.push("the missed renewal: no notice and 30 days");
+      const j = pic("1hbiasi"); if (/Missed: ?\$2\b/.test(j) || !/Missed instalment 1: ?\$160/.test(j)) out.push("two missed instalments still show as $2");
+      if (!/Example: \$300,000 carried/.test(pic("1codgn"))) out.push("the co-insurance clause's example isn't called an example"); if (!/E to H pay other people/.test(pic("17ip722"))) out.push("home coverages: E to H line");
+      if (!/dishonesty or carelessness/.test(pic("lvwalo")) || /dishonesty or carelessness/.test(pic("1m2ubf2"))) out.push("moral hazard: carelessness is in, except where morale is asked separately");
+      return out; });
+    r.forEach(x => bad(x));
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
@@ -6304,7 +6324,7 @@ const FEATURES = {
       ["643kxl", /a home business is a material change: the broker tells the insurer and arranges a home-based business endorsement or a separate business policy/, null],
       ["1aq9cyu", /steps into the landlord's shoes and sues the careless tenant \(subrogation\)/, ["subro", /tenant's legal liability\) pays that claim/]],
       ["307hi4", /less what was already paid under the Minor Injury Guideline \(SABS s\. 18 \(1\)\)/, ["sabs-lim", /Not catastrophic: \$65,000[\s\S]*already paid under the Guideline/]],
-      ["v51nwt", /Not DCPD: the friend's car is described in the friend's own policy \(2\.2\.3 \(7\)\)/, null],
+      ["v51nwt", /Damage to the friend's car goes to the friend's own policy: your DCPD doesn't cover it \(2\.2\.3 \(7\)\)/, null],
       ["t0xjvl", /Claim in 2026: yes\. Work in 2021, before January 1, 2023: no\. Not covered\./, ["occ", /Jan 1, 2023: retroactive date[\s\S]*2026: claim made/]],
       ["k6aypw", /a loss payee is anyone named on the policy to receive claim money\. A building claim cheque is then made out to the owner and the lender/, null],
       ["8tfbc2", /it includes the land and the location, which a fire doesn't destroy/, ["mv", /− Land[\s\S]*Rebuild the building/]],

@@ -175,7 +175,7 @@ function clauseStep(ok){const TT=(window.THINK&&THINK.terms)||{},cl=TT.coins,rq=
   const tag=`<span class="sptag">this question</span>`;
   return {cap:`What the clause is: ${cl[1]}`,html:`<p class="spk">${esc(rq[0])} = ${esc(rq[1])}. ${esc(formula)}</p><div class="spcl2">`+
     `<div class="spo${ok===true?" this":""}"><p class="spot">Carried at least the required${ok===true?tag:""}</p>${bar([{label:"",v:1,who:"a"}])}<p class="spk">No penalty: the whole loss is paid, never more than the limit.</p></div>`+
-    `<div class="spo spshort${ok===false?" this":""}"><p class="spot">Carried less than the required${ok===false?tag:""}</p>${pieces(den,k=>k<n?"a":"b",()=>"")}<p class="spk">${esc(ex)} Purple: the insurer · amber: the owner.</p></div></div>`+
+    `<div class="spo spshort${ok===false?" this":""}"><p class="spot">Carried less than the required${ok===false?tag:""}</p>${pieces(den,k=>k<n?"a":"b",()=>"")}<p class="spk">Example: ${esc(ex)} Purple: the insurer · amber: the owner.</p></div></div>`+
     `<p class="spk">Source: general principle (not in the exam book); formula sheet, co-insurance.</p>`}}
 const T={
 coins(d){const V=d.V,R=d.R,C=d.C,L=d.L,D=d.D,what=d.rebuild?"rebuild cost":"value",P=Math.round(d.p*100),st=[];

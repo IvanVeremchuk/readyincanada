@@ -1956,7 +1956,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 /* memory: per-question stats and a daily study log, kept in this browser */
 /* task 442: a reworded question keeps the id it had, so its saved progress, picture, source and shared links stay: new text's hash -> its old id
    (tools/src-items.mjs reads this list too) */
-const QKEPT={"akdci6":"dj2zpm","btrbum":"1x63soi"};
+const QKEPT={"la5noo":"1hvpjnj","3y6pbh":"1tki5ij","n3q1ys":"9o6pqg","1q0gvjd":"18qrxyn","btrbum":"1x63soi","akdci6":"dj2zpm"};
 function qid(text){let h=5381;for(let k=0;k<text.length;k++)h=((h<<5)+h+text.charCodeAt(k))>>>0;h=h.toString(36);return QKEPT[h]||h}
 /* practice questions from the Laws pages (laws/*-play.js) join the bank: same stats, weak-topic repeats and mock exam */
 (window.LAWQ||[]).forEach(q=>{if(q&&q.q&&!Q.some(x=>x.q===q.q))Q.push(q)});

@@ -496,12 +496,12 @@ const C=[
 {id:"hazard",title:"PERIL causes the loss · HAZARD makes it likelier",
  test:q=>(/\b(physical|moral|morale) hazard\b/i.test(q.o[q.a])||/^which is an? (MORAL|PHYSICAL|MORALE) hazard\b|example of an? (physical|moral|morale) hazard|which of these is an? .?peril/i.test(q.q)||/\bperil rather than a hazard\b|\bhazard rather than a peril\b/i.test(q.q))&&!/grouped with moral/i.test(q.e||""),
  steps:q=>{const k=(/\b(physical|moral|morale) hazard\b/i.test(q.o[q.a])?q.o[q.a]:q.q).toLowerCase(),mor=/morale/i.test(q.q+" "+q.o.join(" ")),hit=x=>k.includes(x);
-  const boxes=w=>row([["Physical hazard: a thing (oily rags, bad wiring)",w("physical hazard")],["Moral hazard: a person's dishonesty",w("moral hazard")]].concat(mor?[["Morale hazard: carelessness because insurance exists",w("morale hazard")]]:[]));
+  const boxes=w=>row([["Physical hazard: a thing (oily rags, bad wiring)",w("physical hazard")],[mor?"Moral hazard: a person's dishonesty":"Moral hazard: a person's dishonesty or carelessness",w("moral hazard")]].concat(mor?[["Morale hazard: carelessness because insurance exists",w("morale hazard")]]:[]));
   return [
    {cap:"A peril causes the loss: fire, theft, wind, lightning",html:row([["Peril = the cause",/hazard/.test(k)?"b":"a"]])},
    {cap:"A hazard makes a loss more likely or worse",html:boxes(()=>"pot")},
    // task 409: the answer step shows the answer's own box, not the same boxes recoloured
-   {cap:`The answer: ${q.o[q.a]}`,html:(()=>{const ok=x=>hit(x)&&!(x==="moral hazard"&&hit("morale")),all=[["Physical hazard: a thing (oily rags, bad wiring)","physical hazard"],["Moral hazard: a person's dishonesty","moral hazard"]].concat(mor?[["Morale hazard: carelessness because insurance exists","morale hazard"]]:[]).filter(([,x])=>ok(x));
+   {cap:`The answer: ${q.o[q.a]}`,html:(()=>{const ok=x=>hit(x)&&!(x==="moral hazard"&&hit("morale")),all=[["Physical hazard: a thing (oily rags, bad wiring)","physical hazard"],[mor?"Moral hazard: a person's dishonesty":"Moral hazard: a person's dishonesty or carelessness","moral hazard"]].concat(mor?[["Morale hazard: carelessness because insurance exists","morale hazard"]]:[]).filter(([,x])=>ok(x));
      return all.length?row(all.map(([t])=>[t,"a"])):row([[`Peril = the cause: ${esc(q.o[q.a])}`,"a"]])})()}]}},
 
 /* Batch B. 4. Named perils vs all risks: topics.js "Basic form: named perils" (covers only the perils listed, such as fire, wind and
