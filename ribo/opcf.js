@@ -121,13 +121,15 @@ function preview(row){const t=tipEl();if(!t)return;
   t.style.left=x+"px";t.style.top=(y+scrollY)+"px";const q=t.getBoundingClientRect();   // the page may be held still under an open panel: put it where it shows
   t.style.left=(x+x-q.left)+"px";t.style.top=(y+scrollY+y-q.top)+"px"}
 const tipOff=()=>{const t=tipEl();if(t){t.hidden=true;delete t.dataset.hov;delete t.dataset.ocrow}};
-let back=null;
-function openCard(row){tipOff();const n=row.dataset.ocrow.split(",")[0],c=document.getElementById("oc-"+n);if(!c)return;
-  const sc=scroller(row),y=sc.scrollTop;if(back)back.remove();
-  back=document.createElement("button");back.type="button";back.className="ocback";back.textContent="← Back to the four groups";
-  back.onclick=()=>{back.remove();back=null;sc.scrollTop=y;row.focus({preventScroll:true})};
-  c.before(back);back.scrollIntoView({block:"start"});back.focus({preventScroll:true})}
-function scroller(el){for(let e=el.parentElement;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e).overflowY;if((o==="auto"||o==="scroll")&&e.scrollHeight>e.clientHeight)return e}return document.scrollingElement}
+/* a card opened from the four groups is its own step in the side panel's ← → (task 412): the list before it keeps its scroll spot.
+   "← Back to the four groups" is that same step back when the four groups are the step before; opened another way (a pin), it opens them. */
+function openCard(row){tipOff();const n=row.dataset.ocrow.split(",")[0];if(!document.getElementById("oc-"+n)||!window.SIDE)return;
+  SIDE.open("opcf",{oc:n});const b=SIDE.el.querySelector(".ocback");if(b)b.focus({preventScroll:true})}
+function toGroups(n){const h=SIDE.history(),k=h.findIndex(x=>x.cur),b=h[k-1];
+  if(b&&b.t==="opcf"&&b.arg==="null")SIDE.back();else SIDE.open("opcf",null);
+  const row=[...SIDE.el.querySelectorAll(".ocrow")].find(r=>r.dataset.ocrow.split(",").includes(n));if(row)row.focus({preventScroll:true});tipOff()}
+function at(n){const c=document.getElementById("oc-"+n);if(!c)return;const b=document.createElement("button");b.type="button";b.className="ocback";b.textContent="← Back to the four groups";
+  b.onclick=()=>toGroups(n);c.before(b);b.scrollIntoView({block:"start"})}
 let touchy=false,shown=null;   // shown: the row whose preview a tap opened (side.js hides the box on every press, before this click runs)
 document.addEventListener("pointerdown",e=>{touchy=e.pointerType!=="mouse";if(shown&&!(e.target.closest&&e.target.closest(".ocrow")===shown))shown=null},true);
 document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const row=e.target.closest&&e.target.closest(".ocrow");if(row)preview(row)},true);
@@ -182,5 +184,5 @@ if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){_
 /* task 410: one tap to the four-groups card: Today's "OPCFs in four groups" link, and the first search result for "OPCF" */
 document.addEventListener("click",e=>{const a=e.target.closest("[data-opcf4]");if(a&&window.SIDE){e.preventDefault();SIDE.opcf(a)}});
 if(typeof SEARCH!=="undefined")SEARCH.unshift({k:"OPCF",t:"OPCFs in four groups",a:"The course's endorsements on one card: who drives, value of the car, how it's used, protection",pin:/^(opcfs?|opcfs? in four groups|endorsements?|endorsements? opcfs?)$/,go:()=>window.SIDE&&SIDE.opcf(document.getElementById("q"))});
-window.OPCFREF={card,mini,list,nums,pic:(n)=>{const o=BY[n];return o?pic(o.pic,o.n):""},get:n=>BY[n],all:D.map(r=>r[0])};
+window.OPCFREF={card,mini,list,at,nums,pic:(n)=>{const o=BY[n];return o?pic(o.pic,o.n):""},get:n=>BY[n],all:D.map(r=>r[0])};
 })();

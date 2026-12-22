@@ -216,7 +216,7 @@ function forms(t){const out=[],add=x=>{x=String(x||"").trim();if(x.length>2&&!ou
 function findTerm(t,el){const ctx=ctxOf(el);for(const f of forms(t)){const e=lookup(f,ctx);if(e)return {t:f,full:e.meaning};if(glossLine(f)||deckCards(f).length)return {t:f,full:""};const pm=party(f,el);if(pm)return {t:f,full:pm}}return null}
 let lastPick=null;
 function selView(sel){lastPick=[sel.t,sel.el];const m=findTerm(sel.t,sel.el);if(!m)return false;termView(m.t,m.full,sel.el);return true}
-function opcfView(){head.textContent="Endorsements (OPCF)";
+function opcfView(arg){const o=arg&&arg.oc&&window.OPCFREF&&OPCFREF.get(arg.oc);head.textContent=o?"OPCF "+o.n:"Endorsements (OPCF)";   /* task 410: {oc} = one card opened from the four groups, its own step in ← → */
   if(window.OPCFREF&&OPCFREF.list){body.innerHTML=OPCFREF.list();return}
   const cs=(typeof DECKS!=="undefined"&&DECKS.opcf?DECKS.opcf.c:[]);
   body.innerHTML=`<p class="sidenote">An OPCF is an endorsement: a change form added to the auto policy (OAP 1).</p>`+cs.map(c=>`<div class="sidecard"><b>${esc(c[0])}</b><div class="what">${esc(c[1])}</div></div>`).join("")}
@@ -248,7 +248,7 @@ let curArg=null;
 function show(t,arg,from){if(t!=="term")rec(t,arg);if(t!=="big")giveBigBack();tab=t;curArg=arg;
   side.querySelectorAll("[data-stab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.stab===t)));
   if(t==="term"){const sel=!arg&&selNow();if(sel&&selView(sel)){}else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}
-  else if(t==="opcf")opcfView();
+  else if(t==="opcf"){opcfView(arg);body.scrollTop=0;if(arg&&arg.oc&&window.OPCFREF&&OPCFREF.at)OPCFREF.at(arg.oc);return}
   else if(t==="pic")picView(arg);
   else if(t==="src"){if(window.SOURCE)SOURCE.view(head,body,arg);else{head.textContent="Source";body.innerHTML="<p>The document viewer isn't loaded.</p>"}}
   else if(t==="docs"){body.scrollTop=0;if(window.REALDOCS)REALDOCS.view(head,body,arg);else{head.textContent="Real documents";body.innerHTML="<p>The documents list isn't loaded.</p>"}return}   /* realdocs.js scrolls to its card itself */

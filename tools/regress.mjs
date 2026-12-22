@@ -5467,6 +5467,27 @@ const FEATURES = {
     else console.log(`      ${r.head}: ${r.shown} rows showing`);
   },
 
+  // a card opened from the four groups is its own step in the panel's ← →: "← Back to the four groups" goes to the four groups, not to the
+  // view before the OPCF list; the header's ← does the same; opened directly (a pin), Back opens the four groups
+  "OPCF card: Back to the four groups is the panel's own back step (tasks 410, 412)": async (p, s, bad) => {
+    await go(p, "#course");
+    const st = () => p.evaluate(() => { const b = document.querySelector("#side .sidebody").getBoundingClientRect(), c = document.getElementById("oc-44R"), r = document.querySelector('#side .ocrow[data-ocrow="44R"]'), cr = c && c.getBoundingClientRect(), rr = r && r.getBoundingClientRect();
+      return { head: document.getElementById("sideT").textContent.trim(), card: !!cr && cr.top >= b.top - 2 && cr.top < b.top + b.height * 0.6, row: !!rr && rr.top >= b.top - 2 && rr.bottom <= b.bottom + 2, back: document.querySelectorAll("#side .ocback").length,
+        focus: r && document.activeElement === r, hist: SIDE.history().map(h => h.t + (h.cur ? "*" : "")).join(" ") }; });
+    const openCard = async () => { const R = '#side .ocrow[data-ocrow="44R"]'; await p.locator(R).scrollIntoViewIfNeeded(); await tap(p, s, R); await W(250); if (isPhone(s)) { await tap(p, s, R); await W(250); } await W(200); };
+    await p.evaluate(() => { SIDE.term("Subrogation", (GLOSSARY.find("Subrogation") || {}).meaning || ""); }); await W(300);
+    await p.evaluate(() => SIDE.opcf()); await W(300); await openCard();
+    let a = await st(); if (!a.card || a.back !== 1 || !/^OPCF 44R/.test(a.head) || a.hist !== "term opcf opcf*") bad("44R opened from the four groups: " + JSON.stringify(a));
+    await tap(p, s, "#side .ocback"); await W(500);
+    a = await st(); if (!a.row || a.back || !a.focus || a.head !== "Endorsements (OPCF)" || a.hist !== "term opcf* opcf") bad("Back from 44R: " + JSON.stringify(a) + ", expected the four groups at its row");
+    await tap(p, s, "#side .sidenf"); await W(500); a = await st(); if (!a.card || a.back !== 1) bad("header → doesn't show the card again: " + JSON.stringify(a));
+    await tap(p, s, "#side .sidenb"); await W(500); a = await st(); if (!a.row || a.back) bad("header ← from the card: " + JSON.stringify(a));
+    await tap(p, s, "#side .sidenb"); await W(400); a = await st(); if (a.head !== "Subrogation") bad("a second ← should reach the term: " + JSON.stringify(a));
+    await p.evaluate(() => { SIDE.close(); SIDE.open("opcf", { oc: "44R" }); }); await W(400); a = await st(); if (!a.card || a.hist !== "opcf*") bad("the card opened directly: " + JSON.stringify(a));
+    await tap(p, s, "#side .ocback"); await W(500); a = await st(); if (a.head !== "Endorsements (OPCF)" || a.back || !a.focus) bad("Back from a card opened directly: " + JSON.stringify(a));
+    const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 0) bad(`page ${wide} px too wide`);
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
