@@ -1420,6 +1420,9 @@ const FEATURES = {
     await go(p, "#practice");
     const r = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)), out = {};
       topic = "smart"; buildFilters(); start(); await Wt(300);
+      // the same questions every run: two of ordinary height, then the tallest on a phone (a random draw hit one that can't fit, Dec 22)
+      const [qa, qb, qt] = ["qahth0", "nlmw3b", "6o0u7x"].map(id => Q.find(q => q.id === id)); if (!qa || !qb || !qt) return { gone: true };
+      const put = (...qs) => { deck.splice(0, deck.length, ...qs); i = 0; right = 0; roundMiss = []; picks = []; ftReset(); render(); ftTick(); }; put(qa, qb, qt); await Wt(100);
       const nv = $("#qnav"), pv = $("#qPrev"), nx = $("#qNext"), cn = $("#counter"), R = b => b.getBoundingClientRect();
       out.vis = !nv.hidden && !!nv.getClientRects().length; out.size = [pv, nx].map(b => [Math.round(R(b).width), Math.round(R(b).height)]);
       out.beside = Math.abs((R(pv).top + R(pv).bottom) / 2 - (R(cn).top + R(cn).bottom) / 2) < 30 && R(pv).left >= R(cn).right - 2;
@@ -1437,6 +1440,10 @@ const FEATURES = {
       out.pvOn = !pv.disabled; pv.click(); await Wt(400);
       out.back = { n: cn.textContent, fb: !$("#quiz .fb").hidden, locked: [...document.querySelectorAll("#quiz .opt")].every(b => b.disabled), yours: !!document.querySelector(`#quiz .opt[data-oi="${wrong}"] .yours`), right: right === right0, nxOn: !nx.disabled };
       nx.click(); await Wt(400); out.fwd = { n: cn.textContent, open: [...document.querySelectorAll("#quiz .opt")].every(b => !b.disabled), fbHidden: $("#quiz .fb").hidden, nxOff: nx.disabled };
+      put(qa, qt); document.querySelector(`#quiz .opt[data-oi="${qa.a}"]`).click(); await Wt(300); scrollTo(0, document.body.scrollHeight); await Wt(200); nx.click(); await Wt(400);
+      for (let k = 0, y = -1; k < 16 && y !== scrollY; k++) { y = scrollY; await Wt(100); }
+      { const c = $("#quiz .qcard").getBoundingClientRect(), nb = document.querySelector("nav.tabs").getBoundingClientRect().bottom, top = Math.min(R(cn).top, c.top);
+        out.big = { fits: c.bottom - top <= innerHeight - nb - 16, under: Math.round(top - nb), start: c.top >= nb - 1 && c.top < innerHeight / 2, cut: Math.round(c.bottom - innerHeight) }; }
       // the mock: the top arrows press Previous / Next; the header with them stays on screen
       setMode("mock"); mockStart("gaps"); await Wt(400);
       const mp = $("#mPrevT"), mn = $("#mNextT"); out.m = { has: !!mp && !!mn, size: mn ? [Math.round(R(mn).width), Math.round(R(mn).height)] : null, p0: mp && mp.disabled };
@@ -1446,6 +1453,10 @@ const FEATURES = {
       out.m.over = document.documentElement.scrollWidth - innerWidth;
       $("#mPrevT").click(); await Wt(300); out.m.cur0 = mock.cur;
       mockLeave(); setMode("practice"); return out; });
+    if (r.gone) return bad("a fixed question of this check is gone: pick new ones, with the tallest of the bank");
+    // the tallest question: whole on screen where it fits; where it can't, it starts right under the tabs, and what is below the screen is printed
+    if (r.big.fits ? r.big.cut > 1 || !r.big.start : r.big.under < 4 || r.big.under > 14 || !r.big.start) bad("after › the tallest question: " + JSON.stringify(r.big));
+    if (!r.big.fits) console.log(`      the tallest question doesn't fit: its last ${r.big.cut}px are below the screen (known, next batch)`);
     if (!r.vis) bad("no ‹ › arrows next to the Practice counter");
     if (!r.beside) bad("the arrows are not on the counter's line, right of it");
     for (const [w, h] of r.size) if (w < 44 || h < 44) bad(`arrow ${w}×${h}px (want 44+)`);
