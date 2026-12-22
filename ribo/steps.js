@@ -395,7 +395,9 @@ T.chain=function(d){const L=d.links,n=L.length,col=(upto,first)=>`<div class="sp
   return {title:"PROXIMATE CAUSE = the first domino",steps,answer:`Proximate cause: ${L[0].charAt(0).toLowerCase()+L[0].slice(1)}`}};
 
 // a typed picture as steps: kind and parsed data from pics.js; the answer line is the key itself; why: a line for the student's pick
+const FDRNOTE={"1d4jyj9":". Snow, poor visibility and pedestrians change nothing (s. 3)"};   // task 442: a question about what the rule leaves out says so under its crash
 function typed(d,q,why){const f=T[d.kind];if(!f)return null;const r=f(d);if(!r||!r.steps.length)return null;
+  const fn=d.kind==="fdr"&&q&&typeof qid==="function"&&FDRNOTE[qid(q.q)];if(fn)r.steps[r.steps.length-1].cap+=fn;
   const el=render({title:r.title||"Step by step",steps:r.steps,answer:r.answer||(q?`Answer: ${q.o[q.a]}`:""),why,ms:r.ms});return r.wire&&window.QUARTERS?QUARTERS.wire(el):el}
 
 window.STEPS={sayLine,pickSeg,answerText,render,player,bar,pieces,note,fromData,fromProcess,typed,calParse,chainParse,npParse,npPick,npWhy,esc,capFit,setCap,CAPMAX};

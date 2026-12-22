@@ -2108,7 +2108,7 @@ const FEATURES = {
   // a sum that has a math recipe links to that recipe's picture, under the answer and in a mock's results
   "Mock explanations cut short: rule, sum, one line per wrong answer, and a link to the recipe's picture": async (p, s, bad) => {
     await go(p, "#practice"); await W(500);
-    const CUT = [["exam1", 9, 3], ["exam4", 17, 0], ["exam4", 7, 0], ["exam5", 30, 4], ["exam5", 20, 5], ["gaps", 15, 3], ["exam4", 73, 0], ["exam3", 71, 3], ["exam5", 36, 3], ["exam5", 11, 4], ["exam5", 52, 8], ["exam5", 0, 6], ["exam5", 106, 0], ["exam4", 3, 0], ["exam4", 110, 0], ["exam1", 35, 0], ["exam5", 19, 4], ["exam4", 114, 5], ["exam5", 61, 0], ["exam5", 78, 0], ["exam4", 12, 0], ["exam5", 57, 0], ["exam3", 29, 0], ["exam1", 11, 0], ["exam1", 25, 4], ["exam5", 60, 0], ["exam3", 13, 0], ["exam3", 4, 0], ["exam4", 49, 4], ["exam3", 15, 4], ["exam5", 45, 0], ["exam1", 28, 0], ["exam2", 27, 0], ["exam3", 89, 2], ["exam4", 4, 0], ["exam5", 29, 0], ["exam1", 47, 0], ["exam2", 25, 0], ["exam4", 74, 0], ["exam5", 10, 18]];   // file, place in the file (from 0), math recipe (0 = none)
+    const CUT = [["exam1", 9, 3], ["exam4", 17, 0], ["exam4", 7, 0], ["exam5", 30, 4], ["exam5", 20, 5], ["gaps", 15, 3], ["exam4", 73, 0], ["exam3", 71, 3], ["exam5", 36, 3], ["exam5", 11, 4], ["exam5", 52, 8], ["exam5", 0, 6], ["exam5", 106, 0], ["exam4", 3, 0], ["exam4", 110, 0], ["exam1", 35, 0], ["exam5", 19, 4], ["exam4", 114, 0], ["exam5", 61, 0], ["exam5", 78, 0], ["exam4", 12, 0], ["exam5", 57, 0], ["exam3", 29, 0], ["exam1", 11, 0], ["exam1", 25, 4], ["exam5", 60, 0], ["exam3", 13, 0], ["exam3", 4, 0], ["exam4", 49, 4], ["exam3", 15, 4], ["exam5", 45, 0], ["exam1", 28, 0], ["exam2", 27, 0], ["exam3", 89, 2], ["exam4", 4, 0], ["exam5", 29, 0], ["exam1", 47, 0], ["exam2", 25, 0], ["exam4", 74, 0], ["exam5", 10, 18]];   // file, place in the file (from 0), math recipe (0 = none)
     const CUT2 = [["exam2", 33, 0], ["exam3", 90, 0], ["exam5", 108, 0], ["exam5", 14, 0], ["exam5", 51, 0], ["exam2", 15, 0], ["exam2", 23, 0], ["exam3", 18, 0], ["exam3", 81, 0], ["exam4", 100, 14], ["exam5", 49, 0], ["exam4", 65, 0], ["exam5", 25, 0], ["exam5", 33, 0], ["exam5", 4, 0], ["exam1", 38, 0], ["exam3", 10, 0], ["exam3", 5, 0], ["exam5", 112, 0], ["exam5", 93, 0], ["exam3", 31, 0], ["exam3", 78, 0], ["exam5", 101, 0], ["exam5", 2, 0], ["exam5", 89, 24], ["exam1", 10, 0], ["exam3", 43, 0], ["exam3", 83, 0], ["exam4", 15, 0], ["exam4", 21, 0], ["exam5", 7, 0], ["exam2", 16, 0], ["exam3", 36, 0], ["exam3", 38, 0], ["exam3", 65, 0], ["exam3", 68, 0], ["exam4", 37, 0], ["exam4", 57, 0], ["exam4", 8, 0], ["exam5", 68, 0]];   // task 285: the next 40, cut the same way
     const CUT3 = [["gaps", 13, 0], ["exam3", 20, 0], ["exam3", 55, 0], ["exam3", 66, 0], ["exam4", 18, 0], ["exam4", 78, 0], ["exam5", 64, 0], ["exam5", 79, 0], ["exam1", 17, 0], ["exam2", 30, 0], ["exam3", 25, 0], ["exam3", 40, 0], ["exam3", 49, 0], ["exam3", 52, 0], ["exam3", 98, 0], ["exam4", 66, 0], ["exam4", 84, 0], ["exam5", 24, 0], ["exam5", 97, 0], ["exam1", 92, 0], ["exam2", 90, 0], ["exam3", 104, 0], ["exam3", 34, 0], ["exam3", 99, 0], ["exam4", 42, 0], ["exam5", 73, 0], ["exam2", 105, 13], ["exam2", 50, 0], ["exam3", 23, 0], ["exam3", 30, 0], ["exam3", 32, 0], ["exam5", 17, 0], ["exam5", 50, 0], ["exam5", 54, 0], ["exam5", 59, 0], ["exam5", 80, 0], ["exam1", 16, 0], ["exam1", 41, 0], ["exam1", 93, 0], ["exam2", 106, 0]];   // task 287: the third 40
     const r = await p.evaluate(([CUT, CUT2, CUT3]) => { const out = { bad: [], links: 0, dx: 0 }, words = t => t.trim().split(/\s+/).length;
@@ -2128,7 +2128,7 @@ const FEATURES = {
       out.n = new Set(CUT.concat(CUT2, CUT3).map(x => x[0] + x[1])).size; return out; }, [CUT, CUT2, CUT3]);
     if (r.bad.length) bad(r.bad.slice(0, 8).join("; "));
     if (!r.law[0] || !r.law[1]) bad(`two law lines are not whole: mock 3 Q69 ${r.law[0] ? "ok" : "lost 'or the Manager is satisfied first' (Reg. 991 s. 20 (4))"}, mock 3 Q37 ${r.law[1] ? "ok" : "does not cite s. 7.8 for the Section 7 appraisal"}`);
-    if (r.links !== 8 || r.dx !== 14 || r.all !== 19 || r.n !== 120) bad(`${r.links} cut explanations link a recipe, ${r.dx} show the one-bar DC-PD picture and ${r.all} mock questions carry a recipe, not 8, 14 and 19; ${r.n} of 120 listed once`);
+    if (r.links !== 7 || r.dx !== 14 || r.all !== 18 || r.n !== 120) bad(`${r.links} cut explanations link a recipe, ${r.dx} show the one-bar DC-PD picture and ${r.all} mock questions carry a recipe, not 7, 14 and 18; ${r.n} of 120 listed once`);
     if (r.words > 3415) bad(`the 40 explanations are ${r.words} words together (5,369 before the cut; 3,335 after it, then task 310 added a condition to six of them)`);
     if (r.words2 > 3604) bad(`the next 40 explanations are ${r.words2} words together (4,707 before the cut)`);
     if (r.words3 > 3484) bad(`the third 40 explanations are ${r.words3} words together (4,490 before the cut)`);
@@ -5700,6 +5700,21 @@ const FEATURES = {
     r.forEach(x => bad(x));
   },
 
+  // task 442, the low rows: a picture is there only when it shows what the question asks, and every reworded stem still answers to its old id
+  "Question bank: pictures on or off by what is asked, and plainer stems (task 442, low)": async (p, s, bad) => {
+    await go(p, "#practice"); await W(500);
+    const r = await p.evaluate(() => { const out = [], all = Q.concat(MQ), by = id => all.find(q => q.id === id), pic = id => { const e = PICS.figure(by(id)); return e ? e.textContent.replace(/\s+/g, " ") : ""; }, gen = id => { figSeen.clear(); const h = document.createElement("div"); addFigLink(h, by(id), false); return h; };
+      const NEW = { "1xh2evr": /does the agency need to be registered/, o6apsp: /pays extra to rent temporary offices/, "1lkejw7": /^A sole proprietor's highest/, "1ez4p8p": /^What are 'secondary perils'/, qyu938: /which he legally has to pay\.$|which he legally has to pay\. /, "1hvpjnj": /asks the client to pay/, dj2zpm: /^What does the RIB Act itself/, "1x63soi": /today\?$/ };
+      for (const [id, t] of Object.entries(NEW)) if (!by(id) || !t.test(by(id).q)) out.push(id + ": the reworded question lost its id"); if (Object.keys(QKEPT).length !== 11) out.push(Object.keys(QKEPT).length + " kept ids, not 11");
+      if (by("o6apsp") && gen("o6apsp").children.length) out.push("a question on the no-picture list got one after its rewording"); if (!/\$4,200/.test(pic("qyu938")) || !/\$10,000/.test(pic("1lkejw7"))) out.push("a reworded question lost its picture");
+      if (!/Actual cash value/i.test(pic("jx6d0s")) || gen("jx6d0s").children.length) out.push("total loss without OPCF 43: the endorsement groups are still under it"); if (!/OPCF|43/.test([...gen("1mll5if").querySelectorAll(".ogrid")].map(x => x.textContent).join())) out.push("the OPCF 43 question lost the endorsement groups");
+      if (pic("d94gwc") || gen("d94gwc").children.length) out.push("the order to comply still has the fines map");
+      const k = [...gen("a4fr36").querySelectorAll(".qhit b")].map(x => x.textContent).join("|"); if (k !== "Property|Crime|Liability (CGL)") out.push("the restaurant's package lights " + k);
+      if (!/Snow, poor visibility and pedestrians change nothing \(s\. 3\)/.test(pic("1d4jyj9"))) out.push("the snowy night: the picture doesn't say what changes nothing"); const m = pic("1dx1bec"); if (!/\$15,000 − \$1,000 = \$14,000/.test(m) || !/usually no deductible: \$14,000 \+ \$2,000 = \$16,000/.test(m)) out.push("the kitchen fire: the picture and the explanation use two methods");
+      if (by("1ffc99n").mr) out.push("the fire deductible question still links the collision recipe"); return out; });
+    r.forEach(x => bad(x));
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
@@ -6613,7 +6628,7 @@ const FEATURES = {
       const tagged = Q.concat(MQ).filter(q => typeof q.pm === "string"), ids = new Set(tagged.map(q => q.id));
       return { out, n: ids.size, e: window.RIBO_MOCKS.exam1.q.find(q => /^A brokerage corporation is convicted in court/.test(q.q)).e }; });
     law.out.forEach(bad);
-    if (law.n !== 14) bad(`${law.n} questions carry the map, not 14`);
+    if (law.n !== 13) bad(`${law.n} questions carry the map, not 13 (task 442: not the order to comply)`);
     if (!law.e.includes("a fine of $100,000, jail for up to 6 months, or both") || /up to \$100,000|and\/or/.test(law.e)) bad("mock 1 Q25's explanation does not word s. 34 (1) as the law file does");
     // the corporation court question in Practice: one map, 4 cells, its cell lit, a tap shows s. 34 (2)'s line, a second tap closes it
     const a = await p.evaluate(() => { const q = window.RIBO_MOCKS.exam1.q.find(q => /^A brokerage corporation is convicted in court/.test(q.q)); setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });

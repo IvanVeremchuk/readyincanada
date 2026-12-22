@@ -88,7 +88,7 @@ const TOPICS=[
   ["Homeowners","Homeowners policy","For an owner who lives in the home: the house (A), detached structures (B), contents (C), living expenses (D), plus liability (E to H).",/homeowner/i,4],
   ["Tenant · no building","Tenant policy","For renters: contents, additional living expense and liability. No Coverage A, because the landlord insures the building.",{re:/tenant|renter/i,d:"hab"},4],
   ["Condo unit owner","Condo unit owner policy","The condo corporation insures the building. The unit owner insures contents, improvements they made (betterments), and their part of a loss assessment or the corporation's deductible.",/condo|unit owner|betterment|loss assessment/i,4],
-  ["Seasonal / secondary","Seasonal and secondary homes","Cottages and second homes. Coverage is often narrower because nobody lives there full time, and vacancy rules matter more.",/seasonal|cottage|secondary/i,4]]},
+  ["Seasonal / secondary","Seasonal and secondary homes","Cottages and second homes. Coverage is often narrower because nobody lives there full time, so the home is left empty for long periods.",/seasonal|cottage|secondary/i,4]]},
  {h:"Coverages A to H",note:"A to D pay you, for your property and living costs; E to H pay other people. The deductible applies to A to C (usually not D, living expenses).",items:[
   ["A · The house","Coverage A: Dwelling","The house itself and anything attached to it, including an attached garage.",{re:/coverage a\b|dwelling/i,d:"hab"},4],
   ["B · Garage, shed, fence","Coverage B: Detached private structures","Buildings not attached to the house: a detached garage, shed or fence.",{re:/coverage b\b|detached/i,d:"hab"},4],

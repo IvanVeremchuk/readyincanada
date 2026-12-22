@@ -1956,7 +1956,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 /* memory: per-question stats and a daily study log, kept in this browser */
 /* task 442: a reworded question keeps the id it had, so its saved progress, picture, source and shared links stay: new text's hash -> its old id
    (tools/src-items.mjs reads this list too) */
-const QKEPT={"la5noo":"1hvpjnj","3y6pbh":"1tki5ij","n3q1ys":"9o6pqg","1q0gvjd":"18qrxyn","btrbum":"1x63soi","akdci6":"dj2zpm"};
+const QKEPT={"la5noo":"1hvpjnj","8ennvp":"1ez4p8p","3y6pbh":"1tki5ij","n3q1ys":"9o6pqg","1q0gvjd":"18qrxyn","1chaen5":"1xh2evr","17bn3at":"o6apsp","btrbum":"1x63soi","4ebycm":"qyu938","18k1pko":"1lkejw7","akdci6":"dj2zpm"};
 function qid(text){let h=5381;for(let k=0;k<text.length;k++)h=((h<<5)+h+text.charCodeAt(k))>>>0;h=h.toString(36);return QKEPT[h]||h}
 /* practice questions from the Laws pages (laws/*-play.js) join the bank: same stats, weak-topic repeats and mock exam */
 (window.LAWQ||[]).forEach(q=>{if(q&&q.q&&!Q.some(x=>x.q===q.q))Q.push(q)});
@@ -2658,7 +2658,7 @@ const FIGRULES=[
  [{d:["hab"],re:/\bbroad form\b|\bbasic form\b|\bcomprehensive form\b|\bnamed perils?\b|\ball risks\b/i},"Policy forms: how wide is the coverage?","Home › Policy forms","home"],
  [{d:["hab"],re:/\bactual cash value\b|\bACV\b|\bdepreciat|\breplacement cost\b/i},"Replacement cost vs actual cash value","Home › How losses are paid","home"],
  [{d:["hab"],re:/\btenants?\b|\bcondo\b|\blandlord\b|\brented dwelling\b|\bunit owner\b/i},"Which policy covers what","Home › Policy types","home"],
- [{d:["auto"],re:/\bOPCF\b/i},"Endorsements in four groups","Auto › OAP 1 › endorsements (OPCF)","oap1"],
+ [{d:["auto"],re:/\bOPCF\b/i,not:/\bwithout OPCF\b/i},"Endorsements in four groups","Auto › OAP 1 › endorsements (OPCF)","oap1"],
  [{d:["auto"],re:/\bDCPD\b|\bDirect Compensation\b/i},"DCPD: who pays for your car","Auto › OAP 1 Section 6 › Fault Determination Rules","fdr"],
  [{d:["auto"],law:["fdr"],re:[/\bfault\b/i,/\brear-?end|\bfrom behind\b|\bfrom the rear\b|\brear bumper\b|\bchang(e|es|ing) lanes?\b|\bleft turn\b|\bturns? left\b|\bparked\b/i],not:/\bchain\b|\bone after another\b|\bpushes\b|\bordinary rules\b|\bcharged?\b|\bsnow|\billegally parked\b|\btwo (Fault Determination )?rules\b|\binto a (private )?driveway\b|\bno insurance\b|\bthen C\b|\bneither changes\b|\bto pass\b|\bovertak|\bhit-and-run\b/i},"Fault Determination Rules at a glance","Auto › Fault Determination Rules › DCPD","fdr"],
  [{d:["auto"],re:/\b(5|15|90|7) days\b|\$200,000|\$65,000|\$1,000,000|\bproof of loss\b/i},"Deadlines and numbers","Auto › OAP 1 and SABS › key numbers","oap1"],
@@ -2701,7 +2701,8 @@ function figTiles(box,q){const tiles=[...box.querySelectorAll(FIGTILES)];if(tile
   const tx=t=>{const w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT),a=[];let n;while((n=w.nextNode()))a.push(n.nodeValue);return figNorm(a.join(" "))},head=t=>((t.querySelector("b,strong,h4,h5,figcaption b")||t).textContent||"").replace(/\s+/g," ").trim().toLowerCase();
   let hit=k.cites.length?tiles.filter(t=>k.cites.some(c=>{const re=new RegExp("(^|[^\\d.])"+c.replace(/[.()]/g,"\\$&").replace(/ /g," ?")+"(?![\\d.])");return re.test(tx(t))})):[];
   if(!hit.length&&k.nums.length)hit=tiles.filter(t=>k.nums.some(n=>tx(t).replace(/s\b/g,"").includes(n)));
-  if(!hit.length)hit=tiles.filter(t=>{const h=head(t);return h.length>3&&k.text.includes(h)});
+  if(!hit.length){const named=f=>tiles.filter(t=>{const h=f(head(t));return h.length>3&&k.text.includes(h)});hit=named(h=>h);
+    if(hit.length>1)hit=named(h=>h.replace(/ \([^)]*\)$/,""))}   // several named together: "Liability (CGL)" counts as liability too (task 442)
   // a lettered box ("Coverage B" lights box B; the stem's letter when the answer names none), else an item the tile lists, named in the answer
   if(!hit.length){const an=q.o[q.a].toLowerCase(),L=(an.match(/\bcoverage ([a-f])\b/)||(q.q.match(/\bCoverage ([A-F])\b/g)||[]).length===1&&q.q.match(/\bCoverage ([A-F])\b/)||String(q.e||"").split(/Why not/)[0].match(/\bCoverage ([A-F])\b/)||[])[1];
     if(L)hit=tiles.filter(t=>head(t)===L.toLowerCase());

@@ -186,7 +186,7 @@ const THINK=[
  ["100% at fault: the not-at-fault % is 0%, so DC-PD pays 0% × $7,000 = $0 (OAP 1, 6.4.1).","The at-fault part is paid only by Collision or All Perils, and the client has neither (OAP 1, 7.1.1, 7.1.2).","So $0."],
  ["needs Collision or All Perils.","DC-PD at 50% fault; the client is 100% at fault.",null,"no coverage pays any part here."]],
 ["Q",266,"still owe $25,000 on the loan",["opcf43","acv",["Gap coverage","pays the difference between what is still owed on the loan and the car's actual cash value"]],
- ["The insurer pays the car's actual cash value: $20,000 (OAP 1, 7.7).","The loan is $25,000: $25,000 − $20,000 = $5,000 is still owed.","Without gap coverage or OPCF 43, the client owes that $5,000."],
+ ["The insurer pays at most the car's actual cash value, $20,000, less the deductible (OAP 1, 7.7).","The loan is $25,000: $25,000 − $20,000 = $5,000 is still owed.","Without gap coverage or OPCF 43, the client owes that $5,000."],
  ["it pays only actual cash value (OAP 1, 7.7).",null,"the lender is still owed the full loan.","RIBO regulates brokers; it pays no claims."]],
 ["Q",268,"costs $60 a day, but the endorsement limit is $50",[["OPCF 20","pays for a rental car after a covered claim, up to its limits"],"limit"],
  ["The endorsement pays up to $50 a day.","The rental costs $60 a day: $60 − $50 = $10 a day over the limit.","That $10 a day is the client's to pay, unless it's recovered elsewhere."],
@@ -452,7 +452,7 @@ const THINK=[
 ["law",32,"Under one rule your client is 100% at fault; under the other, 0%",["reg668","fault"],
  ["Two rules, two cars: one says 100%, the other 0%.","For exactly this case the insured is deemed 50% at fault (Reg. 668 s. 4 (2)).","This is the exception to the least-fault rule in s. 4 (1)."],
  ["s. 4 (2) makes an exception to s. 4 (1) for exactly this case.",null,"not used: the insured is deemed 50% at fault.","rules do apply here, so s. 5 (1) doesn't."]],
-["law",82,"a sole proprietor's highest deductible on her E&O and fidelity policies is $10,000",["eo","fidelity","deductible","equity"],
+["law",82,"A sole proprietor's highest deductible on her E&O and fidelity policies is $10,000",["eo","fidelity","deductible","equity"],
  ["The rule: the greater of the highest E&O or fidelity deductible, or $2,500 for a sole proprietor (Reg. 991 s. 19).","Highest deductible: $10,000.","$10,000 is more than $2,500, so $10,000."],
  ["the floor applies only when the highest deductible is lower.","the floor for a corporation or partnership, and still lower than the deductible.",null,"take the greater amount; don't add them."]],
 ];
