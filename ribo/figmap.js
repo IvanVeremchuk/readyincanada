@@ -62,8 +62,10 @@ const OWN={
   "Optional, can be bought (SABS s. 28 (1))":"Optional benefits, s. 28 (1)",
   "Not catastrophic":["Not catastrophic","Any impairment that is not a catastrophic impairment. A minor injury is non-catastrophic too, but has its own lower limit."],
   "Catastrophic":"Catastrophic impairment"},
- // the box is OPCF 20; its words "rental car" found the rented-car topic
- "Endorsements in four groups":{"20 rental car after loss":"OPCF 20: Coverage for Transportation Replacement"}};
+ // the box is OPCF 20; its words "rental car" found the rented-car topic. 16 and 17 are two boxes since task 425: topics.js, "16 / 17", one half each
+ "Endorsements in four groups":{"20 rental car after loss":"OPCF 20: Coverage for Transportation Replacement",
+  "16 suspend":["OPCF 16: Suspension of Coverage","Suspends coverage while the car is off the road, for example stored for winter.",/OPCF 16\b|suspend|suspension of coverage/i],
+  "17 reinstate":["OPCF 17: Reinstatement of Coverage","Puts back the coverage that OPCF 16 suspended.",/OPCF 17\b|reinstat/i]}};
 const nk=t=>GLOSSARY.norm(String(t||"").replace(/\u00ad/g,""));
 const figTitle=root=>{const h=root.querySelector(".figt");if(!h)return "";const c=h.cloneNode(true);c.querySelectorAll(".abx").forEach(x=>x.remove());return c.textContent.replace(/\s+/g," ").trim()};
 function ownOf(title){const o=OWN[title],m=new Map();if(!o)return m;

@@ -2757,6 +2757,23 @@ const FEATURES = {
       if (e.run || !e.score || !(e.last > t0)) bad(`${name}: the second tap did not finish the mock (score on the page: ${e.score}, result saved: ${e.last > t0})`);
     }
   },
+  // task 457: a random mock is saved by each question's place in Q. Parking two questions moved 350 others, so an unfinished mock would have come back
+  // with other questions against its answers. The parked two are asked nowhere, their places hold new questions, and every other place is as it was;
+  // an answer saved for a parked question is cleared at the first load only.
+  "Parked questions: no other question moves, a saved random mock keeps its answers (task 457)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const ids = Q.map(q => q.id); return { parked: (Q.parked || []).map(q => qid(q.q)), asked: (Q.parked || []).filter(q => Q.concat(MQ).some(x => x.q === q.q)).length,
+      at: [["6tq6vo", 181], ["1onkixq", 258], ["hzd9p0", 270]].filter(([id, k]) => ids[k] !== id).map(x => x.join(" not at ")), last: ids.indexOf(Q.find(q => q.q.startsWith("During one policy term, Priya's insurer")).id), swap: [Q[166].q, Q[454].q] }; });
+    if (r.parked.join() !== "kdc85r,cdc150" || r.asked) bad(`parked: ${r.parked}, still asked: ${r.asked}`);
+    if (r.at.length || r.last !== 515) bad(`questions moved: ${r.at.join("; ")}; the live bank's last one is at ${r.last}, not 515`);
+    if (!/^Which of these needs auto insurance/.test(r.swap[0]) || !/^A client takes the pedals off an e-bike/.test(r.swap[1])) bad("places 166 and 454: " + r.swap.map(x => x.slice(0, 40)).join(" | "));
+    const load = async first => { await p.evaluate(first => { if (first) localStorage.removeItem("ribo-swap457"); localStorage.setItem("ribo-mock-run", JSON.stringify({ set: null, qs: [165, 166, 167, 454], orders: [0, 1, 2, 3].map(() => [0, 1, 2, 3]), ans: [1, 2, 3, 0], flags: [false, true, true, false], cur: 0, ms: 6e6, end: Date.now() + 6e6, done: false })); }, first);
+      await p.reload(); await W(900); return p.evaluate(() => { const r = JSON.parse(localStorage.getItem("ribo-mock-run")); return JSON.stringify([r.ans, r.flags]); }); };
+    const a = await load(true), b = await load(false);
+    if (a !== "[[1,null,3,null],[false,false,true,false]]") bad("the first load after the swap: " + a);
+    if (b !== "[[1,2,3,0],[false,true,true,false]]") bad("a later mock lost an answer: " + b);
+    await p.evaluate(() => localStorage.removeItem("ribo-mock-run"));
+  },
   // task 332: Section 7 (loss or damage). Three Practice answers keep a condition the audit found missing, two out-of-Ontario answers cite the
   // territory section, and three new Practice questions cover missiles against Specified Perils, the surface of the ground, and what All Perils is.
   // No stem of an existing question changed: the ids below are the ids from before.
@@ -3386,7 +3403,7 @@ const FEATURES = {
       return { v: v && v.o[v.a], ve: v && v.e, b: b && b.o[b.a], be: b && b.e }; });
     if (!t286.v || /30 days/.test(t286.v) || !/not the law \(30 days in a row is common\)/.test(t286.ve)) bad(`vacancy question: right answer "${t286.v}" should give no day count; the explanation says the wording sets it`);
     const f286 = await p.evaluate(() => { const g = re => (Q.find(x => re.test(x.q)) || {}).e || ""; return { car: g(/^A client drives a friend's car occasionally/), ab: g(/^Which statement about Ontario's no-fault accident benefits/), tr: g(/^The brokerage is short of cash for this month's rent/) }; });
-    if (/Uninsured Automobile and DCPD/.test(f286.car) || !/Damage to the friend's car goes to the friend's own policy: your DCPD doesn't cover it \(2\.2\.3 \(7\)\)/.test(f286.car)) bad("friend's car: DCPD is listed without its condition (OAP 1, 2.2.3 (7))");
+    if (/Uninsured Automobile and DCPD/.test(f286.car) || !/Not DCPD: the friend's car is described in the friend's own policy \(2\.2\.3 \(7\)\)/.test(f286.car)) bad("friend's car: DCPD is listed without its condition (OAP 1, 2.2.3 (7))");
     if (!/for a minor injury, medical and rehab together up to \$3,500 plus HST \(s\. 18 \(1\)\)/.test(f286.ab) || /attendant care are mandatory, up to \$3,500/.test(f286.ab) || !/a car you own or regularly use gets only Accident Benefits \(2\.2\.3 \(5\)\)/.test(f286.car) || !/Parts II, IV, V and VI/.test(f286.ab)) bad("no-fault benefits: the minor-injury cap or the optional Parts are missing");
     if (!/Premiums are trust money \(RIB Act, s\. 32 \(1\)\)/.test(f286.tr)) bad("trust account: premiums as trust money should cite RIB Act s. 32 (1)");
     if (!t286.b || /RIBO/.test(t286.b) || !/s\. 16 \(4\), para\. 4/.test(t286.be) || !/s\. 15 \(1\), para\. 16/.test(t286.be)) bad(`coworker question: right answer "${t286.b}"; the explanation needs Reg. 991 s. 16 (4) para. 4 and s. 15 (1) para. 16`);
@@ -6243,7 +6260,10 @@ const FEATURES = {
     // course-lessons check (HQ): exam format, OPCF table titles, CAIA fines, unsourced subsections, 95/5 example
     const cc = await p.evaluate(() => document.documentElement.innerHTML.replace(/<abbr class="ab gl"[^>]*>([^<]*)<\/abbr>/g, "$1") + JSON.stringify(TOPICS));   // without the glossary underlines (task 266)
     for (const s of ["Virtual exam", "5-minute break", "Fire and theft deductible", "O. Reg. 668", "s. 238 (1)", "s. 47 (2.1)", "CAIA s. 7", "injuries, totaling $350,000", "pays only what the law requires"]) if (cc.includes(s)) bad(`course text still has "${s}"`);
-    for (const s of ["approved exam centre (Exam Rules 2.2)", "$10,000 to $50,000", "R.R.O. 1990, Reg. 668", "<td>40</td><td>Fire Deductible</td>", "$350,000 of injuries"]) if (!cc.includes(s)) bad(`course text is missing "${s}"`);
+    for (const s of ["approved exam centre (Exam Rules 2.2)", "$10,000 to $50,000", "R.R.O. 1990, Reg. 668", "$350,000 of injuries"]) if (!cc.includes(s)) bad(`course text is missing "${s}"`);
+    // form 40's row, read as a row: its number cell holds the card's icon too (task 425)
+    const r40 = await p.evaluate(() => [...document.querySelectorAll("table.octbl tbody tr")].filter(tr => tr.cells[0].textContent.trim() === "40").map(tr => { const c = tr.cells[1].cloneNode(true); c.querySelectorAll(".abx").forEach(x => x.remove()); return c.textContent.trim(); }));
+    if (r40.join(" | ") !== "Fire Deductible") bad(`the OPCF table's row 40 reads "${r40.join(" | ")}", not "Fire Deductible"`);
     // Batch D: a "which box" family picture lights the box the key names, with the glossary's own words; a "No…" key gets none
     const fam = await p.evaluate(() => { const all = Q.concat(MQ), f = re => { const q = all.find(q => re.test(q.q)), e = q && PICS.figure(q); if (!e) return null;
         const sp = e.querySelector(".sp"); sp.STEP.go(sp.STEP.n - 1); const last = [...sp.querySelectorAll(".sps")].pop(); return { kind: e.dataset.kind, lit: [...last.querySelectorAll(".spx.wa")].map(x => (x.querySelector(".cvn") || x).textContent), cap: last.querySelector(".spc").textContent }; };
@@ -6520,7 +6540,7 @@ const FEATURES = {
       ["643kxl", /a home business is a material change: the broker tells the insurer and arranges a home-based business endorsement or a separate business policy/, null],
       ["1aq9cyu", /steps into the landlord's shoes and sues the careless tenant \(subrogation\)/, ["subro", /tenant's legal liability\) pays that claim/]],
       ["307hi4", /less what was already paid under the Minor Injury Guideline \(SABS s\. 18 \(1\)\)/, ["sabs-lim", /Not catastrophic: \$65,000[\s\S]*already paid under the Guideline/]],
-      ["v51nwt", /Damage to the friend's car goes to the friend's own policy: your DCPD doesn't cover it \(2\.2\.3 \(7\)\)/, null],
+      ["v51nwt", /Not DCPD: the friend's car is described in the friend's own policy \(2\.2\.3 \(7\)\)/, null],
       ["t0xjvl", /Claim in 2026: yes\. Work in 2021, before January 1, 2023: no\. Not covered\./, ["occ", /Jan 1, 2023: retroactive date[\s\S]*2026: claim made/]],
       ["k6aypw", /a loss payee is anyone named on the policy to receive claim money\. A building claim cheque is then made out to the owner and the lender/, null],
       ["8tfbc2", /it includes the land and the location, which a fire doesn't destroy/, ["mv", /− Land[\s\S]*Rebuild the building/]],
