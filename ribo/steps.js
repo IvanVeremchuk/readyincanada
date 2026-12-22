@@ -123,12 +123,14 @@ function player(el,n,show,ms){const again=el.querySelector('[data-sp="again"]');
   const n=s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),tt=e&&e.closest(".sp .sphd .spt"),sp=tt&&tt.closest(".sp");if(sp&&sp.STEP&&sp.STEP.voice&&String(s).trim())sp.STEP.voice()},350)})}
 // task 416: a tap that changes a picture's line reads only that line (Read to me's voice and speed)
 const sayLine=t=>{const V=VOICE();return V&&V.line?V.line(t):false};
+// task 458: in a caption with more than one sum, each sum starts its own line
+const sumLines=h=>h.replace(/(= \$[\d,]+(?:\.\d+)?)\. (?=[A-Z])/g,"$1.<br> ");
 // spec: {title, steps:[{cap, short, html}], answer, why}; returns an element. A cap over CAPMAX words shows `short` (or a fitted form) and opens in full under "Details"
 function render(spec){const el=document.createElement("div");el.className="sp";el.setAttribute("data-noabbr","");
   const n=spec.steps.length;
   el.innerHTML=`<div class="sphd"><span class="spt">${esc(spec.title||"Step by step")}</span>`+
     `${n>1?'<button type="button" class="spb" data-sp="again">Play again</button>':""}</div>`+
-    spec.steps.map((s,k)=>{const [c,m]=capFit(s.cap,s.short);return `<div class="sps"><p class="spc">${k+1}. ${esc(c)}</p>${capMore(m)}${s.html||""}</div>`}).join("")+
+    spec.steps.map((s,k)=>{const [c,m]=capFit(s.cap,s.short);return `<div class="sps"><p class="spc">${k+1}. ${sumLines(esc(c))}</p>${capMore(m)}${s.html||""}</div>`}).join("")+
     (spec.answer?`<p class="spa">${esc(spec.answer)}</p>`:"")+(spec.why?`<p class="spw">${esc(spec.why)}</p>`:"");
   const ss=[...el.querySelectorAll(".sps")],ans=el.querySelector(".spa"),why=el.querySelector(".spw");
   return player(el,n,cur=>{ss.forEach((s,k)=>{s.classList.toggle("cur",k===cur);s.classList.toggle("fut",k>cur)});
@@ -180,7 +182,7 @@ function clauseStep(ok){const TT=(window.THINK&&THINK.terms)||{},cl=TT.coins,rq=
 const T={
 coins(d){const V=d.V,R=d.R,C=d.C,L=d.L,D=d.D,what=d.rebuild?"rebuild cost":"value",P=Math.round(d.p*100),st=[];
   const cs=clauseStep(d.need?null:d.C>=d.R-0.5),ms=cs?[6500]:undefined;if(cs)st.push(cs);
-  st.push({cap:`The clause asks for ${P}% of the ${what}: ${P}% × ${fmt(V)} = ${fmt(R)}`,html:bar([{label:`${what}: ${fmt(V)}`,v:V,who:"pot"}])+bar([{label:`required ${fmt(R)}`,v:R,who:"a"},{label:"",v:V-R,who:"none"}],{total:V,min:0})});
+  st.push({cap:`The clause asks for ${P}% of the ${what}: ${fmt(V)} × ${P} ÷ 100 = ${fmt(R)}`,html:bar([{label:`${what}: ${fmt(V)}`,v:V,who:"pot"}])+bar([{label:`required ${fmt(R)}`,v:R,who:"a"},{label:"",v:V-R,who:"none"}],{total:V,min:0})});
   if(d.need)return {steps:st,ms,answer:`Least to carry: ${fmt(R)}`};
   const ok=C>=R-0.5;
   st.push({cap:ok?`Carried ${fmt(C)}: at least the ${fmt(R)} required, so no penalty`:`Carried ${fmt(C)}: short of the ${fmt(R)} required`,
@@ -205,11 +207,12 @@ share(d){const [A,B]=d.lim,g=gcd(A.v,B.v),nA=A.v/g,nB=B.v/g,n=nA+nB,st=[],sA=A.v
   st.push({cap:`${A.n} pays ${small?`${nA} piece${nA>1?"s":""} `:""}= ${fmt(sA)}, ${B.n} pays ${small?`${nB} piece${nB>1?"s":""} `:""}= ${fmt(sB)}`,
     html:small?pieces(n,k=>k<nA?"a":"b",k=>fmt(d.base/n)):bar([{label:`${A.n} ${fmt(sA)}`,v:sA,who:"a"},{label:`${B.n} ${fmt(sB)}`,v:sB,who:"b"}])});
   return {steps:st}},
-fault(d){const F=Math.round(d.f*100),N=100-F,L=d.L,st=[],dc=d.dcpd||0,co=d.col||0,you=L-dc-co;
+fault(d){const sum3=(L,p,D,paid)=>`${fmt(L)} × ${p} ÷ 100 = ${fmt(L*p/100)}${D?`. Deductible: ${fmt(D)} × ${p} ÷ 100 = ${fmt(D*p/100)}. Paid: ${fmt(L*p/100)} − ${fmt(D*p/100)} = ${fmt(paid)}`:""}`;   // task 458: one simple calculation at a time
+  const F=Math.round(d.f*100),N=100-F,L=d.L,st=[],dc=d.dcpd||0,co=d.col||0,you=L-dc-co;
   st.push({cap:`Split the ${fmt(L)} damage by fault: not your fault ${N}%, your fault ${F}%`,html:bar([{label:`not your fault ${N}% · ${fmt(L*N/100)}`,v:N,who:"a"},{label:`your fault ${F}% · ${fmt(L*F/100)}`,v:F,who:"b"}].filter(p=>p.v>0))+note("never more than the car's actual cash value")});
-  if(d.Dd!=null&&N>0)st.push({cap:`DC-PD pays the ${N}% you didn't cause: ${N}% × ${fmt(L)}${d.Dd?` − ${N}% × ${fmt(d.Dd)} deductible`:""} = ${fmt(d.dcpd)}`,
+  if(d.Dd!=null&&N>0)st.push({cap:`DC-PD pays the ${N}% you didn't cause: ${sum3(L,N,d.Dd,d.dcpd)}`,
     html:bar([{label:`DC-PD ${fmt(d.dcpd)}`,v:d.dcpd,who:"a"}].concat(d.Dd?[{label:`ded. ${fmt(N/100*d.Dd)}`,v:N/100*d.Dd,who:"none"}]:[]),{total:L*N/100})+note("in Ontario · another insured car · not elected out")});
-  if(F>0)st.push(d.Dc!=null?{cap:`Collision pays your ${F}%: ${F}% × ${fmt(L)}${d.Dc?` − ${F}% × ${fmt(d.Dc)} deductible`:""} = ${fmt(d.col)}`,
+  if(F>0)st.push(d.Dc!=null?{cap:`Collision pays your ${F}%: ${sum3(L,F,d.Dc,d.col)}`,
       html:bar([{label:`Collision ${fmt(d.col)}`,v:d.col,who:"a"}].concat(d.Dc?[{label:`ded. ${fmt(F/100*d.Dc)}`,v:F/100*d.Dc,who:"none"}]:[]),{total:L*F/100})}
     :{cap:`No Collision cover: your ${F}% (${fmt(L*F/100)}) is not paid`,html:bar([{label:`you pay ${fmt(L*F/100)}`,v:1,who:"b"}])});
   if(you>0.5||(d.dcpd!=null&&d.col!=null))st.push({cap:`Paid ${fmt(dc+co)}${d.dcpd!=null&&d.col!=null&&F>0&&N>0?` (${fmt(dc)} + ${fmt(co)})`:""}; you pay ${fmt(you)}`,

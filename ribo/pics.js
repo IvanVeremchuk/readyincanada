@@ -122,7 +122,7 @@ function canvas(){const c={y:2,b:"",
 
 function drawCoins(d){const c=canvas(),sc=W/d.V;
   c.line(`${d.rebuild?"Rebuild cost":"Value"}: ${fmt(d.V)}`).bar(d.V*sc,14,"pv");
-  c.line(`Required: ${Math.round(d.p*100)}% × ${fmt(d.V)} = ${fmt(d.R)}`).bar(d.R*sc,14,"pr");
+  c.line(`Required: ${fmt(d.V)} × ${Math.round(d.p*100)} ÷ 100 = ${fmt(d.R)}`).bar(d.R*sc,14,"pr");
   if(d.need)return c.line(`Least to carry with no penalty: ${fmt(d.R)}`,"pt pb").done("Co-insurance: the required amount");
   const ok=d.C>=d.R-0.5;c.line(`Carried: ${fmt(d.C)} (${ok?"enough":"short"})`).bar(d.C*sc,14,ok?"pok":"pc").gap(4);
   if(d.full){c.line(`Carried is at least the required amount: no penalty. Loss ${fmt(d.L)}:`,"pt pb");
@@ -152,6 +152,8 @@ function drawShare(d){const c=canvas(),[A,B]=d.lim,wa=A.v/d.tot*W;
   c.key("pr",`${B.n} pays ${fmt(B.v/d.tot*d.base)}`,d.ask===B.n?"pt pb":"pt");
   return c.done("Split by limits")}
 
+// task 458: one simple calculation at a time, each with its result: the part, its deductible at the same %, then what is paid
+const sum3=(L,p,D,paid)=>`${fmt(L)} × ${p} ÷ 100 = ${fmt(L*p/100)}${D?`. Deductible: ${fmt(D)} × ${p} ÷ 100 = ${fmt(D*p/100)}. Paid: ${fmt(L*p/100)} − ${fmt(D*p/100)} = ${fmt(paid)}`:""}`;
 function drawFault(d){const c=canvas(),F=Math.round(d.f*100),N=100-F,sc=W/d.L;
   c.line(`Damage ${fmt(d.L)}, split by fault: you ${F}%, the other driver ${N}%`,"pt pb");
   // left: the part you didn't cause (DC-PD); right: your at-fault part (Collision). Grey = what you pay.
@@ -161,9 +163,9 @@ function drawFault(d){const c=canvas(),F=Math.round(d.f*100),N=100-F,sc=W/d.L;
   if(d.Dd!=null){c.b+=rect(0,c.y,dcPaid*sc,26,"ppaid")+rect(dcPaid*sc,c.y,nw-dcPaid*sc,26,"pgrey")}else c.b+=rect(0,c.y,nw,26,"pv");
   c.b+=rect(nw,c.y,colPaid*sc,26,"pr")+rect(nw+colPaid*sc,c.y,W-nw-colPaid*sc,26,"pgrey");
   if(nw>0&&nw<W)c.b+=`<line x1="${nw.toFixed(1)}" y1="${c.y-3}" x2="${nw.toFixed(1)}" y2="${c.y+29}" class="psep"/>`;c.gap(34);
-  if(d.Dd!=null)c.key("ppaid",`DC-PD pays the ${N}% you didn't cause: ${N}% × ${fmt(d.L)}${d.Dd?` − ${N}% × ${fmt(d.Dd)} deductible`:""} = ${fmt(d.dcpd)}`).line("DC-PD: in Ontario, with another insured car (OAP 1, 6.1)");
-  if(d.Dc!=null&&F>0)c.key("pr",`Collision pays your ${F}%: ${F}% × ${fmt(d.L)}${d.Dc?` − ${F}% × ${fmt(d.Dc)} deductible`:""} = ${fmt(d.col)}`);
-  const parts=[];if(d.Dd)parts.push(`${N}% × ${fmt(d.Dd)}`);if(F>0)parts.push(d.Dc!=null?(d.Dc?`${F}% × ${fmt(d.Dc)}`:""):`your whole ${F}%, ${fmt(d.f*d.L)}, with no Collision`);
+  if(d.Dd!=null)c.key("ppaid",`DC-PD pays the ${N}% you didn't cause: ${sum3(d.L,N,d.Dd,d.dcpd)}`).line("DC-PD: in Ontario, with another insured car (OAP 1, 6.1)");
+  if(d.Dc!=null&&F>0)c.key("pr",`Collision pays your ${F}%: ${sum3(d.L,F,d.Dc,d.col)}`);
+  const parts=[];if(d.Dd)parts.push(fmt(d.Dd*N/100));if(F>0)parts.push(d.Dc!=null?(d.Dc?fmt(d.Dc*F/100):""):`your whole ${F}%, ${fmt(d.f*d.L)}, with no Collision`);
   const you=d.L-dcPaid-colPaid,pp=parts.filter(Boolean);
   if(you>0.5)c.key("pgrey",`You pay ${fmt(you)}${pp.length?`: ${pp.join(" + ")}`:""}`);
   if(d.dcpd!=null&&d.col!=null&&F>0&&N>0)c.line(`Paid in total: ${fmt(d.dcpd)} + ${fmt(d.col)} = ${fmt(d.dcpd+d.col)}`,"pt pb");
@@ -251,7 +253,8 @@ function figure0(q,pick){const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)
   const cap=kind in CAP?CAP[kind]+(pd&&pd.bar?" The bar uses this question's numbers.":""):"The picture uses this question's numbers.";
   const fx=sp&&sp[0]==="steps"?fdrOne(q):null;   // task 199: a math picture whose source cites one fault rule shows that rule's crash first
   if(sp){f.classList.add("qsteps");if(fx){f.dataset.fdr=fx.s;f.insertAdjacentHTML("beforeend",drawFdr({sk:fx,pair:null,bar:null}))}f.appendChild(sp[1]);
-    const c2=fx?CAP.fdr+" "+cap:cap;if(c2){const c=document.createElement("figcaption");c.textContent=c2;f.appendChild(c)}}
+    const why=/ ÷ 100\b/.test(sp[1].textContent)?" The exam calculator has no % key: 75% of a number is × 75 ÷ 100.":"",c2=(fx?CAP.fdr+" "+cap:cap)+why;   // task 458
+    if(c2){const c=document.createElement("figcaption");c.textContent=c2;f.appendChild(c)}}
   else f.innerHTML=DRAW[d.kind](d)+(cap?`<figcaption>${esc(cap)}</figcaption>`:"");
   return f}
 // the option the student picked: Practice marks it .wrong; a mock result says "Your answer: …" (only when it was wrong)

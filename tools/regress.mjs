@@ -1846,15 +1846,15 @@ const FEATURES = {
     if (!rc.li.some(t => /^Why not \$4,800\?.*\$3,750 − \$75.*\$3,750 − \$225/.test(t))) bad("the solution has no 'Why not $4,800?' line");
     if (rc.li.some(t => /\bshares?\b|proportion/i.test(t))) bad("a solution line says 'share' or 'proportion'");
     if (!rc.text) bad("no 3-step recipe under the solution steps");
-    else { const want = "Without brackets, do it in pieces (you caused 25% = 0.25): Collision: 3 steps with 0.25 (the orange side): Bill × 0.25 → 5000 × 0.25 = 1250 Deductible × 0.25 → 500 × 0.25 = 125 First answer minus second → 1250 − 125 = 1125 DCPD: the same 3 steps with 0.75 (the green side): 5000 × 0.75 = 3750; 300 × 0.75 = 225; 3750 − 225 = 3525. Try it on the calculator";
+    else { const want = "Without brackets, do it in pieces. You caused 25%. The exam calculator has no % key, so press × 25 ÷ 100. Collision: 3 steps with 25% (the orange side): Bill × 25 ÷ 100 → 5000 × 25 ÷ 100 = 1250 Deductible × 25 ÷ 100 → 500 × 25 ÷ 100 = 125 First answer minus second → 1250 − 125 = 1125 DCPD: the same 3 steps with 75% (the green side): 5000 × 75 ÷ 100 = 3750; 300 × 75 ÷ 100 = 225; 3750 − 225 = 3525. Try it on the calculator";
       if (rc.text !== want) bad(`the recipe reads: "${rc.text}"`);
       if (!rc.o || rc.o === rc.g || rc.o === rc.ink || rc.g === rc.ink) bad(`recipe colours: 0.25 lines ${rc.o}, 0.75 line ${rc.g}, plain text ${rc.ink}`);
       if (rc.h < 44 || rc.wide) bad(`the recipe's button is ${rc.h}px tall, wider than the screen: ${rc.wide}`);
       await p.evaluate(() => { if (CALC.isOpen()) document.querySelector(".calc .cx").click(); });
       await tap(p, s, "#t243q .rcp button"); await W(300);
       if (!(await p.evaluate(() => CALC.isOpen() && !document.querySelector(".calc").hidden))) bad("'Try it on the calculator' did not open the calculator");
-      for (const k of ["5", "0", "0", "0", "×", "0", ".", "2", "5", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
-      const v = await p.evaluate(() => document.querySelector(".calc .cres").textContent); if (v !== "1,250") bad(`5000 × 0.25 = shows "${v}"`);
+      for (const k of ["5", "0", "0", "0", "×", "2", "5", "÷", "1", "0", "0", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
+      const v = await p.evaluate(() => document.querySelector(".calc .cres").textContent); if (v !== "1,250") bad(`5000 × 25 ÷ 100 = shows "${v}"`);
       await p.evaluate(() => document.querySelector(".calc .cx").click()); }
     // every explanation with a recipe: the recipe's own results are the numbers its text arrives at; a DC-PD-only question gets the green 3 steps
     const rq = await p.evaluate(() => { const fm = v => "$" + v.toLocaleString("en-CA"), out = [], all = Q.concat(MQ).filter(q => q.rc); let tomTxt = "";
@@ -1868,7 +1868,7 @@ const FEATURES = {
     if (rq.n !== 12) bad(`${rq.n} explanations carry a recipe, not 12`);
     if (rq.out.length) bad("explanations: " + rq.out.join("; "));
     if (rq.dense) bad(`${rq.dense} explanations still pack two percentages and a subtraction into one line`);
-    if (!/the other driver caused 80% = 0\.8\):DC-PD: 3 steps with 0\.8 \(the green side\):/.test(rq.tomTxt) || !/6000 × 0\.8 = 4800/.test(rq.tomTxt) || !/4800 − 240 = 4560/.test(rq.tomTxt)) bad(`the 20% question's recipe reads "${rq.tomTxt}"`);
+    if (!/The other driver caused 80%\. The exam calculator has no % key, so press × 80 ÷ 100\.DC-PD: 3 steps with 80% \(the green side\):/.test(rq.tomTxt) || !/6000 × 80 ÷ 100 = 4800/.test(rq.tomTxt) || !/4800 − 240 = 4560/.test(rq.tomTxt)) bad(`the 20% question's recipe reads "${rq.tomTxt}"`);
     if (!rq.card) bad("no Numbers card with the 3 calculator steps");
     // under an answer in Practice: the recipe sits before "Next question", with that question's numbers
     const a = await p.evaluate(() => { const q = MQ.find(q => /^Mia is 50% at fault/.test(q.q)); if (!q) return null; setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
@@ -1877,7 +1877,7 @@ const FEATURES = {
     const m = await p.evaluate(() => { const r = document.querySelector("#quiz .fb > .rcp"), nr = document.querySelector("#quiz .fb > .nextrow");
       return r && { t: r.textContent, before: !!nr && !!(r.compareDocumentPosition(nr) & Node.DOCUMENT_POSITION_FOLLOWING), wide: r.getBoundingClientRect().right > innerWidth + 1 }; });
     if (!m) bad("no recipe under Mia's answer in Practice");
-    else if (!/8000 × 0\.5 = 4000/.test(m.t) || !/4000 − 250 = 3750/.test(m.t) || !/Collision: 3 steps with 0\.5 \(the orange side\)/.test(m.t) || !/DC-PD: the same 3 steps with 0\.5/.test(m.t) || !m.before || m.wide) bad(`the recipe under Mia's answer: ${JSON.stringify(m)}`);
+    else if (!/8000 × 50 ÷ 100 = 4000/.test(m.t) || !/4000 − 250 = 3750/.test(m.t) || !/Collision: 3 steps with 50% \(the orange side\)/.test(m.t) || !/DC-PD: the same 3 steps with 50%/.test(m.t) || !m.before || m.wide) bad(`the recipe under Mia's answer: ${JSON.stringify(m)}`);
   },
 
   // task 242: "Your turn" under a step-by-step explainer gets the same Calculator button as a math question in Practice or a mock
@@ -1987,8 +1987,8 @@ const FEATURES = {
       return { k: x.dataset.tip, hint: e.classList.contains("hint"), name: (e.querySelector(".dxtn") || {}).textContent || "", text: (e.querySelector(".dxtm") || {}).textContent || "", sum: (e.querySelector(".dxts") || {}).textContent || "", on: [...x.querySelectorAll(".on")].map(o => o.className.replace(" on", "")).join(),
         under: e.getBoundingClientRect().top >= x.querySelector(".dxbar").getBoundingClientRect().bottom && e.getBoundingClientRect().bottom <= x.querySelector(".dxpays").getBoundingClientRect().top + 1,
         G: { d: upTo(g("DC-PD"), "(OAP 1, 6.1)"), c: upTo(g("Collision or Upset"), "(OAP 1, 7.3)").replace(/^Upset means[^.]*\.\s*/, ""), dd: first(g("Deductible")) + " " + g("DC-PD deductible"), cd: first(g("Deductible")) + " " + g("Collision deductible") } }; });
-    const LAY = [["d", ".dxseg.d .dxkeep", "DC-PD.", "$5,000 × 25% = $1,250", /pays for your car.*\(OAP 1, 6\.4\.1\); only for an accident in Ontario where at least one other car involved is insured \(OAP 1, 6\.1\)\.$/], ["c", ".dxseg.c .dxkeep", "Collision.", "$5,000 × 75% = $3,750", /Collision pays only.*\(OAP 1, 7\.3\)\.$/],
-      ["cd", ".dxseg.c .dxtag", "Collision deductible.", "$500 × 75% = $375 comes off", /^The part of a claim you pay yourself\. When DC-PD also pays, it counts only at your at-fault % \(OAP 1, 7\.3\)\.$/], ["dd", ".dxseg.d .dxtag", "DC-PD deductible.", "$300 × 25% = $75 comes off", /^The part of a claim you pay yourself\. .*not-at-fault % \(OAP 1, 6\.4\.2\)\.$/]];
+    const LAY = [["d", ".dxseg.d .dxkeep", "DC-PD.", "$5,000 × 25 ÷ 100 = $1,250", /pays for your car.*\(OAP 1, 6\.4\.1\); only for an accident in Ontario where at least one other car involved is insured \(OAP 1, 6\.1\)\.$/], ["c", ".dxseg.c .dxkeep", "Collision.", "$5,000 × 75 ÷ 100 = $3,750", /Collision pays only.*\(OAP 1, 7\.3\)\.$/],
+      ["cd", ".dxseg.c .dxtag", "Collision deductible.", "$500 × 75 ÷ 100 = $375 comes off", /^The part of a claim you pay yourself\. When DC-PD also pays, it counts only at your at-fault % \(OAP 1, 7\.3\)\.$/], ["dd", ".dxseg.d .dxtag", "DC-PD deductible.", "$300 × 25 ÷ 100 = $75 comes off", /^The part of a claim you pay yourself\. .*not-at-fault % \(OAP 1, 6\.4\.2\)\.$/]];
     for (const [k, sel, name, sum, re] of LAY) { await tap(p, s, "#t263 " + sel); await W(200); const t = await tipNow();
       if (t.k !== k || t.hint || t.name !== name || t.sum !== sum) bad(`a tap on ${sel}: "${t.name}" "${t.sum}" (${t.k}), not "${name}" "${sum}"`);
       if (t.text !== t.G[k] || !re.test(t.text) || t.text.split(/\s+/).length > 42) bad(`a tap on ${sel}: its line is not the glossary's own, with its cite: "${t.text}"`);
@@ -1996,11 +1996,11 @@ const FEATURES = {
     await p.evaluate(() => document.querySelector("#t263 .dxseg.d .dxbit").click()); await W(150);   // the same thing again (its red piece): closed
     const shut = await tipNow(); if (shut.k || !shut.hint || shut.on) bad(`a second tap did not close the line: ${JSON.stringify([shut.k, shut.hint, shut.on])}`);
     await p.evaluate(() => document.querySelector("#t263 .dxseg.c .dxbit").click()); await W(150); await tap(p, s, '#t263 .dxticks button[data-v="50"]'); await W(200);
-    const moved = await tipNow(); if (moved.k !== "cd" || moved.sum !== "$500 × 50% = $250 comes off") bad(`with a red piece's line open, a new fault % does not update its sum: "${moved.sum}"`);
+    const moved = await tipNow(); if (moved.k !== "cd" || moved.sum !== "$500 × 50 ÷ 100 = $250 comes off") bad(`with a red piece's line open, a new fault % does not update its sum: "${moved.sum}"`);
     await tap(p, s, '#t263 .dxticks button[data-v="0"]'); await W(200); const gone = await tipNow(); if (gone.k) bad("the line of a piece stays open at 0%, where nothing comes off Collision");
     await tap(p, s, '#t263 .dxticks button[data-v="75"]'); await W(200);
     if (!isPhone(s)) { await p.hover("#t263 .dxseg.d .dxkeep"); await W(250); const h1 = await tipNow(); await p.hover("#t263 .dxfl"); await W(250); const h2 = await tipNow();
-      if (h1.k !== "d" || h1.sum !== "$5,000 × 25% = $1,250" || h2.k) bad(`a mouse over the DCPD part: "${h1.k}" "${h1.sum}", and after it leaves "${h2.k}"`); }
+      if (h1.k !== "d" || h1.sum !== "$5,000 × 25 ÷ 100 = $1,250" || h2.k) bad(`a mouse over the DCPD part: "${h1.k}" "${h1.sum}", and after it leaves "${h2.k}"`); }
     await tap(p, s, "#t263 .dxhow"); await W(200);
     const how = await p.evaluate(() => { const x = document.querySelector("#t263 .dx"); return { open: !x.querySelector(".dxhowl").hidden && x.querySelector(".dxhow").getAttribute("aria-expanded") === "true", li: [...x.querySelectorAll(".dxhowl li")].map(l => l.textContent), tall: Math.round(x.getBoundingClientRect().height), vh: innerHeight }; });
     if (!how.open || how.li.length !== 3 || how.li[0] !== "In Ontario with another insured car (OAP 1, 6.1), DC-PD pays what the other driver caused; Collision, if bought, your at-fault part." || how.li[1] !== "Each deductible counts only at its own %: DC-PD's × your not-at-fault %, Collision's × your at-fault %." || how.li[2] !== "You pay the deductible pieces yourself, and the at-fault part too if you have no Collision or All Perils (OAP 1, 7.1.2).") bad(`"How it works": ${JSON.stringify(how)}`);
@@ -2014,9 +2014,9 @@ const FEATURES = {
           shown(".dxseg.c .dxtag") ? T(".dxseg.c .dxtag") : "-", shown(".dxseg.d .dxtag") ? T(".dxseg.d .dxtag") : "-", x.querySelector(".dxseg.c").className.replace("dxseg c", "").trim(), x.DX.tipOf("c").sum,
           [...x.querySelectorAll(".dxpay b")].every(b => b.offsetWidth <= b.parentNode.clientWidth) && Math.round(x.getBoundingClientRect().right) <= innerWidth + 1].join(" | ")); x.remove(); }
       host.remove(); return out; });
-    const wantBig = ["0 25 30* 50 75 100 | Not your fault → DC-PD. Your fault → Collision. | Collision pays$4,500 | DC-PD pays$10,850 | You pay$650 | −$300 | −$350 |  | $16,000 × 30% = $4,800 | true",
+    const wantBig = ["0 25 30* 50 75 100 | Not your fault → DC-PD. Your fault → Collision. | Collision pays$4,500 | DC-PD pays$10,850 | You pay$650 | −$300 | −$350 |  | $16,000 × 30 ÷ 100 = $4,800 | true",
       "0 25 50 75* 100 | Not your fault → DC-PD. Your fault → Collision. | No Collision: you pay$9,000 | DC-PD pays$2,900 | You pay$9,100 | - | −$100 | nocut none | No Collision here: you pay this $9,000 | true",
-      "0 25* 50 75 100 | Not your fault → DC-PD. Your fault → Collision. | Collision, if you bought it$2,000 | DC-PD pays$6,000 | - | - | - | nocut na | $8,000 × 25% = $2,000 | true"];
+      "0 25* 50 75 100 | Not your fault → DC-PD. Your fault → Collision. | Collision, if you bought it$2,000 | DC-PD pays$6,000 | - | - | - | nocut na | $8,000 × 25 ÷ 100 = $2,000 | true"];
     big.forEach((b, k) => { if (b !== wantBig[k]) bad(`card ${k + 1}: ${b}`); });
     // task 283: a card with no deductible to cut off (DC-PD with no deductible, Collision not given) keeps no empty room under the bar and says plainly
     // what the at-fault part is; a card that has red pieces keeps the room; the picture writes DC-PD even when the card is named "DCPD"
@@ -2042,7 +2042,7 @@ const FEATURES = {
     if (u.text !== "50% | 50 | $8,000 damage | Collision pays$3,750 | DC-PD pays$3,850 | You pay$400 | Not your fault → DC-PD. Your fault → Collision.") bad(`Mia's picture reads: ${u.text}`);
     await p.evaluate(() => document.querySelector("#quiz .fb > .qpic .dxseg.c .dxtag").scrollIntoView({ block: "center" })); await W(250); await tap(p, s, "#quiz .fb > .qpic .dxseg.c .dxtag"); await W(200);
     const ut = await p.evaluate(() => { const x = document.querySelector("#quiz .fb > .qpic .dx"); return x.querySelector(".dxtip .dxts").textContent + " | " + !!document.querySelector("#quiz .fb") + " | " + !!document.querySelector(".side.open, .glpanel.open"); });
-    if (ut !== "$500 × 50% = $250 comes off | true | false") bad(`a tap on the red piece under Mia's answer: ${ut}`);
+    if (ut !== "$500 × 50 ÷ 100 = $250 comes off | true | false") bad(`a tap on the red piece under Mia's answer: ${ut}`);
     // task 283: "How it works", opened while its button sits at the very bottom of the screen, comes into view above the answer's bar (stuck to the bottom on a phone)
     const hv = await p.evaluate(async () => { const x = document.querySelector("#quiz .fb > .qpic .dx"), b = x.querySelector(".dxhow"), l = x.querySelector(".dxhowl"), bar = document.querySelector("#quiz .fb .nextrow");
       b.scrollIntoView({ block: "end" }); await new Promise(r => setTimeout(r, 200)); b.click(); await new Promise(r => setTimeout(r, 600));
@@ -2163,7 +2163,7 @@ const FEATURES = {
         r.steps.forEach((x, k) => same(r.n + ".steps." + k, x, ols[0][k])); r.lines.forEach((x, k) => same(r.n + ".lines." + k, x.replace(/\*\*/g, ""), ols[1][k])); });
       const wrong = []; let n = 0;   // every row of keys, through the calculator's own arithmetic
       R.list.forEach(r => r.steps.forEach((x, k) => R.sums(r.lines[k] || (r.more && r.more[k]) || "").forEach(q => { if (!q.keys) return; n++;
-        const v = CALC.calc(q.keys.slice(0, 3).join("")), want = parseFloat(q.res.replace(/[$,%]/g, "")); if (v !== want) wrong.push(`${r.n}: ${q.txt} (the calculator says ${v})`); })));
+        const v = CALC.calc(q.keys.slice(0, -1).join("")), want = parseFloat(q.res.replace(/[$,%]/g, "")); if (v !== want) wrong.push(`${r.n}: ${q.txt} (the calculator says ${v})`); })));
       const words = JSON.stringify(R.list) + JSON.stringify(window.MATHCARDS || []);
       return { n: R.list.length, check: R.check(), diff, sums: n, wrong, banned: (words.match(/[^"]{0,30}(?:\bshare|proportion)[^"]{0,20}/gi) || []).slice(0, 3),
         noPic: R.list.filter(r => !r.pic || r.pic.st.length !== r.steps.length || r.pic.st.some(x => !x.c)).map(r => r.n), deck: (window.MATHCARDS || []).length }; });
@@ -2171,7 +2171,7 @@ const FEATURES = {
     if (d.n !== 32 || d.deck !== 32) bad(`${d.n} recipes, ${d.deck} cards (32 each)`);
     if (d.check.length) bad(`sums or pictures that don't add up: ${d.check.slice(0, 4).join("; ")}`);
     // task 294: six cards keep the condition a fact-check found missing (OAP 1 s. 5.5; SABS s. 7 (1); and the formula sheet's own words)
-    const lostC = await p.evaluate(HOLD => { const t = JSON.stringify(RECIPES.list); return HOLD.filter(x => !t.includes(x)); }, ["the car comes first on this part", "injuries come first on this part", "Here the 95/5 priority decides (OAP 1 s. 5.5)", "gross weekly income × 0.70, less any other income replacement assistance", "step 3 × loss, never more than the limit", "replacement cost basis, and it is actually replaced", "(usually no deductible on D)", "splits its deductible equally among the units"]);
+    const lostC = await p.evaluate(HOLD => { const t = JSON.stringify(RECIPES.list); return HOLD.filter(x => !t.includes(x)); }, ["the car comes first on this part", "injuries come first on this part", "Here the 95/5 priority decides (OAP 1 s. 5.5)", "gross weekly income × 70 ÷ 100. Any other income replacement assistance", "step 3 × loss, never more than the limit", "replacement cost basis, and it is actually replaced", "(usually no deductible on D)", "splits its deductible equally among the units"]);
     if (lostC.length) bad(`a recipe lost a condition: ${lostC.join("; ")}`);
     if (d.diff.length) bad(`not the checked card's words: ${d.diff.slice(0, 3).join("; ")}`);
     if (d.sums < 80) bad(`only ${d.sums} rows of keys`);
@@ -2302,14 +2302,14 @@ const FEATURES = {
     let a = await st();
     if (!a.open || !a.seen) return bad(`a tap on the "Your turn" Calculator button did not show the calculator (${JSON.stringify(a)})`);
     if (a.pressed !== "true") bad("the button isn't marked as pressed while the calculator is open");
-    for (const k of ["5", "0", "0", "0", "×", "2", "5", "%", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
+    for (const k of ["5", "0", "0", "0", "×", "2", "5", "÷", "1", "0", "0", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
     await W(150); a = await st();
-    if (a.res !== "1,250") bad(`5000 × 25% = shows "${a.res}"`);
+    if (a.res !== "1,250") bad(`5000 × 25 ÷ 100 = shows "${a.res}"`);
     if (a.picked) bad("using the calculator picked an answer");
     // brackets: by touch, and from the keyboard on a computer
-    for (const k of ["C", "(", "5", "0", "0", "0", "−", "5", "0", "0", ")", "×", "2", "5", "%", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
+    for (const k of ["C", "(", "5", "0", "0", "0", "−", "5", "0", "0", ")", "×", "2", "5", "÷", "1", "0", "0", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
     await W(150); a = await st();
-    if (a.res !== "1,125") bad(`(5000 − 500) × 25% = shows "${a.res}"`);
+    if (a.res !== "1,125") bad(`(5000 − 500) × 25 ÷ 100 = shows "${a.res}"`);
     if (!isPhone(s)) { await p.click(".calc .cres"); await p.keyboard.press("c"); await p.keyboard.type("2*(3+4)*(1-5)"); await p.keyboard.press("Enter"); await W(150); a = await st();
       if (a.res !== "-56" && a.res !== "−56") bad(`typed 2*(3+4)*(1-5) Enter, the calculator shows "${a.res}"`); }
     const kh = await p.evaluate(() => [...document.querySelectorAll('.calc [data-k="("], .calc [data-k=")"]')].map(b => Math.round(b.getBoundingClientRect().height)));
@@ -2411,10 +2411,10 @@ const FEATURES = {
       if (a.covered && a.qTop > 8) bad(`${name}: the open calculator covers ${a.covered} answers while the question could still move up (${JSON.stringify(a)})`);
       if (a.wide) bad(`${name}: the page scrolls sideways with the calculator open`);
       if (isPhone(s) && !(await p.evaluate(() => document.querySelector(".calc").classList.contains("dock")))) bad(`${name}: on a phone the calculator is not docked at the bottom`);
-      for (const k of ["C", "8", "0", "0", "0", "×", "7", "5", "%", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
+      for (const k of ["C", "8", "0", "0", "0", "×", "7", "5", "÷", "1", "0", "0", "="]) await tap(p, s, `.calc [data-k="${k}"]`);
       await W(150);
       const res = await p.evaluate(() => document.querySelector(".calc .cres").textContent);
-      if (res !== "6,000") bad(`${name}: 8000 × 75% = shows "${res}"`);
+      if (res !== "6,000") bad(`${name}: 8000 × 75 ÷ 100 = shows "${res}"`);
       if ((await look("#quiz .qcard", ".opts .opt")).picked) bad(`${name}: using the calculator picked an answer`);
       if (await p.evaluate(() => document.querySelectorAll(".calc").length) !== 1) bad(`${name}: more than one calculator on the page`);
       await tap(p, s, "#quiz .calcbtn"); await W(250);
@@ -2809,14 +2809,14 @@ const FEATURES = {
     await go(p, "#practice"); await W(500);
     // (1) every question with the one-bar picture: nothing for the key or no pick; each step's sums are the question's own arithmetic
     const d = await p.evaluate(() => { const out = { bad: [], n: 0, opts: 0, by: {} }, num = t => (String(t).match(/\$\d[\d,]*(?:\.\d\d)?/g) || []).map(x => +x.replace(/[$,]/g, ""));
-      const val = t => { const [l, r] = t.split(" = "), ev = x => Function('"use strict";return (' + x.replace(/[$,]/g, "").replace(/×/g, "*").replace(/−/g, "-").replace(/(\d+)%/g, "($1/100)") + ")")(); return r == null ? [ev(l), ev(l)] : [ev(l), ev(r)]; };
+      const val = t => { const [l, r] = t.split(" = "), ev = x => Function('"use strict";return (' + x.replace(/[$,]/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/(\d+)%/g, "($1/100)") + ")")(); return r == null ? [ev(l), ev(l)] : [ev(l), ev(r)]; };
       Q.concat(MQ).forEach(q => { const c = DCPD.ofQ(q), id = q.q.slice(0, 40); if (q.ml) Object.keys(q.ml).forEach(o => { if (q.o.indexOf(o) < 0 || o === q.o[q.a]) out.bad.push(`${id}: a line for "${o}", which is not a wrong option`); });
         if (!c) { if (q.ml) out.bad.push(id + ": lines for a question with no one-bar picture"); return; } out.n++;
         if (DCPD.slipOf(c, q, q.a) || DCPD.slip(q, q.a) || DCPD.slip(q, null)) out.bad.push(id + ": a step for the right answer or for no answer");
         q.o.forEach((o, i) => { if (i === q.a) return; out.opts++; const m = DCPD.slipOf(c, q, i), k = m ? m.k + (m.hand ? "*" : "") : "-"; out.by[k] = (out.by[k] || 0) + 1; if (!m) return;
           const sums = (m.you || []).map(x => x.s).concat((m.okSum || []).map(x => x.s));
-          for (const t of sums) { let r; try { r = val(t); } catch (e) { r = [NaN, NaN]; } if (!(Math.abs(r[0] - r[1]) < 0.011)) out.bad.push(`${id}: the sum "${t}" is not right`); }
-          if (m.k !== "line") { const mine = (m.you || []).map(x => val(x.s)[1]), key = (m.okSum || []).map(x => val(x.s)[1]), V = num(o), K = num(q.o[q.a]);
+          for (const t of sums.flatMap(x => x.split("; "))) { let r; try { r = val(t); } catch (e) { r = [NaN, NaN]; } if (!(Math.abs(r[0] - r[1]) < 0.011)) out.bad.push(`${id}: the sum "${t}" is not right`); }
+          if (m.k !== "line") { const last = x => val(x.s.split("; ").pop())[1], mine = (m.you || []).map(last), key = (m.okSum || []).map(last), V = num(o), K = num(q.o[q.a]);
             const nz = a => a.filter(v => Math.abs(v) > 0.5).sort((x, y) => x - y), a1 = nz(mine), a2 = nz(V);   // "nothing" and "$0" are both $0
             if (a1.length !== a2.length || a1.some((v, j) => Math.abs(v - a2[j]) > 1)) out.bad.push(`${id}: "${o}" is shown as ${mine.join(" and ")}`);
             if (key.reduce((a, b) => a + b, 0) !== (K.length ? K.reduce((a, b) => a + b, 0) : NaN) && !(K.length === 1 && key.includes(K[0]))) out.bad.push(`${id}: the right sum is ${key.join(" and ")}, the key is "${q.o[q.a]}"`); }
@@ -2832,36 +2832,36 @@ const FEATURES = {
         const q = Object.assign({}, q0, { o: q0.o.slice() }); let i = q.o.indexOf(opt); if (i < 0) { i = q.a === 0 ? 1 : 0; q.o[i] = opt; } const m = DCPD.slipOf(DCPD.ofQ(q), q, i);
         if ((m ? m.k : null) !== k) { out.push(`"${start.slice(0, 20)}" "${opt}" is ${m ? m.k : "nothing"}, not ${k || "nothing"}`); continue; } if (!m) continue;
         if (line && m.line !== line) out.push(`"${opt}": "${m.line}"`); if (you && (m.you || []).map(x => x.s).join(" ; ") !== you) out.push(`"${opt}": his sum is "${(m.you || []).map(x => x.s).join(" ; ")}"`); }
-      return out; }, [["Tom is 20%", "$4,740 from DC-PD only", "pct", "You cut 20% of the deductible. DC-PD cuts 80%.", "$6,000 × 80% − $300 × 20% = $4,740"],
-      ["Tom is 20%", "$4,500 from DC-PD only", "full", "You cut the full deductible. DC-PD cuts 80% of it.", "$6,000 × 80% − $300 = $4,500"],
-      ["Tom is 20%", "$4,800 from DC-PD only", "none", "You cut no deductible. DC-PD cuts 80% of it.", "$6,000 × 80% = $4,800"],
+      return out; }, [["Tom is 20%", "$4,740 from DC-PD only", "pct", "You cut 20% of the deductible. DC-PD cuts 80%.", "$6,000 × 80 ÷ 100 = $4,800; $300 × 20 ÷ 100 = $60; $4,800 − $60 = $4,740"],
+      ["Tom is 20%", "$4,500 from DC-PD only", "full", "You cut the full deductible. DC-PD cuts 80% of it.", "$6,000 × 80 ÷ 100 = $4,800; $4,800 − $300 = $4,500"],
+      ["Tom is 20%", "$4,800 from DC-PD only", "none", "You cut no deductible. DC-PD cuts 80% of it.", "$6,000 × 80 ÷ 100 = $4,800"],
       ["Tom is 20%", "$5,700 from DC-PD only", "whole", "You took the whole damage. DC-PD pays 80% of it.", "$6,000 − $300 = $5,700"],
       ["Tom is 20%", "$4,742 from DC-PD only", null], ["Tom is 20%", "$5,040 from DC-PD only", null], ["Tom is 20%", "$4,740 from Collision", null],
-      ["Sam is 75%", "$8,700", "other", "You took the at-fault 75%. DC-PD pays the other driver's 25%.", "$12,000 × 75% − $400 × 75% = $8,700"],
-      ["Lee is 0%", "$3,850", "half", "You cut half the deductible. DC-PD cuts all of it.", "$4,000 − $300 × 50% = $3,850"],
+      ["Sam is 75%", "$8,700", "other", "You took the at-fault 75%. DC-PD pays the other driver's 25%.", "$12,000 × 75 ÷ 100 = $9,000; $400 × 75 ÷ 100 = $300; $9,000 − $300 = $8,700"],
+      ["Lee is 0%", "$3,850", "half", "You cut half the deductible. DC-PD cuts all of it.", "$300 × 50 ÷ 100 = $150; $4,000 − $150 = $3,850"],
       ["Lee is 0%", "$3,500", "cut", "You cut $500. Lee's DC-PD deductible is $300.", "$4,000 − $500 = $3,500"],
       ["Lee is 0%", "$4,000", "none", "You cut no deductible. DC-PD cuts all of it.", "$4,000"],
-      ["Mei is 25%", "$3,500", "dedx", "You cut the DC-PD deductible. Collision's is $1,000.", "$16,000 × 25% − $500 = $3,500"],
-      ["Mei is 25%", "$11,625", "swap", "You gave what DC-PD pays. The question asks for Collision.", "$16,000 × 75% − $500 × 75% = $11,625"],
-      ["Mark is driving straight", "$2,750", "fault", "You used 50% at fault. Here it is 0%.", "$6,000 × 50% − $500 × 50% = $2,750"],
-      ["Ken's insurer", "$0", "fault", "You used 100% at fault. Here it is 50%.", "$6,000 × 0% = $0"],
+      ["Mei is 25%", "$3,500", "dedx", "You cut the DC-PD deductible. Collision's is $1,000.", "$16,000 × 25 ÷ 100 = $4,000; $4,000 − $500 = $3,500"],
+      ["Mei is 25%", "$11,625", "swap", "You gave what DC-PD pays. The question asks for Collision.", "$16,000 × 75 ÷ 100 = $12,000; $500 × 75 ÷ 100 = $375; $12,000 − $375 = $11,625"],
+      ["Mark is driving straight", "$2,750", "fault", "You used 50% at fault. Here it is 0%.", "$6,000 × 50 ÷ 100 = $3,000; $500 × 50 ÷ 100 = $250; $3,000 − $250 = $2,750"],
+      ["Ken's insurer", "$0", "fault", "You used 100% at fault. Here it is 50%.", "$6,000 × 0 ÷ 100 = $0"],
       ["Mia is 50%", "$7,200", "bothfull", "You cut both deductibles in full. DC-PD's counts at 50%, Collision's at 50%.", "$8,000 − $300 − $500 = $7,200"],
       ["Mia is 50%", "$7,500", "conly", "", "$8,000 − $500 = $7,500"], ["Mia is 50%", "$7,700", "donly", "", "$8,000 − $300 = $7,700"],
-      ["Grace is 50%", "$4,250", "part", "You gave only what DC-PD pays. Collision pays the at-fault 50% too.", "$9,000 × 50% − $500 × 50% = $4,250"],
+      ["Grace is 50%", "$4,250", "part", "You gave only what DC-PD pays. Collision pays the at-fault 50% too.", "$9,000 × 50 ÷ 100 = $4,500; $500 × 50 ÷ 100 = $250; $4,500 − $250 = $4,250"],
       ["Your client is 50% at fault. The car damage", "$9,000", "cfull", "You cut Collision's deductible in full. It counts only at 50%.", "$10,000 − $1,000 = $9,000"],
       ["Your client is 50% at fault. The car damage", "$10,000", "cnone", "You left out Collision's deductible. It counts at 50%.", "$10,000"],
-      ["Your client is 40% at fault", "DCPD $5,800 and Collision $3,700", "swapped", "You used each deductible at the other %. DC-PD's counts at 60%, Collision's at 40%.", "$10,000 × 60% − $500 × 40% = $5,800 ; $10,000 × 40% − $500 × 60% = $3,700"],
-      ["Ben's car", "$0 from DC-PD; $2,900 from Collision", "dedx", "You cut DC-PD's $500 deductible from Collision. Collision's is $1,000.", "$3,400 × 0% = $0 ; $3,400 − $500 = $2,900"],
-      ["Ben's car", "$2,900 from DC-PD; nothing from Collision", "fault", "You used 0% at fault. Here it is 100%.", "$3,400 − $500 = $2,900 ; $3,400 × 0% = $0"],
-      ["Two insured cars collide", "$4,500", "dnone", "You left out her $250 piece of the DC-PD deductible.", "$9,000 × 50% = $4,500"],
-      ["Nora drives", "$625", "swapped", "You used each deductible at the other %. DC-PD's counts at 25%, Collision's at 75%.", "$500 × 75% + $1,000 × 25% = $625"],
+      ["Your client is 40% at fault", "DCPD $5,800 and Collision $3,700", "swapped", "You used each deductible at the other %. DC-PD's counts at 60%, Collision's at 40%.", "$10,000 × 60 ÷ 100 = $6,000; $500 × 40 ÷ 100 = $200; $6,000 − $200 = $5,800 ; $10,000 × 40 ÷ 100 = $4,000; $500 × 60 ÷ 100 = $300; $4,000 − $300 = $3,700"],
+      ["Ben's car", "$0 from DC-PD; $2,900 from Collision", "dedx", "You cut DC-PD's $500 deductible from Collision. Collision's is $1,000.", "$3,400 × 0 ÷ 100 = $0 ; $3,400 − $500 = $2,900"],
+      ["Ben's car", "$2,900 from DC-PD; nothing from Collision", "fault", "You used 0% at fault. Here it is 100%.", "$3,400 − $500 = $2,900 ; $3,400 × 0 ÷ 100 = $0"],
+      ["Two insured cars collide", "$4,500", "dnone", "You left out her $250 piece of the DC-PD deductible.", "$9,000 × 50 ÷ 100 = $4,500"],
+      ["Nora drives", "$625", "swapped", "You used each deductible at the other %. DC-PD's counts at 25%, Collision's at 75%.", "$500 × 75 ÷ 100 = $375; $1,000 × 25 ÷ 100 = $250; $375 + $250 = $625"],
       ["Raj is 100% at fault.", "$5,000 from DC-PD", "line", "Right amount, wrong coverage. At 100% at fault, Collision pays it."],
       ["At an Ontario all-way stop", "$3,900 from DC-PD; $300 from Collision", "line", "Collision doesn't pay back the DC-PD deductible. At 0% at fault, it pays nothing."]]);
     if (one.length) bad("one pick per mistake: " + one.slice(0, 5).join("; "));
     // (3) Practice, real taps, Tom's numbers: the 20% piece (on a copy) and the full deductible; one step, first in the picture, his piece next to the right one
     const tom = 'MQ.find(q => q.q.startsWith("Tom is 20%"))';
-    for (const [opt, k, line, tags, sumYou] of [["$4,740 from DC-PD only", "pct", "You cut 20% of the deductible. DC-PD cuts 80%.", "−$60|−$240", "$6,000 × 80% − $300 × 20% = $4,740"],
-      ["$4,500 from DC-PD only", "full", "You cut the full deductible. DC-PD cuts 80% of it.", "−$300|−$240", "$6,000 × 80% − $300 = $4,500"]]) {
+    for (const [opt, k, line, tags, sumYou] of [["$4,740 from DC-PD only", "pct", "You cut 20% of the deductible. DC-PD cuts 80%.", "−$60|−$240", "$6,000 × 80 ÷ 100 = $4,800; $300 × 20 ÷ 100 = $60; $4,800 − $60 = $4,740"],
+      ["$4,500 from DC-PD only", "full", "You cut the full deductible. DC-PD cuts 80% of it.", "−$300|−$240", "$6,000 × 80 ÷ 100 = $4,800; $4,800 − $300 = $4,500"]]) {
       const oi = await p.evaluate(async ([opt, tom]) => { const q0 = eval(tom), q = Object.assign({}, q0, { o: q0.o.slice() }); let oi = q.o.indexOf(opt);
         if (oi < 0) { oi = q.o.indexOf("$4,800 from DC-PD only"); q.o[oi] = opt; } setMode("practice"); deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); await new Promise(r => setTimeout(r, 200)); return oi; }, [opt, tom]);
       await tap(p, s, `#quiz .opts .opt[data-oi="${oi}"]`); await W(700);
@@ -2884,7 +2884,7 @@ const FEATURES = {
       if (r.h > 330 || r.wide || r.sw > 1 || !r.noread) bad(`${opt}: ${r.h}px tall, off the screen: ${r.wide}, sideways scroll ${r.sw}px, read aloud: ${!r.noread}`);
       await tap(p, s, "#quiz .dxm .dxmbar"); await W(250); const t1 = await p.evaluate(() => document.querySelector("#quiz .dxm .dxmsum").innerText.replace(/\s+/g, " ").trim());
       await tap(p, s, "#quiz .dxm .dxml"); await W(250); const t2 = await p.evaluate(() => document.querySelector("#quiz .dxm .dxmsum").innerText.replace(/\s+/g, " ").trim());
-      if (t1 !== `You ${sumYou} Right $6,000 × 80% − $300 × 80% = $4,560` || t2 !== "Tap for the sums.") bad(`${opt}: the taps show "${t1}", then "${t2}"`);
+      if (t1 !== `You ${sumYou} Right $6,000 × 80 ÷ 100 = $4,800; $300 × 80 ÷ 100 = $240; $4,800 − $240 = $4,560` || t2 !== "Tap for the sums.") bad(`${opt}: the taps show "${t1}", then "${t2}"`);
       if (!(await p.evaluate(() => !!document.querySelector("#quiz .fb .dxm") && answered === true))) bad(`${opt}: a tap on the step moved the question on`);
     }
     // the right answer, by a real tap: the bar alone; a step that is only a line (Raj: an option in words) has no bar and shows the right sum on a tap
@@ -2895,7 +2895,7 @@ const FEATURES = {
     const ri = await p.evaluate(async () => { const q = MQ.find(q => q.q.startsWith("Raj is 100% at fault.")); setMode("practice"); deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); await new Promise(r => setTimeout(r, 200)); return q.o.indexOf("Nothing at all, because he caused the accident"); });
     await tap(p, s, `#quiz .opts .opt[data-oi="${ri}"]`); await W(700); await tap(p, s, "#quiz .dxm"); await W(250);
     const rl = await p.evaluate(() => { const m = document.querySelector("#quiz .dxm"); return m && { k: m.dataset.slip, line: m.querySelector(".dxml").textContent, bar: !!m.querySelector(".dxmbar"), sum: m.querySelector(".dxmsum").innerText.replace(/\s+/g, " ").trim() }; });
-    if (!rl || rl.k !== "line" || rl.bar || rl.line !== "He has Collision. It pays the part he caused, less $1,000." || rl.sum !== "Right DC-PD: $6,000 × 0% = $0 Collision: $6,000 − $1,000 = $5,000") bad(`Raj's option in words: ${JSON.stringify(rl)}`);
+    if (!rl || rl.k !== "line" || rl.bar || rl.line !== "He has Collision. It pays the part he caused, less $1,000." || rl.sum !== "Right DC-PD: $6,000 × 0 ÷ 100 = $0 Collision: $6,000 − $1,000 = $5,000") bad(`Raj's option in words: ${JSON.stringify(rl)}`);
     // (4) a mock's results: the wrong pick's step inside its row, above its bar; nothing for a question left unanswered
     const mk = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)), out = { bad: [] }; setMode("mock"); mockStart("gaps");
       const find = st => mock.qs.findIndex((_, k) => mq(k).q.startsWith(st)), kt = find("Tom is 20%"), km = find("Mia is 50%"); if (kt < 0 || km < 0) return { bad: ["Tom's or Mia's question is not in the Gaps mock"] };
@@ -5713,6 +5713,44 @@ const FEATURES = {
       if (!/Snow, poor visibility and pedestrians change nothing \(s\. 3\)/.test(pic("1d4jyj9"))) out.push("the snowy night: the picture doesn't say what changes nothing"); const m = pic("1dx1bec"); if (!/\$15,000 − \$1,000 = \$14,000/.test(m) || !/usually no deductible: \$14,000 \+ \$2,000 = \$16,000/.test(m)) out.push("the kitchen fire: the picture and the explanation use two methods");
       if (by("1ffc99n").mr) out.push("the fire deductible question still links the collision recipe"); return out; });
     r.forEach(x => bad(x));
+  },
+
+  // task 458: the exam calculator has no % key, so ours has none, and every recipe, step and sheet writes 75% of a number as × 75 ÷ 100. Each recipe
+  // must reach its stated answer with nothing but the keys on screen; a % typed on a keyboard does nothing.
+  "Calculator: no % key, and every recipe works with the keys we show (task 458)": async (p, s, bad) => {
+    await go(p, "#practice"); await W(500);
+    const r = await p.evaluate(async () => { const out = [], keys = new Set([...document.querySelectorAll(".calc .ckeys [data-k]")].map(b => b.dataset.k));
+      if (keys.has("%") || /%/.test(document.querySelector(".calc .ckeys").textContent)) out.push("the calculator has a % key"); if (keys.size !== 20) out.push(keys.size + " keys, not 20"); if (!Number.isNaN(CALC.calc("8000×75%"))) out.push("the arithmetic still takes a %");
+      const sum = ks => { CALC.press("C"); ks.forEach(k => (/^[\d.]+$/.test(k) ? [...k] : [k]).forEach(c => { if (!keys.has(c)) out.push("a recipe presses " + c); CALC.press(c); })); return +document.querySelector(".calc .cres").textContent.replace(/,/g, "").replace("−", "-"); };
+      let n = 0, pc = 0; RECIPES.list.forEach(r => { let last = null; r.steps.forEach((x, k) => RECIPES.sums(r.lines[k] || (r.more && r.more[k]) || "").forEach(q => { if (!q.keys) return; n++; if (q.keys.includes("÷") && q.keys[q.keys.length - 2] === "100") pc++; const v = sum(q.keys), w = parseFloat(q.res.replace(/[$,%]/g, "")); if (Math.abs(v - w) > 1e-6) out.push("recipe " + r.n + ": " + q.txt + " shows " + v); })); });
+      if (n < 60 || pc < 14) out.push(n + " rows of keys, " + pc + " with ÷ 100"); CALC.press("C");
+      const OLD = /.{0,30}(?:\d% ?[×x] ?\$?\d|[×x] ?\$?\d+(?:\.\d+)?%|as a decimal|× 0\.\d\d ?(?:=|,)).{0,20}/g, see = (name, t) => (t.match(OLD) || []).slice(0, 2).forEach(x => out.push(name + ": " + x));
+      see("step pictures", JSON.stringify(MATHSTEPS)); see("recipes", JSON.stringify(RECIPES.list)); for (const f of ["think.js", "explainers.js", "examday.js", "finalplan.js", "night.js"]) see(f, await (await fetch(f, { cache: "no-store" })).text());
+      for (const f of ["formulas.html", "last-look.html", "night-before.html", "index.html"]) see(f, new DOMParser().parseFromString((await (await fetch(f, { cache: "no-store" })).text()).replace(/<(style|script)[\s\S]*?<\/\1>/g, ""), "text/html").body.textContent.replace(/\s+/g, " "));
+      // one simple calculation at a time: no line mixes × or ÷ with + or −, and none needs brackets, so it works on any calculator
+      const norm = t => t.replace(/(\d%?) x (?=\$?\d)/g, "$1 × ").replace(/(\d) - (?=\$?\d)/g, "$1 − "), N1 = "\\$?\\d[\\d,]*(?:\\.\\d+)?%?", MIX = new RegExp(".{0,30}(?:" + N1 + " ?[×÷] ?" + N1 + " ?[+−] ?\\$?\\d|" + N1 + " ?[+−] ?" + N1 + " ?[×÷] ?\\$?\\d|[×÷] ?\\(|[+−] ?\\(\\$?\\d|\\([^()]*[+−×÷][^()]*\\) ?[×÷+−]).{0,20}", "g");
+      if (!MIX.test("$8,000 × 50 ÷ 100 − $300") || (MIX.lastIndex = 0, !MIX.test("$8,000 − $300 × 50"))) out.push("the mixed-sum search finds nothing");
+      const one = (name, t) => (norm(t).match(MIX) || []).slice(0, 2).forEach(x => out.push(name + " mixes signs or needs brackets: " + x));
+      RECIPES.list.forEach(r => r.steps.concat(r.lines, Object.values(r.more || {})).forEach(x => String(x).split("\n").forEach(l => one("recipe " + r.n, l)))); Object.entries(MATHSTEPS).forEach(([k, m]) => m.steps.forEach(st => one("step " + k, st.cap)));
+      for (const f of ["formulas.html", "last-look.html", "night-before.html", "index.html"]) one(f, new DOMParser().parseFromString((await (await fetch(f, { cache: "no-store" })).text()).replace(/<(style|script)[\s\S]*?<\/\1>/g, "").replace(/<\/(?:li|p|td|h\d|div)>|<br>/g, "$& ; "), "text/html").body.textContent.replace(/\s+/g, " "));
+      let kl = 0; Q.concat(MQ).forEach(q => { const c = DCPD.ofQ(q); if (c) q.o.forEach((o, i) => { const m = i !== q.a && DCPD.slipOf(c, q, i); if (m) (m.you || []).concat(m.okSum || []).forEach(x => one("mistake " + q.id, x.s)); });
+        const k = CALC.keys(q); if (k) { kl++; const [l, v] = k.split(" = "), w = CALC.calc(l.replace(/[ ,]/g, "")); if (Math.abs(w - +v.replace(/,/g, "")) > 1e-6) out.push(q.id + ": the calculator line " + k + " shows " + w); if (/%/.test(k) || !CALC.wantsCalc(q.q, q.o)) out.push(q.id + ": " + k); } });
+      if (kl !== 38) out.push(kl + " questions have a calculator line, not 38");
+      Q.concat(MQ).forEach(q => { const f = PICS.figure(q); if (f) { const t = f.textContent; see("picture " + q.id, t); f.querySelectorAll(".spc,.pt,text").forEach(e => one("picture " + q.id, e.textContent)); if (/ ÷ 100 =/.test(t) && f.classList.contains("qsteps") && !/The exam calculator has no % key/.test(t)) out.push(q.id + ": ÷ 100 with no reason under it"); } });
+      return out; });
+    r.slice(0, 12).forEach(x => bad(x)); if (r.length > 12) bad((r.length - 12) + " more");
+    // "80% × $400,000" in an explanation keeps its %; under it, once, the same sum in keys: in Practice after an answer, and in a mock's result row
+    const kq = await p.evaluate(() => { const q = Q.find(q => CALC.keys(q) === "400,000 × 80 ÷ 100 = 320,000"), n = Q.find(q => CALC.wantsCalc(q.q, q.o) && !CALC.keys(q)), out = []; if (!q || !n) return ["no question to try"];
+      const see = (where, box, want) => { const k = [...box.querySelectorAll(".ckline")]; if (k.length !== want) out.push(`${where}: ${k.length} calculator lines, not ${want}`); if (want && k[0] && (k[0].textContent !== "On the calculator: 400,000 × 80 ÷ 100 = 320,000" || !k[0].hasAttribute("data-noread") || !k[0].nextElementSibling || !k[0].nextElementSibling.matches(".wn"))) out.push(`${where}: "${k[0].textContent}"`); };
+      for (const [x, want] of [[q, 1], [n, 0]]) { setMode("practice"); deck = [x]; i = 0; right = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${x.a}"]`).click(); see("Practice", document.querySelector("#quiz .fb"), want); see("mock result", missEl(x, null, false), want); }
+      return out; }); kq.forEach(x => bad(x));
+    // the keys fill whole rows, with no hole where % was; a % typed on a keyboard changes nothing
+    await p.evaluate(() => { const q = Q.find(q => CALC.needsMath(q.q, q.o)); setMode("practice"); deck = [q]; i = 0; answered = false; render(); }); await W(400);
+    if (!(await p.evaluate(() => CALC.isOpen()))) { await tap(p, s, "#quiz .calcbtn"); await W(400); }
+    const g = await p.evaluate(() => { const b = document.querySelector(".calc .ckeys").getBoundingClientRect(), ks = [...document.querySelectorAll(".calc .ckeys button")].map(k => k.getBoundingClientRect()), gap = 6; let hole = 0;
+      for (let x = b.left + 8; x < b.right - 4; x += 12) for (let y = b.top + 8; y < b.bottom - 4; y += 12) if (!ks.some(k => x >= k.left - gap && x <= k.right + gap && y >= k.top - gap && y <= k.bottom + gap)) hole++; return { hole, low: Math.min(...ks.map(k => k.height)), w: b.width }; });
+    if (g.hole) bad("the keys leave a hole: " + g.hole + " points with no key"); if (g.low < 36) bad("a key is " + g.low + "px tall");
+    if (!isPhone(s)) { await p.click(".calc .cres"); await p.keyboard.type("8000%*75%/100"); await p.keyboard.press("Enter"); await W(150); const v = await p.evaluate(() => document.querySelector(".calc .cres").textContent); if (v !== "6,000") bad("typed 8000%*75%/100, the calculator shows " + v + ", so % does something"); }
   },
 
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {

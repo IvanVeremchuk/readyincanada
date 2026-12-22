@@ -85,10 +85,10 @@ const upTo=(m,cite)=>{const i=m.indexOf(cite);return i<0?m:m.slice(0,i+cite.leng
 const first=m=>m?m.split(";")[0].trim().replace(/\.?$/,"."):"";
 const pc=v=>v+"%";
 function tipOf(c,o,k){const B=money(c.bill);
-  if(k==="d")return {name:c.name,text:upTo(gl("DC-PD"),"(OAP 1, 6.1)"),sum:`${B} × ${pc(o.d)} = ${money(o.dDam)}`};
-  if(k==="c")return {name:"Collision",text:upTo(gl("Collision or Upset"),"(OAP 1, 7.3)").replace(/^Upset means[^.]*\.\s*/,""),sum:o.cMode==="none"?`No Collision here: you pay this ${money(o.cDam)}`:`${B} × ${pc(o.f)} = ${money(o.cDam)}`};
-  if(k==="dd")return {name:c.name+" deductible",text:(first(gl("Deductible"))+" "+gl("DC-PD deductible")).trim(),sum:`${money(c.dc)} × ${pc(o.d)} = ${money(o.dDed)} comes off`};
-  if(k==="cd")return {name:"Collision deductible",text:(first(gl("Deductible"))+" "+gl("Collision deductible")).trim(),sum:`${money(c.co)} × ${pc(o.f)} = ${money(o.cDed)} comes off`};
+  if(k==="d")return {name:c.name,text:upTo(gl("DC-PD"),"(OAP 1, 6.1)"),sum:expr(mul(c.bill,o.d),[],o.dDam)};
+  if(k==="c")return {name:"Collision",text:upTo(gl("Collision or Upset"),"(OAP 1, 7.3)").replace(/^Upset means[^.]*\.\s*/,""),sum:o.cMode==="none"?`No Collision here: you pay this ${money(o.cDam)}`:expr(mul(c.bill,o.f),[],o.cDam)};
+  if(k==="dd")return {name:c.name+" deductible",text:(first(gl("Deductible"))+" "+gl("DC-PD deductible")).trim(),sum:expr(mul(c.dc,o.d),[],o.dDed)+" comes off"};
+  if(k==="cd")return {name:"Collision deductible",text:(first(gl("Deductible"))+" "+gl("Collision deductible")).trim(),sum:expr(mul(c.co,o.f),[],o.cDed)+" comes off"};
   return null}
 // "How it works": the site's own lines (recipe 1's trap and the Course's DC-PD line; the night-before line on deductibles; the policy's example in the Laws page)
 const how=n=>[`In Ontario with another insured car (OAP 1, 6.1), ${n} pays what the other driver caused; Collision, if bought, your at-fault part.`,
@@ -211,8 +211,13 @@ function ofQ(q){let d=null;try{d=window.PICS&&PICS.parse?PICS.parse(q):null}catc
 const amts=s=>(String(s).match(/\$\d[\d,]*(?:\.\d\d)?/g)||[]).map(x=>+x.replace(/[$,]/g,""));
 const bare=s=>String(s).replace(/\$\d[\d,]*(?:\.\d\d)?/g,"$").replace(/\s+/g," ").trim();
 const near=(a,b)=>Math.abs(a-b)<=1;
-const mul=(a,p)=>p===100?money(a):`${money(a)} × ${p}%`;
-const expr=(first,terms,val)=>{let s=first||"";terms.forEach(([sg,t])=>{if(!t)return;s=s?`${s} ${sg} ${t}`:t});return /[×−+]/.test(s)?s+" = "+money(val):money(val)};   // "$6,000", not "$6,000 = $6,000"
+const mul=(a,p)=>p===100?money(a):`${money(a)} × ${p} ÷ 100`;
+/* a sum in words the calculator can follow (task 458): one simple calculation at a time, each with its result, so × ÷ and − never meet in one line and no
+   brackets are needed: "$6,000 × 80 ÷ 100 = $4,800; $300 × 80 ÷ 100 = $240; $4,800 − $240 = $4,560". A lone number stays "$6,000", not "$6,000 = $6,000" */
+const expr=(first,terms,val)=>{const out=[],all=[["",first]].concat(terms).filter(x=>x[1]);if(!all.length)return money(val);
+  if(all.length===1)return /[×−+]/.test(all[0][1])?all[0][1]+" = "+money(val):money(val);
+  const s=all.map(([sg,t],i)=>{const m=t.match(/^\$([\d,.]+) × ([\d.]+) ÷ 100$/);let v=t;if(m){v=money(+m[1].replace(/,/g,"")*+m[2]/100);out.push(t+" = "+v)}return (i?" "+sg+" ":"")+v}).join("");
+  return out.concat(s+" = "+money(val)).join("; ")};
 // "$2,900 from DC-PD; nothing from Collision", "DCPD $5,700 and Collision $3,800": {d, c}, or null
 function pairOf(s){const o={};for(const part of String(s).split(/;|\band\b/)){const k=/\bDC-?PD\b/i.test(part)?"d":/\bCollision\b/i.test(part)?"c":null;if(!k)continue;
   const a=amts(part),v=a.length===1?a[0]:!a.length&&/\bnothing\b/i.test(part)?0:null;if(v==null||k in o)return null;o[k]=v}
@@ -345,7 +350,7 @@ function slipEl(m){if(!m)return null;if(!mstyled){mstyled=true;const s=document.
   const F=m.F,N=100-F,pic=m.k!=="line";
   root.innerHTML=`<div class="dxmh">Your answer</div><p class="dxml"></p>`+(pic?`<div class="dxmpic"><div class="dxmbar"><div class="dxmsg c"><i class="keep"></i><i class="hole"></i></div><div class="dxmsg d"><i class="keep"></i><i class="hole"></i></div></div><div class="dxmpcs"></div></div>`:"")+`<div class="dxmsum" role="status"></div>`;
   const nb=t=>esc(t).replace(/DC-PD/g,"<span class=\"nb\">DC-PD</span>");root.querySelector(".dxml").innerHTML=nb(m.line);if(!pic)root.classList.add("line");
-  const sumEl=root.querySelector(".dxmsum"),row=(cls,name,list)=>(list||[]).map((x,i)=>`<div class="r ${cls}"><b>${i?"":name}</b><span>${x.l?`<em>${nb(x.l)}:</em> `:""}${esc(x.s)}</span></div>`).join("");
+  const sumEl=root.querySelector(".dxmsum"),row=(cls,name,list)=>(list||[]).map((x,i)=>`<div class="r ${cls}"><b>${i?"":name}</b><span>${x.l?`<em>${nb(x.l)}:</em> `:""}${esc(x.s).replace(/; /g,";<br> ")}</span></div>`).join("");
   let open=false;const show=()=>{root.classList.toggle("open",open);root.setAttribute("aria-expanded",String(open));
     if(!open){sumEl.textContent=m.okSum?(pic?"Tap for the sums.":"Tap for the right sum."):"";return}
     sumEl.innerHTML=(pic?row("you","You",m.you):"")+row("ok","Right",m.okSum)};

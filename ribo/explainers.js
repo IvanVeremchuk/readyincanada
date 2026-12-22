@@ -124,7 +124,7 @@ const EXPLAINERS=[
    {id:"ded",t:"Deductibles and your % of fault",s:"6.4, 7.3",tone:"a",r:[510,980,470,790],one:"Each cover pays its own % of the damage; its deductible counts only at that same %",
     bar:true,keys:["DCPD: $9,000 − $225 = $8,775","Sander: $450 − $375 = $75","Both: $3,525 + $1,125 = $4,650"],
     lines:[["Deductible: the amount you agree to pay yourself toward each claim. It is on your Certificate. The insurer pays only the damage above it.","6.4.2, 7.3"],["DCPD pays the % you were NOT at fault, minus that % of the DCPD deductible.","6.4.1, 6.4.2"],["Collision pays the % you WERE at fault, minus that % of the Collision deductible.","7.3"],["So at 25% at fault: DCPD pays 75% of the damage minus 75% of its deductible; Collision pays 25% minus 25% of its deductible.","6.4.2, 7.3"],["A deductible applies each time you claim, and to each car.","6.4.2, 7.3"],["Car and contents in one claim: the DCPD deductible comes off the car first.","6.4.2"],["Loss or Damage: no deductible for fire or lightning, if you are insured for them.","7.3"]],
-    ex:[["$12,000 car, 25% at fault, DCPD deductible $300: $9,000 − $225 = $8,775.","6.4.2"],["Rented floor sander worth $600, 25% at fault, DCPD deductible $500: $450 − $375 = $75.","6.4.2"],["$5,000 damage, 25% at fault. DCPD (deductible $300 × 75% = $225): $3,750 − $225 = $3,525. Collision (deductible $500 × 25% = $125): $1,250 − $125 = $1,125. You get $4,650.","7.3"]],
+    ex:[["$12,000 car, 25% at fault, DCPD deductible $300: $9,000 − $225 = $8,775.","6.4.2"],["Rented floor sander worth $600, 25% at fault, DCPD deductible $500: $450 − $375 = $75.","6.4.2"],["$5,000 damage, 25% at fault. DCPD (deductible $300 × 75 ÷ 100 = $225): $3,750 − $225 = $3,525. Collision (deductible $500 × 25 ÷ 100 = $125): $1,250 − $125 = $1,125. You get $4,650.","7.3"]],
     go:["who-pays-what"]}]},
  note:"Every line is a short version of the policy text, with its section. Your own limits (the most the insurer will pay) and deductibles (the part you pay yourself) are on your Certificate of Automobile Insurance: the page that lists your car, your coverages and your premiums. You don't need to open the PDF below now.",
  source:{t:"RIBO's exam reference (a PDF, Dec 1, 2026), OAP 1 sections 2.3.2 to 7.5",
@@ -291,7 +291,7 @@ const EXPLAINERS=[
   q:"You are 25% at fault in an accident in Ontario. The other car is insured, and you didn't elect out of DCPD. Your car has $8,000 of damage. How much does DCPD pay, before the deductible?",
   o:["$0","$2,000","$6,000","$8,000"],a:2,
   yes:"Right: $6,000, the 75% you didn't cause.",no:"Not yet. Try again, or look at the steps.",
-  steps:["You were 25% at fault, so 75% was not your fault.","DCPD pays for the part you didn't cause: 75% × $8,000 = <b>$6,000</b> (6.4.1).","Your own 25% ($2,000) is for Collision, if you bought it (7.1.1).","A deductible may come off each one (6.4.2, 7.3)."]},
+  steps:["You were 25% at fault, so 75% was not your fault.","DCPD pays for the part you didn't cause: $8,000 × 75 ÷ 100 = <b>$6,000</b> (6.4.1).","Your own 25% ($2,000) is for Collision, if you bought it (7.1.1).","A deductible may come off each one (6.4.2, 7.3)."]},
  note:"This shows which coverage answers, not amounts. Fault comes from the Fault Determination Rules (6.4.1).",
  source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 1, 3.3, 4, 5.2, 6, 7.1 and 7.3",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
@@ -434,7 +434,7 @@ const EXPLAINERS=[
   {say:"A home is worth $400,000. Its policy has an 80% co-insurance clause, and the owner insured it for $240,000. A fire causes a $100,000 loss.",
    cap:"Home worth $400,000, insured for $240,000",on:{head:[180,28,"Worth $400,000"],val:[180,78,"$400,000"],valL:[180,110,"value of the home"],car:[120,150,"$240,000"],carL:[120,182,"insured for"],sum:[180,208,"a fire: $100,000 loss"]}},
   {say:"The clause sets the insurance required: 80% of $400,000 is $320,000.",
-   cap:"Required: 80% × $400,000 = $320,000",on:{head:[180,28,"Required: 80%"],val:[180,78,"$400,000"],valL:[180,110,"value of the home"],req:[150,150,"$320,000"],reqL:[150,182,"required: 80% × $400,000"]}},
+   cap:"Required: $400,000 × 80 ÷ 100 = $320,000",on:{head:[180,28,"Required: 80%"],val:[180,78,"$400,000"],valL:[180,110,"value of the home"],req:[150,150,"$320,000"],reqL:[150,182,"required: $400,000 × 80 ÷ 100"]}},
   {say:"She carried $240,000. That is 3/4 of the $320,000 required.",
    cap:"Carried: $240,000 ÷ $320,000 = 3/4",on:{head:[180,28,"Carried: 3/4"],req:[150,78,"$320,000"],reqL:[150,110,"required"],car:[120,150,"$240,000"],carL:[180,182,"carried: $240,000 ÷ $320,000 = 3/4"]}},
   {say:"So the insurer pays only 3/4 of the loss: 3/4 of $100,000 is $75,000.",
@@ -446,7 +446,7 @@ const EXPLAINERS=[
   {say:"Now the other case: insured enough. A warehouse is worth $500,000. Its policy has a 90% co-insurance clause, and the owner insured it for $450,000. A covered loss of $40,000 occurs.",
    cap:"Warehouse worth $500,000, insured for $450,000",on:{head:[180,28,"Case 2: worth $500,000"],val:[180,78,"$500,000"],valL:[180,110,"value of the warehouse"],car9:[165,150,"$450,000"],carL:[165,182,"insured for"],sum:[180,208,"a covered loss: $40,000"]}},
   {say:"The clause sets the insurance required: 90% of $500,000 is $450,000.",
-   cap:"Required: 90% × $500,000 = $450,000",on:{head:[180,28,"Required: 90%"],val:[180,78,"$500,000"],valL:[180,110,"value of the warehouse"],req9:[165,150,"$450,000"],reqL:[165,182,"required: 90% × $500,000"]}},
+   cap:"Required: $500,000 × 90 ÷ 100 = $450,000",on:{head:[180,28,"Required: 90%"],val:[180,78,"$500,000"],valL:[180,110,"value of the warehouse"],req9:[165,150,"$450,000"],reqL:[165,182,"required: $500,000 × 90 ÷ 100"]}},
   {say:"The owner carried $450,000, the whole amount required. $450,000 divided by $450,000 is 1: the clause is met.",
    cap:"Carried = required: the clause is met",on:{head:[180,28,"Carried = required"],req9:[165,78,"$450,000"],reqL:[165,110,"required"],car9:[165,150,"$450,000"],carL:[180,182,"carried ÷ required = 1"]}},
   {say:"So there is no penalty. The insurer pays the whole $40,000 loss, before any deductible.",
@@ -457,7 +457,7 @@ const EXPLAINERS=[
   q:"A building worth $1,000,000 is insured for $600,000 under a policy with an 80% coinsurance clause. A $80,000 fire loss occurs. Ignoring the deductible, how much does the insurer pay?",
   o:["$48,000","$60,000","$64,000","$80,000"],a:1,
   yes:"Right: $60,000.",no:"Not yet. Try again, or look at the steps.",
-  steps:["Required: 80% × $1,000,000 = $800,000.","Carried: $600,000 ÷ $800,000 = 3/4.","Paid: 3/4 × $80,000 = <b>$60,000</b>."]},
+  steps:["Required: $1,000,000 × 80 ÷ 100 = $800,000.","Carried: $600,000 ÷ $800,000 = 3/4.","Paid: 3/4 × $80,000 = <b>$60,000</b>."]},
  note:"The first example is the one in Lesson 4 and on the night-before page; the second is mock exam 1, #8; the question is mock exam 1, #4. Deductibles are left out here. Co-insurance clauses differ by policy, so read the wording.",
  source:{t:"general insurance principle (not in RIBO's exam book)"}},
 {id:"cancel-notice",d:"auto",manual:true,
@@ -912,16 +912,16 @@ function film(box,f,det){
 /* ---------- under a question's explanation: "Show me step by step", folded, mounted on first open ---------- */
 // an explainer worked on its own example numbers: under a question with other numbers, the title says "Example (…)" first
 function qtitle(x,t){return !x.ex||x.ex.nums.every(r=>r.test(t))?x.title:`Example (${x.ex.say}): ${x.ex.short}`}
-/* task 243: the fault split as a 3-step calculator recipe. Orange lines = the part you caused (Collision); green = the other driver's part (DCPD).
+/* task 243: the fault split as a 3-step calculator recipe. Task 458: 25% is pressed × 25 ÷ 100, because the exam calculator has no % key. Orange lines = the part you caused (Collision); green = the other driver's part (DCPD).
    rc: {f: your fault in %, bill, dc: the DCPD deductible (0 = none), co: the Collision deductible (absent = no Collision)}. */
 function recipe(rc,name){const d=document.createElement("div");d.className="rcp";d.setAttribute("data-noabbr","");name=name||"DCPD";
-  const r=v=>Math.round(v*100)/100,f=rc.f/100,g=(100-rc.f)/100,
-   three=(k,ded)=>{const a=r(rc.bill*k),b=r(ded*k);return [`Bill × ${k} → ${rc.bill} × ${k} = ${a}`,ded?`Deductible × ${k} → ${ded} × ${k} = ${b}`:"No deductible here: nothing comes off",ded?`First answer minus second → ${a} − ${b} = ${r(a-b)}`:`The answer stays ${a}`]},
+  const r=v=>Math.round(v*100)/100,f=rc.f,g=100-rc.f,
+   three=(k,ded)=>{const a=r(rc.bill*k/100),b=r(ded*k/100);return [`Bill × ${k} ÷ 100 → ${rc.bill} × ${k} ÷ 100 = ${a}`,ded?`Deductible × ${k} ÷ 100 → ${ded} × ${k} ÷ 100 = ${b}`:"No deductible here: nothing comes off",ded?`First answer minus second → ${a} − ${b} = ${r(a-b)}`:`The answer stays ${a}`]},
    ol=(c,l)=>`<ol class="${c}">${l.map(x=>`<li>${x}</li>`).join("")}</ol>`;
   let h;
   if(rc.co!=null){const t=three(g,rc.dc);
-    h=`<p>Without brackets, do it in pieces (you caused ${rc.f}% = ${f}):</p><p class="ro">Collision: 3 steps with ${f} (the orange side):</p>${ol("ro",three(f,rc.co))}<p class="rg">${name}: the same 3 steps with ${g} (the green side): ${rc.dc?t.map(x=>x.split(" → ")[1]).join("; "):`${rc.bill} × ${g} = ${r(rc.bill*g)}; no ${name} deductible here, so nothing comes off`}.</p>`}
-  else h=`<p>Without brackets, do it in pieces (the other driver caused ${100-rc.f}% = ${g}):</p><p class="rg">${name}: 3 steps with ${g} (the green side):</p>${ol("rg",three(g,rc.dc))}`;
+    h=`<p>Without brackets, do it in pieces. You caused ${f}%. The exam calculator has no % key, so press × ${f} ÷ 100.</p><p class="ro">Collision: 3 steps with ${f}% (the orange side):</p>${ol("ro",three(f,rc.co))}<p class="rg">${name}: the same 3 steps with ${g}% (the green side): ${rc.dc?t.map(x=>x.split(" → ")[1]).join("; "):`${rc.bill} × ${g} ÷ 100 = ${r(rc.bill*g/100)}; no ${name} deductible here, so nothing comes off`}.</p>`}
+  else h=`<p>Without brackets, do it in pieces. The other driver caused ${g}%. The exam calculator has no % key, so press × ${g} ÷ 100.</p><p class="rg">${name}: 3 steps with ${g}% (the green side):</p>${ol("rg",three(g,rc.dc))}`;
   d.innerHTML=h+(window.CALC&&CALC.openFor?'<button type="button" class="btn ghost">Try it on the calculator</button>':"");
   const b=d.querySelector("button");if(b)b.onclick=e=>{e.stopPropagation();CALC.openFor(d)};return d}
 function qlink(host,q){if(!q||!host)return;const t=q.q+" "+q.o[q.a];
