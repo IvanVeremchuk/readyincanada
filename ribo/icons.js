@@ -75,7 +75,7 @@ const MEAN={
  "court-div":"The court that hears appeals from the Discipline Committee and the Qualification and Registration Committee (RIB Act s. 21 (1)).",
  "court-superior":"The court RIBO asks for an order: to make a person comply, freeze property or appoint a trustee (RIB Act s. 23, s. 24 (1), (2)).",
  "court-small":"A court for small money claims.",
- council:"RIBO's governing body and board of directors: 8 elected members and 3 appointed non-members (RIB Act s. 6 (1), (2)).",
+ council:"RIBO's governing body and board of directors (RIB Act s. 6 (1)). Today: 9 elected brokers and 4 public members (RIBO's Council page). The Act itself says 8 and 3 (s. 6 (2)).",
  fsra:"Ontario's regulator of insurance companies and agents. The RIB Act calls it the Authority.",
  "fsra-ceo":"The head of FSRA. Looks into RIBO's affairs every year and reports to the Minister (RIB Act s. 10 (2)).",
  manager:"The person the Council appoints to issue certificates, keep the register and receive written complaints (RIB Act s. 8 (2), s. 13 (1), (5), s. 16 (1) (a)).",

@@ -5,7 +5,8 @@
 import fs from "fs"; import vm from "vm"; import path from "path"; import { fileURLToPath } from "url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "ribo");
 const read = f => fs.readFileSync(path.join(root, f), "utf8");
-const qid = t => { let h = 5381; for (let k = 0; k < t.length; k++) h = ((h << 5) + h + t.charCodeAt(k)) >>> 0; return h.toString(36); };
+const QKEPT = JSON.parse((read("index.html").match(/const QKEPT=(\{[^}]*\});/) || [, "{}"])[1]);   // reworded questions keep their old id
+const qid = t => { let h = 5381; for (let k = 0; k < t.length; k++) h = ((h << 5) + h + t.charCodeAt(k)) >>> 0; h = h.toString(36); return QKEPT[h] || h; };
 const slug = t => t.toLowerCase().replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 const strip = t => t.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 

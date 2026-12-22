@@ -89,7 +89,7 @@ const G=[
 ["rib","RIB Act",[
  ["1","Definitions: insurance broker, public"],["2 (1)","No one acts as a broker unless registered"],["2 (2)","Who doesn't need to register"],["3 (1)","Holding out as a broker"],["3 (2)","Protected title: R.I.B. (Ont.)"],
  ["5 (2)","Resigning"],["5 (3)","Cancelled for an unpaid fee: 1 month's notice"],["5.1 (1)","Former members are still under RIBO's discipline"],
- ["6 (2)","The Council: 8 elected, 3 appointed"],["7","Who may vote for the Council"],["8 (3)","Council quorum"],["10 (1)","Annual report: 4 months"],["11 (1)","By-laws the Council can pass"],
+ ["6 (2)","The Council: 8 elected, 3 appointed (today 9 and 4)"],["7","Who may vote for the Council"],["8 (3)","Council quorum"],["10 (1)","Annual report: 4 months"],["11 (1)","By-laws the Council can pass"],
  ["12 (1)","The committees"],["13 (1)","The Manager issues certificates"],["13 (2)","The Qualification and Registration Committee decides who is eligible"],["14 (1)","Notice of a proposed refusal"],["14 (3)","Ask for a hearing: 15 days"],
  ["15 (1)","Complaints Committee: who sits on it"],["16 (1)","A complaint: at least 2 weeks to answer"],["16 (2)","What the Complaints Committee can do"],
  ["17 (4)","Discipline panel of 5; quorum 3"],["18 (3)","Misconduct, defined"],["18 (4)","Incompetence, defined"],["18 (5)","Discipline penalties"],["18 (7)","A penalty takes effect at once, even during an appeal"],

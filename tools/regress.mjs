@@ -2922,6 +2922,8 @@ const FEATURES = {
         if (/\ba first non-payment\b/.test(lines)) out.push(`${id}: a why-not line still says "a first non-payment"`);
         const w = whyNot(q); if (!w || w.items.length !== 3) out.push(`${id}: not one line per wrong answer`);
         const e = PICS.figure(q), t = e ? e.textContent : "";
+        // task 442: a reason other than a missed payment (these three) shows only the 1.7.4 notice periods, then the day count
+        if (["vvxqtf", "1b54h5d", "wf4rlf"].includes(id)) { if (!e || /1st miss(?!ed)|2nd miss(?!ed)|3rd miss(?!ed)|missed payment, then/.test(t) || !/OAP 1 1\.7\.4/.test(t) || !/is the last day/.test(t)) out.push(`${id}: another reason, but the picture is about missed payments (${e ? e.dataset.kind : "none"})`); if (!!mail !== /second day after mailing/.test(t)) out.push(`${id}: registered-mail start ${mail ? "missing" : "shown for in person"}`); continue; }
         if (!e || !/1st miss/.test(t) || !/3rd miss/.test(t) || !/OAP 1 1\.7\.4/.test(t) || !/is the last day/.test(t)) { out.push(`${id}: no 3-step picture before the day count (${e ? e.dataset.kind : "none"})`); continue; }
         if (t.indexOf("1st miss") > t.indexOf("is the last day")) out.push(`${id}: the day count comes before the 3 steps`);
         if (!!mail !== /second day after mailing/.test(t)) out.push(`${id}: registered-mail start ${mail ? "missing" : "shown for in person or e-mail"}`);
@@ -5650,6 +5652,34 @@ const FEATURES = {
       if (r.out.length) bad(`${n}: text runs off the picture: ${r.out.join(", ")}`); if (r.box.length) bad(`${n}: text wider than its box: ${r.box.join(", ")}`); if (r.over.length) bad(`${n}: words on top of each other: ${r.over.join(", ")}`); if (r.wide > 1) bad(`${n}: the page runs ${r.wide} px off the screen`); }
     if (/DCPD pays/.test(a.t)) bad("the insured branch shows before its step");
   },
+
+  // task 442, the high rows of the question-bank review: the picture under a question marks the rule its right answer uses, and the Council's
+  // size is given twice, each with its source: the Act's own 8 + 3 (s. 6 (2)) and today's 9 + 4 (RIBO's Council page).
+  "Question bank: cancellation, lost rent and boiler pictures, and the Council's size today (task 442, high)": async (p, s, bad) => {
+    await go(p, "#practice"); await W(500);
+    const r = await p.evaluate(() => { const out = [], all = Q.concat(MQ), by = id => all.find(q => q.id === id), lit = e => e ? [...e.querySelectorAll(".wa")].map(x => x.textContent) : [];
+      for (const [id, box, days, why] of [["1b54h5d", "In person, courier or electronic: 5 days", 5, "here a material change in risk"], ["wf4rlf", "Registered mail: 15 days", 15, ""], ["vvxqtf", "Registered mail: 15 days", 15, ""]]) { const q = by(id); if (!q) { out.push(id + ": no such question"); continue; }
+        const e = PICS.figure(q), t = e ? e.textContent.replace(/\s+/g, " ") : ""; if (!/^Any other reason: the notice days/.test(t)) out.push(`${id}: title "${t.slice(0, 40)}"`); if (!lit(e).includes(box) || lit(e).some(x => /days$/.test(x) && x !== box)) out.push(`${id}: lit ${JSON.stringify(lit(e))}`); if (/here a material change/.test(t) !== !!why) out.push(id + ": the reason named is not the question's");
+        const other = q.o.indexOf(days === 5 ? "15 days" : "5 days"), w = PICS.figure(q, other), wb = w ? [...w.querySelectorAll(".spx.wb")].map(x => x.textContent) : []; if (!wb.includes(days === 5 ? "Registered mail: 15 days" : "In person, courier or electronic: 5 days")) out.push(`${id}: the other notice period, picked, isn't marked`); }
+      for (const id of ["1b54h5d", "wf4rlf", "vvxqtf", "1ylm3l9"]) { figSeen.clear(); const h = document.createElement("div"); addFigLink(h, by(id), false); const k = [...h.querySelectorAll(".qhit")].map(x => x.textContent); if (k.length !== 1 || !/5 \/ 15 days/.test(k[0])) out.push(`${id}: "Deadlines and numbers" marks ${JSON.stringify(k.map(x => x.slice(0, 40)))}`); }
+      for (const id of ["1g7vwo5", "1dd19l5"]) { const e = PICS.figure(by(id)); if (e && /Additional Living/.test(e.textContent)) out.push(id + ": the picture still points at living expenses"); }
+      figSeen.clear(); const h = document.createElement("div"); addFigLink(h, by("1g7vwo5"), false); if (!/Landlord[^]*lost rent/.test(h.textContent)) out.push("the landlord question has no 'lost rent' row");
+      const eb = PICS.figure(by("16sl1xj")), on = eb ? [...eb.querySelectorAll(".wa,.wb")].map(x => x.textContent).filter(x => /the answer/.test(x)) : []; if (on.length !== 1 || !/^Equipment breakdown/.test(on[0])) out.push("boilers: the box marked is " + JSON.stringify(on));
+      const act = by("dj2zpm"), now = by("1x63soi"); if (!act || !/^8 individual members/.test(act.o[act.a]) || !/9 elected brokers and 4 public members \(RIBO's Council page/.test(act.e)) out.push("the Act's Council question doesn't give today's size"); if (!now || now.o[now.a] !== "9 elected members and 4 provincial appointees" || !/RIBO's Council page/.test(now.s) || /308\/98/.test(now.e + now.s + now.q)) out.push("today's Council question: " + (now ? now.o[now.a] + " / " + now.s : "its old id is gone"));
+      const ids = all.map(q => q.id), dup = Object.entries(QKEPT).filter(([n, o]) => ids.includes(n) || !ids.includes(o)); if (dup.length) out.push("a reworded question lost its old id: " + JSON.stringify(dup));
+      return out; });
+    r.forEach(x => bad(x));
+    // on screen, with the icons the page adds to "in person" and "registered mail": every word stays inside its notice box
+    for (const id of ["1b54h5d", "wf4rlf"]) { await p.evaluate(id => { const q = Q.concat(MQ).find(q => q.id === id); figSeen.clear(); topic = "all"; deck = [q]; i = 0; right = 0; render(); }, id); await W(300); await tap(p, s, `#quiz .opt[data-oi="${await p.evaluate(() => deck[0].a)}"]`); await W(1500);
+      const f = await p.evaluate(() => { const b = [...document.querySelectorAll("#quiz .qpic .spx")].filter(x => /5 days$/.test(x.textContent)); return { n: b.length, ic: b.some(x => x.querySelector("svg")), out: b.filter(x => { const r = x.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(x); return [...g.getClientRects()].some(k => k.width && (k.left < r.left - 1 || k.right > r.right + 1 || k.top < r.top - 1 || k.bottom > r.bottom + 1)) || r.height > 130; }).map(x => x.textContent) }; });
+      if (f.n !== 2 || !f.ic) bad(`${id}: ${f.n} notice boxes on screen${f.ic ? "" : ", without their icons"}`); if (f.out.length) bad(`${id}: words run out of their box: ${f.out.join(" | ")}`); }
+    await p.evaluate(() => { location.hash = "#laws"; }); await W(500); await p.evaluate(() => LAWS.open("rib", "lw-rib-x-seats")); await p.waitForSelector("#lw-rib-x-seats button", { timeout: 6000 }).catch(() => null); await W(900);
+    for (let k = 0; k < 4; k++) { await p.evaluate(() => [...document.querySelectorAll("#lw-rib-x-seats button")].find(b => /Next/.test(b.textContent)).click()); await W(700); }
+    const c = await p.evaluate(() => { const x = document.querySelector("#lw-rib-x-seats"), v = x.querySelector("svg"), fr = v.getBoundingClientRect(), n = [...document.querySelectorAll(".lw-rib-n")].map(e => e.textContent);
+      return { t: v.textContent.replace(/\s+/g, " "), n, wide: document.scrollingElement.scrollWidth > innerWidth + 1, out: [...v.querySelectorAll("text")].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.left < fr.left - 1 || b.right > fr.right + 1); }).length }; });
+    if (!/Today: 9 \+ 4RIBO's Council page/.test(c.t)) bad("the Council picture's 5th step: " + c.t.slice(0, 80)); if (!c.n.includes("9 + 4") || !c.n.includes("8 + 3")) bad("the RIB Act numbers miss a Council size"); if (c.wide || c.out) bad("the Council picture runs off the side");
+  },
+
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
@@ -5856,7 +5886,7 @@ const FEATURES = {
       for (const w of ["at your home", "to others", "deductible", "usually not"]) if (!txt.includes(w)) out.bad.push(`the glossary no longer says "${w}"`);
       return out; });
     // task 417: the Vermont ski (E) and Tom's son (F) mock questions are parked; their slots hold questions already counted
-    if (all.q !== 15 || all.n !== 25) bad(`home coverage pictures: ${all.q} in Practice and ${all.n} with the mocks, expected 15 and 25 (task 346: the tenant subrogation question has the subrogation picture; task 417: two parked)`);
+    if (all.q !== 14 || all.n !== 23) bad(`home coverage pictures: ${all.q} in Practice and ${all.n} with the mocks, expected 14 and 23 (task 346: the tenant subrogation question has the subrogation picture; task 417: two parked; task 442: two lost-rent questions have none)`);
     all.bad.slice(0, 8).forEach(m => bad(m));
     // the real flow: a wrong pick (Coverage A) on the "unlivable for three months" question (key: Coverage D)
     const open = async () => { await p.evaluate(() => { const q = Q.concat(MQ).find(q => /^A fire makes a family's home unlivable/.test(q.q)); deck = [q]; i = 0; answered = false; render(); });

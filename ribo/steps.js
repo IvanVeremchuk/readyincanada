@@ -267,12 +267,17 @@ function calParse(q){const t=q.q,a=q.o[q.a];
   if((kind==="banking"||kind==="business")&&!wd)return null;
   /* OAP 1 1.7.3 / 1.7.4: a registered-mail notice period starts on the second day after mailing */
   const mail=!kind&&/registered mail/i.test(t)&&/cancel/i.test(t)&&(n===30||n===15);
-  return {kind:"cal",type:"count",n,unit:kind,wd:wd?wd[1]:null,mail,np:npOf(q)}}
+  return {kind:"cal",type:"count",n,unit:kind,wd:wd?wd[1]:null,mail,np:npOf(q),npWhyOther:NPOTHER[typeof qid==="function"?qid(q.q):""]}}
 const WK=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 /* task 360: OAP 1 1.7.3 / 1.7.4. A 1st or 2nd missed payment gets a 1.7.3 notice the client can still pay off; after two such notices in the
    term a 3rd, like any other reason, gets the shorter 1.7.4 notice. NP: the non-payment questions (by id) and the rung each one is about. */
 const NP={vvxqtf:3,"6o0u7x":3,"1ylm3l9":3,"75p010":1,"1b54h5d":3,wf4rlf:3,hf5w1a:1,"8r1mgy":1};
 const npOf=q=>typeof qid==="function"&&q&&q.q?NP[qid(q.q)]||0:0;
+/* task 442: a reason other than a missed payment has no 1st or 2nd rung, so these three get only the 1.7.4 rule: its two notice periods, the
+   question's own one lit. The value is what the question says the reason is, if it says one. */
+const NPOTHER={vvxqtf:"",wf4rlf:"","1b54h5d":", here a material change in risk"};
+const npOther=(why,n,pk=[])=>[{cap:`A reason other than a 1st or 2nd missed payment${why}: 5 days in person, by courier or electronically (if the client agreed), 15 by registered mail (OAP 1 1.7.4)`,
+  html:`<div class="sprow">${[["In person, courier or electronic: 5 days",5],["Registered mail: 15 days",15]].map(([t,k])=>`<div class="spx ${W[k===n?"a":pk.includes(2)?"x":"pot"]}" style="flex:1 1 0;min-width:0"><span style="min-width:0">${t}</span></div>`).join("")}</div>`}];   // one span: the icons added to these words must not become boxes of their own
 // the rung the question is about in the answer colour; the rung of a wrong pick (pk) in the second colour
 // task 409: each step adds its own rung; rungs still to come are not drawn (a dashed box that only changes colour later adds nothing)
 const npRow=(on,up,pk=[])=>`<div class="sprow">${["1st miss","2nd miss","3rd miss"].map((t,k)=>k>up?"":`<div class="spx ${W[k===on-1?"a":pk.includes(k)?"x":"pot"]}" style="flex:1 1 0;min-width:0">${t}</div>`).join("")}</div>`;
@@ -285,7 +290,8 @@ const npPick=o=>/\b(5|15)[- ]days?\b/.test(o)?[2]:/\b(10|30)[- ]days?\b|\bnoon\b
 const npWhy=(q,o)=>{const seg=((q.e.split("Why not the others:")[1]||"").split(/(?=“)/)).find(x=>{const m=x.match(/^“([^”]*)”/);return m&&o.startsWith(m[1].replace(/…$/,""))});return seg?"Your pick: "+seg.trim().replace(/[;.]$/,""):null};
 const npParse=(q,o)=>{const on=npOf(q);return on?{kind:"np",on,pk:o?npPick(o):[]}:null};
 T.np=d=>({title:"1st, 2nd, 3rd missed payment",steps:npSteps(d.on,d.pk||[])});
-T.cal=function(d){const r=calSteps(d);if(r&&d.np){r.steps=npSteps(d.np,d.npPk||[]).concat(r.steps);r.title="1st, 2nd, 3rd missed payment, then the days"}return r};
+T.cal=function(d){const r=calSteps(d);if(r&&d.npWhyOther!=null){r.steps=npOther(d.npWhyOther,d.n,d.npPk||[]).concat(r.steps);r.title="Any other reason: the notice days"}
+  else if(r&&d.np){r.steps=npSteps(d.np,d.npPk||[]).concat(r.steps);r.title="1st, 2nd, 3rd missed payment, then the days"}return r};
 function calSteps(d){
   if(d.type==="quarter"&&window.QUARTERS)return {steps:[{cap:QUARTERS.capOf(d.mo),html:QUARTERS.yearHTML(d.mo)}],answer:`Due ${d.due}`,wire:true};   // task 358
   if(d.type==="quarter"){const inQ=k=>k>=d.qs&&k<=d.qe;return {steps:[

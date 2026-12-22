@@ -13,7 +13,7 @@ const txt=q=>q.q+" "+q.o[q.a];
 // Batch D families: the glossary group (topics.js h), which of its items are boxes (idx), and a regex per box tested on the KEY only.
 const FAMS=[
  {id:"home",h:"Coverages A to H",title:"HOME COVERAGES: A–D your property · E–H others",area:q=>q.d==="hab",idx:[0,1,2,3,4,5,6,7],
-  skip:/vacant|unoccupied|seasonal|secondary|percentage|limit is/i,keys:[/\bCoverage A\b/i,/\bCoverage B\b|\bdetached\b/i,/\bCoverage C\b|personal property|\bcontents\b/i,/\bCoverage D\b|additional living|\bALE\b|fair rental/i,
+  skip:/vacant|unoccupied|seasonal|secondary|percentage|limit is/i,keys:[/\bCoverage A\b/i,/\bCoverage B\b|\bdetached\b/i,/\bCoverage C\b|personal property|\bcontents\b/i,/\bCoverage D\b|additional living|\bALE\b/i,
         /\bCoverage E\b|legal liability|personal liability/i,/\bCoverage F\b|voluntary medical/i,/\bCoverage G\b|voluntary payment/i,/\bCoverage H\b|residence employee/i],cols:2},
  {id:"oap",h:"OAP 1 sections",title:"OAP 1: SECTIONS 3 TO 7",area:q=>q.d==="auto"||q.law==="oap",idx:[0,1,2,3,4],
   skip:/\bfault\b|snowmobile|\bATV\b|off-road|\bboat/i,keys:[/third[- ]party liability|\bSection 3\b|^Liability\b/i,/accident benefits?\b|\bSection 4\b/i,/uninsured automobile|\bSection 5\b/i,/\bDC-?PD\b|direct compensation|\bSection 6\b/i,
