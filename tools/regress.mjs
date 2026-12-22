@@ -5580,6 +5580,36 @@ const FEATURES = {
       return { a: !!a, dl: a && a.download, ok: r && r.ok, w: im.naturalWidth, h: im.naturalHeight, made: OPCFREF.phone.made, sum: OPCFREF.sum(), n }; });
     if (!f.a || !f.dl || !f.ok || f.w !== 1170 || f.h < 3000 || f.n !== 1) bad("the phone picture: " + JSON.stringify(f)); if (f.made !== f.sum) bad(`the phone picture is older than the four groups (${f.made}, now ${f.sum}): run tools/opcf-picture.mjs`);
   },
+  // task 404: each form in the four groups has a card, and the ones compared with FSRA's forms name their source; the lines the forms don't support stay out;
+  // a stolen car is two payments (the car, 7.7; getting around, 7.4.4): the picture is in lesson 3, under the theft answers and in both law sections
+  "OPCF cards: every form has one, with its source; a stolen car is two payments (task 404)": async (p, s, bad) => {
+    await go(p, "#course");
+    const r = await p.evaluate(() => { const out = [], D = document.createElement("div"), rows = OPCFREF.groups().flatMap(g => g.rows), card = n => { D.innerHTML = OPCFREF.card(n) || ""; return D.textContent; };
+      for (const x of rows) if (!card(x.n)) out.push(`no card for ${x.n}`);
+      for (const n of ["2", "16", "17", "27B", "28", "28A", "38", "48"]) if (!/Source: \S/.test(card(n))) out.push(`card ${n} names no source`);
+      for (const [n, re] of [["16", /Comprehensive isn't on the form's list/], ["16", /less than 45 days in a row/], ["28", /Liability and Loss or Damage/], ["38", /whichever is less.*\$1,500 in total \(7\.7\)/], ["48", /\$10,000 per accident.*large award.*died.*\$5,000/]]) if (!re.test(card(n))) out.push(`card ${n} lost ${re}`);
+      if (/rent/i.test(card("27B"))) out.push("card 27B says rent: the form's title doesn't");
+      if (Q.concat(MQ).some(q => /usually keeping comprehensive/i.test(q.e || ""))) out.push("a question says OPCF 16 usually keeps comprehensive");
+      const deck = DECKS.opcf.c.map(c => c[0].replace("OPCF ", "")); for (const n of ["38", "48"]) if (!deck.includes(n)) out.push(`no flashcard for ${n}`);
+      return out; }); r.forEach(bad);
+    // the picture, step by step: every word inside the picture, no two labels on each other
+    const T = '[data-explainer="theft-two-payments"]', has = await p.evaluate(T => { const h = document.querySelector(T); if (!h) return false; for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView(); return !!h.querySelector(".xbox"); }, T);
+    if (!has) return bad("no theft picture in lesson 3");
+    for (let k = 1; k <= 5; k++) { await W(700);
+      const o = await p.evaluate(T => { const v = document.querySelector(T + " svg.xsvg"), b = v.getBoundingClientRect(), t = [...v.querySelectorAll(".xp:not(.off) text")].filter(x => x.textContent.trim()).map(x => [x.textContent, x.getBoundingClientRect()]), out = [];
+        t.forEach(([a, x], i) => { if (x.left < b.left - 1 || x.right > b.right + 1 || x.bottom > b.bottom + 1) out.push(`"${a}" leaves the picture`); t.slice(i + 1).forEach(([c, y]) => { if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 3 && y.top < x.bottom - 3) out.push(`"${a}" on "${c}"`); }); });
+        return { out, n: document.querySelector(T + " .xn").textContent }; }, T);
+      o.out.forEach(x => bad(`step ${k}: ${x}`)); if (o.n !== `Step ${k} of 5`) bad(`want step ${k}, got "${o.n}"`); if (k < 5) await p.click(T + ' [data-x="next"]'); }
+    await go(p, "#practice");
+    for (const [re, want] of [["^A client's car is stolen and not recovered", true], ["^Lena's described car is stolen", true], ["personal belongings stolen from their car", false]]) {
+      const a = await p.evaluate(re => { const q = Q.find(q => new RegExp(re).test(q.q) || q.q.includes(re)); if (!q) return null; deck = [q]; i = 0; answered = false; render(); return q.a; }, re);
+      if (a == null) { bad("no question: " + re); continue; } await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
+      const t = await p.evaluate(() => (document.querySelector("#quiz .fb > .qxpl summary") || {}).textContent || ""); if (/two separate payments/.test(t) !== want) bad(`${re}: the theft picture is ${want ? "missing" : "shown"} ("${t}")`); }
+    // both law sections link the picture
+    await p.evaluate(() => LAWS.open("oap", "lw-oap-7-4-4|lw-oap-7-4|lw-oap-7")); await W(1800);
+    const L = await p.evaluate(() => ["7-4-4", "7-7"].filter(n => { const e = document.getElementById("lw-oap-" + n); return !e || !e.querySelector('[data-open-explainer="theft-two-payments"]'); })); if (L.length) bad("no theft picture link in OAP 1 " + L.join(", "));
+  },
+
   // review of Dec 22, 1: beside Share, ← →, ☆ and Close a phone (and a narrow panel) left the title about 80px, less than most terms
   "Side panel: the whole title shows, beside or above its buttons (review 1)": async (p, s, bad) => {
     // on a desktop the panel is narrower in a smaller window, so both sizes

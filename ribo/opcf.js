@@ -1,19 +1,20 @@
 /* OPCF reference: every endorsement in the exam scope as a card (number, FSRA title, plain name, what it does,
    when you'd sell it, a small picture). Shown in the side panel (side.js), in answer explanations and on flashcards.
    An OPCF (Ontario Policy Change Form) is an endorsement: a change form added to the OAP 1 auto policy.
-   Titles: FSRA "Forms - Auto Insurance" table, read Dec 16, 2026. OPCF 19 and OPCF 39 are not in that table. */
+   Titles: FSRA "Forms - Auto Insurance" table, read Dec 16, 2026. OPCF 19 and OPCF 39 are not in that table.
+   Task 404: 2, 16, 17, 27B, 28, 28A, 38 and 48 compared with excerpts of FSRA's own forms, not the full PDFs (Dec 22, 2026); "src" names where the wording comes from. */
 (function(){
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-// [number, FSRA title (null if not in FSRA's current table), plain name, what it does, when you'd sell it, group, picture]
+// [number, FSRA title (null if not in FSRA's current table), plain name, what it does, when you'd sell it, group, picture, src (optional: where the wording comes from)]
 const D=[
  ["2","Providing Coverage When Named Persons Drive Other Automobiles or Rent or Lease Other Automobiles","Cover a named person in other cars",
-  "Extends the policy to the people it names when they drive, rent or lease other cars.","A policy names specific people (for example, a business wants its owner or key staff covered) when they drive, rent or lease other cars.","who","wheel"],
+  "Gives the people it names Liability, Accident Benefits, Uninsured Automobile and DCPD coverage when they drive other cars. If they rent or lease a car for 30 days or less, it covers their liability for the driver's negligence. Limits on the car's weight and use apply.","A policy names specific people (for example, a business wants its owner or key staff covered) when they drive, rent or lease other cars.","who","wheel","FSRA form OPCF 2 (Sept 2010)"],
  ["5","Permission to Rent or Lease Automobiles and Extending Coverage to the Specified Lessee(s)","Permission to rent or lease the car out",
   "Gives permission to rent or lease the insured car to someone else, and extends coverage to the lessee it names. Without it, renting the car out is excluded.","The owner rents or leases the car to another person.","use","key"],
  ["16","Suspension of Coverage","Pause coverage (car stored)",
-  "Suspends coverage while the car is stored and not driven, usually keeping comprehensive so it's still protected against things like theft or fire.","A client stores a car for months, like a convertible over the winter.","use","pause"],
+  "Suspends coverage while the car is off the road and not driven: Liability, Accident Benefits, Uninsured Automobile, DCPD and Collision. OPCF 17 brings them back. Comprehensive isn't on the form's list, so a client who has it stays covered for things like theft or fire. No refund if the coverage is suspended for less than 45 days in a row.","A client stores a car for months, like a convertible over the winter.","use","pause","FSRA form OPCF 16 (April 1995)"],
  ["17","Reinstatement of Coverage","Turn coverage back on",
-  "Reinstates the coverage that OPCF 16 suspended, so the car can be driven again.","The stored car goes back on the road.","use","play"],
+  "Reinstates the coverage that OPCF 16 suspended, so the car can be driven again.","The stored car goes back on the road.","use","play","FSRA form OPCF 16, which says OPCF 17 ends the suspension"],
  ["19",null,"Old form: limit payment to a stated value",
   "Not in FSRA's current OPCF table (checked Dec 2026). It limited the amount paid for loss or damage to a stated amount, often for older or unusual vehicles.","Not a current form. To set a car's value ahead of time, use OPCF 19A, agreed value.","value","tag"],
  ["19A","Agreed Value of Automobiles","Agreed value",
@@ -25,11 +26,13 @@ const D=[
  ["27","Liability for Damage to Non-Owned Automobile(s) and Other Coverages When Insured Persons Drive, Rent or Lease Other Automobiles","Damage to cars you rent or borrow",
   "Pays for damage to a car you rent or borrow (a car you don't own), because you are responsible to its owner for that damage. Your own policy doesn't cover damage to that car without it.","A client often rents cars on trips, or borrows a friend's car.","use","rental2"],
  ["27B","Business Operations - Liability for Damage to Non-Owned Automobile(s) in Your Care, Custody or Control","Business version of 27",
-  "The business version: liability for damage to non-owned vehicles in the business's care, custody or control, like vehicles it rents for work.","A business rents or uses vehicles it doesn't own.","use","brief"],
+  "The business version: liability for damage to cars the business doesn't own but has in its care, custody or control.","A business has cars it doesn't own in its care, custody or control.","use","brief","the form's title only"],
  ["28","Reducing Coverage for Named Persons","Less coverage for a named driver",
-  "Reduces the coverage when the person it names drives the car.","A household member is a high risk, and the client agrees to reduced coverage when that person drives.","who","person-"],
+  "Lowers the Liability and Loss or Damage coverage while the person it names drives the car. The form lists the limits and deductibles that apply then.","A household member is a high risk, and the client agrees to reduced coverage when that person drives.","who","person-","FSRA form OPCF 28"],
  ["28A","Excluded Driver","Exclude a named driver",
-  "Excludes the named driver. If that person drives the car anyway, the policy gives no coverage, not even for passengers, except the Accident Benefits the law requires (OAP 1, 1.8.2). Explain this clearly and document it.","A high-risk household member must not drive the car, for example to make the policy affordable.","who","personx"],
+  "Excludes the named driver. If that person drives the car anyway, the policy gives no coverage, not even for passengers, except the Accident Benefits the law requires (OAP 1, 1.8.2). It's the same in a temporary substitute or newly acquired car. The client and the excluded driver both sign the form. Explain this clearly and document it.","A high-risk household member must not drive the car, for example to make the policy affordable.","who","personx","FSRA form OPCF 28A (June 2005); OAP 1, 1.3 and 1.8.2"],
+ ["38","Agreed Limit for Automobile Electronic Accessories and Equipment","A higher limit for added electronics",
+  "Sets an agreed limit for each electronic item it lists that was added to the car, such as a stereo. The insurer pays that limit or the item's actual cash value, whichever is less. Added items that aren't listed stay under OAP 1's cap: $1,500 in total (7.7). Factory-installed equipment isn't under that cap.","A client has added electronics worth more than $1,500, such as a sound system.","value","radio","FSRA form OPCF 38 (Jan 2001); OAP 1, 7.7"],
  ["39",null,"Old form: accident waiver",
   "Not in FSRA's current OPCF table (checked Dec 2026). It was the accident waiver form: under the insurer's rules, the client's first at-fault accident didn't raise their premium.","Not a current form. Any accident waiver depends on the insurer's own rules.","prot","star"],
  ["40","Fire Deductible","Fire deductible",
@@ -40,11 +43,13 @@ const D=[
   "For injury or death when the at-fault driver has too little insurance, none, or is never found. It adds to what that driver's policy or Section 5 pays, up to your own 44R limit. It doesn't pay for car damage.","Almost every client: it protects the family against drivers with low limits or no insurance.","prot","shield"],
  ["47R","Optional accident benefits coverage & priority of payment","Optional accident benefits",
   "Adds optional accident benefits on top of the standard ones and deals with which insurer pays first (priority of payment). It's part of the July 1, 2026 changes.","A client who wants more than the standard accident benefits, such as higher limits or extra benefits.","prot","plus"],
+ ["48","Added Coverage to Offset Tort Deductibles","Pays back part of the pain-and-suffering deductible",
+  "Pays an injured person back up to $10,000 per accident of what the law takes off their money for pain and suffering. When someone hurt by an at-fault driver sues, Ontario law takes a set amount off that money: the tort deductible. Nothing is taken off a large award (over an amount set each year) or when the person died. For a family member's own claim, the most this form pays is $5,000.","A client who doesn't want to lose that amount after an injury. If a client asks for it, the insurer must offer it (Reg. 664, s. 5.1).","prot","offset","FSRA form OPCF 48 (Sept 2010); Insurance Act, s. 267.5 (7) to (8.4)"],
  ["49","Agreement Not to Recover for Loss or Damage from an Automobile Collision (for Ontario Automobile Policy OAP 1)","Agreement Not to Recover: no DCPD",
   "Removes DCPD (Direct Compensation, Property Damage). The client then gets no payment for their own car damage under Section 6, even when not at fault.","A client who would rather save the premium than be paid for collision damage to their own car, often on an older car.","prot","nodcpd"]
 ];
 const GROUPS={who:"Who drives",value:"Value of the car",use:"How it's used",prot:"Protection"};
-const BY={};D.forEach(r=>{BY[r[0]]={n:r[0],fsra:r[1],name:r[2],does:r[3],sell:r[4],g:r[5],pic:r[6]}});
+const BY={};D.forEach(r=>{BY[r[0]]={n:r[0],fsra:r[1],name:r[2],does:r[3],sell:r[4],g:r[5],pic:r[6],src:r[7]}});
 
 /* ---------- small pictures: a car with a symbol ---------- */
 const CAR=`<g class="oc-car"><path d="M14 50 L20 36 Q23 30 30 30 L62 30 Q69 30 73 36 L82 50 Q90 51 90 58 L90 62 L8 62 L8 58 Q8 51 14 50Z"/><rect x="26" y="35" width="18" height="12" rx="2" class="oc-win"/><rect x="48" y="35" width="20" height="12" rx="2" class="oc-win"/><circle cx="26" cy="63" r="7" class="oc-tyre"/><circle cx="72" cy="63" r="7" class="oc-tyre"/></g>`;
@@ -71,8 +76,7 @@ const SYM={
  plus:`<rect x="92" y="8" width="30" height="30" rx="6" class="oc-s"/><path d="M107 14V32M98 23H116" class="oc-s"/>`,
  nodcpd:`<circle cx="107" cy="22" r="14" class="oc-s"/>${DOL(107,22)}<path d="M97 12L117 32" class="oc-x"/>`
 };
-/* 38 and 48 have no card (FSRA titles only), but each has a picture */
-const PIC={38:"radio",48:"offset"};D.forEach(r=>{PIC[r[0]]=r[6]});
+const PIC={};D.forEach(r=>{PIC[r[0]]=r[6]});
 const icon=n=>PIC[n]?`<svg class="ocpic ocicon" viewBox="6 4 120 68" aria-hidden="true">${CAR}${SYM[PIC[n]]}</svg>`:"";
 /* task 425: every row of the four groups (lesson 3's card; #night, the side panel and the questions show copies of it) and of the course's
    table gets its form's picture, the one on the form's card, so a row and its card are easy to match */
@@ -126,11 +130,11 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 function card(n){const o=BY[String(n).toUpperCase()];if(!o)return null;
   return `<div class="occ" id="oc-${esc(o.n)}" data-noabbr><div class="ocn"><b>OPCF ${esc(o.n)}</b><span>${esc(o.name)}</span></div>
 <div class="ocbody"><p class="ocdoes">${esc(o.does)}</p><p class="ocsell"><b>When you'd sell it:</b> ${esc(o.sell)}</p>
-<p class="ocfsra">${o.fsra?`FSRA form title: ${esc(o.fsra)}`:"Not in FSRA's current OPCF table (checked Dec 2026)."}</p></div>${pic(o.pic,o.n)}</div>`}
+<p class="ocfsra">${o.fsra?`FSRA form title: ${esc(o.fsra)}`:"Not in FSRA's current OPCF table (checked Dec 2026)."}${o.src?`<br>Source: ${esc(o.src)}.`:""}</p></div>${pic(o.pic,o.n)}</div>`}
 function mini(n){const o=BY[String(n).toUpperCase()];if(!o)return null;
   return `<div class="ocmini" data-noabbr>${pic(o.pic,o.n)}<p><b>OPCF ${esc(o.n)}</b> ${esc(o.name)}: ${esc(o.does.split(". ")[0].replace(/\.$/,""))}.</p><button type="button" data-opcf="${esc(o.n)}">More</button></div>`}
 /* task 410: the list opens with the course's compact "Endorsements in four groups" card (lesson 3, the one the OPCF term shows), so the forms
-   read the same everywhere. A row with a card below (38 and 48 have FSRA titles only, no card) is one target, number and words:
+   read the same everywhere. A row with a card below is one target, number and words:
    a mouse over it, or a first tap, shows that card's title, what it does and when you'd sell it in the site's one hover box (.abtip, with
    side.js's rules for hiding it), under the row, or above it when there is no room; a click, a second tap or Enter opens the card below,
    with "← Back to the four groups" to the same place. */
