@@ -2460,6 +2460,21 @@ const FEATURES = {
       return out; });
     r.forEach(bad);
   },
+  // task 475: the numbers a visitor reads before opening the course are the course's own: the home page's four boxes and the description search engines and link previews show
+  "Public counts: the home page and the page descriptions match the course (task 475)": async (p, s, bad) => {
+    await go(p, "#course");
+    const r = await p.evaluate(async () => { const out = [], D = new DOMParser().parseFromString(await (await fetch("../index.html")).text(), "text/html");
+      const has = { practice: Q.length, mocks: Object.values(RIBO_MOCKS).filter(x => (x.q || []).length === 115).length, lessons: [...document.querySelectorAll("details.lesson>summary")].filter(x => /^\s*\d\. /.test(x.textContent)).length, tracks: TRACKS.length };
+      for (const k in has) { const e = D.querySelector(`[data-n="${k}"]`); if (!e || Number(e.textContent) !== has[k]) out.push(`home page, ${k}: "${e && e.textContent}", the course has ${has[k]}`); }
+      const metas = d => [...d.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]')].map(m => m.content).concat([...d.querySelectorAll('script[type="application/ld+json"]')].map(x => x.textContent));
+      const man = (await (await fetch("manifest.webmanifest")).json()).description;
+      for (const t of metas(D).concat(metas(document), man)) for (const [k, re] of [["practice", /(\d+)(\+?) (?:original )?practice questions/], ["mocks", /(\d+)(\+?) full mock exams/], ["lessons", /(\d+)(\+?) lessons/], ["tracks", /(\d+)(\+?) audio tracks/]]) {
+        const m = t.match(re); if (m && (m[2] ? !(+m[1] <= has[k] && has[k] < +m[1] + 50) : +m[1] !== has[k])) out.push(`a description says "${m[0]}", the course has ${has[k]}`); }
+      return out; }); r.forEach(bad);
+    const L = await p.evaluate(() => document.body.textContent); if (/in person or virtual/i.test(L)) bad("the course still offers a virtual exam, which RIBO ends on January 1, 2027");
+    await p.evaluate(() => EXAMDAY.open()); await W(300);
+    if (!/In person only from January 1, 2027/.test(await p.evaluate(() => document.querySelector("dialog.xday").innerText))) bad("the Exam day card doesn't say the exam is in person only");
+  },
   "Exam day card from Today and the mock start; the behind-pace line": async (p, s, bad) => {
     // task 90: the card opens from Today and from "Before you start"; more than 10 questions behind, the pace line says so without blocking anything
     await go(p, "#plan");

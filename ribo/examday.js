@@ -4,7 +4,8 @@
    and the Level 1 exam page. Lines marked "our advice" are study advice, not RIBO rules. */
 (()=>{
 const RULES="https://www.ribo.com/getting-a-license/individual-licenses/new-applicants/examinations/",
-  PAGE="https://www.ribo.com/getting-a-license/individual-licenses/new-applicants/examinations/level-1-entry-level-broker-exam/";
+  PAGE="https://www.ribo.com/getting-a-license/individual-licenses/new-applicants/examinations/level-1-entry-level-broker-exam/",
+  INPERSON="https://www.ribo.com/getting-a-license/individual-licenses/new-applicants/examinations/discontinuation-of-ribos-online-exams/";
 const css=document.createElement("style");css.textContent=`
 dialog.xday{width:min(600px,calc(100vw - 20px));max-height:calc(100dvh - 24px);box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:0;background:var(--paper);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.3)}
 dialog.xday::backdrop{background:rgba(0,0,0,.35)}
@@ -51,6 +52,7 @@ function build(){dlg=document.createElement("dialog");dlg.className="xday";dlg.s
   <p><a href="#finalplan" data-finalplan>Your last 3 days: a plan</a> for 2 days before, the day before and exam morning.</p>
   <h3>Before you go</h3>
   <ul>
+    <li><b>In person only from January 1, 2027.</b> No more online exams; you book through the Insurance Institute or IBAO. (<a href="${INPERSON}" target="_blank" rel="noopener">RIBO's page</a>, read December 22, 2026)</li>
     <li><b>Arrive at least 30 minutes before the start.</b>${C("Rule 3.1")} Less than 30 minutes late: you can write, with no extra time. 30 minutes or more late: you may not write.${C("Rule 3.2")}</li>
     <li><b>Bring original, valid government photo ID</b> (passport, Canadian driver's licence, Canadian health card or PR card). No photocopies or digital copies.${C("Rule 1.2")} Your name and date of birth must match your exam registration exactly.${C("Rule 1.3")}</li>
     <li><b>Water only</b>, in a clear container with no labels or markings. No food.${C("Rules 2.11, 2.12")}</li>
