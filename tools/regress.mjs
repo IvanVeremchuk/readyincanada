@@ -2455,6 +2455,21 @@ const FEATURES = {
     else if (!pr.btn) bad(`no Calculator button on "${pr.q}…"`);
   },
 
+  // task 532: with the bar on a computer, the Tab key could stop on a link behind it; and a section's box, opened by the key, was shut again by the page's own
+  // scroll to that link
+  "Practice: the Tab key never stops behind the Next bar, and a section's box stays open (task 532)": async (p, s, bad) => {
+    if (isPhone(s)) return; await go(p, "#practice"); let n = 0, cites = 0;
+    for (const re of ["RIB Act,? s\\. ?8 \\(3\\)", "Reg\\. 991", "SABS,? s\\."]) {
+      await p.evaluate(re => { const q = Q.find(q => new RegExp(re).test(q.e) && q.e.length > 250); topic = "all"; deck = [q, Q[1]]; i = 0; answered = false; render(); document.querySelector(`#quiz .opt[data-oi="${q.a}"]`).click(); scrollTo(0, 0); const o = document.querySelector("#quiz .fb .explain"); o.tabIndex = -1; o.focus({ preventScroll: true }); }, re); await W(700);
+      for (let k = 0; k < 40; k++) { await p.keyboard.press("Tab"); await W(250);
+        const r = await p.evaluate(() => { const e = document.activeElement, f = document.querySelector("#quiz .fb"), bar = f && f.querySelector(".nextrow"); if (!f || !f.contains(e) || bar.contains(e)) return null; const b = e.getBoundingClientRect(), c = bar.getBoundingClientRect(); return { cov: Math.round(b.bottom - c.top), t: (e.textContent || e.getAttribute("aria-label") || "").trim().slice(0, 30), cite: e.matches("a.cite"), box: !!document.querySelector(".citepop:not([hidden])") }; });
+        if (!r) break; n++; if (r.cov > 1) bad(`"${r.t}" stops ${r.cov}px behind the bar`); if (r.cite) { cites++; if (!r.box) bad(`the box of ${r.t} shuts by itself`); } } }
+    if (n < 15 || cites < 5) bad(`only ${n} stops and ${cites} section links tried`);
+    // far below the screen: the page scrolls to the link, the box stays with it
+    for (let k = 0; k < 6; k++) { const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), f = document.querySelector("#quiz .fb"), a = document.createElement("a"), g = document.createElement("div"); g.style.height = "1500px"; a.className = "cite"; a.href = "#"; a.dataset.law = "sabs"; a.dataset.sec = "13 (3)"; a.textContent = "s. 13 (3)"; f.prepend(g); g.after(a); scrollTo({ top: 0, behavior: "instant" }); await W(500); a.focus(); await W(300);
+        const b = document.querySelector(".citepop:not([hidden])"), x = a.getBoundingClientRect(), y = b && b.getBoundingClientRect(), o = { box: !!b, near: b ? Math.round(Math.min(Math.abs(y.top - x.bottom), Math.abs(x.top - y.bottom))) : -1 }; scrollBy({ top: -200, behavior: "instant" }); await W(500); scrollBy({ top: 60, behavior: "instant" }); await W(150); o.later = !!document.querySelector(".citepop:not([hidden])"); a.remove(); g.remove(); return o; });
+      if (!r.box || r.near > 12) bad("a link below the screen, reached with the key: " + JSON.stringify(r)); if (r.later) bad("the box no longer goes away when the student scrolls"); }
+  },
   // task 532, rows 3 and 5: the button was 17 px tall; the keys and the word card appeared at once while the page jumped. Both now come up from the bottom edge
   // (a card above its word comes down from the top edge) in the same 0.2 s, and the page glides with the keys. With "reduce motion" nothing moves.
   "Calculator and word card: a full-size target, one slide from their own edge (task 532)": async (p, s, bad) => {

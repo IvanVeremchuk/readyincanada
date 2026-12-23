@@ -129,7 +129,7 @@ function toLaws(L,sec){const c=find(L,sec),parts=String(sec).replace(/^section\s
   const l=document.createElement("a");l.href="#laws";l.dataset.openLaw=L;l.dataset.at=at;l.dataset.sec=sec;l.hidden=true;document.body.appendChild(l);l.click();l.remove()}
 document.addEventListener("mouseover",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches)show(a)});
 document.addEventListener("mouseout",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches)hideT=setTimeout(hide,250)});
-document.addEventListener("focusin",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a)show(a)});
+let focT=0;document.addEventListener("focusin",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a){focT=performance.now();show(a)}});
 document.addEventListener("click",e=>{const a=e.target.closest("a.cite");
   if(!a){if(pop&&!pop.hidden&&!e.target.closest(".citepop"))hide();return}
   e.preventDefault();if(fine.matches||popFor===a||a.closest("#v-night td,#v-last td"))open(a);else show(a)},true);   // a section number in a night table opens with one tap (task 401)
@@ -140,7 +140,9 @@ document.addEventListener("pointerup",e=>{const a=cIn(e);if(!a||a!==downC)return
 document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||!fine.matches)return;const a=cIn(e);if(a){clearTimeout(hideT);show(a)}},true);
 document.addEventListener("pointerout",e=>{if(e.pointerType!=="mouse"||!fine.matches)return;if(cIn(e))hideT=setTimeout(hide,250)},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")hide()});
-addEventListener("scroll",()=>{if(pop&&!pop.hidden&&!fine.matches)return;hide()},{passive:true,capture:true});
+addEventListener("scroll",()=>{if(pop&&!pop.hidden&&!fine.matches)return;
+  if(popFor&&popFor===document.activeElement&&performance.now()-focT<400){show(popFor);return}   // task 532: the page went to the link the Tab key reached: its box goes with it
+  hide()},{passive:true,capture:true});
 
 /* ---------- Term panel: "See it in OAP 1" ---------- */
 function termButton(){const side=document.querySelector("#side");if(!side||side.hidden)return;
