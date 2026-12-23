@@ -2498,7 +2498,8 @@ const FEATURES = {
   "Retake wait with both dates; Insurance Act cites are links with their condition (tasks 459, 475)": async (p, s, bad) => {
     await go(p, "#plan");
     const t = await p.evaluate(() => { const r = [...document.querySelectorAll("#v-plan td")].find(x => x.textContent === "Retakes"); return r ? r.nextElementSibling.textContent : ""; });
-    if (!/8 months until December 31, 2026, 3 months from January 1, 2027/.test(t)) bad("the Retakes line: " + t);
+    // task 491: RIBO's own pages disagree about December, and the line says so
+    if (!/From January 1, 2027:.*three months/.test(t) || !/Until December 31, 2026, RIBO's .*pages disagree.*eight months.*already say three/.test(t) || !/ask your exam provider which wait applies/.test(t) || !/without that wait/.test(t)) bad("the Retakes line: " + t);
     await go(p, "#practice"); await p.evaluate(() => CITES.load());
     for (const [id, want, say] of [["1thr1jm", ["148, condition 1"], /Condition 1: misrepresentation/], ["1owhded", ["148, conditions 6 and 9"], /Condition 6.*Condition 9/s], ["1gho9ya", ["128", "148, condition 11"], /umpire/]]) {
       await p.evaluate(id => { const q = Q.concat(MQ).find(z => z.id === id); topic = "mockredo"; redoDeck = [q]; start(); document.querySelector(`#quiz .opt[data-oi="${q.tw.o}"]`).click(); }, id); await W(500);
@@ -4340,6 +4341,18 @@ const FEATURES = {
     b = await back(); if (b.i !== 0 || b.mine || b.wrong || !NOTE.test(b.t) || !b.t.includes("Your answer was “An old wording”") || b.right !== 1) bad("the first answer, reworded: " + JSON.stringify(b).slice(0, 300));
     const end = await p.evaluate(() => { const v = store.get("ribo-round-run", {}); i = deck.length; render(); const m = [...document.querySelectorAll("#quiz .rmlist .miss")]; return { said: v.said && v.said[v.ids[0]], l: m.map(e => [e.querySelector("summary .yours").textContent, !!e.querySelector(".swas")]) }; });
     if (end.said !== "An old wording") bad("looking back overwrote the kept words: " + end.said); if (end.l.length !== 2 || end.l[0][0] !== "Your answer: An old wording" || !end.l[0][1] || end.l[1][1]) bad("the round's end list: " + JSON.stringify(end.l));
+  },
+  // task 491: the site told students they had to move an exam 15 days ahead or pay $75. RIBO: free up to 48 hours before, then $100 (Rules 1.8, 1.9)
+  "Exam facts: free change up to 48 hours before, in person only, on December 31 and January 1 (task 491)": async (p, s, bad) => {
+    for (const day of ["2026-12-31T12:00:00-05:00", "2027-01-01T12:00:00-05:00"]) { const at = day.slice(0, 10), no = x => bad(at + ": " + x); await p.clock.setFixedTime(new Date(day)); await go(p, "#plan");
+      await p.locator("#examDate").evaluate(e => { e.value = "2027-02-10"; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }); await W(400);
+      const r = await p.evaluate(() => ({ now: new Date().toDateString(), road: [...document.querySelectorAll("#road li")].map(l => l.textContent), card: Object.values(DECKS).flatMap(d => d.c || []).filter(c => /^Free exam transfer/.test(c[0])).map(c => c[1]), all: document.body.textContent.replace(/\s+/g, " "),
+        links: [...document.querySelectorAll("a[href]")].map(a => a.getAttribute("href")).filter(h => /Exam-2026|RIBO-Exam-Rules-1\.pdf/.test(h)), wide: document.scrollingElement.scrollWidth > innerWidth + 1 }));
+      if (!/Dec 31 2026|Jan 01 2027/.test(r.now)) no("the clock is " + r.now); const k = r.road.findIndex(x => /Last safe day to change the exam free/.test(x));
+      if (k < 0 || !/Feb 7Last/.test(r.road[k]) || !/48 hours before.*1\.8.*\$100.*1\.9/.test(r.road[k]) || !/Mock every/.test(r.road[k - 1]) || !/Light review/.test(r.road[k + 1])) no("the plan line: " + JSON.stringify(r.road));
+      if (r.card.length !== 1 || !/48 hours.*\$100.*whole fee.*1\.8 to 1\.10/.test(r.card[0])) no("the flashcard: " + r.card); if (r.links.length) no("an old link: " + r.links); if (r.wide) no("sideways scroll");
+      if (/more than 15 days before|After this, \$75|it isn't in the sources this course checked/.test(r.all)) no("an old line is still there"); for (const x of ["there are no online exams", "the fee stays the same", "exam rules December 22, 2026", "updated rules take effect in January 2027"]) if (!r.all.includes(x)) no("missing: " + x);
+      await p.evaluate(() => { location.hash = "#examday"; }); await W(500); const c = await p.evaluate(() => (document.querySelector("dialog.xday[open]") || {}).innerText || ""); if (!/free up to 48 hours before/.test(c) || !/\$100/.test(c) || !/There are no online exams from that date on/.test(c) || !/updated exam rules take effect in January 2027/.test(c)) no("the Exam day card: " + c.slice(0, 200)); }
   },
   "Search on Practice: on a phone too, never in a running mock, and the round waits (task 489)": async (p, s, bad) => {
     await go(p, "#practice"); const vis = () => p.evaluate(() => { const b = document.getElementById("q"), r = b.getBoundingClientRect(); return r.width > 200 && r.height >= 40 && document.scrollingElement.scrollWidth <= innerWidth + 1; });
