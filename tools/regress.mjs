@@ -6812,7 +6812,7 @@ const FEATURES = {
       ["up71go", /Never identified, so Section 5 pays nothing for the car \(OAP 1 s\. 5\.2\.3, note\)/, null],
       ["1dl67rx", /driving it under the influence of intoxicating substances \(OAP 1 s\. 7\.2\.2\)/, null],
       ["1azyems", /any similar offence under any law in Canada or the United States \(OAP 1 s\. 7\.2\.2\)/, null],
-      ["3wy1pt", /A paid ticket still counts: paying it is a guilty plea and a conviction \(Provincial Offences Act s\. 8 \(2\)\), and convictions show on the driver's abstract \(the official driving record\) insurers check\./, null]];
+      ["3wy1pt", /A paid ticket still counts: paying it is a guilty plea and a conviction \(Provincial Offences Act s\. 8 \(2\)\), and convictions show on the driver's abstract \(the official driving record\), which insurers check\./, null]];
     const got = {};
     for (const [id, re, pic] of CASES) { const r = await ask(id, "wrong"); if (!r) continue; got[id] = r;
       if (!re.test(r.main)) bad(`${id}: the explanation lacks its new line: "${r.main.slice(0, 110)}"` + (r.main ? "" : ` (side panel: "${r.side}")`));
