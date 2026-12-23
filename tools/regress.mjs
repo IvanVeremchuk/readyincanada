@@ -2929,6 +2929,18 @@ const FEATURES = {
     if (all.odd.length) bad(`Details that are not right under a caption, or no longer than it: ${all.odd.slice(0, 6).join(", ")}`);
   },
 
+  // task 532, row 1: each question was centred on the screen, so the › arrow stood in another place after 52 of 59 taps on a phone. Every question starts
+  // right under the timer bar now, and the bar and its arrows never move
+  "Mocks: the arrows stay in one place from question to question (task 532)": async (p, s, bad) => {
+    await go(p, "#practice"); await p.evaluate(() => { setMode("mock"); mockStart("exam2"); }); await W(500);
+    const at = () => p.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), a = R("#mNextT"), h = R("#mockUI .mockhead"), c = R("#mockUI .qcard"); return { x: Math.round(a.left), y: Math.round(a.top), gap: Math.round(c.top - h.bottom), under: Math.round(h.top - document.querySelector("nav.tabs").getBoundingClientRect().bottom), cur: mock.cur }; });
+    const a0 = await at(), moved = [], gaps = []; const b = await p.locator("#mNextT").boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    // the finger (or the mouse) stays where it is and taps 40 times; half of the questions are answered on the way
+    for (let k = 0; k < 40; k++) { if (k % 2) { await tap(p, s, "#mockUI .opts .opt"); await W(40); } if (isPhone(s)) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await W(120); const q = await at(); if (q.cur !== k + 1) { bad(`tap ${k + 1} in the same place did not go on (question ${q.cur + 1})`); break; } if (Math.abs(q.x - a0.x) > 1 || Math.abs(q.y - a0.y) > 1) moved.push(q.cur + 1); if (q.gap < 4 || q.gap > 16 || Math.abs(q.under) > 8) gaps.push(q.cur + 1 + ": " + q.gap + "/" + q.under); }
+    if (moved.length) bad(`the arrow moves on ${moved.length} of 40 questions: ${moved.slice(0, 10).join(", ")}`); if (gaps.length) bad(`the question is not right under the timer bar on ${gaps.length}: ${gaps.slice(0, 5).join(", ")}`);
+    await p.evaluate(() => { document.querySelectorAll("#mockUI .navgrid button")[90].click(); }); await W(200); const g = await at(); if (g.cur !== 90 || g.y !== a0.y || g.gap < 4 || g.gap > 16) bad("a jump from the number grid: " + JSON.stringify(g));
+    await p.evaluate(() => { mockLeave(); setMode("practice"); });
+  },
   // task 532: "Finish" on the last question used to throw the page 806 px down to a confirm under the numbers. Now it lands where the unanswered ones are named,
   // the confirm next to that line and the number grid right below, all under the timer bar.
   "Mocks: Finish lands on the unanswered numbers, the confirm beside them (task 532)": async (p, s, bad) => {

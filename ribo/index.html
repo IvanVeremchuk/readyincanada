@@ -2516,14 +2516,12 @@ function mockRender(){
   $("#mLeave").onclick=()=>{if(arming)mockLeave();else{leaveArm=true;mockRender();$("#mLeave").focus()}};
   $("#mBook").onclick=e=>{const b=e.currentTarget;if(window.SOURCE&&SOURCE.book)SOURCE.book(b);else if(window.SIDE)SIDE.source(null,b)};
 }
-/* after start, Resume, Next, Previous or a grid jump (never an answer tap): put the question's top 8 px under the sticky timer
-   when it is hidden under it, or when it sits lower and the card runs off the screen. Also shut a Term, OPCFs or Big picture panel. */
+/* after start, Resume, Next, Previous or a grid jump (never an answer tap): the question's top always 8 px under the timer bar, so the bar and its
+   arrows stay in one place from question to question (task 532; it takes the place of task 215's centring in the mocks). Also shut a Term, OPCFs or Big picture panel. */
 function mockToCard(){const c=$("#mockUI .qcard"),h=$("#mockUI .mockhead");if(!c||!h)return;
   const open=document.querySelector('#side:not([hidden]) [data-stab][aria-selected="true"]');if(open&&open.dataset.stab!=="src"&&window.SIDE)SIDE.close();
   const want=(parseFloat(getComputedStyle(h).top)||0)+h.offsetHeight+8,r=c.getBoundingClientRect();
-  const avail=innerHeight-want;   // task 215: centre the question in the space under the sticky header when it fits
-  if(r.height<avail-16){const to=want+(avail-r.height)/2;if(Math.abs(r.top-to)>2)scrollTo({top:scrollY+r.top-to});return}
-  if(r.top<want-2||(r.top>want+2&&r.bottom>innerHeight))scrollTo({top:scrollY+r.top-want})}
+  if(Math.abs(r.top-want)>2)scrollTo({top:scrollY+r.top-want})}
 /* leave a mock: nothing is scored, recorded or kept */
 function mockLeave(){clearInterval(tickId);mock=null;store.set(MOCKSAVE.KEY,null);document.body.classList.remove("inmock");mockBanner();mockIntro();mockTop()}
 /* where an even pace puts you now: 180 minutes for 115 questions (the same rate in a shorter mock) */
