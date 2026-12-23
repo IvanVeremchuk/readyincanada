@@ -3016,6 +3016,49 @@ const FEATURES = {
     await p.evaluate(() => { setMode("mock"); mockStart("gaps"); location.hash = "#course"; }); await W(400); await p.evaluate(() => { SIDE.opcf(); mock.end = Date.now() - 10; }); await W(1500); if (await p.evaluate(() => document.getElementById("side").hidden)) bad("the time running out shuts the panel on another tab");
     await p.evaluate(() => { SIDE.close(); mock = null; store.set(MOCKSAVE.KEY, null); setMode("practice"); });
   },
+  // task 550: "Share" joins the tab bar after the page has measured it. On a 360 px phone it made a third row, so the bar covered the mock's clock and
+  // "Exam book". share.js is held back here: on a fast machine it often arrives in time and hides the fault
+  "Tab bar: the mock's clock and Exam book stay clear of it, however late Share arrives (task 550)": async (p, s, bad) => {
+    const late = async r => { await W(1500); await r.continue().catch(() => {}); }; await p.route("**/share.js*", late);
+    try { for (const [w, h] of isPhone(s) ? [[320, 640], [360, 780], [390, 844]] : [[1440, 900]]) { await p.setViewportSize({ width: w, height: h }); await go(p, "#practice"); await p.reload(); await settle(p, 8000, () => !!document.querySelector("nav.tabs .sharebtn")); await W(300);
+      const st = () => p.evaluate(() => { const n = document.querySelector("nav.tabs"), R = e => e.getBoundingClientRect(), hit = e => { const r = R(e); return [r.top + 3, r.top + r.height / 2].every(y => { const x = document.elementFromPoint(r.left + r.width / 2, y); return !!x && !!x.closest(".mockhead"); }); };
+        return { navh: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh")), nav: n.offsetHeight, rows: [...n.children].map(R).reduce((a, r) => r.top > a.b - 10 ? { n: a.n + 1, b: r.bottom } : a, { n: 0, b: -1e9 }).n, gap: Math.round(R(document.querySelector("#mockUI .mockhead")).top - R(n).bottom), clock: hit(document.getElementById("mTimer")), book: hit(document.getElementById("mBook")), over: document.documentElement.scrollWidth - innerWidth }; });
+      await p.evaluate(() => { if (mock) mockLeave(); setMode("mock"); mockStart("exam1"); mock.cur = 5; mockRender(); mockToCard(); }); await W(300);
+      const ok = (r, what) => { if (Math.abs(r.navh - r.nav) > 1 || r.gap < -1 || !r.clock || !r.book || r.over > 1) bad(`${w} px${what}: ${JSON.stringify(r)}`); }; let r = await st(); ok(r, ""); if (w >= 360 && r.rows > (w < 640 ? 2 : 1)) bad(`${w} px: the tabs take ${r.rows} rows`);
+      // the bar grows for any other reason, such as larger text: the page follows, without a resize
+      await p.addStyleTag({ content: "nav.tabs a{padding-bottom:26px!important}" }); await W(300); const g = await st(); if (g.nav <= r.nav) bad("the test did not make the bar taller"); await p.evaluate(() => mockToCard()); await W(200); ok(await st(), ", after the bar grew");
+      await p.evaluate(() => { mockLeave(); setMode("practice"); }); } }
+    finally { await p.unroute("**/share.js*", late); }
+  },
+  // task 550: the page slides to the confirm, and it could stop with the confirm under the finger that had just pressed "Finish": a second press finished the mock
+  "Mocks: the confirm never lands under the spot just pressed (task 550)": async (p, s, bad) => {
+    for (const [w, h] of isPhone(s) ? [[360, 780], [390, 844]] : [[1280, 800], [1440, 900]]) { await p.setViewportSize({ width: w, height: h }); await go(p, "#practice"); let tried = 0, near = 0;
+      const last = () => p.evaluate(() => { if (mock) mockLeave(); setMode("mock"); mockStart("exam1"); const n = mock.ans.length; mock.ans = mock.ans.map((_, k) => k < n - 2 ? 0 : null); mock.cur = n - 1; saveMock(); mockRender(); mockToCard(); });
+      const box = () => p.evaluate(() => { const r = document.getElementById("mFinish").getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
+      await last(); await p.evaluate(() => document.getElementById("mNext").click()); await W(600); const c = await box(), cy = (c.t + c.b) / 2;   // where the confirm comes to rest by itself
+      for (const sel of ["#mNext", "#mFinish"]) for (const dy of [-24, 0, 24]) for (const fx of [.04, .5, .96]) { await last(); await W(60);
+        const a = await p.evaluate(([sel, y, fx]) => { const e = document.querySelector(sel); let r = e.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + r.height / 2 - y, behavior: "instant" }); r = e.getBoundingClientRect(); const x = r.left + r.width * fx, y2 = r.top + r.height / 2, t = document.elementFromPoint(x, y2); return { x, y: y2, on: !!t && !!t.closest(sel) }; }, [sel, cy + dy, fx]);
+        if (!a.on) continue; tried++; if (a.x > c.l && a.x < c.r && a.y > c.t && a.y < c.b) near++;
+        const press = () => isPhone(s) ? p.touchscreen.tap(a.x, a.y) : p.mouse.click(a.x, a.y); await press(); await W(600);
+        const r = await p.evaluate(() => { const v = e => { const r = e.getBoundingClientRect(), y = r.top + r.height / 2, t = document.elementFromPoint(r.left + 20, y); return r.top >= 0 && r.bottom <= innerHeight && !!t && (t === e || e.contains(t)); }; return mock && mock.armed ? { conf: v(document.getElementById("mFinish")), line: v(document.querySelector("#mockUI .mleft")), foc: document.activeElement.id } : null; });
+        const where = `${w} px, ${sel} at ${Math.round(a.x)},${Math.round(a.y)}`; if (!r || !r.conf || !r.line || r.foc !== "mFinish") bad(`${where}: ${JSON.stringify(r)}`); else { await press(); await W(200); if (!(await p.evaluate(() => !!mock && !mock.done))) bad(`${where}: a second press on the same spot finished the mock`); } }
+      if (tried < 6 || !near) bad(`${w} px: only ${tried} presses tried, ${near} of them where the confirm comes to rest`);
+      // it still works: the confirm itself, pressed where it stands
+      await last(); await tap(p, s, "#mNext"); await W(700); await tap(p, s, "#mFinish"); await W(500); if (await p.evaluate(() => !!mock && !mock.done)) bad(`${w} px: the confirm does not finish the mock`); }
+    await p.evaluate(() => { mock = null; store.set(MOCKSAVE.KEY, null); setMode("practice"); });
+  },
+  // task 550: exam book opened in the mock, another tab, the time runs out there: back on Practice the book still covered the result
+  "Mocks: a result that came while on another tab is not covered by the exam book (task 550)": async (p, s, bad) => {
+    const start = async () => { await go(p, "#practice"); await p.evaluate(() => { if (mock) mockLeave(); setMode("mock"); mockStart("gaps"); mock.ans = mock.ans.map(() => 0); saveMock(); mockRender(); }); await W(300); await tap(p, s, "#mBook"); await settle(p, 3000, () => document.querySelector("#side .srcpages canvas, #side .srcpages img")); };
+    const st = () => p.evaluate(() => { const u = document.querySelector("#mockUI .qcard").getBoundingClientRect(), t = document.elementFromPoint(innerWidth / 2, Math.max(u.top + 20, 130)); return { shut: document.getElementById("side").hidden, on: !!mock && !mock.done, hit: !!t && !t.closest("#side") }; });
+    await start(); if (await p.evaluate(() => document.getElementById("side").hidden)) return bad("the exam book did not open");
+    await p.evaluate(() => { location.hash = "#course"; }); await W(400); await p.evaluate(() => { mock.end = Date.now() - 10; }); await W(1500); let r = await st(); if (r.on) bad("the time did not run out"); if (r.shut) bad("the book shuts while he reads it on another tab");
+    await p.evaluate(() => { location.hash = "#practice"; }); await W(600); r = await st(); if (!r.shut || !r.hit) bad("back on Practice: " + JSON.stringify(r));
+    // only that once: a book opened beside the result stays through a change of tab, as everywhere
+    await p.evaluate(() => SIDE.source()); await W(400); await p.evaluate(() => { location.hash = "#course"; }); await W(300); await p.evaluate(() => { location.hash = "#practice"; }); await W(400); if ((await st()).shut) bad("a book opened beside the result shuts too");
+    // a mock still running keeps its book
+    await p.evaluate(() => SIDE.close()); await start(); await p.evaluate(() => { SIDE.close(); mockLeave(); mock = null; store.set(MOCKSAVE.KEY, null); setMode("practice"); });
+  },
   // task 532: "Finish" on the last question used to throw the page 806 px down to a confirm under the numbers. Now it lands where the unanswered ones are named,
   // the confirm next to that line and the number grid right below, all under the timer bar.
   "Mocks: Finish lands on the unanswered numbers, the confirm beside them (task 532)": async (p, s, bad) => {

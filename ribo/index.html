@@ -517,6 +517,7 @@ code,.mono{font-family:var(--mono);font-size:.88em}
 nav.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:28px 0 20px;border-bottom:1px solid var(--line)}
 nav.tabs a{padding:10px 8px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
 nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
+@media (max-width:374px){nav.tabs{gap:2px} nav.tabs a{padding-left:7px;padding-right:7px} nav.tabs .sharebtn{margin-left:0;padding:0 10px}}   /* task 550: two rows on a 360 px phone, not a third one for Share */
 nav.tabs a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 section.view{display:flex;flex-direction:column;gap:18px}
 .note{background:var(--warn-soft);color:var(--ink);border-radius:8px;padding:12px 14px;font-size:15.5px}
@@ -2063,6 +2064,7 @@ const unseen=q=>!stats[q.id];
 /* tabs */
 const views=["plan","course","map","cards","practice","listen","progress","laws","sources","night","last","book"];
 let lastView=null;
+let resultAway=false;   // task 550: a mock ended by its time while another tab was open: its result is shown uncovered on the way back
 function route(){const h=location.hash.replace("#","");const v=views.includes(h)?h:"plan";
   if(lastView&&lastView!==v)window.scrollTo(0,0);lastView=v;document.body.dataset.tab=v;
   views.forEach(n=>{$("#v-"+n).hidden=n!==v});
@@ -2073,6 +2075,7 @@ function route(){const h=location.hash.replace("#","");const v=views.includes(h)
   if(v==="plan"&&typeof renderReadiness==="function"){renderReadiness();renderRoad();renderToday()}
   if(v==="listen"&&typeof renderTracks==="function")renderTracks();
   if(v==="practice"&&typeof buildFilters==="function"&&Q[0].id)buildFilters();
+  if(v==="practice"&&resultAway){resultAway=false;if(window.SIDE)SIDE.close()}
 }
 addEventListener("hashchange",route);
 
@@ -2524,7 +2527,13 @@ function mockRender(){
   $("#mBook").onclick=e=>{const b=e.currentTarget;if(window.SOURCE&&SOURCE.book)SOURCE.book(b);else if(window.SIDE)SIDE.source(null,b)};
 }
 /* the confirm: the unanswered numbers right under the timer bar, the button beside them ready for Enter */
-let armedAt=0;function mockLand(){const h=$("#mockUI .mockhead"),l=$("#mockUI .mleft");if(!h||!l)return;$("#mFinish").focus({preventScroll:true});glide(l.getBoundingClientRect().top-(parseFloat(getComputedStyle(h).top)||0)-h.offsetHeight-8)}
+let armedAt=0;function mockLand(){const h=$("#mockUI .mockhead"),l=$("#mockUI .mleft"),f=$("#mFinish");if(!h||!l)return;f.focus({preventScroll:true});
+  const r=f.getBoundingClientRect(),room=document.documentElement.scrollHeight-innerHeight-scrollY;let d=Math.max(-scrollY,Math.min(room,l.getBoundingClientRect().top-(parseFloat(getComputedStyle(h).top)||0)-h.offsetHeight-8));
+  // task 550: never under the spot just pressed, or a second press would finish the mock: the page stops a little sooner, the confirm just below the finger
+  if(pressAt&&pressAt.x>r.left-12&&pressAt.x<r.right+12&&pressAt.y>r.top-d-12&&pressAt.y<r.bottom-d+12)d=r.top-pressAt.y-14;
+  glide(d)}
+/* where the last press was; none after a key */
+let pressAt=null;document.addEventListener("click",e=>{if(e.isTrusted)pressAt=e.detail?{x:e.clientX,y:e.clientY}:null},true);document.addEventListener("keydown",()=>{pressAt=null},true);
 /* after start, Resume, Next, Previous or a grid jump (never an answer tap): the question's top always 8 px under the timer bar, so the bar and its
    arrows stay in one place from question to question (task 532; it takes the place of task 215's centring in the mocks). Also shut a Term, OPCFs or Big picture panel. */
 function mockToCard(){const c=$("#mockUI .qcard"),h=$("#mockUI .mockhead");if(!c||!h)return;
@@ -2532,8 +2541,8 @@ function mockToCard(){const c=$("#mockUI .qcard"),h=$("#mockUI .mockhead");if(!c
   const want=(parseFloat(getComputedStyle(h).top)||0)+h.offsetHeight+8,r=c.getBoundingClientRect();
   if(Math.abs(r.top-want)>2)scrollTo({top:scrollY+r.top-want})}
 /* leave a mock: nothing is scored, recorded or kept */
-/* the exam book goes when its mock ends; a panel open on another tab is the student's own and stays */
-function mockShut(){if(window.SIDE&&window.examOn&&examOn())SIDE.close()}
+/* the exam book goes when its mock ends; a panel open on another tab stays while the student reads there, and goes when they come back to the result */
+function mockShut(){if(window.SIDE&&window.examOn&&examOn())SIDE.close();resultAway=document.body.dataset.tab!=="practice"}
 function mockLeave(){mockShut();clearInterval(tickId);mock=null;store.set(MOCKSAVE.KEY,null);document.body.classList.remove("inmock");mockBanner();mockIntro();mockTop()}
 /* where an even pace puts you now: 180 minutes for 115 questions (the same rate in a shorter mock) */
 function mockPaceN(){const ms=mock.ms||MOCK_MS,n=mock.qs.length,gone=Math.max(0,ms-(mock.end-Date.now()));return Math.min(n,Math.floor(gone/(ms/n))+1)}
@@ -3138,6 +3147,7 @@ $("#fGot").onclick=()=>grade(true);$("#fAgain").onclick=()=>grade(false);
 // sticky menu height, for the mock exam timer
 function setNavH(){document.documentElement.style.setProperty("--navh",document.querySelector("nav.tabs").offsetHeight+"px")}
 addEventListener("resize",setNavH);setNavH();if(document.fonts)document.fonts.ready.then(setNavH);
+if(window.ResizeObserver)new ResizeObserver(setNavH).observe(document.querySelector("nav.tabs"),{box:"border-box"});   // task 550: Share, a font or larger text can change its height later
 
 /* ---------- search ---------- */
 const SEARCH=[];
