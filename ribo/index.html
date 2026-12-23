@@ -2978,7 +2978,12 @@ document.querySelectorAll("#v-plan .week").forEach((w,wi)=>{const lis=w.querySel
 
 
 /* put an element right under the sticky tab bar */
-function openUp(el){let d=el&&el.closest("details");while(d){d.open=true;d=d.parentElement&&d.parentElement.closest("details")}}
+/* task 595: a heading opened by a link or the search: under the tab bar, and back there each time the page changes size (parts that open or close, pictures that load late;
+   an iPhone does not hold the place by itself), for 20 s at most, never once the reader has moved or left the tab */
+let hold=null;const letGo=()=>{if(hold){hold.disconnect();hold=null}};["wheel","pointerdown","touchstart","keydown"].forEach(e=>addEventListener(e,letGo,{passive:true,capture:true}));
+function holdAt(h){letGo();const v=h.closest(".view"),put=()=>{if(v&&v.hidden)return letGo();h.scrollIntoView({block:"start",behavior:"instant"});underNav(h)};put();
+  if(v&&window.ResizeObserver){const ro=hold=new ResizeObserver(put);ro.observe(v);setTimeout(()=>{if(hold===ro)letGo()},20000)}}
+function openUp(el){let d=el&&el.closest("details");while(d){if(!d.open)d.aim=el;d.open=true;d=d.parentElement&&d.parentElement.closest("details")}}
 /* the page slides by d px in 0.2 s, the same time as what comes up from the edge; it stops if the student scrolls, and jumps with "reduce motion" */
 function glide(d){if(Math.abs(d)<2)return;const y0=scrollY,t0=performance.now();if(matchMedia("(prefers-reduced-motion:reduce)").matches){scrollTo({top:y0+d,behavior:"instant"});return}
   let at=y0;const step=t=>{if(Math.abs(scrollY-at)>2)return;const x=Math.min(1,Math.max(0,(t-t0)/200));scrollTo({top:y0+d*(1-(1-x)**3),behavior:"instant"});at=scrollY;if(x<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
@@ -3157,7 +3162,7 @@ function openCard(k,c){deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQu
 Object.entries(DECKS).forEach(([k,d])=>d.c.forEach(c=>SEARCH.push({k:"Flashcard",t:c[0],a:c[1],go:()=>openCard(k,c)})));
 Object.entries(NODES).forEach(([id,n])=>SEARCH.push({k:"Big picture",t:n[1],a:n[3],go:()=>{location.hash="#map";setTimeout(()=>{bigSelect(id);$("#big").scrollIntoView({block:"start"})},80)}}));
 // task 411: "#v-map > .mfold > h3": the big-picture panel's own title changes with the selected node, so it is not a search target (the Big picture entries are)
-document.querySelectorAll("#v-course h3, #v-course h4.figt, #v-map > .mfold > h3").forEach(h=>{const lesson=h.closest("details:not(.mfold)");SEARCH.push({k:lesson?"Lesson":"Map",t:h.textContent.trim(),a:lesson?lesson.querySelector("summary h3").textContent:"Picture",go:()=>{location.hash=lesson?"#course":"#map";setTimeout(()=>{openUp(h);h.scrollIntoView({block:"start"});window.scrollBy(0,-(document.querySelector("nav.tabs").offsetHeight+8))},80)}})});
+document.querySelectorAll("#v-course h3, #v-course h4.figt, #v-map > .mfold > h3").forEach(h=>{const lesson=h.closest("details:not(.mfold)");SEARCH.push({k:lesson?"Lesson":"Map",t:h.textContent.trim(),a:lesson?lesson.querySelector("summary h3").textContent:"Picture",go:()=>{location.hash=lesson?"#course":"#map";setTimeout(()=>{openUp(h);holdAt(h)},80)}})});
 Q.forEach(q=>SEARCH.push({k:"Question · "+DOMAINS[q.d],t:q.q,a:"Answer: "+q.o[q.a],go:()=>{const keep=isShared()||roundOpen();if(!keep)topic="all";setMode("practice");location.hash="#practice";setTimeout(()=>{if(keep)openShared(q,true);else{deck=[q];i=0;right=0;render()}underNav(document.querySelector("#quiz .qcard"))},60)}}));
 function norm(x){return x.toLowerCase().replace(/[^a-z0-9$%&]+/g," ").trim()}
 /* task 484: the word itself first. The site's own meaning of a word it explains, read live, never written here: the "Words in a sentence" cards,
@@ -3242,7 +3247,7 @@ function keyUsed(){store.set("ribo-keyhint",true)}
   if(!folds.length)return;
   const hint=document.createElement("p");hint.className="cap pfhint";hint.textContent=`The rest of this lesson is in ${folds.length} parts. Tap one to open it.`;folds[0].before(hint);
   const wideNow=()=>innerWidth>640;let was=null;const sync=()=>{const w=wideNow();if(w===was)return;was=w;folds.forEach(d=>d.open=w)};sync();addEventListener("resize",sync);
-  folds.forEach(d=>d.addEventListener("toggle",()=>{if(!d.open||wideNow())return;folds.forEach(o=>{if(o!==d&&o.open)o.open=false});setTimeout(()=>underNav(d),30)}))})();
+  folds.forEach(d=>d.addEventListener("toggle",()=>{const aim=d.aim||d;d.aim=null;if(!d.open||wideNow())return;folds.forEach(o=>{if(o!==d&&o.open)o.open=false});setTimeout(()=>underNav(aim),30)}))})();
 buildFilters();if(!restoreRound())start();drawScores();mockBanner();route();
 if(savedMock()&&document.body.dataset.tab==="practice"){mockResumeSaved();setTimeout(mockToCard,300)}   // a reload during a mock opens on the mock, not on a Practice question
 /* task 382: a tab left open keeps running the version it loaded. Look for a new one on load and each time the tab comes back; when one is
@@ -3297,7 +3302,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="mathsteps.js?v=7"></script>
 <script src="procsteps.js?v=6"></script>
 <script src="pforms.js?v=1"></script>
-<script src="share.js?v=2"></script>
+<script src="share.js?v=3"></script>
 <script src="icons.js?v=9"></script>
 <script src="dcpd.js?v=7"></script>
 <script src="penmap.js?v=2"></script>

@@ -61,7 +61,7 @@ function apply(o){if(!o||o.v!==1)return;const views=["plan","course","map","card
     history.replaceState(null,"",location.pathname+location.search+"#"+tab);
     if(ok(o.h)&&o.h){moved=false;let n=0;const go=()=>{const v=document.getElementById("v-"+tab),h=v&&[...v.querySelectorAll("h2,h3,h4")].find(x=>x.textContent.replace(/\s+/g," ").trim()===o.h);
       if(moved||view()!==tab)return;if(!h){if(n++<20)setTimeout(go,250);return}   // some pages load their text late
-      jump=true;if(typeof openUp==="function")openUp(h);h.scrollIntoView({block:"start"});if(typeof underNav==="function")underNav(h)};go()}},250)}
+      jump=true;openUp(h);holdAt(h)};go()}},250)}
 let jump=false,moved=false;["wheel","pointerdown","touchstart","keydown"].forEach(e=>addEventListener(e,()=>{jump=false;moved=true},{passive:true,capture:true}));   // until the reader moves, the scroll spot is the link's
 function fromHash(){const m=location.hash.match(/^#s=([A-Za-z0-9_-]{4,3000})$/);if(m)apply(dec(m[1]))}
 function start(){addButton();fromHash()}

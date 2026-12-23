@@ -2702,6 +2702,17 @@ const FEATURES = {
     await p.evaluate(() => EXAMDAY.open()); await W(300);
     if (!/In person only from January 1, 2027/.test(await p.evaluate(() => document.querySelector("dialog.xday").innerText))) bad("the Exam day card doesn't say the exam is in person only");
   },
+  // task 595: "Coming next" on the home page: three groups, one first step, planned apart from ideas, nothing promised
+  "Home page: Coming next is grouped, one mark for the first, ideas apart from plans, readable in light and dark (task 595)": async (p, s, bad) => {
+    for (const w of isPhone(s) ? [360, 390] : [1024, 1440]) { await p.setViewportSize({ width: w, height: 844 }); await go(p, "../"); for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme }); await W(150);
+      const r = await p.evaluate(() => { const S = document.getElementById("coming"), G = [...S.querySelectorAll(".group")], R = e => e.getBoundingClientRect(), rgb = c => c.match(/[\d.]+/g).slice(0, 3).map(Number), lum = c => { const [a, b, d] = rgb(c).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * a + .7152 * b + .0722 * d; };
+        const back = e => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/, 0\)|transparent/.test(c)) return c; } return "rgb(255,255,255)"; }, con = e => { const a = lum(getComputedStyle(e).color), b = lum(back(e)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+        const items = [...S.querySelectorAll(".group li")], texts = [...S.querySelectorAll("h3,b,p,.lab,.first")].filter(e => e.getClientRects().length);
+        return { groups: G.map(g => g.querySelector("h3").textContent), n: G.map(g => g.querySelectorAll("li").length), first: S.querySelectorAll(".first").length, lead: !!items[0] && !!items[0].querySelector(".first"), ideas: S.querySelectorAll(".idea li").length, lab: G.map(g => [...g.querySelectorAll(".lab")].map(x => x.textContent).join("/")),
+          one: items.filter(i => (i.querySelector("p").textContent.match(/[.!?](\s|$)/g) || []).length !== 1).map(i => i.querySelector("b").textContent), twice: items.map(i => i.querySelector("b").textContent).filter((x, k, a) => a.indexOf(x) !== k), date: /\b20\d\d\b|\bsoon\b|\bwill\b|guarantee/i.test(S.innerText), low: texts.filter(e => con(e) < 4.5).map(e => e.textContent.slice(0, 20) + " " + con(e).toFixed(1)), small: texts.filter(e => parseFloat(getComputedStyle(e).fontSize) < 12.5).length, over: document.documentElement.scrollWidth - innerWidth, h: Math.round(R(S).height), tops: new Set(G.map(g => Math.round(R(g).top))).size }; });
+      if (r.groups.length !== 3 || r.n.some(n => n < 3) || r.first !== 1 || !r.lead || r.ideas < 1 || r.ideas > 5 || r.lab.some(l => !/^Planned(\/Ideas, not decided yet)?$/.test(l)) || r.one.length || r.twice.length || r.date || r.low.length || r.small || r.over > 0 || r.tops !== (w < 700 ? 3 : 1)) bad(`${w} px, ${scheme}: ${JSON.stringify(r)}`); } }
+    await p.emulateMedia({ colorScheme: null });
+  },
   "Exam day card from Today and the mock start; the behind-pace line": async (p, s, bad) => {
     // task 90: the card opens from Today and from "Before you start"; more than 10 questions behind, the pace line says so without blocking anything
     await go(p, "#plan");
@@ -5978,8 +5989,8 @@ const FEATURES = {
     if (!(await show("7efgyi"))) return bad("the Home coverages question is gone"); await W(500); await fake();
     if (!(await p.locator("#quiz .sp.cv").count())) return bad("no Home coverages picture under the answer");
     await p.evaluate(() => document.querySelector(".gfab").click()); await W(900);
-    await p.evaluate(() => { window.__spoken = []; });
-    await tap(p, s, '#quiz .sp.cv .cvx[data-k="2"]'); await W(1200);
+    await p.evaluate(() => { addEventListener("pointerdown", () => { window.__spoken = []; }, { capture: true, once: true }); });   // what is read from the tap on: the voice goes on until then, and a slow tap let one more line in
+    await W(900); await tap(p, s, '#quiz .sp.cv .cvx[data-k="2"]'); await W(1200);
     const c = await p.evaluate(() => ({ line: document.querySelector("#quiz .sp.cv .cvd").textContent, paused: guide.on && guide.paused, bar: !document.querySelector(".gbar").hidden }));
     const cs = await spoken(), cw = await sp(c.line);
     if (!/^Coverage C|Belongings|C\b/i.test(c.line) && !c.line) bad("tapping C shows no line");
@@ -6382,6 +6393,22 @@ const FEATURES = {
     await p.evaluate(() => { setMode("mock"); }); await W(200); const m = await p.evaluate(() => SHARE.state()); seen.push(["mock start page", m]); if (m.q) bad("the mock start page shares a hidden Practice question");
     await go(p, "#progress"); seen.push(["Progress", await p.evaluate(() => SHARE.state())]);
     for (const [n, o] of seen) { const k = Object.keys(o).filter(k => !["v", "tab", "q", "p"].includes(k)); if (k.length || /review|exam|wrong|\bday/i.test(JSON.stringify(o))) bad(`${n}: ${JSON.stringify(o)}`); }
+  },
+  // task 595: a phone opens one part of a lesson at a time and then scrolls to the top of that part. A link (or a search result) to a heading further down in the part
+  // was overruled by it: the page stopped 1,320 px, almost two screens, too high
+  "Share and search: a lesson's heading stands under the tab bar, also while pictures above it load (task 595)": async (p, s, bad) => {
+    const H = "Non-earner benefit: the 4-week wait and age 18"; await go(p, "#course"); const base = p.url().split("#")[0], l = base + "#s=" + await p.evaluate(h => SHARE.enc({ v: 1, tab: "course", h }), H);
+    const at = () => p.evaluate(H => { const x = [...document.querySelectorAll("#v-course h4.figt")].find(x => x.textContent.replace(/\s+/g, " ").trim() === H), r = x.getBoundingClientRect(); return { gap: Math.round(r.top - document.querySelector("nav.tabs").getBoundingClientRect().bottom), h: r.height }; }, H);
+    const slow = async r => { await W(1200); await r.continue().catch(() => {}); };
+    for (const late of [false, true]) { if (late) await p.route(/explainers[^/]*\.js|pics[^/]*\.js|\.(png|jpe?g|webp|svg)(\?|$)/, slow); await p.goto("about:blank"); await p.goto(l); await W(late ? 4500 : 2500); const r = await at(); if (!r.h || r.gap < -2 || r.gap > 60) bad(`${late ? "slow" : "fast"} pictures: the heading is ${r.gap}px below the tab bar`); }
+    // a picture that opens even later: still on the heading; once the reader has moved, the page is theirs
+    await p.addStyleTag({ content: "html,body{overflow-anchor:none!important}" });   // older iPhones do not hold the place by themselves
+    const grow = () => p.evaluate(() => { const d = document.createElement("div"); d.style.height = "700px"; document.querySelector("#v-course details[open]").after(d); document.querySelector("#v-course").prepend(d.cloneNode()); });
+    await grow(); await W(500); let r = await at(); if (r.gap < -2 || r.gap > 60) bad(`after a later picture: ${r.gap}px below the tab bar`);
+    if (isPhone(s)) await p.evaluate(() => dispatchEvent(new Event("touchstart"))); else await p.mouse.wheel(0, 10); await W(200); await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await grow(); await W(500); const y = await p.evaluate(() => scrollY); if (y > 750) bad("the page pulls the reader back to the heading: " + y);
+    // the search uses the same way in; a tap on a part's own title still shows the part from its top
+    await p.unroute(/explainers[^/]*\.js|pics[^/]*\.js|\.(png|jpe?g|webp|svg)(\?|$)/, slow).catch(() => {}); await go(p, "#plan"); await p.evaluate(H => SEARCH.find(x => x.t === H).go(), H); await W(1800); r = await at(); if (!r.h || r.gap < -2 || r.gap > 60) bad(`from the search: ${r.gap}px below the tab bar`);
+    if (isPhone(s)) { await go(p, "#course"); const g = await p.evaluate(async () => { const L = [...document.querySelectorAll("#v-course details.lesson")].find(l => l.querySelectorAll("details.pfold").length > 2); L.open = true; await new Promise(r => setTimeout(r, 200)); const f = L.querySelectorAll("details.pfold")[1]; f.querySelector("summary").click(); await new Promise(r => setTimeout(r, 900)); return Math.round(f.getBoundingClientRect().top - document.querySelector("nav.tabs").getBoundingClientRect().bottom); }); if (g < -2 || g > 30) bad(`a tapped part opens ${g}px below the tab bar`); }
   },
   // review 5 and 6: a heading in a closed lesson, or on a page that loads late, is opened and shown; one OPCF card is shared as that card;
   // landing on a page's end by a link is not reading it; "Link copied" shows above the panel
