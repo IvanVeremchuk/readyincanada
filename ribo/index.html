@@ -447,7 +447,8 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .rset>summary #rsetSum{color:var(--muted)}.rset>summary::-webkit-details-marker{display:none}.rset>summary{list-style:none;position:relative;padding-right:92px}.rset>summary::after{content:"Change \25BE";position:absolute;right:14px;top:10px;color:var(--accent);font-weight:700}.rset[open]>summary::after{content:"Close \25B4"}.rset[open]>summary{margin-bottom:12px}.rset{display:flex;flex-direction:column}.rset>.controls+.controls{margin-top:12px}
 @media (min-width:641px){.rset>summary{display:none}}
 @media (max-width:640px){
- body:not([data-tab="plan"]) .wrap>.eyebrow,body:not([data-tab="plan"]) .wrap>h1,body:not([data-tab="plan"]) .wrap>.sitewhat,body:not([data-tab="plan"]) .searchbar,#v-practice>p.cap{display:none}
+ body:not([data-tab="plan"]) .wrap>.eyebrow,body:not([data-tab="plan"]) .wrap>h1,body:not([data-tab="plan"]) .wrap>.sitewhat,body:not([data-tab="plan"],[data-tab="practice"]) .searchbar,body.inmock .searchbar,#v-practice>p.cap{display:none}
+ body[data-tab="practice"] .searchbar{margin:12px 0}   /* task 489: search on Practice too, never while a mock runs */
  body:not([data-tab="plan"]) .wrap{padding-top:6px}body:not([data-tab="plan"]) nav.tabs{margin-top:0}   /* no blank band above the tabs when the title is hidden (task 274) */
  #nightPractice,#lastPractice{display:none}body.exam3 #nightPractice,body.exam3 #lastPractice{display:flex;padding:10px 14px}body.exam3 #nightPractice>span,body.exam3 #lastPractice>span{display:none}
 }
@@ -2017,11 +2018,13 @@ function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth
 function dayEntry(){const t=today();return log.days[t]||(log.days[t]={a:0,c:0,m:0})}
 /* a question opened from a shared link (share.js): the one-question deck is marked, and while it is on screen nothing the reader already has
    is saved over: not their unfinished round, their stats, the day's log or a best score. The round's own clock is held until they go back to it */
-let sharedDeck=null;const isShared=()=>!!sharedDeck&&deck===sharedDeck;
-function openShared(q){setMode("practice");   // first: it ticks the round's clock
+/* task 489: a question opened from the search while a round is under way is kept apart the same way, but its answer counts (sharedOwn) */
+let sharedDeck=null,sharedOwn=false;const isShared=()=>!!sharedDeck&&deck===sharedDeck;
+const roundOpen=()=>{const r=store.get("ribo-round-run",null);return !!r&&(r.i>0||(r.picks||[]).some(x=>x!=null))};
+function openShared(q,own){sharedOwn=!!own;setMode("practice");   // first: it ticks the round's clock
   if(!isShared()&&ft.deck===deck){if(ft.run){ft.left=ftLeft();ft.run=false}ftSave()}
   sharedDeck=deck=[q];i=0;right=0;roundMiss=[];render()}
-function record(q,ok){if(isShared())return;const s=stats[q.id]||(stats[q.id]={s:0,c:0,w:0,k:0,l:0});
+function record(q,ok){if(isShared()&&!sharedOwn)return;const s=stats[q.id]||(stats[q.id]={s:0,c:0,w:0,k:0,l:0});
   s.s++;s.l=Date.now();if(ok){s.c++;s.k++}else{s.w++;s.k=0}
   const d=dayEntry();d.a++;if(ok)d.c++;store.set("ribo-stats",stats);store.set("ribo-log",log)}
 const needsReview=q=>{const s=stats[q.id];return s&&s.w>0&&s.k<2};
@@ -2095,7 +2098,7 @@ function orderFor(q){let h=(roundSeed^Number.parseInt(qid(String(q.id)+"|"+q.q),
 function render(){
   const box=$("#quiz");$("#progress").style.width=(i/deck.length*100)+"%";
   if(i>=deck.length&&isShared()){const r=store.get("ribo-round-run",null),mine=!!r&&(r.i>0||(r.picks||[]).length>0);
-    box.innerHTML=`<div class="qcard"><div class="eyebrow">Shared question</div><div class="qtext">${reveal?"That was the shared question.":right?"Right.":"Not this time."}</div><p>It doesn't count in your progress.</p><div class="rowbtns"><button class="btn" type="button" id="sharedBack">${mine?"Back to my round":"Start practice"}</button></div></div>`;
+    box.innerHTML=`<div class="qcard"><div class="eyebrow">${sharedOwn?"Question from the search":"Shared question"}</div><div class="qtext">${reveal?(sharedOwn?"That was the question you looked up.":"That was the shared question."):right?"Right.":"Not this time."}</div><p>${sharedOwn?"Your round is waiting where you left it.":"It doesn't count in your progress."}</p><div class="rowbtns"><button class="btn" type="button" id="sharedBack">${mine?"Back to my round":"Start practice"}</button></div></div>`;
     $("#sharedBack").onclick=()=>{if(!restoreRound())start()};$("#counter").textContent="";return}
   if(i>=deck.length&&reveal){box.innerHTML=`<div class="qcard"><div class="eyebrow">Study set complete</div><div class="qtext">You read through all ${deck.length} questions with answers shown.</div><p>Turn off "Show answers right away" to test yourself and record a score.</p><div><button class="btn" type="button" id="again">Go through again</button></div></div>`;
     $("#again").onclick=start;$("#counter").textContent="";return}
@@ -3090,7 +3093,7 @@ Object.entries(DECKS).forEach(([k,d])=>d.c.forEach(c=>SEARCH.push({k:"Flashcard"
 Object.entries(NODES).forEach(([id,n])=>SEARCH.push({k:"Big picture",t:n[1],a:n[3],go:()=>{location.hash="#map";setTimeout(()=>{bigSelect(id);$("#big").scrollIntoView({block:"start"})},80)}}));
 // task 411: "#v-map > h3": the big-picture panel's own title changes with the selected node, so it is not a search target (the Big picture entries are)
 document.querySelectorAll("#v-course h3, #v-course h4.figt, #v-map > h3").forEach(h=>{const lesson=h.closest("details");SEARCH.push({k:lesson?"Lesson":"Map",t:h.textContent.trim(),a:lesson?lesson.querySelector("summary h3").textContent:"Picture",go:()=>{location.hash=lesson?"#course":"#map";setTimeout(()=>{if(lesson)openUp(h);h.scrollIntoView({block:"start"});window.scrollBy(0,-(document.querySelector("nav.tabs").offsetHeight+8))},80)}})});
-Q.forEach(q=>SEARCH.push({k:"Question · "+DOMAINS[q.d],t:q.q,a:"Answer: "+q.o[q.a],go:()=>{topic="all";setMode("practice");location.hash="#practice";setTimeout(()=>{deck=[q];i=0;right=0;render();underNav(document.querySelector("#quiz .qcard"))},60)}}));
+Q.forEach(q=>SEARCH.push({k:"Question · "+DOMAINS[q.d],t:q.q,a:"Answer: "+q.o[q.a],go:()=>{const keep=isShared()||roundOpen();if(!keep)topic="all";setMode("practice");location.hash="#practice";setTimeout(()=>{if(keep)openShared(q,true);else{deck=[q];i=0;right=0;render()}underNav(document.querySelector("#quiz .qcard"))},60)}}));
 function norm(x){return x.toLowerCase().replace(/[^a-z0-9$%&]+/g," ").trim()}
 /* task 484: the word itself first. The site's own meaning of a word it explains, read live, never written here: the "Words in a sentence" cards,
    the glossary (its own name or label, never a longer or nearby one), a word with a dotted line, a hard word. A name two areas share

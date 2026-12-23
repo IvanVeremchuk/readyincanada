@@ -4290,6 +4290,20 @@ const FEATURES = {
     // a meaning found by the search leaves the search box in sight
     await go(p, "#plan"); await p.locator("#q").fill("premium"); await W(300); await tap(p, s, "#qres button"); await W(400); const q = await p.evaluate(() => { const s = document.getElementById("side").getBoundingClientRect(), b = document.getElementById("q").getBoundingClientRect(); return { small: document.getElementById("side").classList.contains("peek"), over: b.bottom > s.top && b.top < s.bottom }; }); if (!q.small || q.over) bad("search: " + JSON.stringify(q));
   },
+  "Search on Practice: on a phone too, never in a running mock, and the round waits (task 489)": async (p, s, bad) => {
+    await go(p, "#practice"); const vis = () => p.evaluate(() => { const b = document.getElementById("q"), r = b.getBoundingClientRect(); return r.width > 200 && r.height >= 40 && document.scrollingElement.scrollWidth <= innerWidth + 1; });
+    if (!(await vis())) return bad("no search box on Practice");
+    const own = await p.evaluate(() => { topic = "auto"; roundSize = 10; setMode("practice"); buildFilters(); start(); for (let k = 0; k < 3; k++) { document.querySelector(`#quiz .opt[data-oi="${deck[i].a}"]`).click(); document.getElementById("next").click(); }
+      const q = Q.find(x => x.d === "hab" && x.q.length < 90 && !(stats[x.id] || {}).s); return { id: deck[i].id, q: q.q, qid: q.id, saved: localStorage.getItem("ribo-round-run") }; });
+    const find = async () => { await p.locator("#q").fill(own.q); await W(300); await p.evaluate(t => { const b = [...document.querySelectorAll("#qres button")].find(b => /^Question/.test(b.querySelector(".kind").textContent) && b.querySelector(".tt").textContent === t); if (b) b.id = "t489"; }, own.q); await tap(p, s, "#t489"); await W(500); };
+    await find(); let r = await p.evaluate(() => ({ n: deck.length, id: deck[0].id, saved: localStorage.getItem("ribo-round-run") })); if (r.n !== 1 || r.id !== own.qid) return bad("the question didn't open: " + JSON.stringify(r)); if (r.saved !== own.saved) bad("opening it changed the round under way");
+    await p.evaluate(() => document.querySelector(`#quiz .opt[data-oi="${deck[0].a}"]`).click()); await W(300); r = await p.evaluate(id => ({ s: (stats[id] || {}).s, saved: localStorage.getItem("ribo-round-run") }), own.qid); if (r.s !== 1) bad("its answer isn't counted: " + r.s); if (r.saved !== own.saved) bad("answering it changed the round under way");
+    await tap(p, s, "#next"); await W(300); const t = await p.textContent("#quiz"); if (!/Right\. ?Your round is waiting where you left it/.test(t) || /doesn't count|100%/.test(t)) bad("its end card: " + t.slice(0, 160));
+    await tap(p, s, "#sharedBack"); await W(300); r = await p.evaluate(() => ({ n: deck.length, i, id: deck[i].id, topic, right })); if (r.n !== 10 || r.i !== 3 || r.id !== own.id || r.topic !== "auto" || r.right !== 3) bad("back to the round: " + JSON.stringify(r));
+    // with no round under way it opens as before
+    await p.evaluate(() => { store.set("ribo-round-run", null); deck = []; }); await find(); if (await p.evaluate(() => isShared())) bad("kept apart with no round to keep");
+    if (isPhone(s)) { await p.evaluate(() => { setMode("mock"); mockStart(); }); await W(300); if (await vis()) bad("the search box shows in a running mock"); await p.evaluate(() => mockLeave()); await W(200); if (!(await vis())) bad("the search box doesn't come back after the mock"); }
+  },
 
   "Practice: focus timer (task 379)": async (p, s, bad) => {
     // a fixed clock: Date.now() moves only when clk() moves it; the page's own timers keep running, so the 250 ms tick redraws
