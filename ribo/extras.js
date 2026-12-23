@@ -83,7 +83,7 @@ renderTopics($("#topicsMap"),true);renderTopics($("#topicsCourse"));
 /* big-picture panel: "Learn it: Lesson 2" becomes a link */
 const _bs=bigSelect;bigSelect=function(id,quiet){_bs(id,quiet);const c=$("#bigpanel .cap");if(!c)return;
   c.innerHTML=c.innerHTML.replace(/Lessons (\d) and (\d)/,'<a href="#course" data-lesson="$1">Lesson $1</a> and <a href="#course" data-lesson="$2">Lesson $2</a>').replace(/Lesson (\d)(?![^<]*<\/a>)/,'<a href="#course" data-lesson="$1">Lesson $1</a>')};
-if(typeof bigSel!=="undefined")bigSelect(bigSel||"broker",true);
+if(typeof bigSel!=="undefined")bigSelect(bigSel,true);
 
 /* ================= abbreviations: spell them out everywhere ================= */
 /* task 380: an underlined word's meaning is kept in data-mean (and aria-description, for screen readers), never in a title: a title made the

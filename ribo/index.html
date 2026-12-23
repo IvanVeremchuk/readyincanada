@@ -55,6 +55,7 @@ img{max-width:100%}
 .trk .pbar i{display:block;height:100%;background:var(--accent)}
 .player{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;z-index:4}
 .player audio{width:100%}
+#deckChips select{flex:1;min-width:0;min-height:44px}
 select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 /* map tab: one hue per exam topic */
 :root{--c-gen:#3b5bdb;--c-auto:#c2410c;--c-hab:#0d6b67;--c-com:#7c3aed;--c-trv:#b45309}
@@ -635,11 +636,15 @@ body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock
 .mleave{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;min-height:38px;padding:0 6px;cursor:pointer;white-space:nowrap} .mleave.arm{color:var(--bad);white-space:normal;text-align:right}
 .mready .mone,.mready .mbuild{margin:6px 0} .mhow{margin-top:14px;border-top:1px solid var(--line)} .mhow summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;font-weight:600;color:var(--accent);list-style:none}
 .mhow summary::-webkit-details-marker{display:none} .mhow summary::after{content:"▸"} .mhow[open] summary::after{content:"▾"} .mhow p{margin:4px 0 8px}
-.mpick{margin:18px 0 2px;font-size:17px} .mleft{margin:0;line-height:1.45} .mready ul{margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.mpick{margin:18px 0 2px;font-size:17px} .mleft{margin:0;line-height:1.45} .mgo{border:0;background:none;padding:0 4px;color:var(--accent);font:600 1em var(--body);text-decoration:underline;text-underline-offset:3px;cursor:pointer} .mready ul{margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .opt.sel{background:var(--accent-soft);border-color:var(--accent)}
 .opt.sel .k{color:var(--accent)}
 .navgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}
 .navgrid button{font:500 12px var(--mono);padding:7px 0;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:5px;cursor:pointer}
+/* task 535: on a phone a finger can hit these over 44 px: the space around a button answers for it, its look stays; rows stand far enough apart that no two overlap */
+@media (max-width:640px),(pointer:coarse){.controls{row-gap:12px} .tchips,.layer .nodes{gap:12px 6px} :is(.controls>.chip,.tchip,.bigmap .node){position:relative}
+ .controls>.chip::after,.tchip::after,.bigmap .node::after{content:"";position:absolute;inset:-7px -3px} .bigpanel .links{gap:8px} .bigpanel .links button{padding:12px}
+ .navgrid button{min-height:40px;position:relative} .navgrid button::after{content:"";position:absolute;inset:-3px} .mgo{min-height:44px;min-width:36px}}
 .navgrid button.done{background:var(--accent-soft);color:var(--ink)}
 .navgrid button.flag{border-color:var(--warn);color:var(--warn);font-weight:700}
 .navgrid button.cur{outline:2px solid var(--accent);outline-offset:1px;color:var(--ink)}
@@ -1859,7 +1864,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
   <!-- CARDS -->
   <section class="view" id="v-cards" hidden>
     <p>Flashcards for the things you must know by heart. Read the front, say the answer, then tap the card. Tap <b>Got it</b> twice in a row and a card counts as known. <b>Again</b> brings it back sooner. Progress stays on this device.</p>
-    <div class="controls" id="deckChips" role="group" aria-label="Deck"></div>
+    <div class="controls" id="deckChips"><label for="deckSel">Deck</label><select id="deckSel"></select></div>
     <div class="cardbox">
       <button type="button" class="fcard" id="fcard" aria-live="polite">
         <span class="fside" id="fdeck"></span>
@@ -1867,11 +1872,11 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
         <span class="fback" id="fback" hidden></span>
         <span class="fhint" id="fhint">Tap to show the answer</span>
       </button>
-      <p class="fsee" id="fsee" hidden data-noabbr></p>
       <div class="rowbtns fbtns">
         <button class="btn ghost" type="button" id="fAgain" disabled>Again</button>
         <button class="btn" type="button" id="fGot" disabled>Got it</button>
       </div>
+      <p class="fsee" id="fsee" hidden data-noabbr></p>
       <div class="fstat"><span id="fcount"></span><button class="btn ghost" type="button" id="fReset">Reset this deck</button></div>
       <div class="bar" aria-hidden="true"><i id="fbar"></i></div>
     </div>
@@ -2484,7 +2489,7 @@ function mockLost(){const open=a=>(a||[]).filter(k=>mock.ans[k]===null),c=mock.c
   const say=(a,one,many)=>!a.length?"":a.length===1?` Question ${a[0]+1} ${one}: please answer it.`:` ${a.length} questions ${many}: ${a.slice(0,12).map(k=>k+1).join(", ")}${a.length>12?" and more":""}. Please answer them.`;
   return `<p class="mlost" role="status">The site was updated during your mock.${say(f,"is a new one","are new ones")}${say(b,"is blank again","are blank again")}${(b.length||f.length)&&mock.ans.some(a=>a!==null)?" Your other answers are kept.":""}${c?` ${c===1?"1 question was":c+" questions were"} taken off the site, so this mock now has ${mock.qs.length}.`:""}</p>`}
 /* task 532: after Finish, the questions still without an answer, named above the number grid */
-function mockLeft(){const a=mock.ans.map((x,k)=>x===null?k+1:0).filter(Boolean),n=mock.ans.length;return a.length?`<b>${a.length} not answered:</b> ${a.slice(0,12).join(", ")}${a.length>12?` and ${a.length-12} more`:""}. Tap a number to go there.`:`<b>All ${n} are answered.</b>`}
+function mockLeft(){const a=mock.ans.map((x,k)=>x===null?k+1:0).filter(Boolean),n=mock.ans.length;return a.length?`<b>${a.length} not answered:</b> ${a.slice(0,12).map(x=>`<button type="button" class="mgo">${x}</button>`).join(", ")}${a.length>12?` and ${a.length-12} more`:""}. Tap a number to go there.`:`<b>All ${n} are answered.</b>`}
 let lostAt=null;   // the first question seen after the update has that line on its card; after that it stands above the number grid
 function mockRender(){
   const box=$("#mockUI");const k=mock.cur;const q=mq(k);const n=mock.qs.length,lost=mockLost();if(!lost)lostAt=null;else if(lostAt===null)lostAt=k;
@@ -2508,6 +2513,7 @@ function mockRender(){
     b.className=(mock.ans[j]!==null?"done ":"")+(mock.flags[j]?"flag ":"")+(j===k?"cur":"");
     b.setAttribute("aria-label",`Question ${j+1}${mock.ans[j]!==null?", answered":""}${mock.flags[j]?", flagged":""}`);
     b.onclick=()=>{mock.cur=j;mock.armed=false;saveMock();mockRender();mockToCard()};grid.appendChild(b)});
+  box.querySelectorAll(".mgo").forEach(b=>b.onclick=()=>grid.children[b.textContent-1].click());
   $("#mPrevT").onclick=()=>$("#mPrev").click();$("#mNextT").onclick=()=>$("#mNext").click();   // task 215: the top arrows do what Previous / Next do
   $("#mPrev").onclick=()=>{mock.cur--;mock.armed=false;saveMock();mockRender();mockToCard()};
   $("#mNext").onclick=()=>{if(k+1<n){mock.cur++;mock.armed=false;saveMock();mockRender();mockToCard()}else if(!mock.armed)$("#mFinish").click();else mockLand()};   // task 331: on the last question Finish (and ›, and Enter) brings the confirm. Task 532: pressed again it only shows the confirm again; a quick finger on › must never score the mock
@@ -2716,9 +2722,10 @@ let deckKey=store.get("ribo-deck","abbr"),queue=[],curCard=null,flipped=false;
 // a card is saved under its front; "Words in a sentence" saves the word instead, so a sentence can be reworded and its card stays known (task 462)
 function ckey(k,c){return k+"|"+(k==="word"?c[4].toLowerCase():c[0])}
 function cid(c){return ckey(deckKey,c)}
-function buildDeckChips(){const box=$("#deckChips");box.innerHTML="";Object.entries(DECKS).forEach(([k,d])=>{const b=document.createElement("button");b.type="button";b.className="chip";
-  const known=d.c.filter(c=>(cardMem[ckey(k,c)]||{}).k>=2).length;b.textContent=`${d.n} (${known} of ${d.c.length} known)`;b.setAttribute("aria-pressed",k===deckKey);
-  b.onclick=()=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue()};box.appendChild(b)});
+/* task 535: the decks are one drop-down, as in Practice, so the card and its buttons fit a phone's screen */
+function buildDeckChips(){const box=$("#deckChips"),sel=$("#deckSel");sel.innerHTML="";Object.entries(DECKS).forEach(([k,d])=>{const b=document.createElement("option");b.value=k;
+  const known=d.c.filter(c=>(cardMem[ckey(k,c)]||{}).k>=2).length;b.textContent=`${d.n} (${known} of ${d.c.length} known)`;b.selected=k===deckKey;sel.appendChild(b)});
+  sel.onchange=()=>{deckKey=sel.value;store.set("ribo-deck",deckKey);buildDeckChips();newQueue()};
   // the book deck names its documents by their short names: say once what OAP 1 is
   let n=$("#deckNote");if(!n){n=document.createElement("p");n.id="deckNote";n.className="cap";n.setAttribute("data-noabbr","");box.after(n)}
   n.hidden=deckKey!=="book";bookNote()}
@@ -2740,7 +2747,8 @@ function nextCard(){curCard=queue.shift()||null;flipped=false;const f=$("#fcard"
   $("#fcount").textContent=`${known} of ${d.length} known${once?` · ${once} right once`:""} · ${queue.length+(curCard?1:0)} left in this round`;$("#fbar").style.width=(known/d.length*100)+"%";bookNote()}
 let flipAt=0;
 $("#fcard").onclick=()=>{if(!curCard&&DECKS[deckKey].round){newQueue();return}if(!curCard||flipped)return;flipped=true;flipAt=Date.now();
-  if(curCard[3]){const a=document.createElement("a");a.href="#";a.dataset.openLaw=curCard[2];a.dataset.at=curCard[3];a.textContent=(curCard[2]==="oap"?"See it in the policy":"See it in the law")+" ›";const fs=$("#fsee");fs.textContent="";fs.appendChild(a);fs.hidden=false}$("#fcard").classList.add("flipped");$("#fback").hidden=false;$("#fhint").hidden=true;$("#fAgain").disabled=$("#fGot").disabled=false;$("#fGot").focus()};
+  if(curCard[3]){const a=document.createElement("a");a.href="#";a.dataset.openLaw=curCard[2];a.dataset.at=curCard[3];a.textContent=(curCard[2]==="oap"?"See it in the policy":"See it in the law")+" ›";const fs=$("#fsee");fs.textContent="";fs.appendChild(a);fs.hidden=false}$("#fcard").classList.add("flipped");$("#fback").hidden=false;$("#fhint").hidden=true;$("#fAgain").disabled=$("#fGot").disabled=false;$("#fGot").focus({preventScroll:true});
+  const d=$("#fGot").getBoundingClientRect().bottom-innerHeight+(innerWidth<=640?78:12);if(d>0)glide(d)};   // a long answer: the page slides until both buttons are in view, clear of the round "Read to me"
 function grade(ok){if(!curCard||Date.now()-flipAt<400)return;   // a double tap or held key right after the flip must not grade the card
   const m=cardMem[cid(curCard)]||{k:0};m.k=ok?(m.k||0)+1:0;m.t=Date.now();cardMem[cid(curCard)]=m;store.set("ribo-cards",cardMem);
   if(!ok)queue.splice(Math.min(3,queue.length),0,curCard);   // missed cards come back after a few others
@@ -2784,17 +2792,19 @@ function renderBig(){const box=$("#bigmap");if(!box)return;let h="";
   LAYERS.forEach(([k,label,col],li)=>{h+=`<div class="layer" style="--lc:${col}"><h4>${label}</h4><div class="nodes">`;
     Object.entries(NODES).filter(([,n])=>n[0]===k).forEach(([id,n])=>{h+=`<button type="button" class="node" data-node="${id}">${n[1]}${n[2]?'<span class="pdf">PDF</span>':""}</button>`});
     h+="</div></div>";if(li<LAYERS.length-1)h+='<div class="lyr-down" aria-hidden="true">↓</div>'});
-  box.innerHTML=h;box.querySelectorAll(".node").forEach(b=>b.onclick=()=>bigSelect(b.dataset.node===bigSel?null:b.dataset.node));bigSelect(bigSel||"broker",true)}
+  box.innerHTML=h;box.querySelectorAll(".node").forEach(b=>b.onclick=()=>bigSelect(b.dataset.node===bigSel?null:b.dataset.node));bigSelect(bigSel,true)}   // task 535: nothing picked, nothing faded until a tap
 function linksOf(id){const out=new Set(NODES[id][4]);Object.entries(NODES).forEach(([o,n])=>{if(n[4].includes(id))out.add(o)});out.delete(id);return[...out]}
 function bigSelect(id,quiet){bigSel=id;const box=$("#bigmap"),panel=$("#bigpanel");if(!box)return;
   box.classList.toggle("focus",!!id);const lit=id?linksOf(id):[];
   box.querySelectorAll(".node").forEach(b=>{b.classList.toggle("sel",b.dataset.node===id);b.classList.toggle("lit",lit.includes(b.dataset.node))});
-  if(!id){box.after(panel);panel.innerHTML='<p>Tap an item above to see how it connects.</p>';return}
+  if(!id){box.after(panel);panel.innerHTML='<p>Tap an item to see how it connects.</p>';return}
   const selBtn=box.querySelector(".node.sel");if(selBtn)selBtn.after(panel);   // explanation right under the tapped item (task 284)
   const n=NODES[id];panel.innerHTML=`<h3>${n[1]}${n[2]?' <span class="pdf">PDF</span>':""}</h3><p>${n[3]}</p><p class="cap"><b>Learn it:</b> ${n[5]}</p><div class="links">${lit.map(o=>`<button type="button" data-go="${o}">${NODES[o][1]}</button>`).join("")}</div>`;
   panel.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>bigSelect(b.dataset.go));
-  if(!quiet&&!box.closest("[hidden]")){const r=panel.getBoundingClientRect(),bar=document.querySelector("nav.tabs"),top=Math.max(0,bar?bar.getBoundingClientRect().bottom:0)+8;   // room for the sticky tab bar
-    panel.style.scrollMarginTop=top+"px";if(r.bottom>innerHeight||r.top<top)panel.scrollIntoView({block:r.top<top||r.height>innerHeight-top?"start":"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}}
+  const n0=++bigLook,look=()=>{if(n0!==bigLook||bigSel!==id||box.closest("[hidden]"))return;const r=panel.getBoundingClientRect(),bar=document.querySelector("nav.tabs"),top=Math.max(0,bar?bar.getBoundingClientRect().bottom:0)+8;   // room for the sticky tab bar
+    panel.style.scrollMarginTop=top+"px";if(r.bottom>innerHeight||r.top<top)panel.scrollIntoView({block:r.top<top||r.height>innerHeight-top?"start":"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})};
+  if(!quiet){look();setTimeout(look,220);setTimeout(look,550)}}   // the names in it get their meanings a moment later and change its height: look again, unless the student scrolls
+let bigLook=0;["wheel","touchmove"].forEach(ev=>addEventListener(ev,()=>{bigLook++},{passive:true}));
 renderBig();
 $("#toBig").onclick=()=>{location.hash="#map";setTimeout(()=>{$("#big").scrollIntoView({block:"start"})},60)};
 
@@ -3250,13 +3260,13 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 </script>
 <script src="topics.js?v=36"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=34"></script>
+<script src="extras.js?v=35"></script>
 <script src="side.js?v=31"></script>
 <script src="opcf.js?v=15"></script>
 <script src="source.js?v=24"></script>
 <script src="cites.js?v=15"></script>
 <script src="realdocs.js?v=3"></script>
-<script src="votes.js?v=4"></script>
+<script src="votes.js?v=5"></script>
 <script src="cardpics.js?v=2"></script>
 <script src="calc.js?v=11"></script>
 <script src="examday.js?v=9"></script>

@@ -241,7 +241,7 @@ function opcfView(arg){const o=arg&&arg.oc&&window.OPCFREF&&OPCFREF.get(arg.oc);
   body.innerHTML=`<p class="sidenote">An OPCF is an endorsement: a change form added to the auto policy (OAP 1).</p>`+cs.map(c=>`<div class="sidecard"><b>${esc(c[0])}</b><div class="what">${esc(c[1])}</div></div>`).join("")}
 function bigView(node){head.textContent="The big picture";body.innerHTML="";
   if(!takeBig()){body.innerHTML=`<p>The map isn't available.</p>`;return}
-  if(typeof bigSelect==="function")bigSelect(node||bigNode||(typeof bigSel!=="undefined"&&bigSel)||"broker",true);
+  if(typeof bigSelect==="function")bigSelect(node||bigNode||(typeof bigSel!=="undefined"&&bigSel)||null,true);
   body.scrollTop=0}
 
 /* task 412: ← and → step through what the panel showed in this visit, like a browser's buttons: terms, law and source sections (with

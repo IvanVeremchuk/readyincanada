@@ -68,7 +68,7 @@ function card(){const box=document.querySelector(".cardbox"),f=document.querySel
   let r=box.querySelector(".vote");const front=(document.querySelector("#ffront")||{}).textContent||"",dk=typeof deckKey!=="undefined"?deckKey:"";
   const id="card:"+dk+"|"+front;
   if(f.hidden||!front||front==="Deck finished"){if(r)r.hidden=true;return}
-  if(!r||r.dataset.vote!==id){const n=row(id,"Was this card clear?",f.textContent);r?r.replaceWith(n):document.querySelector("#fcard").after(n);r=n}r.hidden=false}
+  if(!r||r.dataset.vote!==id){const n=row(id,"Was this card clear?",f.textContent);r?r.replaceWith(n):document.querySelector("#fsee").after(n);r=n}r.hidden=false}
 
 /* ---------- export ---------- */
 function count(){const n=Object.values(get()).filter(x=>x&&x.v).length,g=(window.SOURCE&&SOURCE.gaps?SOURCE.gaps():[]).length,e=document.querySelector("#vCount");
@@ -88,7 +88,7 @@ function progress(){const b=document.querySelector("#pExport");if(!b||document.q
 if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q){const r=_sa.apply(this,arguments);try{practice(q)}catch(e){}return r}}
 const fc=document.querySelector("#fcard");if(fc){fc.addEventListener("click",()=>setTimeout(card,0));
   ["#fAgain","#fGot","#fReset"].forEach(s=>{const b=document.querySelector(s);b&&b.addEventListener("click",()=>setTimeout(card,0))});
-  document.addEventListener("click",e=>{if(e.target.closest("#deckChips"))setTimeout(card,0)})}
+  document.addEventListener("change",e=>{if(e.target.id==="deckSel")setTimeout(card,0)})}
 function all(){explainers();lessons();progress();card()}   // explainers first, so a part that ends in a picture gets both rows
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",all);else all();
 setTimeout(all,1500);   // explainers and lessons that mount late

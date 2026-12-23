@@ -306,12 +306,10 @@ const FEATURES = {
 
   "Cards, incl. the book deck": async (p, s, bad) => {
     await go(p, "#cards");
-    const chip = p.locator("#deckChips button", { hasText: "Where is it in the book?" });
-    if (!(await chip.count())) return bad("no 'Where is it in the book?' deck");
-    await (isPhone(s) ? chip.tap() : chip.click()); await W(300);
+    if (!(await pickDeck(p, "Where is it in the book?"))) return bad("no 'Where is it in the book?' deck"); await W(300);
     if ((await p.evaluate(() => queue.length + 1)) !== 10) bad("book deck round is not 10 cards");
     // task 124: deck counts say what they count; the book deck says what OAP 1 is
-    const ck = await p.evaluate(() => ({ chip: document.querySelector("#deckChips button[aria-pressed='true']").textContent, note: (n => n && !n.hidden ? n.textContent : "")(document.getElementById("deckNote")) }));
+    const ck = await p.evaluate(() => ({ chip: document.querySelector("#deckSel").selectedOptions[0].textContent, note: (n => n && !n.hidden ? n.textContent : "")(document.getElementById("deckNote")) }));
     if (!/\(\d+ of \d+ known\)$/.test(ck.chip)) bad(`deck button reads '${ck.chip}'`);
     if (!/OAP 1 = Ontario Automobile Policy/.test(ck.note)) bad("the book deck does not say what OAP 1 is");
     await tap(p, s, "#fcard"); await W(200);
@@ -322,6 +320,54 @@ const FEATURES = {
     if ((await p.textContent("#ffront")) === f0) bad("Got it did not move on");
   },
 
+  // task 535: nine deck buttons stood before the card (it began at 660 px of a phone's 844, "Got it" was off the screen), and a turned card pushed
+  // "Again" and "Got it" down under the finger
+  "Cards: decks in one drop-down, the card and its buttons on the screen, nothing moves when it turns (task 535)": async (p, s, bad) => {
+    await go(p, "#cards"); const ph = isPhone(s);
+    const r = await p.evaluate(() => { const S = document.getElementById("deckSel"), R = e => e.getBoundingClientRect(), l = document.querySelector('label[for="deckSel"]'); if (!S) return null;
+      return { n: S.options.length, all: Object.keys(DECKS).length, name: l ? l.textContent : "", h: Math.round(R(S).height), w: Math.round(R(S).right), btn: document.querySelectorAll("#deckChips button").length, got: Math.round(R(document.getElementById("fGot")).bottom), ih: innerHeight, sel: S.value, key: deckKey, fs: parseFloat(getComputedStyle(S).fontSize), over: document.documentElement.scrollWidth - innerWidth }; });
+    if (!r) return bad("no drop-down of decks");
+    if (r.n !== r.all || r.btn || r.name !== "Deck" || r.sel !== r.key || r.over > 1) bad("the drop-down: " + JSON.stringify(r)); if (ph && (r.h < 44 || r.fs < 16)) bad(`the drop-down is ${r.h}px tall, its text ${r.fs}px`); if (r.got > r.ih - (ph ? 8 : 0)) bad(`"Got it" ends at ${r.got}px on a ${r.ih}px screen`);
+    // a pick changes the deck, is kept after a reload, and follows a deck opened from elsewhere
+    await p.selectOption("#deckSel", "opcf"); await W(200); if ((await p.evaluate(() => deckKey + "|" + document.getElementById("fdeck").textContent)) !== "opcf|" + (await p.evaluate(() => DECKS.opcf.n))) bad("a pick does not change the deck");
+    await p.reload(); await W(1200); if ((await p.evaluate(() => document.getElementById("deckSel").value)) !== "opcf") bad("the deck is not kept after a reload");
+    await p.evaluate(() => { const c = DECKS.num ? "num" : Object.keys(DECKS)[1]; openCard(c, DECKS[c].c[0]); window.__k = c; }); await W(300); if (!(await p.evaluate(() => document.getElementById("deckSel").value === __k))) bad("a card opened from the search leaves the drop-down on another deck");
+    // turned: the vote and the link stand below the two buttons; over every card of every deck the buttons stay where they were unless the answer itself is taller
+    await p.evaluate(() => { deckKey = "abbr"; buildDeckChips(); newQueue(); const c = DECKS.abbr.c.find(c => c[0] === "OAP 1"); queue = [c, ...queue.filter(x => x !== c)]; nextCard(); scrollTo(0, 0); }); const y0 = await p.evaluate(() => document.getElementById("fGot").getBoundingClientRect().top); await tap(p, s, "#fcard"); await W(400);
+    const t = await p.evaluate(() => { const v = document.querySelector(".cardbox .vote"), g = document.getElementById("fGot").getBoundingClientRect(); return { y: g.top, vote: v && v.getClientRects().length ? v.getBoundingClientRect().top - g.bottom : null }; });
+    if (Math.abs(t.y - y0) > 1) bad(`"Got it" moves ${Math.round(t.y - y0)}px when the card turns`); if (t.vote === null || t.vote < 0) bad("the vote does not stand below the buttons: " + t.vote);
+    await W(300); await tap(p, s, "#fGot"); await W(300); if (await p.evaluate(() => { const v = document.querySelector(".cardbox .vote"); return !!v && v.getClientRects().length > 0; })) bad("the vote still shows on the next card's front");
+    const mv = await p.evaluate(() => { const o = { n: 0, moved: [] }; for (const k of Object.keys(DECKS)) { deckKey = k; for (const c of DECKS[k].c) { queue = [c]; nextCard(); const g = document.getElementById("fGot"), a = g.getBoundingClientRect().top; document.getElementById("fcard").click(); const d = Math.round(g.getBoundingClientRect().top - a), taller = document.getElementById("fcard").offsetHeight > 232; o.n++; if (Math.abs(d) > 2 && !taller) o.moved.push(k + ": " + c[0].slice(0, 30) + " " + d); } } buildDeckChips(); return o; });
+    if (mv.n < 200 || mv.moved.length) bad(`the buttons move on ${mv.moved.length} of ${mv.n} cards: ${mv.moved.slice(0, 5).join("; ")}`);
+    // the longest answers: the buttons are on the screen after the turn, not under "Read to me"
+    for (const k of ["opcf", "math", "word", "book"]) { await p.evaluate(k => { deckKey = k; buildDeckChips(); const c = DECKS[k].c.slice().sort((a, b) => b[1].length - a[1].length)[0]; queue = [c]; nextCard(); scrollTo({ top: 0, behavior: "instant" }); }, k); await W(150); await tap(p, s, "#fcard"); await W(600);
+      const v = await p.evaluate(() => { const at = e => { const b = e.getBoundingClientRect(), h = document.elementFromPoint(b.right - 12, b.top + b.height / 2); return { b: Math.round(b.bottom), ok: b.top >= 0 && b.bottom <= innerHeight && h === e }; }; return { again: at(document.getElementById("fAgain")), got: at(document.getElementById("fGot")), ih: innerHeight, foc: document.activeElement.id }; }); if (!v.again.ok || !v.got.ok || v.foc !== "fGot") bad(`${k}, the longest answer: ${JSON.stringify(v)}`); }
+    // a keyboard: the pick is one stop, not nine
+    if (!ph) { await p.focus("#deckSel"); await p.keyboard.press("Tab"); if ((await p.evaluate(() => document.activeElement.id)) !== "fcard") bad("Tab after the drop-down does not reach the card"); }
+  },
+  // task 535: the map opened with "You (broker)" picked, so 15 of 25 items looked switched off before a tap
+  "Map: opens with nothing picked and nothing faded (task 535)": async (p, s, bad) => {
+    const M = () => p.evaluate(() => { const b = document.getElementById("bigmap"); return { sel: b.querySelectorAll(".node.sel").length, faded: [...b.querySelectorAll(".node")].filter(n => +getComputedStyle(n).opacity < .9).length, n: b.querySelectorAll(".node").length, t: document.getElementById("bigpanel").textContent.trim(), seen: document.getElementById("bigpanel").getClientRects().length > 0 }; });
+    await go(p, "#map"); let r = await M(); if (r.n < 20 || r.sel || r.faded || !/^Tap an item to see how it connects\.$/.test(r.t)) bad("on opening: " + JSON.stringify(r));
+    await tap(p, s, '#bigmap .node[data-node="insurer"]'); await W(500); r = await M(); if (r.sel !== 1 || r.faded < 5) bad("a tap picks nothing: " + JSON.stringify(r));
+    await tap(p, s, '#bigmap .node[data-node="insurer"]'); await W(500); r = await M(); if (r.sel || r.faded) bad("a second tap does not let go: " + JSON.stringify(r));
+    // the same map in the side panel: nothing picked from its tab, the item asked for from a link
+    await go(p, "#course"); await p.evaluate(() => SIDE.big()); await W(500); r = await M(); if (r.sel || r.faded || !r.seen) bad("in the side panel: " + JSON.stringify(r));
+    await p.evaluate(() => { SIDE.close(); SIDE.big("claims"); }); await W(500); r = await M(); if (r.sel !== 1) bad("a link to Claims does not pick it: " + JSON.stringify(r)); await p.evaluate(() => SIDE.close());
+  },
+  // task 535: a finger needs about 44 px. The buttons keep their look; the space around them answers too, and no two targets overlap
+  "Phone: mode, topic and map buttons and the mock's numbers can be hit over 44 px (task 535)": async (p, s, bad) => {
+    if (!isPhone(s)) return;
+    const T = (q, min = 44) => p.evaluate(([q, min]) => { const es = [...document.querySelectorAll(q)].filter(e => e.getClientRects().length), out = { n: es.length, low: [], hit: [] }; for (const e of es) { e.scrollIntoView({ block: "center", behavior: "instant" }); const r = e.getBoundingClientRect(), x = r.left + Math.min(r.width / 2, 20), on = y => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h)); }; let a = r.top + r.height / 2, z = a; while (a > 0 && on(a - 1)) a--; while (z < innerHeight && on(z + 1)) z++; if (z - a + 1 < min - 1) out.low.push(e.textContent.trim().slice(0, 18) + " " + Math.round(z - a + 1)); } return out; }, [q, min]);
+    const say = (name, r, n) => { if (r.n < n) bad(`${name}: only ${r.n} found`); if (r.low.length) bad(`${name}: ${r.low.length} of ${r.n} can be hit over less than 44px: ${r.low.slice(0, 4).join(", ")}`); };
+    await go(p, "#practice"); say("mode buttons", await T("#m-practice, #m-mock"), 2); await p.evaluate(() => { document.querySelector(".rset").open = true; }); say("round settings", await T(".rset .chip"), 2);
+    await p.evaluate(() => { setMode("mock"); mockStart("exam1"); }); await W(300); say("mock numbers", await T("#mockUI .navgrid button"), 115);
+    // the numbers named after Finish are buttons as well
+    await p.evaluate(() => { mock.ans = mock.ans.map((_, k) => [6, 30, 114].includes(k) ? null : 0); mock.cur = 114; mockRender(); mockToCard(); }); await tap(p, s, "#mNext"); await W(600); say("the unanswered numbers", await T("#mockUI .mleft button"), 3);
+    await tap(p, s, "#mockUI .mleft button:nth-of-type(2)"); await W(400); if ((await p.evaluate(() => mock.cur + "|" + mock.armed)) !== "30|false") bad("a tap on 31 in the line does not go to question 31"); await p.evaluate(() => { mockLeave(); setMode("practice"); });
+    await go(p, "#map"); say("map items", await T("#bigmap .node"), 20); await p.evaluate(() => bigSelect("broker", true)); say("map links", await T("#bigpanel .links button"), 3); await p.evaluate(() => document.querySelectorAll("#v-map details").forEach(d => d.open = true)); say("topics", await T("#v-map .tchip"), 20);
+    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) bad("the page scrolls sideways");
+  },
   "Laws: OAP 1 folds + Continue": async (p, s, bad) => {
     await go(p, "#laws");
     await p.evaluate(() => LAWS.open("oap")); await W(1500);
@@ -997,9 +1043,8 @@ const FEATURES = {
   // task 462: a deck of short sentences that contain an insurance word. The word is marked, nothing on the front gives its meaning away (no tip, no
   // tappable word), every meaning names its section or says that wordings differ, and every "See it" link opens a place that exists.
   "Cards: words in a sentence, the word marked, each meaning with its source (task 462)": async (p, s, bad) => {
-    await go(p, "#cards"); const chip = p.locator("#deckChips button", { hasText: "Words in a sentence" }); if (!(await chip.count())) return bad("no 'Words in a sentence' deck");
-    const before = await p.evaluate(() => document.querySelector("#fhint").textContent);
-    await (isPhone(s) ? chip.tap() : chip.click()); await W(300);
+    await go(p, "#cards"); const before = await p.evaluate(() => document.querySelector("#fhint").textContent);
+    if (!(await pickDeck(p, "Words in a sentence"))) return bad("no 'Words in a sentence' deck"); await W(300);
     const r = await p.evaluate(async () => { const out = [], F = document.querySelector("#ffront"), B = document.querySelector("#fback"), C = DECKS.word.c, wait = ms => new Promise(ok => setTimeout(ok, ms));
       if (C.length !== 40 || new Set(C.map(c => c[4].toLowerCase())).size !== 40) out.push(`${C.length} cards, not 40 different words`);
       for (const c of C) { queue = [c]; nextCard(); await wait(20); const n = c[4], m = F.querySelectorAll("mark");
@@ -1016,7 +1061,7 @@ const FEATURES = {
     r.slice(0, 12).forEach(bad);
     // the progress is kept, and the next deck is a plain one again
     await go(p, "#cards"); const k = await p.evaluate(async () => { deckKey = "word"; const c = DECKS.word.c[0]; queue = [c]; nextCard(); document.querySelector("#fcard").click(); await new Promise(ok => setTimeout(ok, 450)); grade(true); const id = "word|" + c[4].toLowerCase(), one = JSON.parse(localStorage.getItem("ribo-cards") || "{}")[id];
-      cardMem[id] = { k: 2, t: 1 }; const was = c[0]; c[0] = was + " Reworded."; buildDeckChips(); newQueue(); const chip = [...document.querySelectorAll("#deckChips button")].find(b => /Words in a sentence/.test(b.textContent)).textContent, stat = document.querySelector("#v-cards .fstat").textContent; c[0] = was; return { one, chip, stat }; });
+      cardMem[id] = { k: 2, t: 1 }; const was = c[0]; c[0] = was + " Reworded."; buildDeckChips(); newQueue(); const chip = [...document.querySelectorAll("#deckSel option")].find(b => /Words in a sentence/.test(b.textContent)).textContent, stat = document.querySelector("#v-cards .fstat").textContent; c[0] = was; return { one, chip, stat }; });
     if (!k.one || k.one.k !== 1) bad("a card got right is not saved under its word: " + JSON.stringify(k.one));
     if (!/\(1 of 40 known\)/.test(k.chip) || !/1 of 40 known/.test(k.stat)) bad(`a reworded sentence loses its card's progress: "${k.chip}", "${k.stat.slice(0, 40)}"`);
     const o = await p.evaluate(() => { deckKey = "term"; buildDeckChips(); newQueue(); const f = document.querySelector("#fcard"); return { c: f.className, m: !!f.querySelector("mark"), h: document.querySelector("#fhint").textContent, na: f.hasAttribute("data-noabbr") }; });
@@ -2378,7 +2423,7 @@ const FEATURES = {
     if (await p.evaluate(() => document.body.classList.contains("mrpush") || parseFloat(getComputedStyle(document.body).paddingRight) > 0)) bad("the page stays pushed aside after the panel is closed");
     // Cards: the deck, and the link from a turned card to its picture
     await go(p, "#cards"); await W(400);
-    const dk = await p.evaluate(() => { const b = [...document.querySelectorAll("#deckChips .chip")].find(b => /^Math recipes \(\d+ of 32 known\)/.test(b.textContent)); if (!b) return null; b.click(); return { front: document.getElementById("ffront").textContent }; });
+    const dn = await pickDeck(p, "Math recipes"), dk = /^Math recipes \(\d+ of 32 known\)/.test(dn || "") ? await p.evaluate(() => ({ front: document.getElementById("ffront").textContent })) : null;
     if (!dk || !/^Math: .+ Which calculator steps\?$/.test(dk.front)) bad(`the Math recipes deck: ${JSON.stringify(dk)}`);
     else { await tap(p, s, "#fcard"); await W(600);
       const bk = await p.evaluate(() => { const a = document.querySelector("#fsee:not([hidden]) a[data-recipe]"); return { back: document.getElementById("fback").textContent, link: a ? a.textContent : "", n: a ? a.dataset.recipe : "", h: a ? Math.round(a.getBoundingClientRect().height) : 0 }; });
@@ -2392,7 +2437,7 @@ const FEATURES = {
           const k = await p.evaluate(hitJs => { const hit = eval(hitJs), r = e => e.getBoundingClientRect(), c = r(document.querySelector(".calc")); return { open: CALC.isOpen(), onCard: hit(c, r(document.getElementById("fcard"))), onPanel: hit(c, r(document.querySelector(".mrpanel"))), panelOnCard: hit(r(document.querySelector(".mrpanel")), r(document.getElementById("fcard"))) }; }, hitJs);
           if (!k.open || k.onCard || k.onPanel || k.panelOnCard) bad(`Cards, a row of keys in the panel: ${JSON.stringify(k)}`); }
         await p.evaluate(() => RECIPES.close()); }
-      const other = await p.evaluate(() => { [...document.querySelectorAll("#deckChips .chip")].find(b => /^Numbers/.test(b.textContent)).click(); document.getElementById("fcard").click(); return !!document.querySelector("#fsee:not([hidden]) a[data-recipe]"); });
+      await pickDeck(p, "Numbers"); const other = await p.evaluate(() => { document.getElementById("fcard").click(); return !!document.querySelector("#fsee:not([hidden]) a[data-recipe]"); });
       if (other) bad("a Numbers card shows the recipe link"); }
     // #last: every recipe card has the button; it opens the picture in place and leaves the card's own "more" alone
     await go(p, "#last"); await settle(p, 3000, () => !!document.querySelector("#v-last .nbody .nrow"));
@@ -7667,6 +7712,8 @@ async function settle(p, ms, ready = null, quiet = 400) {
 }
 // until fn(arg) is true in the page, at most `ms` (the fixed wait it replaces); for a state that, once reached, stays
 async function until(p, ms, fn, arg) { await p.waitForFunction(fn, arg, { timeout: ms, polling: 50 }).catch(() => {}); }
+// Cards: the deck whose name starts with `name`, picked in the drop-down; its full text, or null when there is none
+async function pickDeck(p, name) { const o = await p.evaluate(n => { const x = [...document.querySelectorAll("#deckSel option")].find(o => o.textContent.startsWith(n)); return x ? [x.value, x.textContent] : null; }, name); if (!o) return null; await p.selectOption("#deckSel", o[0]); return o[1]; }
 async function tap(p, s, sel) { const l = p.locator(sel).first(); if (isPhone(s)) await l.tap(); else await l.click(); }
 async function shared(p) {
   return p.evaluate(TALL => {
