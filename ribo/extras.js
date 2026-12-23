@@ -53,9 +53,9 @@ window.weakSpots=weakSpots;window.practiseWeak=practiseWeak;   // for Today's la
 if(typeof renderProgress==="function"){const _rp=renderProgress;renderProgress=function(){const r=_rp.apply(this,arguments);try{renderWeak()}catch(e){console.error(e)}return r}}
 
 /* ================= topic map: every item is a button ================= */
-function renderTopics(box){if(!box)return;
-  box.innerHTML=TOPICS.map((t,ti)=>`<div class="branch d-${t.d}"><div class="bh"><b>${t.name}</b><span class="w">${t.w}% of the exam</span></div><div class="wbar"><i style="width:${t.w}%"></i></div>`+
-    t.groups.map((g,gi)=>`<div class="grp"><h4>${esc(g.h)}</h4><p class="gnote">${esc(g.note)}</p><div class="tchips">${g.items.map((it,ii)=>`<button type="button" class="tchip" data-t="${ti}.${gi}.${ii}">${esc(it[0])}</button>`).join("")}</div></div>`).join("")+"</div>").join("");
+function renderTopics(box,fold){if(!box)return;   // fold: the Map's topics are closed until the student opens one
+  box.innerHTML=TOPICS.map((t,ti)=>`${fold?`<details class="branch d-${t.d}" data-fold="t-${t.d}"><summary class="bh">`:`<div class="branch d-${t.d}"><div class="bh">`}<b>${t.name}</b><span class="w">${t.w}% of the exam</span>${fold?"</summary>":"</div>"}<div class="wbar"><i style="width:${t.w}%"></i></div>`+
+    t.groups.map((g,gi)=>`<div class="grp"><h4>${esc(g.h)}</h4><p class="gnote">${esc(g.note)}</p><div class="tchips">${g.items.map((it,ii)=>`<button type="button" class="tchip" data-t="${ti}.${gi}.${ii}">${esc(it[0])}</button>`).join("")}</div></div>`).join("")+(fold?"</details>":"</div>")).join("");
   box.addEventListener("click",e=>{const b=e.target.closest(".tchip");if(!b)return;
     const was=b.classList.contains("on");
     box.querySelectorAll(".tdet").forEach(x=>x.remove());box.querySelectorAll(".tchip.on").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-expanded","false")});
@@ -73,7 +73,12 @@ function renderTopics(box){if(!box)return;
     const tb=d.querySelector('[data-act="test"]');if(tb)tb.onclick=()=>practiseSet(qs,label);
     if(guide.on)return;d.scrollIntoView({block:"nearest",behavior:reduced?"auto":"smooth"})});
 }
-renderTopics($("#topicsMap"));renderTopics($("#topicsCourse"));
+renderTopics($("#topicsMap"),true);renderTopics($("#topicsCourse"));
+/* task 489: what the student opened or closed on the Map stays that way on this device. Only their own tap or key counts, not a fold opened by
+   a search, a link or the read-aloud */
+(()=>{const KEY="ribo-map-open",v=$("#v-map");if(!v)return;const get=()=>{const a=store.get(KEY,[]);return Array.isArray(a)?a:[]},on=get();
+  v.querySelectorAll("details[data-fold]").forEach(d=>{d.open=on.includes(d.dataset.fold);
+    d.querySelector("summary").addEventListener("click",()=>{const k=d.dataset.fold,a=get().filter(x=>x!==k);if(!d.open)a.push(k);store.set(KEY,a)})})})();   // a click comes before the fold moves: closed now means it opens
 
 /* big-picture panel: "Learn it: Lesson 2" becomes a link */
 const _bs=bigSelect;bigSelect=function(id,quiet){_bs(id,quiet);const c=$("#bigpanel .cap");if(!c)return;
@@ -449,7 +454,9 @@ new MutationObserver(()=>document.querySelectorAll("dialog.xday").forEach(cardRe
 document.querySelectorAll("dialog.xday").forEach(cardRead);
 const tc=$("#topicsCourse"),tm=$("#topicsMap");
 [tm].forEach(box=>{if(!box)return;const b=document.createElement("button");b.type="button";b.className="btn ghost glisten";b.innerHTML=svgI("play")+"<span>Read the topic map to me</span>";
-  b.onclick=()=>startGuide(collect(box),0);box.before(b)});
+  // the folded topics are read too: each opens when the reading gets to it
+  b.onclick=()=>{const ds=[...box.querySelectorAll("details")],was=ds.map(d=>d.open);ds.forEach(d=>{d.open=true});const st=collect(box);ds.forEach((d,k)=>{d.open=was[k]});
+    st.forEach(s=>{const d=s.el&&s.el.closest&&s.el.closest("details[data-fold]");if(d)s.before=()=>{d.open=true}});startGuide(st,0)};box.before(b)});
 // route hook: no floating button on the Listen tab (it has its own player)
 const _route=route;route=function(){_route();if(!guide.on)fab.hidden=!synth||document.body.dataset.tab==="listen"};
 removeEventListener("hashchange",_route);addEventListener("hashchange",route);route();

@@ -74,6 +74,11 @@ select{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--lin
 .diagram{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;overflow:hidden}
 .diagram svg{display:block;width:100%;height:auto}
 .mh{border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+/* the Map's topics and picture groups start folded (task 489); extras.js keeps the ones the student opened */
+.mfold{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 14px}.mfold>summary,.branch>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:48px}
+.mfold>summary::-webkit-details-marker,.branch>summary::-webkit-details-marker{display:none}.mfold>summary::after,.branch>summary::after{content:"+";flex:none;width:24px;text-align:center;font:700 22px/1 var(--mono);color:var(--accent)}
+.mfold[open]>summary::after,.branch[open]>summary::after{content:"\2212"}.mfold>summary .mh{flex:1;border:0;margin:0;padding:0;font-size:20px}.mfold[open]{padding-bottom:16px}.mfold[open]>summary{border-bottom:1px solid var(--line);margin-bottom:14px}.mfold>*+*{margin-top:14px}.mfold>summary+*{margin-top:0}
+.branch>summary.bh{align-items:center}#topicsMap{align-items:start}details.branch{display:block;padding:4px 12px}details.branch>summary b{flex:1}details.branch[open]{padding-bottom:12px}details.branch>*+*{margin-top:10px}
 .cap{color:var(--muted);font-size:15px}
 .diagram .headc{fill:var(--ink)}
 :is(.diagram,.faults) .road{fill:var(--line)} :is(.diagram,.faults) .curb{fill:var(--muted)}
@@ -1476,7 +1481,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 
   <!-- MAP -->
   <section class="view" id="v-map" hidden>
-    <p>The whole exam on one long page: scroll down to see every topic. Each topic shows its % of the exam and the things you need to know inside it. Below are pictures for each topic, so you can see which coverage pays for what.</p>
+    <p>The whole exam on one page: the big picture, every topic with its % of the exam, then pictures that show which coverage pays for what. Tap a topic to open it. What you open stays open.</p>
 
     <h2 id="big">The big picture: how it all connects</h2>
     <p class="cap">Five layers, from the rules down to what happens with a client. <b>Tap any item</b> to highlight everything connected to it. Faded items are not connected to the one you picked. Items marked <span class="pdf">PDF</span> are in RIBO's reference document, which is on your screen during the real exam.</p>
@@ -1488,7 +1493,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     <p class="cap"><b>Every item is a button.</b> Tap it for the plain-English meaning, its lesson, and a quick test on just that item.</p>
     <div class="branches" id="topicsMap"></div>
 
-    <h2 class="mh">Auto insurance</h2>
+    <h2 id="mapPics">Pictures by topic</h2>
+    <details class="mfold" data-fold="p-auto"><summary><h2 class="mh">Auto insurance</h2></summary>
 
     <h3 id="fig-car">Which section pays for what</h3>
     <div class="diagram">
@@ -1556,7 +1562,9 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     </div>
     <p class="cap fdrtop"><a href="#" data-open-law="fdr" data-at="lw-fdr-top">The 6 most tested crashes, animated: who is at fault ›</a></p>
 
-    <h2 class="mh">Home insurance</h2>
+    </details>
+
+    <details class="mfold" data-fold="p-home"><summary><h2 class="mh">Home insurance</h2></summary>
 
     <h3 id="fig-house">Coverages A to H: who pays for what</h3>
     <div class="diagram">
@@ -1640,7 +1648,9 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <span class="s-ok" style="flex:75">Insurer $75,000</span><span class="s-bad" style="flex:25">You $25,000</span>
     </div>
 
-    <h2 class="mh">Commercial insurance</h2>
+    </details>
+
+    <details class="mfold" data-fold="p-com"><summary><h2 class="mh">Commercial insurance</h2></summary>
 
     <h3 id="fig-cgl">Commercial liability (CGL) in four boxes</h3>
     <div class="cgl">
@@ -1743,7 +1753,9 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     </ul>
     <p class="cap">Made-up names, round numbers.</p>
 
-    <h2 class="mh">Brokers and the market</h2>
+    </details>
+
+    <details class="mfold" data-fold="p-market"><summary><h2 class="mh">Brokers and the market</h2></summary>
 
     <h3 id="fig-trust">Trust account: the rules in one picture</h3>
     <p class="cap">Example: Maple Brokers receives a $1,200 cheque from a client, to pay an insurer.</p>
@@ -1825,7 +1837,9 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     </div>
     <p class="cap">"CEO" in By-Law No. 3 means RIBO's own chief executive, the Act's Manager (Consolidated By-Law No. 1 &amp; 2 s. 1.1; By-Law No. 3 s. 1.1 (a)); in the RIB Act and Reg. 991, "Chief Executive Officer" means FSRA's.</p>
 
-    <h2 class="mh" id="fig-regs">Who regulates what</h2>
+    </details>
+
+    <details class="mfold" data-fold="p-regs"><summary><h2 class="mh" id="fig-regs">Who regulates what</h2></summary>
     <div class="regs">
       <div class="reg r1"><b>RIBO</b><span>Licenses and disciplines <b>brokers</b> (you). Complaints about brokers.</span></div>
       <div class="reg r2"><b>FSRA</b><span>Regulates <b>insurers and agents</b>. Approves auto rates and the OAP 1.</span></div>
@@ -1835,6 +1849,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <div class="reg r4"><b>GIO</b><span>General Insurance OmbudService: helps when a client still disagrees with an <b>insurer</b> after the insurer's own complaint process. Not a regulator.</span></div>
     </div>
   </section>
+    </details>
 
   <!-- CARDS -->
   <section class="view" id="v-cards" hidden>
@@ -3091,8 +3106,8 @@ function openCard(k,c){deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQu
   location.hash="#cards";setTimeout(()=>{const f=$("#fcard");if(f){f.scrollIntoView({block:"center"});f.focus({preventScroll:true})}},80)}
 Object.entries(DECKS).forEach(([k,d])=>d.c.forEach(c=>SEARCH.push({k:"Flashcard",t:c[0],a:c[1],go:()=>openCard(k,c)})));
 Object.entries(NODES).forEach(([id,n])=>SEARCH.push({k:"Big picture",t:n[1],a:n[3],go:()=>{location.hash="#map";setTimeout(()=>{bigSelect(id);$("#big").scrollIntoView({block:"start"})},80)}}));
-// task 411: "#v-map > h3": the big-picture panel's own title changes with the selected node, so it is not a search target (the Big picture entries are)
-document.querySelectorAll("#v-course h3, #v-course h4.figt, #v-map > h3").forEach(h=>{const lesson=h.closest("details");SEARCH.push({k:lesson?"Lesson":"Map",t:h.textContent.trim(),a:lesson?lesson.querySelector("summary h3").textContent:"Picture",go:()=>{location.hash=lesson?"#course":"#map";setTimeout(()=>{if(lesson)openUp(h);h.scrollIntoView({block:"start"});window.scrollBy(0,-(document.querySelector("nav.tabs").offsetHeight+8))},80)}})});
+// task 411: "#v-map > .mfold > h3": the big-picture panel's own title changes with the selected node, so it is not a search target (the Big picture entries are)
+document.querySelectorAll("#v-course h3, #v-course h4.figt, #v-map > .mfold > h3").forEach(h=>{const lesson=h.closest("details:not(.mfold)");SEARCH.push({k:lesson?"Lesson":"Map",t:h.textContent.trim(),a:lesson?lesson.querySelector("summary h3").textContent:"Picture",go:()=>{location.hash=lesson?"#course":"#map";setTimeout(()=>{openUp(h);h.scrollIntoView({block:"start"});window.scrollBy(0,-(document.querySelector("nav.tabs").offsetHeight+8))},80)}})});
 Q.forEach(q=>SEARCH.push({k:"Question · "+DOMAINS[q.d],t:q.q,a:"Answer: "+q.o[q.a],go:()=>{const keep=isShared()||roundOpen();if(!keep)topic="all";setMode("practice");location.hash="#practice";setTimeout(()=>{if(keep)openShared(q,true);else{deck=[q];i=0;right=0;render()}underNav(document.querySelector("#quiz .qcard"))},60)}}));
 function norm(x){return x.toLowerCase().replace(/[^a-z0-9$%&]+/g," ").trim()}
 /* task 484: the word itself first. The site's own meaning of a word it explains, read live, never written here: the "Words in a sentence" cards,
@@ -3204,7 +3219,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 </script>
 <script src="topics.js?v=36"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=32"></script>
+<script src="extras.js?v=33"></script>
 <script src="side.js?v=30"></script>
 <script src="opcf.js?v=15"></script>
 <script src="source.js?v=23"></script>

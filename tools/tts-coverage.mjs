@@ -57,6 +57,7 @@ lessons.forEach(l => add(l.src, l.list.filter(s => !PICS.test(s.e))));
 
 // 2. Map tab: big picture, topic map, and each topic's pop-up
 await p.goto(BASE + "#map"); await W(1500);
+await p.evaluate(() => document.querySelectorAll("#v-map details").forEach(d => { d.open = true; })); await W(300);   // the topics and picture groups are folded (task 489)
 add("map", (await p.evaluate(() => riboVoice.dump(document.querySelector("#v-map")))).filter(s => !PICS.test(s.e)));
 add("topic-details", await p.evaluate(async () => { const out = [];
   for (const tc of document.querySelectorAll("#topicsMap .tchip")) { tc.click(); await new Promise(r => setTimeout(r, 25));

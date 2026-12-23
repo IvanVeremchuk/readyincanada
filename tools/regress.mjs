@@ -4290,6 +4290,20 @@ const FEATURES = {
     // a meaning found by the search leaves the search box in sight
     await go(p, "#plan"); await p.locator("#q").fill("premium"); await W(300); await tap(p, s, "#qres button"); await W(400); const q = await p.evaluate(() => { const s = document.getElementById("side").getBoundingClientRect(), b = document.getElementById("q").getBoundingClientRect(); return { small: document.getElementById("side").classList.contains("peek"), over: b.bottom > s.top && b.top < s.bottom }; }); if (!q.small || q.over) bad("search: " + JSON.stringify(q));
   },
+  "Map: topics and picture groups start folded; what the student opened stays open (task 489)": async (p, s, bad) => {
+    await go(p, "#map"); const open = () => p.evaluate(() => [...document.querySelectorAll("#v-map details[data-fold][open]")].map(d => d.dataset.fold).join()), back = async () => { await p.reload(); await W(1200); };
+    const f = await p.evaluate(() => ({ n: document.querySelectorAll("#v-map details[data-fold]").length, h: document.documentElement.scrollHeight / innerHeight, t: [...document.querySelectorAll("#topicsMap summary")].map(e => e.textContent.replace(/\s+/g, " ")).join("|"), low: [...document.querySelectorAll("#v-map details[data-fold]>summary")].filter(e => e.getBoundingClientRect().height < 44).length, loose: document.querySelectorAll("#v-map > h3").length, wide: document.scrollingElement.scrollWidth > innerWidth + 1 }));
+    if (f.n !== 10 || (await open())) bad(`${f.n} folds, open at the start: ${await open()}`); if (f.h > 5) bad(`the page is still ${f.h.toFixed(1)} screens long`); if ((f.t.match(/% of the exam/g) || []).length !== 5) bad("a folded topic doesn't show its % of the exam: " + f.t); if (f.low || f.loose || f.wide) bad("a low button, a picture outside its group or a sideways scroll: " + JSON.stringify(f));
+    await tap(p, s, '#v-map [data-fold="t-auto"]>summary'); await tap(p, s, '#v-map [data-fold="p-home"]>summary'); await W(200); if (await open() !== "t-auto,p-home") bad("after two taps: " + await open());
+    await tap(p, s, '#topicsMap [data-fold="t-auto"] .tchip'); await W(300); if (!(await p.evaluate(() => { const d = document.querySelector("#topicsMap .tdet"); return d && d.getBoundingClientRect().height > 40; }))) bad("an item in an opened topic shows no meaning");
+    await p.evaluate(() => { location.hash = "#cards"; }); await W(300); await p.evaluate(() => { location.hash = "#map"; }); await W(300); if (await open() !== "t-auto,p-home") bad("after another tab: " + await open());
+    await back(); if (await open() !== "t-auto,p-home") bad("after a reload: " + await open()); await tap(p, s, '#v-map [data-fold="t-auto"]>summary'); await W(200); await back(); if (await open() !== "p-home") bad("a closed topic came back open: " + await open());
+    // a search opens the group its picture is in, for this visit only
+    await go(p, "#plan"); await p.locator("#q").fill("Surety bond"); await W(300); await p.evaluate(() => { const b = [...document.querySelectorAll("#qres button")].find(b => b.querySelector(".kind").textContent === "Map"); b.id = "t489m"; }); await tap(p, s, "#t489m"); await W(700);
+    if (!(await p.evaluate(() => { const r = document.getElementById("fig-bond").getBoundingClientRect(); return r.height > 0 && r.top > 0 && r.top < innerHeight; }))) bad("a picture found by the search stays folded away"); await go(p, "#map"); await back(); if (await open() !== "p-home") bad("the search's fold was kept as the student's own: " + await open());
+    // Read the topic map to me reads the folded topics too, opening each when it gets there
+    await p.evaluate(() => { [...document.querySelectorAll("#v-map button")].find(b => /Read the topic map/.test(b.textContent)).click(); }); await W(300); const g = await p.evaluate(() => { const n = guide.steps.length, d = [...document.querySelectorAll("#topicsMap details[open]")].length, last = guide.steps[n - 1]; const fold = last && last.el.closest("details"); if (last && last.before) last.before(); return { n, d, last: !!fold && fold.open }; }); if (g.n < 20 || g.d !== 1 || !g.last) bad("reading the topic map: " + JSON.stringify(g));
+  },
   "Search on Practice: on a phone too, never in a running mock, and the round waits (task 489)": async (p, s, bad) => {
     await go(p, "#practice"); const vis = () => p.evaluate(() => { const b = document.getElementById("q"), r = b.getBoundingClientRect(); return r.width > 200 && r.height >= 40 && document.scrollingElement.scrollWidth <= innerWidth + 1; });
     if (!(await vis())) return bad("no search box on Practice");
@@ -5369,7 +5383,7 @@ const FEATURES = {
         if (k === "Law") return { ok: location.hash === "#laws" && vis(document.querySelector("#v-laws details.lwdet[open]")) };
         if (k === "Step by step") return { ok: location.hash === "#practice" && !!document.querySelector("#xplList details[open]") };
         if (k === "OPCF") { const ok = vis(document.querySelector("#side .occompact")); SIDE.close(); return { ok }; }   // task 410: the pinned entry opens the four-groups card in the side panel, closed again for the next kind
-        const h = [...document.querySelectorAll(k === "Map" ? "#v-map > h3" : "#v-course h3, #v-course h4.figt")].find(h => n(h.textContent) === n(t));
+        const h = [...document.querySelectorAll(k === "Map" ? "#v-map > .mfold > h3" : "#v-course h3, #v-course h4.figt")].find(h => n(h.textContent) === n(t));
         return { ok: vis(h), hash: location.hash }; }, [k, t]);
       if (!r.ok) bad(k + " result '" + t + "' did not open its target " + JSON.stringify(r));
     }
