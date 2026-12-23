@@ -661,6 +661,7 @@ details.miss:not([open]) .mq{display:-webkit-box;-webkit-line-clamp:3;-webkit-bo
 .miss .yours{color:var(--bad)} .miss .corr{color:var(--ok)}
 footer{margin-top:40px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:14px}
 footer .legal{margin:10px 0 0}
+body.inmock #mockUI{min-height:calc(100vh - var(--navh,0px))}   /* a short mock too can scroll until its timer bar is under the tabs, so the arrows never move (task 532) */
 body.inmock footer{display:none}   /* during a timed mock the page ends at Finish, as in the exam room; the notice is back on the result */
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .3s ease}}
 </style>
@@ -2509,13 +2510,15 @@ function mockRender(){
     b.onclick=()=>{mock.cur=j;mock.armed=false;saveMock();mockRender();mockToCard()};grid.appendChild(b)});
   $("#mPrevT").onclick=()=>$("#mPrev").click();$("#mNextT").onclick=()=>$("#mNext").click();   // task 215: the top arrows do what Previous / Next do
   $("#mPrev").onclick=()=>{mock.cur--;mock.armed=false;saveMock();mockRender();mockToCard()};
-  $("#mNext").onclick=()=>{if(k+1<n){mock.cur++;mock.armed=false;saveMock();mockRender();mockToCard()}else{$("#mFinish").click()}};   // task 331: on the last question Review (and ›, and Enter) is Finish itself: its confirm, then the score
+  $("#mNext").onclick=()=>{if(k+1<n){mock.cur++;mock.armed=false;saveMock();mockRender();mockToCard()}else if(!mock.armed)$("#mFinish").click();else mockLand()};   // task 331: on the last question Finish (and ›, and Enter) brings the confirm. Task 532: pressed again it only shows the confirm again; a quick finger on › must never score the mock
   $("#mFlag").onclick=()=>{mock.flags[k]=!mock.flags[k];saveMock();mockRender()};
-  $("#mFinish").onclick=()=>{if(mock.armed)mockFinish();else{mock.armed=true;mockRender();$("#mFinish").focus({preventScroll:true});
-    const h=$("#mockUI .mockhead");glide($("#mockUI .mleft").getBoundingClientRect().top-(parseFloat(getComputedStyle(h).top)||0)-h.offsetHeight-8)}};
+  $("#mFinish").onclick=()=>{if(mock.armed){if(performance.now()-armedAt>400)mockFinish()}else{mock.armed=true;armedAt=performance.now();mockRender();mockLand()}};   // the confirm answers after 0.4 s: a quick double press is one press
+  $("#mFinish").onkeydown=e=>{if(e.repeat)e.preventDefault()};   // nor does a held Enter
   $("#mLeave").onclick=()=>{if(arming)mockLeave();else{leaveArm=true;mockRender();$("#mLeave").focus()}};
   $("#mBook").onclick=e=>{const b=e.currentTarget;if(window.SOURCE&&SOURCE.book)SOURCE.book(b);else if(window.SIDE)SIDE.source(null,b)};
 }
+/* the confirm: the unanswered numbers right under the timer bar, the button beside them ready for Enter */
+let armedAt=0;function mockLand(){const h=$("#mockUI .mockhead"),l=$("#mockUI .mleft");if(!h||!l)return;$("#mFinish").focus({preventScroll:true});glide(l.getBoundingClientRect().top-(parseFloat(getComputedStyle(h).top)||0)-h.offsetHeight-8)}
 /* after start, Resume, Next, Previous or a grid jump (never an answer tap): the question's top always 8 px under the timer bar, so the bar and its
    arrows stay in one place from question to question (task 532; it takes the place of task 215's centring in the mocks). Also shut a Term, OPCFs or Big picture panel. */
 function mockToCard(){const c=$("#mockUI .qcard"),h=$("#mockUI .mockhead");if(!c||!h)return;
@@ -2523,13 +2526,15 @@ function mockToCard(){const c=$("#mockUI .qcard"),h=$("#mockUI .mockhead");if(!c
   const want=(parseFloat(getComputedStyle(h).top)||0)+h.offsetHeight+8,r=c.getBoundingClientRect();
   if(Math.abs(r.top-want)>2)scrollTo({top:scrollY+r.top-want})}
 /* leave a mock: nothing is scored, recorded or kept */
-function mockLeave(){clearInterval(tickId);mock=null;store.set(MOCKSAVE.KEY,null);document.body.classList.remove("inmock");mockBanner();mockIntro();mockTop()}
+/* the exam book goes when its mock ends; a panel open on another tab is the student's own and stays */
+function mockShut(){if(window.SIDE&&window.examOn&&examOn())SIDE.close()}
+function mockLeave(){mockShut();clearInterval(tickId);mock=null;store.set(MOCKSAVE.KEY,null);document.body.classList.remove("inmock");mockBanner();mockIntro();mockTop()}
 /* where an even pace puts you now: 180 minutes for 115 questions (the same rate in a shorter mock) */
 function mockPaceN(){const ms=mock.ms||MOCK_MS,n=mock.qs.length,gone=Math.max(0,ms-(mock.end-Date.now()));return Math.min(n,Math.floor(gone/(ms/n))+1)}
 /* more than 10 questions behind the even pace (where you are: the question on screen, or how many are answered if that is more): one calm line, nothing blocked (task 90) */
 function mockBehind(){return mockPaceN()-Math.max(mock.cur+1,mock.ans.filter(a=>a!==null).length)>10}
 function mockPace(){return mockBehind()?"Behind pace: guess, flag, move on":"On pace: question "+mockPaceN()+" by now"}
-function mockFinish(){
+function mockFinish(){mockShut();
   clearInterval(tickId);mock.done=true;delete mock.notes;   // task 460: the calculator's notes end with their mock
   const answered=mock.ans.filter(a=>a!==null).length,nf=answered<mock.qs.length/2;   // fewer than half answered (or time ran out on an abandoned run): "not finished", not scored
   if(nf)mock.nf=true;saveMock();

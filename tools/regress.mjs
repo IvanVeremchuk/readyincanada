@@ -659,10 +659,12 @@ const FEATURES = {
     if (ph && (r.ol === null || r.ol < r.end)) bad(`phone: "OPCF list" at ${r.ol}px is not below the question (ends at ${r.end}px)`);
     if (!ph && (r.night === null || r.last === null || r.night < r.end || r.last < r.end)) bad(`computer: the cards at ${r.night} and ${r.last}px are not below the question (ends at ${r.end}px)`);
     await tap(p, s, "#quiz .opts .opt"); await W(500); if ((await M()).note === null) bad("the line goes away under the finger, on the first answer");
-    await p.evaluate(() => { store.set("ribo-round-run", null); }); const seen = [];
-    for (let k = 0; k < 8; k++) { await p.reload(); await settle(p, 1200); await p.evaluate(() => { scrollTo(0, 0); topic = "all"; start(); }); await W(150); await p.evaluate(() => scrollTo(0, 0)); r = await M(); seen.push(r.n); if (ph && r.note !== null) bad("the timer's line shows again on a later visit"); if (r.desc !== "ftNote") bad("the clock lost its description");
+    await p.evaluate(() => { store.set("ribo-round-run", null); }); 
+    for (let k = 0; k < 3; k++) { await p.reload(); await settle(p, 1200); await p.evaluate(() => { scrollTo(0, 0); topic = "all"; start(); }); await W(150); await p.evaluate(() => scrollTo(0, 0)); r = await M(); if (ph && r.note !== null) bad("the timer's line shows again on a later visit"); if (r.desc !== "ftNote") bad("the clock lost its description");
       if (r.card > (ph ? 500 : 620)) { bad(`the question starts at ${r.card}px`); break; } }
-    const mid = seen.slice().sort((a, b) => a - b)[4]; console.log("      answers in view on opening: " + seen.join(" ")); if (mid < 3) bad(`answers in view on opening: ${seen.join(", ")}`);
+    // counted over every question, not over a few random ones: before, a phone showed 2 or more of the 4 answers on 4 questions of 10, a computer none
+    const c = await p.evaluate(() => { const c = [0, 0, 0, 0, 0]; Q.forEach(q => { deck = [q]; i = 0; answered = false; render(); ftDraw(); scrollTo({ top: 0, behavior: "instant" }); c[[...document.querySelectorAll("#quiz .opts .opt")].filter(o => o.getBoundingClientRect().bottom <= innerHeight).length]++; }); return c; }), all = c.reduce((a, b) => a + b, 0), min = ph ? 2 : 3, ok = c.slice(min).reduce((a, b) => a + b, 0);
+    console.log("      questions with 0, 1, 2, 3, 4 answers in view on opening: " + c.join(" ")); if (ok < all * .9) bad(`only ${ok} of ${all} questions open with ${min} answers or more in view: ${c.join(", ")}`);
   },
   // task 532, row 6: the score came to rest, and a quarter of a second later slid 60 px up under the tabs, when the clock's own tick hid the timer lines
   "Practice: the round's score stays where it lands (task 532)": async (p, s, bad) => {
@@ -2932,14 +2934,42 @@ const FEATURES = {
   // task 532, row 1: each question was centred on the screen, so the › arrow stood in another place after 52 of 59 taps on a phone. Every question starts
   // right under the timer bar now, and the bar and its arrows never move
   "Mocks: the arrows stay in one place from question to question (task 532)": async (p, s, bad) => {
-    await go(p, "#practice"); await p.evaluate(() => { setMode("mock"); mockStart("exam2"); }); await W(500);
+    for (const [set, taps] of [["exam2", 40], ["gaps", 24]]) {   // Gaps: 25 questions, a page too short to scroll on a computer until it was made as tall as the screen
+    await go(p, "#practice"); await p.evaluate(set => { setMode("mock"); mockStart(set); }, set); await W(500);
     const at = () => p.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), a = R("#mNextT"), h = R("#mockUI .mockhead"), c = R("#mockUI .qcard"); return { x: Math.round(a.left), y: Math.round(a.top), gap: Math.round(c.top - h.bottom), under: Math.round(h.top - document.querySelector("nav.tabs").getBoundingClientRect().bottom), cur: mock.cur }; });
     const a0 = await at(), moved = [], gaps = []; const b = await p.locator("#mNextT").boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
     // the finger (or the mouse) stays where it is and taps 40 times; half of the questions are answered on the way
-    for (let k = 0; k < 40; k++) { if (k % 2) { await tap(p, s, "#mockUI .opts .opt"); await W(40); } if (isPhone(s)) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await W(120); const q = await at(); if (q.cur !== k + 1) { bad(`tap ${k + 1} in the same place did not go on (question ${q.cur + 1})`); break; } if (Math.abs(q.x - a0.x) > 1 || Math.abs(q.y - a0.y) > 1) moved.push(q.cur + 1); if (q.gap < 4 || q.gap > 16 || Math.abs(q.under) > 8) gaps.push(q.cur + 1 + ": " + q.gap + "/" + q.under); }
-    if (moved.length) bad(`the arrow moves on ${moved.length} of 40 questions: ${moved.slice(0, 10).join(", ")}`); if (gaps.length) bad(`the question is not right under the timer bar on ${gaps.length}: ${gaps.slice(0, 5).join(", ")}`);
-    await p.evaluate(() => { document.querySelectorAll("#mockUI .navgrid button")[90].click(); }); await W(200); const g = await at(); if (g.cur !== 90 || g.y !== a0.y || g.gap < 4 || g.gap > 16) bad("a jump from the number grid: " + JSON.stringify(g));
-    await p.evaluate(() => { mockLeave(); setMode("practice"); });
+    for (let k = 0; k < taps; k++) { if (k % 2) { await tap(p, s, "#mockUI .opts .opt"); await W(40); } if (isPhone(s)) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await W(120); const q = await at(); if (q.cur !== k + 1) { bad(`tap ${k + 1} in the same place did not go on (question ${q.cur + 1})`); break; } if (Math.abs(q.x - a0.x) > 1 || Math.abs(q.y - a0.y) > 1) moved.push(q.cur + 1); if (q.gap < 4 || q.gap > 16 || Math.abs(q.under) > 8) gaps.push(q.cur + 1 + ": " + q.gap + "/" + q.under); }
+    if (moved.length) bad(`${set}: the arrow moves on ${moved.length} of ${taps} questions: ${moved.slice(0, 10).join(", ")}`); if (gaps.length) bad(`the question is not right under the timer bar on ${gaps.length}: ${gaps.slice(0, 5).join(", ")}`);
+    const far = set === "gaps" ? 9 : 90; await p.evaluate(n => { document.querySelectorAll("#mockUI .navgrid button")[n].click(); }, far); await W(200); const g = await at(); if (g.cur !== far || g.y !== a0.y || g.gap < 4 || g.gap > 16) bad(set + ", a jump from the number grid: " + JSON.stringify(g));
+    await p.evaluate(() => { mockLeave(); setMode("practice"); }); }
+  },
+  // task 532: with the arrows in one place, four quick taps on › went 114, 115, confirm, finished: scored before "2 not answered" could be read
+  "Mocks: quick taps on the arrow, or a held key, never finish the mock (task 532)": async (p, s, bad) => {
+    const open = async () => { await go(p, "#practice"); await p.evaluate(() => { if (mock) mockLeave(); setMode("mock"); mockStart("exam1"); mock.ans = mock.ans.map((_, k) => k < 113 ? 0 : null); mock.cur = 112; saveMock(); mockRender(); mockToCard(); }); await W(400); };
+    const st = () => p.evaluate(() => ({ on: !!mock && !mock.done, armed: !!mock && mock.armed, cur: mock ? mock.cur : -1, line: (document.querySelector("#mockUI .mleft") || {}).textContent || "", seen: (r => !!r && r.top >= 0 && r.bottom <= innerHeight)((document.querySelector("#mFinish") || { getBoundingClientRect() { return null; } }).getBoundingClientRect()), foc: document.activeElement.id }));
+    const is = (r, what) => { if (!r.on) bad(what + " finished the mock"); else if (!r.armed || r.cur !== 114 || !/^2 not answered: 114, 115\b/.test(r.line) || !r.seen || r.foc !== "mFinish") bad(`${what}: ${JSON.stringify(r)}`); };
+    for (const sel of ["#mNextT", "#mNext"]) for (const gap of [40, 180]) { await open(); const b = await p.locator(sel).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      // four taps on the same spot of the screen for ›; "Next" moves with the question, so it is tapped where it stands
+      for (let k = 0; k < 4; k++) { if (sel === "#mNext") await p.evaluate(() => document.querySelector("#mNext").click()); else if (isPhone(s)) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await W(gap); } await W(400); is(await st(), `four taps on ${sel}, ${gap} ms apart`); }
+    // scrolled back up to the question, Finish shows the line again
+    await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await W(150); await tap(p, s, "#mNext"); await W(500); is(await st(), "Finish once more, from the question");
+    if (!isPhone(s)) { for (const key of ["Enter", "ArrowRight"]) { await open(); await p.evaluate(() => { document.activeElement.blur(); }); for (let k = 0; k < 4; k++) { await p.keyboard.press(key); await W(120); } await W(500); is(await st(), `four quick presses of ${key}`);
+        await open(); await p.evaluate(() => { document.activeElement.blur(); mock.cur = 114; mockRender(); }); for (let k = 0; k < 20; k++) { await p.keyboard.down(key); await W(40); } await p.keyboard.up(key); await W(400); is(await st(), `${key} held down`); }
+      await p.keyboard.press("ArrowRight"); await W(200); is(await st(), "the → key on the confirm"); await p.keyboard.press("Enter"); await W(600); if ((await st()).on) bad("Enter on the confirm does not finish"); }
+    else { await tap(p, s, "#mFinish"); await W(600); if ((await st()).on) bad("the confirm does not finish"); }
+    await p.evaluate(() => { mock = null; store.set(MOCKSAVE.KEY, null); setMode("practice"); });
+  },
+  // task 532: the time ran out with the exam book open, and the book stayed over the result
+  "Mocks: the exam book shuts when the mock ends, by time, by Finish or by leaving (task 532)": async (p, s, bad) => {
+    for (const how of ["time", "finish", "leave"]) { await go(p, "#practice"); await p.evaluate(() => { setMode("mock"); mockStart("gaps"); mock.ans = mock.ans.map(() => 0); saveMock(); mockRender(); }); await W(300);
+      await tap(p, s, "#mBook"); await settle(p, 3000, () => document.querySelector("#side .srcpages canvas, #side .srcpages img")); if (await p.evaluate(() => document.getElementById("side").hidden)) return bad("the exam book did not open");
+      await p.evaluate(how => { if (how === "time") mock.end = Date.now() - 10; else if (how === "finish") mockFinish(); else mockLeave(); }, how); await W(1600);
+      const r = await p.evaluate(() => { const ui = document.querySelector("#mockUI .qcard").getBoundingClientRect(), h = document.elementFromPoint(innerWidth / 2, Math.max(ui.top + 20, 130)); return { shut: document.getElementById("side").hidden, on: !!mock && !mock.done, top: Math.round(ui.top), hit: !!h && !h.closest("#side"), score: /\b\d+ of 25\b/.test(document.getElementById("mockUI").textContent) }; });
+      if (r.on || !r.shut || !r.hit || (how !== "leave" && !r.score)) bad(`${how}: ${JSON.stringify(r)}`); }
+    // what is open on another tab when the time runs out is the student's reading there: it stays
+    await p.evaluate(() => { setMode("mock"); mockStart("gaps"); location.hash = "#course"; }); await W(400); await p.evaluate(() => { SIDE.opcf(); mock.end = Date.now() - 10; }); await W(1500); if (await p.evaluate(() => document.getElementById("side").hidden)) bad("the time running out shuts the panel on another tab");
+    await p.evaluate(() => { SIDE.close(); mock = null; store.set(MOCKSAVE.KEY, null); setMode("practice"); });
   },
   // task 532: "Finish" on the last question used to throw the page 806 px down to a confirm under the numbers. Now it lands where the unanswered ones are named,
   // the confirm next to that line and the number grid right below, all under the timer bar.
@@ -2993,8 +3023,10 @@ const FEATURES = {
       if (d.done || !d.run || d.last > t0) bad(`${name}: the first tap finished the mock with no confirm`);
       if (!d.armed || d.fin !== `Confirm: finish now (${skip} unanswered)`) bad(`${name}: the first tap on the last question shows "${d.fin}", not the confirm`);
       if (!d.seen) bad(`${name}: the confirm button is not on the screen after the first tap`);
-      await tap(p, s, sel); await W(900); const e = await st();
-      if (e.run || !e.score || !(e.last > t0)) bad(`${name}: the second tap did not finish the mock (score on the page: ${e.score}, result saved: ${e.last > t0})`);
+      // the same button again never finishes (task 532): only the confirm does
+      if (sel !== "#mFinish") { await tap(p, s, sel); await W(500); const d2 = await st(); if (!d2.run || d2.done || !d2.armed || !d2.seen || d2.last > t0) bad(`${name}: a second tap on it finished the mock or lost the confirm`); }
+      await tap(p, s, "#mFinish"); await W(900); const e = await st();
+      if (e.run || !e.score || !(e.last > t0)) bad(`${name}: the tap on the confirm did not finish the mock (score on the page: ${e.score}, result saved: ${e.last > t0})`);
     }
   },
   // task 457: a random mock is saved by each question's place in Q. Parking two questions moved 350 others, so an unfinished mock would have come back
