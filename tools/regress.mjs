@@ -3896,6 +3896,28 @@ const FEATURES = {
     if (g.was && g.now) bad("Read to me kept going when a Listen-tab recording started");
   },
 
+  // the check below timed out now and then on a phone: after a wrong pick the page glides and the question stops half under the sticky tabs. A tap on
+  // its line a few px below them went to the nearest tab (the browser moves a finger's tap to a link close by), and the learner was thrown out of Practice
+  "Tabs: a tap on a line just below them stays on the line; a tap on a tab still opens it": async (p, s, bad) => {
+    if (!isPhone(s)) return;   // a mouse click is never moved
+    await go(p, "#practice"); await W(300);
+    const at = (gap, answer) => p.evaluate(([gap, answer]) => { location.hash = "#practice"; if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); setMode("practice"); deck = [Q[5], Q[6]]; i = 0; answered = false; render();
+      if (answer) [...document.querySelectorAll("#quiz .opt")].find(b => +b.dataset.oi !== deck[0].a).click(); return gap; }, [gap, answer]);
+    for (const gap of [2, 6, 10]) { await at(gap, true); await W(900);
+      // the question's own text across the tabs' lower edge, under each tab in turn
+      const xs = await p.evaluate(() => { const nb = document.querySelector("nav.tabs").getBoundingClientRect().bottom, q = document.querySelector("#quiz .qtext").getBoundingClientRect(); scrollBy({ top: q.top - (nb - 20), behavior: "instant" });
+        return [...document.querySelectorAll("nav.tabs a")].map(a => a.getBoundingClientRect()).filter(r => r.bottom > nb - 30 && r.left + r.width / 2 > q.left && r.left + r.width / 2 < q.right).map(r => r.left + r.width / 2); });
+      if (xs.length < 3) { bad("fewer than 3 tabs above the question's text: " + xs.length); continue; }
+      for (const x of xs) { await W(120); const y = await p.evaluate(g => document.querySelector("nav.tabs").getBoundingClientRect().bottom + g, gap);
+        const on = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest("#quiz .qtext")); }, [x, y]); if (!on) { bad(`no question text ${gap} px below the tabs`); continue; }
+        await p.touchscreen.tap(x, y); await W(250);
+        const h = await p.evaluate(() => { const c = document.querySelector("#side .sideclose"); if (c && !document.getElementById("side").hidden) c.click(); return location.hash; });
+        if (h !== "#practice") { bad(`a tap on the question ${gap} px below the tabs opened ${h}`); await at(gap, true); await W(900); break; } } }
+    // Read to me still starts at the tapped line, and a tap on a tab opens it
+    const c = await p.evaluate(() => { const r = document.querySelector('nav.tabs a[href="#book"]').getBoundingClientRect(); return [r.left + r.width / 2, r.bottom - 6]; });
+    await p.touchscreen.tap(...c); await W(400); const h = await p.evaluate(() => location.hash); if (h !== "#book") bad(`a tap on the Exam book tab's lower edge opened ${h}`);
+  },
+
   "Voice: Read to me follows the question: the answered order, Next question, a tapped line (task 348)": async (p, s, bad) => {
     // a learner's live cases: an answered question read only its stem; after Next question the player read the old question, or closed.
     // Stand-in for Chrome: a line sent within 200 ms of a cancel is dropped; "drop1" also drops the first real line.

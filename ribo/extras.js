@@ -411,6 +411,11 @@ bar.addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)retu
     else{guide.paused=true;if(guide.clip&&TTS.pause()){updBar();return}guide.token++;synthCancel();updBar()}}
   else if(g==="voice")openVoice(vp.hidden)});
 function activeView(){return document.querySelector(".view:not([hidden])")}
+// a finger that lands on a line just below the sticky tabs: a phone's browser gives the tap to the nearest tab, and the learner is thrown out of
+// the question (after a wrong pick the page glides, and the question stops half under the tabs). The tap goes to the line under the finger instead
+let underTabs=null;addEventListener("pointerdown",e=>{underTabs=null;if(e.pointerType==="mouse")return;const nav=e.target.closest&&e.target.closest("nav.tabs");if(!nav||e.clientY<=nav.getBoundingClientRect().bottom)return;
+  const el=document.elementFromPoint(e.clientX,e.clientY),line=el&&!nav.contains(el)&&el.closest("p,li,td,h2,h3,h4,button,a,summary,.qtext,.explain");if(line){underTabs=el;lastTap={el,t:Date.now()}}},true);
+addEventListener("click",e=>{const el=underTabs;underTabs=null;if(!el||!e.isTrusted||!e.target.closest||!e.target.closest("nav.tabs"))return;e.preventDefault();e.stopImmediatePropagation();if(el.isConnected)el.click()},true);
 let lastTap=null;document.addEventListener("pointerdown",e=>{if(!e.target.closest||e.target.closest(".gbar,.gfab,.gvoice,nav"))return;lastTap={el:e.target,t:Date.now()}},true);
 fab.onclick=()=>{const sd=document.getElementById("side"),v=sd&&!sd.hidden&&innerWidth<=640?sd.querySelector(".sidebody"):activeView();if(!v)return;const steps=collect(v);
   const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh"))||120;
