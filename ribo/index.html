@@ -563,7 +563,7 @@ td:first-child .abx{display:block;white-space:normal;font-family:var(--body);fon
 .qtext{font-size:18px;font-weight:600}
 .opts{display:flex;flex-direction:column;gap:8px}
 .mockback{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;margin:0 0 12px;border:2px solid var(--accent);border-radius:12px;background:var(--paper)} .mockback span{flex:1 1 220px}
-@media (max-width:760px){body.inmock .gfab{display:none}}
+body.inmock[data-tab="practice"] :is(.gfab,.searchbar,.sidepins,.sidepin){display:none}   /* task 532: only what the exam room gives */
 .weakbtns{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1} .weakbtns .btn{min-height:44px} .weakbtns .btn[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
 .opt{display:grid;grid-template-columns:28px 1fr;gap:8px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
 .opt .k{font:600 14px var(--mono);color:var(--muted)}
@@ -584,7 +584,7 @@ td:first-child .abx{display:block;white-space:normal;font-family:var(--body);fon
 /* mock exam */
 .mockhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,0px));z-index:5}
 /* during a timed mock: no hard-rules explainers, best scores or night-before card under it, and the side panel keeps only the exam book */
-body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock #v-practice>p.cap,body.inmock #scores,body.inmock #nightPractice,body.inmock .sidetabs [data-stab]:not([data-stab="src"]){display:none}
+body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock #v-practice>p.cap,body.inmock #scores,body.inmock #nightPractice,body.inmock #lastPractice,body.inmock .sidetabs [data-stab]:not([data-stab="src"]){display:none}
 .timer{font:700 22px var(--display);font-variant-numeric:tabular-nums}
 .timer.low{color:var(--bad)}
 .mtime{display:flex;flex-direction:column;line-height:1.15} .mpace{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap} .mpace.behind{color:var(--ink);font-weight:600}
@@ -2009,7 +2009,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <script src="tracks.js?v=8"></script>
 <script src="bookdeck.js?v=6"></script>
 <script src="wordcards.js?v=1"></script>
-<script src="recipes.js?v=7"></script>
+<script src="recipes.js?v=8"></script>
 <script>
 const DOMAINS={gen:"General",auto:"Auto",hab:"Habitational",com:"Commercial",trv:"Travel"};
 
@@ -3235,14 +3235,14 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="topics.js?v=36"></script>
 <script src="tts.js?v=1"></script>
 <script src="extras.js?v=34"></script>
-<script src="side.js?v=30"></script>
+<script src="side.js?v=31"></script>
 <script src="opcf.js?v=15"></script>
-<script src="source.js?v=23"></script>
+<script src="source.js?v=24"></script>
 <script src="cites.js?v=14"></script>
 <script src="realdocs.js?v=3"></script>
 <script src="votes.js?v=4"></script>
 <script src="cardpics.js?v=2"></script>
-<script src="calc.js?v=10"></script>
+<script src="calc.js?v=11"></script>
 <script src="examday.js?v=9"></script>
 <script src="eopic.js?v=1"></script>
 <script src="night.js?v=7"></script>

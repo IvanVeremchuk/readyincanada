@@ -227,6 +227,58 @@ const FEATURES = {
     if (Math.abs(b.y - y0) > 60) bad(`Back landed at ${Math.round(b.y)}px, the answer was at ${Math.round(y0)}px`);
   },
 
+  // task 532: a running mock gives only what the exam room gives: the exam book (its PDF), the calculator, the student's own notes and the browser's own Ctrl+F.
+  // Every way into the course's help is tried here: pins, tabs, back and forward, links to a law or a term, Recipes, search, cards, a panel left open.
+  "Mocks: only what the exam room gives, no pins, terms, laws, recipes or search (task 532)": async (p, s, bad) => {
+    await go(p, "#practice"); const ph = isPhone(s);
+    const seen = q => p.evaluate(q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden").map(e => (e.id || e.className) + ": " + e.textContent.trim().slice(0, 24)), q);
+    const HELP = "#nightPractice, #lastPractice, #xplHead, #xplList, .searchbar, .gfab, #side .sidepins button, #side .sidepin, #side .srcmean, #side .lwrlist, #side [data-stab]:not([data-stab='src']), .calc .crec:not(.cnb), .mrpanel";
+    const panel = () => p.evaluate(() => { const d = document.getElementById("side"); return d.hidden ? "shut" : document.getElementById("sideT").textContent.trim() + (d.querySelector(".srcpages") ? "" : " (not the book)"); });
+    const course = x => x !== "shut" && !/^OAP 1[^(]*$/.test(x);
+    // before it: a pin of the student's own, a card with help on the page, and course notes left open in the panel
+    await p.evaluate(() => { SIDE.pin("term", ["Subrogation", (GLOSSARY.find("Subrogation") || {}).meaning || ""], "Subrogation"); document.body.classList.add("exam3"); });
+    if (!(await seen("#lastPractice")).length) bad("the check can't see the card 'The last 50' before the mock");
+    for (const [name, open] of [["the OPCF list", () => SIDE.opcf()], ["a term", () => SIDE.term("DCPD", "x")], ["a law", () => SIDE.source({ law: "sabs", sec: "3" })], ["the recipes", () => RECIPES.open()]]) {
+      await p.evaluate(open); await W(500);
+      await p.evaluate(() => { setMode("mock"); mockStart("gaps"); }); await W(500);
+      const at = await panel(), rec = await p.evaluate(() => RECIPES.isOpen()); if (course(at) || rec) bad(`${name}, left open, is still open when the mock starts: ${rec ? "Recipes" : at}`);
+      await p.evaluate(() => { SIDE.close(); RECIPES.close(); mockLeave(); setMode("practice"); }); await W(250);
+    }
+    await p.evaluate(() => SOURCE.cite("oap1", "1.7.3")); await settle(p, 3000, () => document.querySelector("#side .srcpages canvas, #side .srcpages img"));   // the same document, read before the mock with its list of laws
+    await p.evaluate(() => { setMode("mock"); mockStart("gaps"); }); await W(500);
+    let h = await seen(HELP); if (h.length) bad("on the page during a mock: " + h.join(" | "));
+    // the exam book: its own tab and nothing else; the documents are PDFs only, not the Laws tab's own words
+    await tap(p, s, "#mBook"); await settle(p, 3000, () => document.querySelector("#side .srcpages canvas, #side .srcpages img"));
+    await p.evaluate(() => document.getElementById("side").classList.remove("tabsout")); await W(300);
+    if (course(await panel())) bad("Exam book shows " + (await panel()));
+    h = await seen(HELP); if (h.length) bad("in the exam book's panel during a mock: " + h.join(" | "));
+    const laws = await p.evaluate(() => [...document.querySelectorAll("#side .srcdoc option")].filter(o => /Laws text/.test(o.textContent) || /^law:/.test(o.value)).map(o => o.textContent)); if (laws.length) bad("the exam book offers the site's own text of the laws: " + laws.join(", "));
+    // every other way in, with the panel open and with it shut
+    for (const shut of [false, true]) for (const [name, f] of [["the starter pin", () => { const b = document.querySelector('[data-pin^="opcf"]'); if (b) b.click(); }], ["the student's own pin", () => { const b = document.querySelector('[data-pin^="term"]'); if (b) b.click(); }],
+      ["the Terms tab", () => document.querySelector('#side [data-stab="term"]').click()], ["a term", () => SIDE.term("DCPD", "x")], ["the OPCF list", () => SIDE.opcf()], ["the big picture", () => SIDE.big("broker")], ["the real documents", () => SIDE.docs()],
+      ["a law", () => SIDE.source({ law: "sabs", sec: "3" })], ["a law's official page", () => SIDE.source({ link: "sabs", sec: "3" })], ["a picture", () => SIDE.open("pic", { q: Q[0].id, b: "why" })], ["back", () => SIDE.back()], ["forward", () => SIDE.forward()], ["the recipes", () => RECIPES.open()]]) {
+      await p.evaluate(shut => { RECIPES.close(); SIDE.close(); if (!shut) document.getElementById("mBook").click(); }, shut); await W(shut ? 60 : 350);
+      await p.evaluate(f); await W(350); const at = await panel(), rec = await p.evaluate(() => RECIPES.isOpen()); if (course(at) || rec) bad(`${name} opens during a mock (panel ${shut ? "shut" : "open"}): ${rec ? "Recipes" : at}`);
+    }
+    await p.evaluate(() => { RECIPES.close(); SIDE.close(); });
+    // the calculator stays, with the notes, without the recipes
+    await p.evaluate(async () => { mock.cur = mock.qs.findIndex((_, j) => CALC.needsMath(mq(j).q, mq(j).o)); mockRender(); mockToCard(); await new Promise(r => setTimeout(r, 350)); }); if (!(await p.evaluate(() => CALC.isOpen()))) { await tap(p, s, "#mockUI .calcbtn"); await W(400); }
+    if (!(await seen(".calc .cnb")).length) bad("the calculator has no Notes in a mock"); h = await seen(HELP); if (h.length) bad("with the calculator open: " + h.join(" | "));
+    // the browser's own search is left alone
+    const kept = await p.evaluate(() => ["ctrlKey", "metaKey"].every(k => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "f", [k]: true, bubbles: true, cancelable: true })))); if (!kept) bad("Ctrl+F is taken by the page");
+    if (await p.evaluate(() => mock.flags.some(Boolean))) bad("Ctrl+F flags the question");
+    // another tab and back: what was opened there is shut; the same after a reload and Resume
+    await p.evaluate(() => { location.hash = "#course"; }); await W(500); await p.evaluate(() => SIDE.opcf()); await W(300); await p.evaluate(() => { location.hash = "#practice"; }); await W(600);
+    let at = await panel(); if (course(at)) bad("opened on another tab, still open back in the mock: " + at);
+    await p.reload(); await W(1200); await p.evaluate(() => { SIDE.close(); document.body.classList.add("exam3"); if (!mock) SIDE.opcf(); }); await W(300); await p.evaluate(() => { if (!mock) mockResumeSaved(); }); await W(500);
+    at = await panel(); if (course(at)) bad("left open before Resume, still open in the mock: " + at); h = await seen(HELP); if (h.length) bad("after Resume: " + h.join(" | "));
+    // left: all of it is back, the student's pin too
+    await p.evaluate(() => { mockLeave(); setMode("practice"); document.body.classList.add("exam3"); }); await W(400);
+    if (!(await seen("#lastPractice")).length) bad("the card does not come back after the mock");
+    await p.evaluate(() => SIDE.opcf()); await W(400); await p.evaluate(() => document.getElementById("side").classList.remove("tabsout")); await W(200);
+    if ((await seen("#side .pinopen")).length !== 2 || !/OPCF/.test(await panel())) bad("the pins or the OPCF list do not come back after the mock: " + (await panel()));
+    await p.evaluate(() => { SIDE.source({ law: "sabs", sec: "3" }); }); await W(700); if (!/SABS/.test(await panel())) bad("the laws do not open after the mock");
+  },
   "Mocks: exam book, pace, leave, unfinished, redo, My mistakes": async (p, s, bad) => {
     await go(p, "#practice");
     await p.evaluate(() => { setMode("mock"); mockStart("gaps"); }); await W(500);
@@ -997,7 +1049,7 @@ const FEATURES = {
       await tap(p, s, "#mNext"); await W(300); await under(`after Next to question ${k + 1}`); }
     await tap(p, s, "#mPrev"); await W(300); await under("after Previous");
     await tap(p, s, ".navgrid button:nth-child(20)"); await W(300); await under("after a grid jump to 20");
-    const shown = await p.evaluate(() => ["#xplHead", "#xplList", "#scores", "#nightPractice"].filter(q => { const e = document.querySelector(q); return e && e.getClientRects().length; }));
+    const shown = await p.evaluate(() => ["#xplHead", "#xplList", "#scores", "#nightPractice", "#lastPractice"].filter(q => { const e = document.querySelector(q); return e && e.getClientRects().length; }));
     if (shown.length) bad("still shown during the mock: " + shown.join(", "));
     await tap(p, s, "#mBook"); await W(800);
     const tabs = await p.evaluate(() => [...document.querySelectorAll(".sidetabs [data-stab]")].filter(b => b.getClientRects().length).map(b => b.dataset.stab).join(","));

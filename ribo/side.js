@@ -258,8 +258,13 @@ navB.addEventListener("click",()=>navGo(-1));navF.addEventListener("click",()=>n
 side.addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();e.stopPropagation();navGo(e.key==="ArrowLeft"?-1:1)}});
 ["wheel","pointerdown","keydown"].forEach(ev=>body.addEventListener(ev,()=>{touched++},{passive:true}));   // the student's own scrolling wins over a late put-back
 
+/* task 532: while a mock runs on the screen the panel is the exam book and nothing else, whoever asks: a pin, a tab, ← →, a link.
+   On another tab of the site the panel works as usual; what was opened there is shut on the way back (the observer below). */
+const examOn=()=>document.body.classList.contains("inmock")&&document.body.dataset.tab==="practice";
+window.examOn=examOn;   // calc.js and recipes.js ask it too
 let curArg=null;
-function show(t,arg,from){if(t!=="term")peekOff();noTerm=false;if(t!=="term")rec(t,arg);pinUpd();if(t!=="big")giveBigBack();tab=t;curArg=arg;
+function show(t,arg,from){if(examOn()){if(t!=="src")return;if(arg)arg=null}
+  if(t!=="term")peekOff();noTerm=false;if(t!=="term")rec(t,arg);pinUpd();if(t!=="big")giveBigBack();tab=t;curArg=arg;
   side.querySelectorAll("[data-stab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.stab===t)));
   if(t==="term"){const sel=!arg&&selNow();if(sel&&selView(sel)){}else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}
   else if(t==="opcf"){opcfView(arg);body.scrollTop=0;if(arg&&arg.oc&&window.OPCFREF&&OPCFREF.at)OPCFREF.at(arg.oc);return}
@@ -360,7 +365,8 @@ side.querySelector(".sidemore").addEventListener("click",()=>{peekOff();headH();
 // a tap anywhere else puts the card away; what was tapped still works
 document.addEventListener("click",e=>{if(!peekEl||!e.target.closest||e.target.closest("#side,abbr.ab,.gbar,.gvoice,.gfab"))return;opener=null;close()},true);
 addEventListener("resize",()=>{if(!peekEl)return;if(wide()){peekOff();headH()}else peekPlace()});
-function open(t,arg,from,word){if(t==="term"&&word&&!wide()&&(side.hidden||peekEl))peekOn(word);
+function open(t,arg,from,word){if(examOn()&&t!=="src")return;
+  if(t==="term"&&word&&!wide()&&(side.hidden||peekEl))peekOn(word);
   if(side.hidden){opener=from||document.activeElement;pinsDraw();
     keep(()=>{setW(myW());side.hidden=false;document.body.classList.add("sideopen")},readingEl(opener));tabsIn();headH();pinned=wide()}
   show(t,arg,from);headH();peekPlace();head.focus({preventScroll:true})}
@@ -478,6 +484,8 @@ function tools(el,q,b){if(!el||!q||el.querySelector(":scope > .pictools, :scope 
   const hd=el.querySelector(".sphd");if(hd){const ag=hd.querySelector('[data-sp="again"]');hd.insertBefore(box,ag||null)}else if(b==="why")el.prepend(box);else{box.classList.add("alone");el.appendChild(box)}   // a picture with no header: under it, so its own first step stays first
   pinsDraw()}
 if(document.readyState==="complete")pinsDraw();else addEventListener("load",()=>pinsDraw());   // the questions and the glossary load after this file
+
+{let on=examOn();new MutationObserver(()=>{const now=examOn();if(now===on)return;on=now;if(now){close();if(window.RECIPES&&RECIPES.isOpen())RECIPES.close()}}).observe(document.body,{attributes:true,attributeFilter:["class","data-tab"]})}   // a mock starts, resumes or comes back on the screen: help left open is shut
 
 window.SIDE={lookup,selView,open,close,tools,pins:()=>pinsGet().items.map(x=>({id:x.id,t:x.t,short:x.short,title:x.title,moved:!alive(x)})),pin:(t,arg,title)=>pinAdd(t,arg,title),unpin:id=>pinDel(id),back:()=>navGo(-1),forward:()=>navGo(1),canBack:()=>at>0,canForward:()=>at>=0&&at<hist.length-1,history:()=>hist.map((e,j)=>({t:e.t,arg:e.k,cur:j===at})),term:(w,f,from,word)=>open("term",[w,f],from,word),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),fit:()=>setW(myW()),docs:(key,from)=>open("docs",key,from),el:side};
 })();

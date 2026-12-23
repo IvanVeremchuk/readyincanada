@@ -188,7 +188,7 @@ function moveTo(x,y){const dock=box.classList.contains("dock");
 /* touch body's class only on a real change: the observer below watches it, and a no-op write still counts as a change */
 function dockPad(on){if(document.body.classList.contains("calcdock")!==on)document.body.classList.toggle("calcdock",on)}
 const rec=box.querySelector(".crec");rec.onclick=()=>{if(window.RECIPES&&RECIPES.open)RECIPES.isOpen()?RECIPES.close():RECIPES.open()};
-function open(byItself){rec.hidden=!(window.RECIPES&&RECIPES.open);const was=isOpen;if(!isOpen){ex="";done=false;cp=0;paint()}isOpen=true;auto=byItself;box.hidden=false;place();sync();if(!was)fit()}
+function open(byItself){rec.hidden=!(window.RECIPES&&RECIPES.open)||!!(window.examOn&&examOn());const was=isOpen;if(!isOpen){ex="";done=false;cp=0;paint()}isOpen=true;auto=byItself;box.hidden=false;place();sync();if(!was)fit()}
 /* task 275: opened docked, the page moves up so the answers end above the calculator; the question's first line stays below the tab bar */
 function fit(){if(!box.classList.contains("dock")||pos.dock!=null)return;const c=owner||card();if(!c)return;
   const nav=document.querySelector("nav.tabs"),nb=nav&&/sticky|fixed/.test(getComputedStyle(nav).position)?Math.max(0,nav.getBoundingClientRect().bottom):0,top=box.getBoundingClientRect().top;

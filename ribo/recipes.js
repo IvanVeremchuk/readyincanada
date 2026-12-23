@@ -250,7 +250,8 @@ function list(){run++;panel.classList.remove("mrbig");back.hidden=true;panel.que
 function one(n){const r=R.find(x=>x.n===n);if(!r)return;run++;back.hidden=false;panel.querySelector(".mrphead b").hidden=true;body.innerHTML="";body.appendChild(card(r,{full:true}));body.scrollTop=0}
 /* the page moves aside while the panel is open; the calculator hears a resize and takes its place again */
 function push(on){if(document.body.classList.contains("mrpush")===on)return;document.body.classList.toggle("mrpush",on);window.dispatchEvent(new Event("resize"))}
-function open(n){if(!panel)build();panel.hidden=false;push(true);if(n)one(n);else if(!body.firstChild||!body.querySelector(".mr"))list();
+function open(n){if(window.examOn&&examOn())return;   // task 532: not while a mock runs
+  if(!panel)build();panel.hidden=false;push(true);if(n)one(n);else if(!body.firstChild||!body.querySelector(".mr"))list();
   const f=panel.querySelector(n?".mrplay":".mrx");if(f&&matchMedia("(hover:hover) and (pointer:fine)").matches)f.focus({preventScroll:true})}
 function close(){if(!panel)return;run++;panel.classList.remove("mrbig");panel.hidden=true;push(false)}
 API.open=open;API.close=close;API.card=card;API.isOpen=()=>!!panel&&!panel.hidden;

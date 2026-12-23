@@ -29,7 +29,7 @@ const css=`
 .srcwrap .srcnote{font-size:14.5px;margin:0 0 6px;font-weight:600}
 .srcwrap .srctip{font-size:13px;color:var(--muted);margin:0 0 8px}
 .srcpages{display:flex;flex-direction:column;gap:10px}
-body.inmock .srcwrap .srckey,body.inmock .srcwrap .srctip{display:none}
+body.inmock .srcwrap .srckey,body.inmock .srcwrap .srctip,body.inmock .srcwrap .srcmean{display:none}
 .srcpage{min-height:120px}
 .srcbtn.figsrc{min-height:32px;margin:4px 0 0;padding:2px 0;border:0;border-radius:0;background:none;color:var(--muted);font:500 13px var(--body);text-decoration:underline dotted;text-underline-offset:3px}
 .srcquote{margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-left:5px solid rgba(255,190,0,.9);border-radius:10px;background:var(--card);font-size:14px;line-height:1.45}
@@ -163,7 +163,7 @@ async function view(head,b,ref,opt){const my=++vt;headEl=head;body=b;await load(
   if(!doc){head.textContent="Source";b.innerHTML="<p>No document is available yet.</p>";return}
   const D=DOCS[doc];head.textContent=link&&!pre?`${D.short||doc}, ${/^[a-z]/i.test(link.sec)?link.sec:"s. "+link.sec}`:(D.short||doc);
   headLink=link&&!pre?{text:head.textContent,page:0}:null;
-  const fresh=!shown||shown.doc!==doc||!b.contains(shown.pages[0]);if(fresh)await build(b,doc);
+  const fresh=!shown||shown.doc!==doc||!b.contains(shown.pages[0]);if(fresh)await build(b,doc);else{const d=b.querySelector(".srcdoc");if(d)d.innerHTML=docPick(doc)}   // a mock started or ended since: its list differs
   if(my!==vt)return;
   shown.pre=pre;
   const back=!book&&(fresh||reopen)&&(reopen||!(link&&!pre))?readPlace(doc):null;   // go back to where the reader last read
@@ -391,7 +391,8 @@ function lawMatch(law,sec){const P=lawParts(law),C=refs(sec)[0];if(!P||!C)return
 const lawName=law=>{const D=DOCS[LAWDOC[law]];return (D&&D.short)||{rib:"RIB Act",reg991:"Reg. 991",fdr:"Reg. 668",sabs:"SABS"}[law]||law};
 const secLabel=sec=>{sec=String(sec||"").trim();return !sec?"":/^(ss?\.|section|rule)/i.test(sec)?sec:"s. "+sec};
 let lawShown=null;   // the Laws text this pane shows, so the Source tab comes back to it
-function docPick(sel){return Object.entries(DOCS).filter(([k,x])=>!x.citeOnly).map(([k,x])=>{const host=x.file&&!x.pending,L=DOCLAW[k],v=host?k:L&&lawParts(L)?"law:"+L:"";
+function docPick(sel){const pdf=document.body.classList.contains("inmock");   // a mock: only the real documents, not the Laws tab's own words for them
+  return Object.entries(DOCS).filter(([k,x])=>!x.citeOnly&&(!pdf||x.file&&!x.pending)).map(([k,x])=>{const host=x.file&&!x.pending,L=DOCLAW[k],v=host?k:L&&lawParts(L)?"law:"+L:"";
   return `<option value="${v}"${v&&v===sel?" selected":""}${v?"":" disabled"}>${x.short||k}${host?"":v?" (Laws text)":" (not hosted)"}</option>`}).join("")}
 function pickDoc(b,v){if(/^law:/.test(v)){lawView(headEl,b,v.slice(4),null);return}want=v;cur=null;shown=null;lawShown=null;view(headEl,b,null)}
 async function lawView(head,b,law,sec){const my=++vt;await load();if(my!==vt)return;headEl=head;body=b;if(shown&&shown.io)shown.io.disconnect();shown=null;headLink=null;lawShown={law,sec};
