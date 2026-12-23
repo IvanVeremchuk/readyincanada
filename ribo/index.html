@@ -184,6 +184,7 @@ table.mini .y{color:var(--ok);font-weight:700} table.mini .n{color:var(--bad);fo
 .fcard.bookc .ffront{font:600 clamp(17px,4.6vw,20px)/1.45 var(--body)} .fcard.bookc .fback{font:700 18px/1.35 var(--display)}
 .fsee{margin:10px 0 0;text-align:center} .fsee a{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font:600 15px var(--body);text-decoration:none}
 .fcard.flipped{border-top-color:var(--ok)}
+.mlost{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;background:var(--card);font-size:15px;line-height:1.45}
 .ctrrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .opcflink{border:0;background:none;padding:0;font:600 13px var(--body,inherit);color:var(--accent);cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
 .opcflink:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
@@ -1974,7 +1975,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     d.querySelector("button").onclick=function(){d.remove()};var sb=document.querySelector(".searchbar");if(sb)sb.after(d);else document.body.prepend(d)});
 })();
 </script>
-<script src="questions.js?v=34"></script>
+<script src="mocksave.js?v=1"></script>
+<script src="questions.js?v=35"></script>
 <script src="laws/sabs-play.js?v=5"></script>
 <script src="laws/fsra-play.js?v=4"></script>
 <script src="laws/fdr-play.js?v=6"></script>
@@ -1983,9 +1985,9 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <script src="laws/drill-play.js?v=5"></script>
 <script src="mock/exam1.js?v=16"></script>
 <script src="mock/exam2.js?v=13"></script>
-<script src="mock/exam3.js?v=12"></script>
-<script src="mock/exam4.js?v=12"></script>
-<script src="mock/exam5.js?v=13"></script>
+<script src="mock/exam3.js?v=13"></script>
+<script src="mock/exam4.js?v=13"></script>
+<script src="mock/exam5.js?v=14"></script>
 <script src="mock/gaps.js?v=11"></script>
 <script src="tracks.js?v=8"></script>
 <script src="bookdeck.js?v=6"></script>
@@ -2221,7 +2223,10 @@ function missEl(q,a,f){const el=document.createElement("details");el.className="
   else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(body,q,true);if(window.XPL)XPL.qlink(body,q);if(window.RECIPES)RECIPES.qlink(body,q);return el}
 function saveRound(p){if(!deck.length||isShared())return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom,picks})}
 function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
-  const byId={};Q.concat(MQ).forEach(q=>{byId[q.id]=q});const d=r.ids.map(id=>byId[id]);if(d.some(x=>!x))return false;
+  const byId={};Q.concat(MQ).forEach(q=>{byId[q.id]=q});let d=r.ids.map(id=>byId[id]);
+  // task 478: a question that has left the site leaves the round too; the others keep their answers and their place
+  const gone=d.map((x,k)=>x?-1:k).filter(k=>k>=0);if(gone.length){const miss=new Set((Array.isArray(r.miss)?r.miss:[]).map(m=>m[0])),keep=a=>(Array.isArray(a)?a:[]).filter((x,k)=>d[k]);
+    if(gone.includes(r.i))r.p=null;r.right=Math.max(0,(r.right||0)-gone.filter(k=>k<r.i&&!miss.has(r.ids[k])).length);r.picks=keep(r.picks);r.i-=gone.filter(k=>k<r.i).length;d=d.filter(Boolean);if(!(r.i<d.length))return false}
   topic=r.topic||"smart";deck=d;if(topic==="mockredo"){redoDeck=d.slice();redoFrom=r.from||"mock"}i=r.i;right=r.right||0;roundMiss=Array.isArray(r.miss)?r.miss.filter(m=>byId[m[0]]):[];if(r.seed!=null)roundSeed=r.seed;picks=Array.isArray(r.picks)?r.picks:[];picksDeck=deck;ftLoad();buildFilters();render();
   if(r.p!=null&&!reveal&&picks[i]==null){picks[i]=+r.p;const opts=$("#quiz .opts"),q=deck[i],b=opts&&opts.querySelector(`.opt[data-oi="${r.p}"]`);
     if(b){answered=true;showAnswer(q,opts,b,+r.p===q.a);saveRound(+r.p)}}
@@ -2299,7 +2304,7 @@ function setMode(m){$("#m-practice").setAttribute("aria-pressed",m==="practice")
   $("#practiceUI").hidden=m!=="practice";$("#mockUI").hidden=m!=="mock";if(m==="mock"&&!mock)mockIntro();
   document.body.classList.toggle("inmock",m==="mock"&&!!mock&&!mock.done);mockBanner();ftTick();}
 /* a reload during a mock exam: offer to go straight back to it */
-function savedMock(){const s=store.get("ribo-mock-run",null);return s&&!s.done&&s.end>Date.now()?s:null}
+function savedMock(){const s=mockRead();return s&&!s.done&&s.end>Date.now()?s:null}
 function mockBanner(){let b=$("#mockBack");const s=!mock&&savedMock();
   if(!s){if(b)b.remove();return}
   if(!b){b=document.createElement("div");b.id="mockBack";b.className="mockback";$("#m-practice").closest("div").before(b)}
@@ -2318,7 +2323,37 @@ $("#m-mock").onclick=()=>setMode("mock");
 const MOCK_COUNTS={gen:29,auto:29,hab:29,com:23,trv:5};
 const MOCK_MS=3*60*60*1000;
 let mock=null,tickId=null,leaveArm=false;
-function saveMock(){store.set("ribo-mock-run",mock)}
+/* task 478: a mock is saved by question id (mocksave.js), so the list of questions can change while one is unfinished. In the page mock.qs are places;
+   they are looked up again from the ids each time the save is read */
+function saveMock(){store.set(MOCKSAVE.KEY,mock&&{...mock,v:1,qs:undefined,ids:mock.qs.map((x,k)=>mq(k).id),picks:mock.ans.map((a,k)=>a===null?null:MOCKSAVE.hash(mq(k).o[a]))})}
+/* the saved run, ready to use. A question that isn't on the site any more, or an answer nobody can place (id null), gives way to an unanswered question
+   of the same kind: for a random mock one of the subject that is missing, for a fixed mock the one in that slot; the weak-topics mock gets shorter.
+   blank: the questions that lost their answer, fresh: the ones that are another question now, cut: how many the mock got shorter by; mockRender tells the learner */
+function mockRead(){const s=store.get(MOCKSAVE.KEY,null);if(!s||!Array.isArray(s.ids)||!s.ids.length||!Array.isArray(s.ans))return null;
+  const src=s.set==="weak"?Q.concat(MQ):s.set?(SETS[s.set]||{}).q||[]:Q,at=new Map();src.forEach((q,k)=>{if(!at.has(q.id))at.set(q.id,k)});
+  let qs=s.ids.map(id=>at.has(id)?at.get(id):-1),dirty=false;
+  // the answer belongs to the option's text: a moved option takes it along, a rewritten one comes back unanswered
+  if(!s.done&&Array.isArray(s.picks))qs.forEach((x,k)=>{const h=s.picks[k];if(x<0||s.ans[k]==null||h==null)return;const o=src[x].o;if(o[s.ans[k]]!==undefined&&MOCKSAVE.hash(o[s.ans[k]])===h)return;
+    const j=o.findIndex(t=>MOCKSAVE.hash(t)===h);s.ans[k]=j<0?null:j;if(j<0)s.blank=(s.blank||[]).concat(k);dirty=true});
+  if(qs.includes(-1)&&!s.done){const used=new Set(qs),need={...MOCK_COUNTS};qs.forEach(x=>{if(x>=0)need[src[x].d]--});
+    const free=s.set?src.map((q,k)=>k):shuffle(src.map((q,k)=>k)),take=k=>{if(s.set==="weak")return -1;
+      let x=s.set&&k<src.length&&!used.has(k)?k:-1;if(x<0&&!s.set)x=free.find(y=>!used.has(y)&&need[src[y].d]>0)??-1;if(x<0)x=free.find(y=>!used.has(y))??-1;
+      if(x>=0){used.add(x);need[src[x].d]--}return x};
+    const rows=qs.map((x,k)=>x>=0?{k,x}:{k,x:take(k),hole:true}).filter(o=>o.x>=0);if(!rows.length)return null;
+    const was=f=>{const o=new Set(s[f]||[]);return (r,j)=>o.has(r.k)||(f==="fresh"&&r.hole)?j:-1};const blank=rows.map(was("blank")),fresh=rows.map(was("fresh"));s.cut=(s.cut||0)+qs.length-rows.length;
+    s.blank=blank.filter(j=>j>=0&&!fresh.includes(j));s.fresh=fresh.filter(j=>j>=0);s.cur=Math.max(0,rows.findIndex(o=>o.k>=(s.cur||0)));
+    s.orders=rows.map(o=>o.hole?shuffle([0,1,2,3]):s.orders[o.k]);s.flags=rows.map(o=>o.hole?false:!!(s.flags||[])[o.k]);s.ans=rows.map(o=>o.hole?null:s.ans[o.k]);
+    qs=rows.map(o=>o.x);s.ids=qs.map(x=>src[x].id);dirty=true}
+  if(!s.done&&(dirty||!Array.isArray(s.picks))){s.picks=s.ans.map((a,k)=>a==null?null:MOCKSAVE.hash(src[qs[k]].o[a]));store.set(MOCKSAVE.KEY,s)}
+  if(s.set==="weak"){SETS.weak.q=qs.map(x=>src[x]);qs=qs.map((x,k)=>k)}
+  return {...s,qs}}
+/* once: a run saved by place becomes one saved by id. The new save is written and read back before the old one goes, so a tab closed halfway loses
+   nothing: the next load does it again. If a tab with the old page saves the same run once more, the copy with more answers wins */
+function mockConvert(){const K=MOCKSAVE.KEY,O=MOCKSAVE.OLD,old=store.get(O,null);if(!old||old.done)return;
+  const s=MOCKSAVE.convert(old,Q,SETS,store.get("ribo-weak-set",null)),cur=store.get(K,null),n=x=>(x.ans||[]).filter(a=>a!==null).length;if(!s)return;
+  const kept=s.ans.filter((a,k)=>a!==null&&s.ids[k]).length;
+  if(!(cur&&(cur.end>old.end||(cur.end===old.end&&(cur.done||n(cur)>=kept)))))store.set(K,s);
+  const now=store.get(K,null);if(now&&now.end>=old.end)try{localStorage.removeItem(O)}catch(e){}}
 /* fixed mock exams from mock/examN.js (window.RIBO_MOCKS); a run with mock.set uses that file's questions instead of a random draw from Q */
 const SETS=window.RIBO_MOCKS||{};Object.values(SETS).forEach(x=>(x.q||[]).forEach(q=>{q.id=qid(q.q)}));
 /* task 226: the weak-topics mock is built in the browser (mock/weak.js) from the saved answers; its last built list is kept by id,
@@ -2326,14 +2361,18 @@ const SETS=window.RIBO_MOCKS||{};Object.values(SETS).forEach(x=>(x.q||[]).forEac
 SETS.weak={title:"Weak-topics mock",minutes:60,q:(()=>{const w=store.get("ribo-weak-set",null),by={};if(!w||!Array.isArray(w.ids))return[];
   Q.concat(MQ).forEach(q=>{if(!by[q.id])by[q.id]=q});const qs=w.ids.map(id=>by[id]);return qs.every(Boolean)?qs:[]})()};
 const mq=k=>mock.set&&SETS[mock.set]?SETS[mock.set].q[mock.qs[k]]:Q[mock.qs[k]];
+mockConvert();
+/* the old save is still there: mocksave.js couldn't tell its questions. It stays as it is, and the mock page says so until its time is up */
+function mockUnsure(){const o=store.get(MOCKSAVE.OLD,null),s=store.get(MOCKSAVE.KEY,null);return o&&!o.done&&Array.isArray(o.qs)&&o.end>Date.now()&&!(s&&s.end===o.end)?
+  `<p class="mlost" role="status">Your unfinished mock from before the site was updated can't be opened, because we can't tell for sure which questions it had; it is kept on this device as it was.</p>`:""}
 function mockIntro(){
-  const saved=store.get("ribo-mock-run",null);
+  const saved=savedMock();
   const box=$("#mockUI");
-  const resume=saved&&!saved.done&&saved.end>Date.now();
+  const resume=!!saved;
   const short=Object.keys(SETS).filter(k=>k!=="weak"&&(SETS[k].q||[]).length<115),hasWeak=!!window.WEAKMOCK,full=Object.keys(SETS).filter(k=>(SETS[k].q||[]).length>=115);
   box.innerHTML=`<div class="qcard"><div class="eyebrow">Timed mock exams</div>
     <p>You won't see answers until you finish. Before the timer starts, a short page tells you how it works and how to leave.</p>
-    ${resume?'<div class="rowbtns"><button class="btn" type="button" id="mResume">Resume your unfinished exam</button></div>':""}
+    ${mockUnsure()}${resume?'<div class="rowbtns"><button class="btn" type="button" id="mResume">Resume your unfinished exam</button></div>':""}
     ${hasWeak?`<h4 class="mpick">Your weak topics</h4><p>Built from your own wrong answers saved on this device: the questions you missed, then more on your weakest topics. Timed like the exam, 1.5 minutes a question. <a href="#finalplan" data-finalplan>Plan for your last 3 days</a></p><div class="rowbtns" id="mWeak"></div>`:""}
     ${short.length?`<h4 class="mpick">Short on time</h4><p>${GAPS_WHAT}</p><div class="rowbtns" id="mShort"></div>`:""}
     <h4 class="mpick">Full mock exams: 115 questions, 3 hours</h4>
@@ -2381,9 +2420,9 @@ function mockReady(set){const wk=set==="weak"&&window.WEAKMOCK?(SETS.weak.pendin
 function mockTop(){const u=$("#mockUI"),nav=document.querySelector("nav.tabs");if(u)scrollTo({top:scrollY+u.getBoundingClientRect().top-(nav?nav.getBoundingClientRect().bottom:0)-8})}
 /* the last finished run of each mock (fixed set key, or "random"), kept so its result can be reviewed and redone after a reload */
 function mockLastAll(){const all=store.get("ribo-mock-last",{});
-  /* a fixed-set run finished before this existed is still in ribo-mock-run: keep its result once, and put its answers into the stats */
+  /* a fixed-set run finished before this existed is still in ribo-mock-run (by place; shown only if every question is certain): keep its result once, and put its answers into the stats */
   const old=store.get("ribo-mock-run",null),k=old&&(old.set||"random");
-  if(old&&old.done&&!old.nf&&Array.isArray(old.qs)&&!all[k]&&old.set&&SETS[old.set]){const src=SETS[old.set].q,qs=old.qs.map(x=>src[x]);
+  if(old&&old.done&&!old.nf&&Array.isArray(old.qs)&&!all[k]&&old.set&&SETS[old.set]){const src=SETS[old.set].q,sv=MOCKSAVE.convert(old,Q,SETS,null),qs=old.qs.map((x,j)=>sv&&src.find(q=>q.id===sv.ids[j]));
     if(qs.every(Boolean)){let ok=0;qs.forEach((q,j)=>{const a=old.ans[j];if(a===q.a)ok++;if(a!==null&&a!==undefined)record(q,a===q.a)});
       const lm=(log.mocks||[]).filter(m=>(m.set||null)===(old.set||null)).pop();
       all[k]={t:lm?lm.t:Date.now(),pct:Math.round(ok/qs.length*100),used:lm?lm.used:0,set:old.set||null,ids:qs.map(q=>q.id),ans:old.ans.map(a=>a===undefined?null:a)};store.set("ribo-mock-last",all)}}
@@ -2401,17 +2440,22 @@ function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floo
 function runTimer(){clearInterval(tickId);tickId=setInterval(()=>{if(!mock||mock.done){clearInterval(tickId);return}
   const left=mock.end-Date.now();const t=$("#mTimer");if(t){t.textContent=fmt(left);t.classList.toggle("low",left<15*60*1000)}const p=$("#mPace");if(p){p.textContent=mockPace();p.classList.toggle("behind",mockBehind())}
   if(left<=0)mockFinish();},1000)}
+/* after an update of the site: which questions lost their answer or are another question now, until each has an answer */
+function mockLost(){const open=a=>(a||[]).filter(k=>mock.ans[k]===null),c=mock.cut||0,b=open(mock.blank),f=open(mock.fresh);if(!b.length&&!c&&!f.length)return "";
+  const say=(a,one,many)=>!a.length?"":a.length===1?` Question ${a[0]+1} ${one}: please answer it.`:` ${a.length} questions ${many}: ${a.slice(0,12).map(k=>k+1).join(", ")}${a.length>12?" and more":""}. Please answer them.`;
+  return `<p class="mlost" role="status">The site was updated during your mock.${say(f,"is a new one","are new ones")}${say(b,"is blank again","are blank again")}${(b.length||f.length)&&mock.ans.some(a=>a!==null)?" Your other answers are kept.":""}${c?` ${c===1?"1 question was":c+" questions were"} taken off the site, so this mock now has ${mock.qs.length}.`:""}</p>`}
+let lostAt=null;   // the first question seen after the update has that line on its card; after that it stands above the number grid
 function mockRender(){
-  const box=$("#mockUI");const k=mock.cur;const q=mq(k);const n=mock.qs.length;
+  const box=$("#mockUI");const k=mock.cur;const q=mq(k);const n=mock.qs.length,lost=mockLost();if(!lost)lostAt=null;else if(lostAt===null)lostAt=k;
   const answered=mock.ans.filter(a=>a!==null).length;
   const arming=leaveArm;leaveArm=false;   // "Leave without scoring" asks once; any other tap cancels it
   box.innerHTML=`<div class="mockhead"><span class="mtime"><span class="timer" id="mTimer">${fmt(mock.end-Date.now())}</span><span class="mpace${mockBehind()?" behind":""}" id="mPace">${mockPace()}</span></span><span class="mrow"><span class="eyebrow">${mock.set&&SETS[mock.set]?`<span class="mset">${SETS[mock.set].title||""} · </span>`:""}Question ${k+1} of ${n} · ${answered} answered</span><span class="qarrows"><button class="qarr" type="button" id="mPrevT" aria-label="Previous question" ${k===0?"disabled":""}>‹</button><button class="qarr" type="button" id="mNextT" aria-label="${k+1<n?"Next question":"Review: finish and see my score"}">›</button></span><button class="mleave${arming?" arm":""}" type="button" id="mLeave">${arming?"Tap again to leave. Nothing is saved.":"Stop and leave"}</button></span><button class="btn ghost mbook" type="button" id="mBook" data-noabbr>Exam book <small>OAP 1 only for now</small></button></div>
-    <div class="qcard" data-keys data-noabbr><div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
+    <div class="qcard" data-keys data-noabbr>${lost&&k===lostAt?lost:""}<div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
     <div class="qtext"></div><div class="opts"></div>${k===0&&!store.get("ribo-keyhint",false)&&matchMedia("(hover:hover) and (pointer:fine)").matches?'<p class="cap keyhint" data-noabbr>Keyboard: <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> to answer, <kbd>Enter</kbd> or <kbd>→</kbd> for the next question. <kbd>F</kbd> flags.</p>':""}
     <div class="rowbtns"><button class="btn ghost" type="button" id="mPrev" data-key-prev ${k===0?"disabled":""}>Previous</button>
     <button class="btn ghost" type="button" id="mFlag" data-key-flag>${mock.flags[k]?"Remove flag":"Flag for review"}</button>
     <button class="btn" type="button" id="mNext" data-key-next>${k+1<n?"Next":"Review"}</button></div></div>
-    <div class="navgrid" aria-label="Jump to question"></div>
+    ${lost&&k!==lostAt?lost:""}<div class="navgrid" aria-label="Jump to question"></div>
     <div class="rowbtns"><button class="btn ghost" type="button" id="mFinish">${mock.armed?`Confirm: finish now (${n-answered} unanswered)`:"Finish and see my score"}</button></div>`;
   box.querySelector(".qtext").textContent=q.q;
   const opts=box.querySelector(".opts");
@@ -2440,7 +2484,7 @@ function mockToCard(){const c=$("#mockUI .qcard"),h=$("#mockUI .mockhead");if(!c
   if(r.height<avail-16){const to=want+(avail-r.height)/2;if(Math.abs(r.top-to)>2)scrollTo({top:scrollY+r.top-to});return}
   if(r.top<want-2||(r.top>want+2&&r.bottom>innerHeight))scrollTo({top:scrollY+r.top-want})}
 /* leave a mock: nothing is scored, recorded or kept */
-function mockLeave(){clearInterval(tickId);mock=null;store.set("ribo-mock-run",null);document.body.classList.remove("inmock");mockBanner();mockIntro();mockTop()}
+function mockLeave(){clearInterval(tickId);mock=null;store.set(MOCKSAVE.KEY,null);document.body.classList.remove("inmock");mockBanner();mockIntro();mockTop()}
 /* where an even pace puts you now: 180 minutes for 115 questions (the same rate in a shorter mock) */
 function mockPaceN(){const ms=mock.ms||MOCK_MS,n=mock.qs.length,gone=Math.max(0,ms-(mock.end-Date.now()));return Math.min(n,Math.floor(gone/(ms/n))+1)}
 /* more than 10 questions behind the even pace (where you are: the question on screen, or how many are answered if that is more): one calm line, nothing blocked (task 90) */
@@ -2466,7 +2510,9 @@ function mockFinish(){
 }
 /* a result screen, from a saved result: right after finishing, or later from "Review your last result" */
 function mockResult(r){
-  const box=$("#mockUI"),src=r.set==="weak"?Q.concat(MQ):r.set&&SETS[r.set]?SETS[r.set].q:Q,byId={};/* a weak-topics result is looked up by its own ids, so a newer build doesn't change it */src.forEach(q=>{byId[q.id]=q});const qs=r.ids.map(id=>byId[id]);
+  const box=$("#mockUI"),src=r.set==="weak"?Q.concat(MQ):r.set&&SETS[r.set]?SETS[r.set].q:Q,byId={};/* a weak-topics result is looked up by its own ids, so a newer build doesn't change it */src.forEach(q=>{byId[q.id]=q});const off=r.ids.filter(id=>!byId[id]).length;   // task 478: a question that has left the site is left out, the rest of the result still shows
+  if(off&&off<r.ids.length){const has=(x,k)=>byId[r.ids[k]];r={...r,ids:r.ids.filter(has),ans:r.ans.filter(has),flags:(r.flags||[]).length?r.ids.map((x,k)=>!!r.flags[k]).filter(has):[]}}
+  const qs=r.ids.map(id=>byId[id]);
   if(!qs.length||qs.some(q=>!q)){box.innerHTML=`<div class="qcard"><div class="qtext">This result can't be shown: the questions have changed since you took it.</div><div class="rowbtns"><button class="btn" type="button" id="mAgain">Back to mock exams</button></div></div>`;$("#mAgain").onclick=()=>{mock=null;mockIntro()};return}
   const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});let right=0;const wrong=[],skipped=[],flagOk=[],fl=r.flags||[];
   qs.forEach((q,k)=>{const a=r.ans[k],f=!!fl[k];by[q.d].t++;if(a===q.a){right++;by[q.d].r++;if(f)flagOk.push([q,a,f])}else if(a===null||a===undefined)skipped.push([q,null,f]);else wrong.push([q,a,f])});
@@ -2479,6 +2525,7 @@ function mockResult(r){
   box.innerHTML=`<div class="qcard"><div class="eyebrow">${title}${r.nf?"Not finished":"Mock exam result"} · ${when}${r.used?" · time used "+fmt(r.used):""}</div>
     <div class="qtext">${right} of ${qs.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div>
     <p>${r.nf?`Not finished: you answered ${answered} of ${qs.length}, fewer than half. This run isn't scored: it doesn't change your last or best mock score, "Am I ready?" or your Practice stats.`:r.set==="weak"?"This score is on your weakest questions only, so expect it to be lower than a full mock. Read why for each one you got wrong, then redo them.":pct>=85?"Exam-ready. Book the exam and keep doing a mixed set every couple of days.":pct>=75?"A pass, but too close for comfort. Re-study your weakest domain below and take another mock.":`Below the 75% pass mark. Re-read the lessons for ${nd<=2?"your weakest domain":"your two weakest domains"} and the source documents, then try again.`}</p>
+    ${off?`<p class="mlost">${off===1?"1 question from this exam is":off+" questions from this exam are"} no longer on the site, so ${off===1?"it isn't":"they aren't"} counted here.</p>`:""}
     <div class="score" id="mDom"></div>
     ${wrong.length&&!r.nf?'<p>The ones you got wrong are now in "My mistakes" in Practice. Each leaves the list once you answer it right twice in a row.</p>':""}
     <div class="rowbtns">${wrong.length?`<button class="btn${tn?" ghost":""}" type="button" id="mRedoW">Redo the ${wrong.length} I got wrong</button>`:""}${skipped.length?`<button class="btn ghost" type="button" id="mRedoS">Redo the ${skipped.length} I skipped</button>`:""}<button class="btn ghost" type="button" id="mAgain">Take another mock exam</button></div>${tn}</div>
@@ -2543,7 +2590,7 @@ $("#pImport").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(
   .catch(()=>{$("#pMsg").textContent="That file isn't a RIBO Prep backup."})};
 let resetArmed=false;
 $("#pReset").onclick=()=>{if(!resetArmed){resetArmed=true;$("#pReset").textContent="Tap again to erase everything";$("#pMsg").textContent="This deletes all answers, logs and scores on this device.";return}
-  ["ribo-stats","ribo-log","ribo-best","ribo-listen","ribo-mock-run","ribo-mock-last"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
+  ["ribo-stats","ribo-log","ribo-best","ribo-listen","ribo-mock-run",MOCKSAVE.KEY,"ribo-mock-last"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
 
 /* ---------- listen ---------- */
 const listen=store.get("ribo-listen",{});   // file -> {p: seconds, d: done}
@@ -2618,6 +2665,9 @@ if((window.BOOKCARDS||[]).length)DECKS.book={n:"Where is it in the book?",c:wind
 /* "Math recipes" (task 245): front = the kind of calculation, back = its calculator steps and worked example (recipes.js, from the checked recipe cards); a turned card links to its picture and keys */
 if((window.MATHCARDS||[]).length)DECKS.math={n:"Math recipes",c:window.MATHCARDS};
 const cardMem=store.get("ribo-cards",{});   // "deck|front" -> {k: times known in a row, t: last seen}
+/* task 478: a card whose front was reworded keeps its "known" mark: [deck, hash of the old front, hash of the new one] */
+[["book","1qd6al6","1j9t2bv"]].forEach(([k,h,f])=>{const old=Object.keys(cardMem).find(x=>x.startsWith(k+"|")&&qid(x.slice(k.length+1))===h),c=old&&DECKS[k]&&DECKS[k].c.find(c=>qid(c[0])===f);
+  if(c&&!cardMem[k+"|"+c[0]]){cardMem[k+"|"+c[0]]=cardMem[old];delete cardMem[old];store.set("ribo-cards",cardMem)}});
 let deckKey=store.get("ribo-deck","abbr"),queue=[],curCard=null,flipped=false;
 // a card is saved under its front; "Words in a sentence" saves the word instead, so a sentence can be reworded and its card stays known (task 462)
 function ckey(k,c){return k+"|"+(k==="word"?c[4].toLowerCase():c[0])}
