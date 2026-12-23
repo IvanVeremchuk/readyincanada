@@ -1354,6 +1354,7 @@ const FEATURES = {
     if (!ab) bad("'aggregate' is not underlined in the answer");
     else if (!isPhone(s)) { await p.click("#aggTap"); await W(400); t = await panel(); if (t.head !== "aggregate" || !t.body.includes(agg.slice(0, 60))) bad(`a tap on "aggregate" shows ${JSON.stringify(t).slice(0, 160)}`); }
     else { await p.evaluate(() => SIDE.close()); await W(300); await p.tap("#aggTap"); await W(500); t = await panel(); if (!t.open || t.head !== "aggregate" || !t.body.includes(agg.slice(0, 60))) bad(`a tap on "aggregate" shows ${JSON.stringify(t).slice(0, 160)}`); }
+    if (isPhone(s) && ab) { await tap(p, s, "#side .sidemore"); await W(300); }   // task 489: a tapped word opens a small card; "More" is the whole panel with its tabs
     await tap(p, s, '#side [data-stab="opcf"]'); await W(300); await tap(p, s, '#side [data-stab="term"]'); await W(300); t = await panel();
     if (t.head !== "aggregate") bad(`OPCFs and back to Term shows "${t.head}"`);
     // Next: the old question's word is not left on show as if it belonged to the new one
@@ -5308,6 +5309,7 @@ const FEATURES = {
       await p.mouse.move(5, 450); await word.hover(); await W(150); if (!(await st()).tip) bad("no box on the next hover"); await p.keyboard.press("Escape"); await W(150); if ((await st()).tip) bad("Esc leaves the box");
     } else {
       await tap(p, s, '#quiz .fb abbr.ab:text-is("Accident benefits")'); await W(700); let a = await st(); if (!a.side || a.tip) bad("tap on the word: " + JSON.stringify(a));
+      await tap(p, s, "#side .sidemore"); await W(300);   // task 489: a word opens a small card first, without a second title; the whole panel has it
       const head = p.locator("#side .sidecard > b abbr.ab").first(); if (await head.count()) { await head.tap(); await W(600); a = await st(); if (a.tip) bad("tap on the panel card's title shows the box"); }
       await p.locator("#side .sidebody").tap({ position: { x: 20, y: 300 } }).catch(() => {}); await W(200); if ((await st()).tip) bad("a tap elsewhere leaves the box");
     }
@@ -5994,7 +5996,7 @@ const FEATURES = {
     for (const w of ["Deductible", "Subrogation", "Comprehensive", "Endorsement", "Statutory Accident Benefits Schedule"]) {
       await p.evaluate(w => SIDE.term(w, (GLOSSARY.find(w) || {}).meaning || "x"), w); await W(first ? 500 : 60); first = false;   // the panel slides in
       const r = await p.evaluate(w => { const h = document.getElementById("sideT"), rg = document.createRange(); rg.selectNodeContents(h);
-        const t = [...rg.getClientRects()], b = h.getBoundingClientRect(), btn = [...document.querySelectorAll("#side .sidehead button")].map(x => x.getBoundingClientRect());
+        const t = [...rg.getClientRects()], b = h.getBoundingClientRect(), btn = [...document.querySelectorAll("#side .sidehead button")].filter(x => !(x.matches(".sidemore") && !x.getClientRects().length)).map(x => x.getBoundingClientRect());   // task 489: "More" is only on the small card
         return { t: h.textContent, over: Math.round(Math.max(...t.map(x => x.right)) - b.right), hit: t.some(x => btn.some(y => x.left < y.right - 1 && x.right > y.left + 1 && x.top < y.bottom - 1 && x.bottom > y.top + 1)), lines: Math.round(b.height / 24), w: Math.round(b.width), out: btn.filter(y => y.right > innerWidth + 1 || y.width < 30).length }; }, w);
       if (r.over > 0 || r.hit || r.lines > 2 || r.out) bad(`${v.width} px, "${r.t}": ` + JSON.stringify(r));
     } }
