@@ -4315,6 +4315,31 @@ const FEATURES = {
     if (u.out || u.t.length !== 2) bad("dotted lines on policy and claim: " + JSON.stringify(u));
     const m = await p.evaluate(() => HARDWORDS.basics().map(([w, x]) => [w, x.split(/\s+/).length, /\bshare|\bproportion|computer voice|printable/i.test(x), !!GLOSSARY.find(w)])); m.forEach(([w, n, ban, g]) => { if (n > 40 || ban || g) bad(`${w}: ${n} words, banned word ${ban}, in the glossary too ${g}`); });
   },
+  // an option reworded or moved after the student answered: the page showed today's words as "Your answer". Now their own words, or a note
+  "Past answers: shown in the words the student picked, or with a note when those weren't kept (task 489)": async (p, s, bad) => {
+    await go(p, "#practice"); const NOTE = /We have reworded this option since you answered/, MAY = /We may have reworded this option since you answered/;
+    // a mock finished now keeps the words
+    const kept = await p.evaluate(() => { setMode("mock"); mockStart(); mock.qs.forEach((x, k) => { mock.ans[k] = k === 5 ? null : (mq(k).a + 1) % 4; }); const want = mock.qs.map((x, k) => k === 5 ? null : mq(k).o[mock.ans[k]]); mockFinish(); const r = store.get("ribo-mock-last", {}).random; return { same: !!r && JSON.stringify(r.said) === JSON.stringify(want), notes: document.querySelectorAll("#mockUI .swas").length }; });
+    if (!kept.same) bad("a finished mock doesn't keep the words of the answers"); if (kept.notes) bad(`${kept.notes} notes on a mock finished a moment ago`);
+    // a result where one option has been reworded, one only moved, one is as it was; then the same without the words, old and new
+    const r = await p.evaluate(() => { const qs = SETS.exam2.q.filter(q => !q.tw).slice(0, 4), w = q => (q.a + 1) % 4, o = q => (q.a + 2) % 4; const base = { t: Date.now(), pct: 0, used: 1, set: "exam2", ids: qs.map(q => q.id), ans: qs.map(w), flags: [] };
+      const see = x => { mockResult(x); return [...document.querySelectorAll("#mockUI details.miss")].map(e => [e.querySelector(".mq").textContent, e.querySelector("summary .yours").textContent, (e.querySelector(".swas") || {}).textContent || "", e.querySelectorAll(".wnl .wy").length]); };
+      const a = see({ ...base, said: ["An old wording", qs[1].o[o(qs[1])], qs[2].o[w(qs[2])], qs[3].o[qs[3].a]] });
+      const [cid, coi] = MOCKSAVE.CHANGED.map(x => x.split(":")).find(([id, oi]) => SETS.exam2.q.some(q => q.id === id && q.a !== +oi)), cq = SETS.exam2.q.find(q => q.id === cid), one = { ...base, ids: [cid, qs[2].id], ans: [+coi, w(qs[2])] };
+      return { a, q: qs.map(q => q.q), moved: qs[1].o[o(qs[1])], now: qs[2].o[w(qs[2])], score: a.length, old: see({ ...one, t: MOCKSAVE.FROM - 1e6 }), fresh: see(one), cq: cq.q }; });
+    if (r.a.length !== 3) bad(`the option that moved to the right place isn't counted right: ${r.a.length} wrong`); const by = (l, q) => l.find(x => x[0] === q) || ["", "", "", 0];
+    let x = by(r.a, r.q[0]); if (x[1] !== "Your answer: An old wording" || !NOTE.test(x[2]) || x[3]) bad("a reworded option: " + JSON.stringify(x)); x = by(r.a, r.q[1]); if (x[1] !== "Your answer: " + r.moved || x[2]) bad("a moved option: " + JSON.stringify(x)); x = by(r.a, r.q[2]); if (x[1] !== "Your answer: " + r.now || x[2]) bad("an option as it was: " + JSON.stringify(x));
+    x = by(r.old, r.cq); if (!MAY.test(x[2]) || x[3]) bad("an old result with a changed option: " + JSON.stringify(x)); if (r.old.filter(y => y[2]).length !== 1) bad("notes on options that never changed"); if (r.fresh.some(y => y[2])) bad("a note on a result from after the change");
+    // a round under way: the same, after a reload
+    await p.evaluate(() => { mock = null; setMode("practice"); topic = "gen"; roundSize = 10; buildFilters(); start(); for (let k = 0; k < 3; k++) { document.querySelector(`#quiz .opt[data-oi="${k === 1 ? deck[i].a : (deck[i].a + 1) % 4}"]`).click(); document.getElementById("next").click(); }
+      const v = store.get("ribo-round-run", {}), ids = v.ids; window.R489 = 1; v.said[ids[0]] = "An old wording"; store.set("ribo-round-run", v); });
+    const n = await p.evaluate(() => Object.keys(store.get("ribo-round-run", {}).said).length); if (n !== 3) bad(`a round keeps the words of ${n} of 3 answers`);
+    await p.reload(); await W(1200); await p.evaluate(() => { setMode("practice"); if (i !== 3) restoreRound(); }); const back = async () => { await tap(p, s, "#qPrev"); await W(250); return p.evaluate(() => ({ i, t: document.querySelector("#quiz .explain").textContent, mine: document.querySelectorAll("#quiz .opt .yours").length, wrong: document.querySelectorAll("#quiz .opt.wrong").length, right })); };
+    let b = await back(); if (b.i !== 2 || b.mine !== 1 || b.wrong !== 1 || /reworded/.test(b.t)) bad("the third answer, as it was: " + JSON.stringify(b).slice(0, 200)); b = await back(); if (b.mine !== 1 || b.wrong || /reworded/.test(b.t)) bad("the second answer, a right one: " + JSON.stringify(b).slice(0, 200));
+    b = await back(); if (b.i !== 0 || b.mine || b.wrong || !NOTE.test(b.t) || !b.t.includes("Your answer was “An old wording”") || b.right !== 1) bad("the first answer, reworded: " + JSON.stringify(b).slice(0, 300));
+    const end = await p.evaluate(() => { const v = store.get("ribo-round-run", {}); i = deck.length; render(); const m = [...document.querySelectorAll("#quiz .rmlist .miss")]; return { said: v.said && v.said[v.ids[0]], l: m.map(e => [e.querySelector("summary .yours").textContent, !!e.querySelector(".swas")]) }; });
+    if (end.said !== "An old wording") bad("looking back overwrote the kept words: " + end.said); if (end.l.length !== 2 || end.l[0][0] !== "Your answer: An old wording" || !end.l[0][1] || end.l[1][1]) bad("the round's end list: " + JSON.stringify(end.l));
+  },
   "Search on Practice: on a phone too, never in a running mock, and the round waits (task 489)": async (p, s, bad) => {
     await go(p, "#practice"); const vis = () => p.evaluate(() => { const b = document.getElementById("q"), r = b.getBoundingClientRect(); return r.width > 200 && r.height >= 40 && document.scrollingElement.scrollWidth <= innerWidth + 1; });
     if (!(await vis())) return bad("no search box on Practice");

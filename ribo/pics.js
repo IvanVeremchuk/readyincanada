@@ -259,7 +259,7 @@ function figure0(q,pick){const sp=stepsEl(q,pick),d=sp?null:parse(q);if(!sp&&!d)
   return f}
 // the option the student picked: Practice marks it .wrong; a mock result says "Your answer: …" (only when it was wrong)
 function pickOf(host,q){const c=host.closest(".qcard");if(c){const b=c.querySelector(".opt.wrong");return b?+b.dataset.oi:null}
-  const m=host.closest("details.miss"),y=m&&m.querySelector("summary .yours");if(y&&!y.hidden){const k=q.o.indexOf(y.textContent.replace(/^Your answer: /,""));return k>=0?k:null}
+  const m=host.closest("details.miss"),y=m&&m.querySelector("summary .yours");if(y&&!y.hidden&&!m.dataset.was){const k=q.o.indexOf(y.textContent.replace(/^Your answer: /,""));return k>=0?k:null}
   return null}
 // task 413: ⧉ and ☆ (open in the side panel, pin) on the picture and on Practice's explanation, drawn again from the question when opened
 function tools(host,q){if(!window.SIDE||!SIDE.tools)return;const f=host.querySelector(":scope > .qpic");if(f)SIDE.tools(f,q,"pic");

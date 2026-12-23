@@ -189,6 +189,7 @@ table.mini .y{color:var(--ok);font-weight:700} table.mini .n{color:var(--bad);fo
 .fcard.bookc .ffront{font:600 clamp(17px,4.6vw,20px)/1.45 var(--body)} .fcard.bookc .fback{font:700 18px/1.35 var(--display)}
 .fsee{margin:10px 0 0;text-align:center} .fsee a{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font:600 15px var(--body);text-decoration:none}
 .fcard.flipped{border-top-color:var(--ok)}
+.swas{display:block;color:var(--muted);font-size:14px;font-weight:400;line-height:1.4}.explain .swas{margin-top:8px}
 .mlost{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;background:var(--card);font-size:15px;line-height:1.45}
 .ctrrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .opcflink{border:0;background:none;padding:0;font:600 13px var(--body,inherit);color:var(--accent);cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
@@ -1848,8 +1849,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <div class="reg r4"><b>IBAO</b><span>Brokers' <b>trade association</b> (courses, exams). Not a regulator.</span></div>
       <div class="reg r4"><b>GIO</b><span>General Insurance OmbudService: helps when a client still disagrees with an <b>insurer</b> after the insurer's own complaint process. Not a regulator.</span></div>
     </div>
-  </section>
     </details>
+  </section>
 
   <!-- CARDS -->
   <section class="view" id="v-cards" hidden>
@@ -2131,7 +2132,7 @@ function render(){
     const b1=n?`<button class="btn${tn?" ghost":""}" type="button" id="redoRound">${isRedo?`Redo again (${n})`:`Redo the ${n} I got wrong`}</button>`:"";
     const b2=isRedo?`<button class="btn${n||tn?" ghost":""}" type="button" id="toMixed">Back to mixed practice</button>`:`<button class="btn${n||tn?" ghost":""}" type="button" id="again">Next round</button>`;
     box.innerHTML=`<div class="qcard"><div class="eyebrow">${isRedo?"Redo complete":"Set complete"}</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${say}</p><div class="rowbtns">${b1}${b2}${tn?"":`<a class="btn ghost" href="#plan">Back to Today</a>`}</div>${tn}${n?`<details class="rmiss" open><summary>The ${n} you got wrong</summary><div class="rmlist"></div></details>`:""}</div>`;
-    if(n){const l=box.querySelector(".rmlist");ms.forEach(([q,a])=>l.appendChild(missEl(q,a,false)));
+    if(n){const l=box.querySelector(".rmlist");ms.forEach(([q,a])=>l.appendChild(missEl(q,a,false,saidWas(q,a,saidText[q.id],true))));
       $("#redoRound").onclick=()=>{redoDeck=ms.map(m=>m[0]);redoFrom="round";topic="mockredo";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}}
     if($("#again"))$("#again").onclick=start;
     if($("#toMixed"))$("#toMixed").onclick=()=>{topic="smart";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)};
@@ -2149,7 +2150,7 @@ function render(){
     b.innerHTML=`<span class="k">${"ABCD"[n]}</span><span></span>`;b.lastChild.textContent=q.o[oi];
     b.onclick=()=>pick(b,q,opts);opts.appendChild(b)});
   if(reveal){answered=true;showAnswer(q,opts,null,false);$("#counter").textContent=`Question ${i+1} of ${deck.length} · answers shown`}
-  else if(picks[i]!=null){const b=opts.querySelector(`.opt[data-oi="${picks[i]}"]`);if(b){answered=true;showAnswer(q,opts,b,picks[i]===q.a);saveRound(picks[i])}}
+  else if(picks[i]!=null){const b=opts.querySelector(`.opt[data-oi="${picks[i]}"]`);if(b){answered=true;showAnswer(q,opts,b,picks[i]===q.a,saidWas(q,picks[i],saidText[q.id],true));saveRound(picks[i])}}
   qNavState();ftDraw()
 }
 /* task 215: the ‹ › arrows at the top. › = the Next button under the answer (only once answered); ‹ = the question before, as answered */
@@ -2161,7 +2162,7 @@ function centerQ(){const c=$("#quiz .qcard"),cn=$("#counter");if(!c||!cn)return;
 $("#qPrev").onclick=()=>{if(i>0&&(reveal||picks[i-1]!=null)){i--;render();centerQ()}};
 $("#qNext").onclick=()=>{const n=$("#next");if(n)n.click()};
 function pick(btn,q,opts){if(answered)return;if(ftActive()){ftTick();if(ft.out)return}answered=true;
-  const ok=+btn.dataset.oi===q.a;if(ok)right++;else roundMiss.push([q.id,+btn.dataset.oi]);picks[i]=+btn.dataset.oi;ftAnswer(ok);
+  const ok=+btn.dataset.oi===q.a;if(ok)right++;else roundMiss.push([q.id,+btn.dataset.oi]);picks[i]=+btn.dataset.oi;saidText[q.id]=q.o[picks[i]];ftAnswer(ok);
   record(q,ok);saveRound(+btn.dataset.oi);
   showAnswer(q,opts,btn,ok);fxStart();
   $("#counter").textContent=`Question ${i+1} of ${deck.length} · ${right} correct`;
@@ -2206,21 +2207,22 @@ function whyNotList(w,q,picked,letter){const box=document.createElement("div");b
   return box}
 // task 458: a sum written "80% × $400,000" explains the rule; under it, once, how to press it on a calculator with no % key
 function calcLine(q){const t=window.CALC&&CALC.keys?CALC.keys(q):"",p=document.createElement("span");if(!t)return "";p.className="ckline";p.dataset.noread="";p.textContent="On the calculator: "+t;return p}
-function showAnswer(q,opts,btn,ok){
+function showAnswer(q,opts,btn,ok,was){const mine=btn&&!(was&&was.t!=null);   // was: see saidWas; the option on screen isn't what they picked, so it isn't marked as theirs
   opts.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(+b.dataset.oi===q.a)b.classList.add("right")});
-  if(btn&&!ok)btn.classList.add("wrong");
+  if(mine&&!ok)btn.classList.add("wrong");
   const letter=oi=>{const k=opts.querySelector(`.opt[data-oi="${oi}"] .k`);return k?k.textContent:""};
   if(q.tw&&!opts.querySelector(".twm"))opts.querySelectorAll(".opt").forEach(b=>twMark(b.querySelector(".k+span"),q,+b.dataset.oi));
-  if(btn&&!btn.querySelector(".yours")){const y=document.createElement("span");y.className="yours";y.textContent="Your answer";btn.appendChild(y)}
+  if(mine&&!btn.querySelector(".yours")){const y=document.createElement("span");y.className="yours";y.textContent="Your answer";btn.appendChild(y)}
   const fb=document.querySelector(".fb");fb.hidden=false;
   const label=btn?(ok?"Correct.":"Not quite. Correct answer: "+q.o[q.a]+"."):"Answer: "+q.o[q.a]+".";
   fb.innerHTML=`<div class="explain"><b class="${btn&&!ok?"no":"ok"}"></b> <span></span></div><div class="nextrow" style="margin-top:12px"><button class="btn" type="button" id="next" data-key-next>${i+1<deck.length?"Next question":(reveal||isShared()?"Finish":"See score")}</button></div>`;
   fb.querySelector(".explain b").textContent=label;
   const w=whyNot(q);
   if(w){fb.querySelector(".explain span").textContent=w.main;
-    fb.querySelector(".explain").appendChild(whyNotList(w,q,btn?+btn.dataset.oi:-1,letter))}
+    fb.querySelector(".explain").appendChild(whyNotList(w,q,mine?+btn.dataset.oi:-1,letter))}
   else fb.querySelector(".explain span").textContent=q.e;
   fb.querySelector(".explain span").after(twLine(q,letter),calcLine(q));
+  if(was){const s=saidNote(was);if(was.t!=null)s.prepend(`Your answer was “${was.t}”. `);fb.querySelector(".explain span").after(s)}
   addFigLink(fb,q,false);if(window.XPL)XPL.qlink(fb,q);if(window.RECIPES)RECIPES.qlink(fb,q);
   $("#next").onclick=()=>{i++;render();const c=$("#quiz .qcard"),nav=document.querySelector("nav.tabs");if(!c)return;
     if(i<deck.length){centerQ();return}   // task 215: the new question in the middle of the screen
@@ -2229,23 +2231,35 @@ function showAnswer(q,opts,btn,ok){
 }
 /* the round in progress is kept on this device, so leaving the page or reloading never loses it */
 /* one missed question, folded: area tag, question, your answer, the correct one; open for the explanation (mock result and Practice round end) */
-function missEl(q,a,f){const el=document.createElement("details");el.className="miss";el.dataset.d=q.d;if(f)el.dataset.flag="1";
+/* task 489: options get reworded and moved, so an answer is kept with its words. saidText: question id -> the words picked in this round.
+   saidAt: where those words stand today (the same place if they are gone). saidWas: what to tell the student when the option that stands there
+   isn't what they picked: {t: their words}, or {} when the words weren't kept and that option has been changed (MOCKSAVE.CHANGED); else null. */
+const saidText={};
+function saidAt(q,a,t){if(a==null||t==null||q.o[a]===t)return a;const n=q.o.indexOf(t);return n<0?a:n}
+function saidWas(q,a,t,old){if(a==null)return null;if(t!=null)return q.o[a]===t?null:{t};return old&&MOCKSAVE.CHANGED.includes(q.id+":"+a)?{}:null}
+function saidNote(w){const s=document.createElement("span");s.className="swas";s.dataset.noread="";
+  s.textContent=w.t!=null?"We have reworded this option since you answered.":"We may have reworded this option since you answered.";return s}
+function missEl(q,a,f,w){const el=document.createElement("details");el.className="miss";el.dataset.d=q.d;if(f)el.dataset.flag="1";
   el.innerHTML=`<summary><span class="mtags"><span class="tag">${DOMAINS[q.d]}</span>${f?'<span class="tag flag">Flagged</span>':""}</span><b class="mq"></b><span class="yours"></span><span class="corr"></span></summary><div class="mbody"><span class="ex"></span></div>`;
   el.querySelector(".mq").textContent=q.q;
-  el.querySelector(".yours").textContent="Your answer: "+(a===null?"(no answer)":q.o[a]);
+  el.querySelector(".yours").textContent="Your answer: "+(a===null?"(no answer)":w&&w.t!=null?w.t:q.o[a]);
+  if(w){el.dataset.was="1";el.querySelector(".yours").after(saidNote(w))}
   if(a===null)el.querySelector(".yours").hidden=true;   // its list already says "you didn't answer"
   if(a===q.a)el.querySelector(".yours").className="corr";
-  el.querySelector(".corr:last-child").textContent="Correct: "+q.o[q.a];if(a!==q.a)[[".yours",a],[".corr",q.a]].forEach(([c,oi])=>twMark(el.querySelector(c),q,oi));
-  const body=el.querySelector(".mbody"),w=whyNot(q),ex=el.querySelector(".ex");
-  if(w){ex.textContent=w.main;ex.append(twLine(q),calcLine(q),whyNotList(w,q,a===null?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
+  el.querySelector(".corr:last-child").textContent="Correct: "+q.o[q.a];if(a!==q.a)[[".yours",a],[".corr",q.a]].forEach(([c,oi])=>(w&&c===".yours")||twMark(el.querySelector(c),q,oi));
+  const body=el.querySelector(".mbody"),wn=whyNot(q),ex=el.querySelector(".ex");
+  if(wn){ex.textContent=wn.main;ex.append(twLine(q),calcLine(q),whyNotList(wn,q,a===null||w?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
   else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(body,q,true);if(window.XPL)XPL.qlink(body,q);if(window.RECIPES)RECIPES.qlink(body,q);return el}
-function saveRound(p){if(!deck.length||isShared())return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom,picks})}
+function saveRound(p){if(!deck.length||isShared())return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom,picks,said:Object.fromEntries(deck.filter((q,k)=>picksDeck===deck&&picks[k]!=null&&saidText[q.id]!=null).map(q=>[q.id,saidText[q.id]]))})}
 function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
   const byId={};Q.concat(MQ).forEach(q=>{byId[q.id]=q});let d=r.ids.map(id=>byId[id]);
   // task 478: a question that has left the site leaves the round too; the others keep their answers and their place
   const gone=d.map((x,k)=>x?-1:k).filter(k=>k>=0);if(gone.length){const miss=new Set((Array.isArray(r.miss)?r.miss:[]).map(m=>m[0])),keep=a=>(Array.isArray(a)?a:[]).filter((x,k)=>d[k]);
     if(gone.includes(r.i))r.p=null;r.right=Math.max(0,(r.right||0)-gone.filter(k=>k<r.i&&!miss.has(r.ids[k])).length);r.picks=keep(r.picks);r.i-=gone.filter(k=>k<r.i).length;d=d.filter(Boolean);if(!(r.i<d.length))return false}
-  topic=r.topic||"smart";deck=d;if(topic==="mockredo"){redoDeck=d.slice();redoFrom=r.from||"mock"}i=r.i;right=r.right||0;roundMiss=Array.isArray(r.miss)?r.miss.filter(m=>byId[m[0]]):[];if(r.seed!=null)roundSeed=r.seed;picks=Array.isArray(r.picks)?r.picks:[];picksDeck=deck;ftLoad();buildFilters();render();
+  topic=r.topic||"smart";deck=d;if(topic==="mockredo"){redoDeck=d.slice();redoFrom=r.from||"mock"}i=r.i;right=r.right||0;roundMiss=Array.isArray(r.miss)?r.miss.filter(m=>byId[m[0]]):[];if(r.seed!=null)roundSeed=r.seed;picks=Array.isArray(r.picks)?r.picks:[];picksDeck=deck;
+  {const s=r.said||{};if(r.p!=null&&!reveal&&picks[i]==null)picks[i]=+r.p;picks=picks.map((a,k)=>{const q=deck[k];if(!q||a==null)return a;if(typeof s[q.id]==="string")saidText[q.id]=s[q.id];else delete saidText[q.id];return saidAt(q,a,saidText[q.id])});
+    roundMiss=roundMiss.map(([id,a])=>[id,saidAt(byId[id],a,saidText[id])])}
+  ftLoad();buildFilters();render();
   if(r.p!=null&&!reveal&&picks[i]==null){picks[i]=+r.p;const opts=$("#quiz .opts"),q=deck[i],b=opts&&opts.querySelector(`.opt[data-oi="${r.p}"]`);
     if(b){answered=true;showAnswer(q,opts,b,+r.p===q.a);saveRound(+r.p)}}
   return true}
@@ -2517,7 +2531,7 @@ function mockFinish(){
     if(!nf&&mock.ans[k]!==null)record(q,mock.ans[k]===q.a)});   // fixed sets too: a miss joins "My mistakes"
   const pct=Math.round(right/mock.qs.length*100);
   const used=(mock.ms||MOCK_MS)-Math.max(0,mock.end-Date.now());
-  const r={t:Date.now(),pct,used,set:mock.set||null,ids:mock.qs.map((qi,k)=>mq(k).id),ans:mock.ans.slice(),flags:(mock.flags||[]).slice()};
+  const r={t:Date.now(),pct,used,set:mock.set||null,ids:mock.qs.map((qi,k)=>mq(k).id),ans:mock.ans.slice(),said:mock.ans.map((a,k)=>a==null?null:mq(k).o[a]),flags:(mock.flags||[]).slice()};
   if(nf){(log.unfinished=log.unfinished||[]).push({t:r.t,set:mock.set||undefined,answered,n:mock.qs.length});store.set("ribo-log",log);r.nf=true}   // kept apart from log.mocks: last, best and "Am I ready?" don't see it
   else{
     if(mock.qs.length>=100&&(!best.mock||pct>best.mock)){best.mock=pct;store.set("ribo-best",best)}   // a short mock (Gaps) isn't a full-exam score
@@ -2529,11 +2543,11 @@ function mockFinish(){
 /* a result screen, from a saved result: right after finishing, or later from "Review your last result" */
 function mockResult(r){
   const box=$("#mockUI"),src=r.set==="weak"?Q.concat(MQ):r.set&&SETS[r.set]?SETS[r.set].q:Q,byId={};/* a weak-topics result is looked up by its own ids, so a newer build doesn't change it */src.forEach(q=>{byId[q.id]=q});const off=r.ids.filter(id=>!byId[id]).length;   // task 478: a question that has left the site is left out, the rest of the result still shows
-  if(off&&off<r.ids.length){const has=(x,k)=>byId[r.ids[k]];r={...r,ids:r.ids.filter(has),ans:r.ans.filter(has),flags:(r.flags||[]).length?r.ids.map((x,k)=>!!r.flags[k]).filter(has):[]}}
+  if(off&&off<r.ids.length){const has=(x,k)=>byId[r.ids[k]];r={...r,ids:r.ids.filter(has),ans:r.ans.filter(has),said:Array.isArray(r.said)?r.said.filter(has):null,flags:(r.flags||[]).length?r.ids.map((x,k)=>!!r.flags[k]).filter(has):[]}}
   const qs=r.ids.map(id=>byId[id]);
   if(!qs.length||qs.some(q=>!q)){box.innerHTML=`<div class="qcard"><div class="qtext">This result can't be shown: the questions have changed since you took it.</div><div class="rowbtns"><button class="btn" type="button" id="mAgain">Back to mock exams</button></div></div>`;$("#mAgain").onclick=()=>{mock=null;mockIntro()};return}
   const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});let right=0;const wrong=[],skipped=[],flagOk=[],fl=r.flags||[];
-  qs.forEach((q,k)=>{const a=r.ans[k],f=!!fl[k];by[q.d].t++;if(a===q.a){right++;by[q.d].r++;if(f)flagOk.push([q,a,f])}else if(a===null||a===undefined)skipped.push([q,null,f]);else wrong.push([q,a,f])});
+  qs.forEach((q,k)=>{const said=(r.said||[])[k],a=saidAt(q,r.ans[k],said),f=!!fl[k],w=saidWas(q,a,said,r.t<MOCKSAVE.FROM);by[q.d].t++;if(a===q.a){right++;by[q.d].r++;if(f)flagOk.push([q,a,f,w])}else if(a===null||a===undefined)skipped.push([q,null,f]);else wrong.push([q,a,f,w])});
   const answered=qs.length-skipped.length;if(r.nf)skipped.length=0;   // a run not finished: don't list the questions it never reached
   const nd=Object.values(by).filter(v=>v.t).length,toDo=[...wrong,...skipped],nFlag=toDo.filter(x=>x[2]).length+flagOk.length;
   const per={};toDo.forEach(([q])=>{per[q.d]=(per[q.d]||0)+1});
@@ -2554,7 +2568,7 @@ function mockResult(r){
   const dom=$("#mDom");Object.entries(by).forEach(([d,v])=>{if(!v.t)return;const p=Math.round(v.r/v.t*100);const el=document.createElement("div");
     el.innerHTML=`<b class="${p>=75?"pass":"fail"}">${p}%</b><span>${DOMAINS[d]} · ${v.r}/${v.t}</span>`;dom.appendChild(el)});
   // each question folded: the summary shows the area (and a flag), the question and both answers; opening it shows the explanation
-  const list=(host,items)=>items.forEach(([q,a,f])=>host.appendChild(missEl(q,a,f)));
+  const list=(host,items)=>items.forEach(([q,a,f,w])=>host.appendChild(missEl(q,a,f,w)));
   if(wrong.length)list($("#mMiss"),wrong);if(skipped.length)list($("#mSkip"),skipped);if(flagOk.length)list($("#mFlagOk"),flagOk);
   // the filters: All, one chip per area with misses, Flagged (also the flagged ones you got right); the area tiles above do the same
   const filt=$("#mFilt");
@@ -3251,7 +3265,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="icons.js?v=9"></script>
 <script src="dcpd.js?v=7"></script>
 <script src="penmap.js?v=2"></script>
-<script src="pics.js?v=30"></script>
+<script src="pics.js?v=31"></script>
 <script src="laws/laws.js?v=7"></script>
 <script src="laws/ui.js?v=1"></script>
 <script src="laws/oap.js?v=5"></script>
