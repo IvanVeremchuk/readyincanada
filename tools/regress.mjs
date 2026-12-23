@@ -4656,7 +4656,7 @@ const FEATURES = {
     if (isPhone(s)) return;
     // hovering: one tip, and nothing under the pointer with a title (the live bug: the shield icon's "insurer" in an answered option)
     const hov = async (sel, where) => { const at = await p.evaluate(sel => { const a = document.querySelector(sel); if (!a) return null; a.scrollIntoView({ block: "center", behavior: "instant" });
-        const r = a.getBoundingClientRect(); return { x: r.left + Math.min(r.width / 2, 10), y: r.top + r.height / 2 }; }, sel);
+        const r = a.getClientRects()[0]; return { x: r.left + Math.min(r.width / 2, 10), y: r.top + r.height / 2 }; }, sel);   // its first line: the middle of a link that wraps is beside its words
       if (!at) return bad(`${where}: no word to hover (${sel})`);
       await p.mouse.move(1, 1); await W(150); await p.mouse.move(at.x, at.y, { steps: 3 }); await W(400);
       const r = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y), vis = el => !el.hidden && getComputedStyle(el).display !== "none" && el.getBoundingClientRect().height > 0;
@@ -4685,8 +4685,8 @@ const FEATURES = {
   // task 520: nine words a first-time reader didn't know. Each opens its meaning inside its sentence; "real estate" is not a person's estate
   "Dotted words: nine words a first-time reader didn't know open their meaning in the sentence (task 520)": async (p, s, bad) => {
     await go(p, "#practice"); await W(500);
-    const r = await p.evaluate(async () => { const out = [], T = [["Wait until probate is granted.", "probate", /court step confirming who handles an estate/], ["She handles the estate after the death.", "estate", /property and debts/], ["The landlord is an additional insured.", "additional insured", /the policy also covers/],
-        ["The notice goes by registered mail.", "registered mail", /proof of sending and delivery/], ["The notice goes by prepaid courier.", "prepaid courier", /paid in advance by the sender/], ["The client sends the proof of loss.", "proof of loss", /formal statement about the loss/], ["Two proofs of loss were sent.", "proofs of loss", /formal statement about the loss/],
+    const r = await p.evaluate(async () => { const out = [], T = [["Wait until probate is granted.", "probate", /^Court step confirming who handles an estate/], ["She handles the estate after the death.", "estate", /^Property and debts/], ["The landlord is an additional insured.", "additional insured", /the policy also covers/],
+        ["The notice goes by registered mail.", "registered mail", /proof of sending and delivery/], ["The notice goes by prepaid courier.", "prepaid courier", /paid in advance by the sender/], ["The client sends the proof of loss.", "proof of loss", /^Formal statement about the loss/], ["Two proofs of loss were sent.", "proofs of loss", /^Formal statement about the loss/],
         ["A snowbird leaves in November.", "snowbird", /spends winters somewhere warm/], ["The car was hit by hail, one of the specified perils.", "specified perils", /only for the causes on its list.*OAP 1, 7\.1\.2/], ["The house is vacant now.", "vacant", /Wordings differ: one insurer's wording/], ["He is a real estate agent.", "estate", null]];
       const box = document.createElement("div"); document.querySelector("#v-practice").appendChild(box); T.forEach(([t]) => { const q = document.createElement("p"); q.textContent = t; box.appendChild(q); }); await new Promise(ok => setTimeout(ok, 700));
       [...box.children].forEach((q, i) => { const [t, w, re] = T[i], a = [...q.querySelectorAll("abbr.ab")].find(x => x.textContent.toLowerCase() === w), mean = a ? a.dataset.mean || a.title || "" : "";
