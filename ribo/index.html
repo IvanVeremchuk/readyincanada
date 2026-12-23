@@ -2002,7 +2002,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 /* memory: per-question stats and a daily study log, kept in this browser */
 /* task 442: a reworded question keeps the id it had, so its saved progress, picture, source and shared links stay: new text's hash -> its old id
    (tools/src-items.mjs reads this list too) */
-const QKEPT={"la5noo":"1hvpjnj","8ennvp":"1ez4p8p","3y6pbh":"1tki5ij","n3q1ys":"9o6pqg","1q0gvjd":"18qrxyn","1chaen5":"1xh2evr","17bn3at":"o6apsp","btrbum":"1x63soi","4ebycm":"qyu938","18k1pko":"1lkejw7","akdci6":"dj2zpm"};
+const QKEPT={"la5noo":"1hvpjnj","8ennvp":"1ez4p8p","3y6pbh":"1tki5ij","n3q1ys":"9o6pqg","1q0gvjd":"18qrxyn","1chaen5":"1xh2evr","17bn3at":"o6apsp","btrbum":"1x63soi","4ebycm":"qyu938","18k1pko":"1lkejw7","akdci6":"dj2zpm","1anmn97":"1l2o12t"};
 function qid(text){let h=5381;for(let k=0;k<text.length;k++)h=((h<<5)+h+text.charCodeAt(k))>>>0;h=h.toString(36);return QKEPT[h]||h}
 /* practice questions from the Laws pages (laws/*-play.js) join the bank: same stats, weak-topic repeats and mock exam */
 /* a random mock is saved by place in Q, so the law questions stay where they were, from place 516; questions added to questions.js since then come

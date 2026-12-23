@@ -95,7 +95,7 @@ const TERMS={
  waterend:["Sewer backup, overland water, ground water","water up through the drains; flooding from lakes, rivers or runoff; water seeping in from the ground. Each needs its own endorsement"],
  pb:["Principal broker","the senior broker who directs and supervises the brokerage (By-Law No. 3, s. 6.1)"],
  concur:["Knowingly concurring","agreeing to it while knowing about it"],
- vacant:["Vacant","empty of people and furniture; after more than 30 days in a row, cover is cut back or lost unless the insurer agreed to the vacancy: vandalism, glass breakage and water damage stop being covered, and under many wordings nothing is covered"],
+ vacant:["Vacant","often: no people and no contents. Wordings differ: one insurer's wording calls a home vacant once everyone has moved out for good, even with furniture in it. In most wordings, after more than 30 days in a row, cover is cut back or lost unless the insurer agreed to the vacancy"],
  cah:["Controlled access highway","a highway you enter and leave by ramps (entrance and exit lanes)"],
  burg:["Burglary, robbery","burglary = breaking in from outside; robbery = taking by force or threat"],
  empdis:["Employee dishonesty","theft by your own staff; covered by a 3-D policy or a fidelity bond, not by burglary or robbery cover"],

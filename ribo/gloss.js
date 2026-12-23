@@ -47,11 +47,12 @@ window.GLOSSARY={find,all:()=>(LIST||build()).slice(),norm,reset:()=>{LIST=BY=nu
 "use strict";
 if(!window.GLOSSARY)return;
 const STOP=new Set(["building","equipment","stock","registered","limit","premium","liability","comprehensive","collision","collision or upset","all perils","specified perils",
-  "deemed","baggage","vacant","vacancy","cyber","cargo","word","honours","prudent","coerce","priority","terminate","tail","a rented car","level 1","trust funds","short form",
+  "deemed","baggage","vacancy","cyber","cargo","word","honours","prudent","coerce","priority","terminate","tail","a rented car","level 1","trust funds","short form",
   "a zoomable map","floaters","contents","dwelling","occurrence","one accident","two policies","overland","sewer","ground water","fault"]);
 const PART=new Set(["peril","hazard","burglary","robbery","obligee","surety","claims-made","first-party","third-party"]);
 const GATE={required:/co-?insurance|coinsurance/i,carried:/co-?insurance|coinsurance/i,   // everyday words: only where co-insurance is the subject
   upset:/\b(collision|cars?|automobiles?|vehicles?|trucks?|rolls?|tips?|ditch|OAP)\b/i,   // a car that tips over, never a person who is upset
+  estate:/^(?![\s\S]*\breal[- ]estate\b)/i,   // what a person leaves behind, never a real estate agent or the real estate market
   // words with a second meaning in the question bank: the auto policy's line only where the block is about it (task 276)
   // pro rata: an auto policy's refund when it is cancelled, not two policies paying by their limits and not a general billing term; cancellation: an auto policy's (the block says OAP, auto or car), never a trip's or a home policy's; certificate: the policy's own "Certificate", not a certificate of insurance or of registration
   "pro rata":/^(?=[\s\S]*(cancel|refund))[\s\S]*(OAP|\bauto(mobile)?\b|\bcars?\b)/i,"pro-rata":/^(?=[\s\S]*(cancel|refund))[\s\S]*(OAP|\bauto(mobile)?\b|\bcars?\b)/i,cancellation:/^(?![\s\S]*\b(trip|travel))[\s\S]*(OAP|\bauto(mobile)?\b|\bcars?\b)/i,certificate:/Certificate of Automobile Insurance|[a-z,] Certificate\b(?! of )/};
