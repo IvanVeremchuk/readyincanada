@@ -84,11 +84,14 @@ function entryOf(m){const k=m.toLowerCase().replace(/’/g,"'");if(FORMS.has(k))
   for(const x of [k.replace(/es$/,""),k.replace(/s$/,""),k.replace(/ /g,"-"),k.replace(/-/g," "),k.replace(/-/g,"")])if(FORMS.has(x))return FORMS.get(x);
   if(!BARE){BARE=new Map();FORMS.forEach((e,x)=>{const b=x.replace(/[- ]/g,"");if(!BARE.has(b))BARE.set(b,e)})}
   for(const x of [k,k.replace(/es$/,""),k.replace(/s$/,"")]){const b=x.replace(/[- ]/g,"");if(BARE.has(b))return BARE.get(b)}return null}
+/* task 489: "policy" and "claim" get their dotted line once, at their first use in Lesson 1 */
+const basicSeen=new Set();let L1=null;
+function firstLesson(p,e){if(basicSeen.has(e))return false;if(!L1)L1=[...document.querySelectorAll("#v-course details.lesson")].find(d=>/^1\./.test(((d.querySelector("summary h3")||{}).textContent||"").trim()));if(!L1||!L1.contains(p))return false;basicSeen.add(e);return true}
 function doText(tn){const p=tn.parentElement;if(!p||p.closest(SKIP))return;if(p.closest("#mockUI")&&!p.closest("details.miss,.mres"))return;
   const s=tn.nodeValue;if(!s||s.length<4)return;RE.lastIndex=0;if(!RE.test(s))return;RE.lastIndex=0;
   const block=p.closest(WHOLE)||p.closest(BLOCK)||p,bt=block.textContent;let done=seen.get(block);if(!done){done=new Set();seen.set(block,done)}
   const frag=document.createDocumentFragment();let last=0,m,any=false;
-  while((m=RE.exec(s))){const w=m[0],e=entryOf(m[1]);if(!e||done.has(e))continue;const g=gateOf(m[1]);if(g&&!g.test(bt))continue;
+  while((m=RE.exec(s))){const w=m[0],e=entryOf(m[1]);if(!e||done.has(e))continue;if(e.basic&&!firstLesson(p,e))continue;const g=gateOf(m[1]);if(g&&!g.test(bt))continue;
     if(bt.includes(e.meaning.slice(0,30)))continue;   // the glossary line itself is here
     if(/^coverage [a-h]$/i.test(m[1])&&e.d==="hab"&&/\bCGL\b/.test(bt))continue;   // a CGL coverage letter, not a home one
     frag.append(s.slice(last,m.index));const a=document.createElement("abbr");a.className="ab gl";abMean(a,e.meaning);a.dataset.g=e.name;a.textContent=w;frag.append(a);

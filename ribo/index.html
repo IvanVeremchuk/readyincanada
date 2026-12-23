@@ -3119,7 +3119,8 @@ function meanings(v){const n0=GLOSSARY.norm(v),ns=[n0,n0.replace(/s$/,""),n0.rep
   const all=GLOSSARY.all().filter(own),one=all.find(e=>!e.d)||all.find(e=>e.d==="gen");
   if(one)return [[one.name,one.meaning]];
   if(all.length)return all.filter((e,k)=>all.findIndex(x=>x.d===e.d)===k).map(e=>[e.name,e.meaning,DOMAINS[e.d]]);
-  const e=(window.GLOSSLINK&&GLOSSLINK.entry(v,""))||(window.HARDWORDS&&HARDWORDS.find(v));return e?[[cap(e.name),e.meaning]]:[]}
+  const e=(window.GLOSSLINK&&GLOSSLINK.entry(v,""))||(window.HARDWORDS&&HARDWORDS.find(v));if(e)return [[cap(e.name),e.meaning]];
+  const t=n0.replace(/s$/,""),m=window.ICONS&&ICONS.means&&["insurer","client"].includes(t)&&ICONS.mean(t);return m?[[cap(t),m]]:[]}   // task 489: the first words a new student looks up; their meaning stands with their icon
 function doSearch(){const v=norm($("#q").value),box=$("#qres");if(v.length<2){box.hidden=true;return}
   const words=v.split(" ");const hits=[];
   SEARCH.forEach(it=>{const t=norm(it.t),a=norm(it.a);if(!words.every(w=>t.includes(w)||a.includes(w)))return;
@@ -3237,8 +3238,8 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=39"></script>
 <script src="think.js?v=16"></script>
-<script src="hard.js?v=2"></script>
-<script src="gloss.js?v=10"></script>
+<script src="hard.js?v=3"></script>
+<script src="gloss.js?v=11"></script>
 <script src="figmap.js?v=4"></script>
 <script src="steps.js?v=21"></script>
 <script src="quarters.js?v=3"></script>

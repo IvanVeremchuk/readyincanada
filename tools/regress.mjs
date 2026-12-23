@@ -4304,6 +4304,17 @@ const FEATURES = {
     // Read the topic map to me reads the folded topics too, opening each when it gets there
     await p.evaluate(() => { [...document.querySelectorAll("#v-map button")].find(b => /Read the topic map/.test(b.textContent)).click(); }); await W(300); const g = await p.evaluate(() => { const n = guide.steps.length, d = [...document.querySelectorAll("#topicsMap details[open]")].length, last = guide.steps[n - 1]; const fold = last && last.el.closest("details"); if (last && last.before) last.before(); return { n, d, last: !!fold && fold.open }; }); if (g.n < 20 || g.d !== 1 || !g.last) bad("reading the topic map: " + JSON.stringify(g));
   },
+  "First words: insurer, policy and claim have a plain meaning, and no dotted lines all over the site (task 489)": async (p, s, bad) => {
+    await go(p, "#plan");
+    for (const [v, name, re] of [["insurer", "Insurer", /insurance company/], ["Insurers", "Insurer", /insurance company/], ["policy", "Policy", /what the insurance covers/], ["policies", "Policy", /what the insurance covers/], ["claim", "Claim", /insurer to pay after a loss/], ["claims", "Claim", /insurer to pay after a loss/]]) {
+      await p.locator("#q").fill(v); await W(300); const r = await p.evaluate(() => { const b = document.querySelector("#qres button"); return b && ["kind", "tt", "ans"].map(k => b.querySelector("." + k).textContent); });
+      if (!r || !/^Meaning/.test(r[0]) || r[1] !== name || !re.test(r[2])) { bad(`'${v}': the first result is ${JSON.stringify(r)}`); continue; }
+      await tap(p, s, "#qres button"); await W(400); const t = await p.evaluate(() => (document.querySelector("#side:not([hidden]) .sidebody") || {}).textContent || ""); if (!re.test(t)) bad(`'${v}': a tap on its meaning shows ${t.slice(0, 120)}`); await p.evaluate(() => SIDE.close()); await W(200); }
+    await go(p, "#course"); await p.evaluate(() => document.querySelectorAll("#v-course details.lesson").forEach(d => { d.open = true; })); await W(1200);
+    const u = await p.evaluate(() => { const l1 = [...document.querySelectorAll("#v-course details.lesson")].find(d => /^1\./.test(d.querySelector("summary h3").textContent.trim())), a = [...document.querySelectorAll("abbr.gl")].filter(e => /^(insurance )?(policy|policies|claims?)$/i.test(e.textContent.trim())); return { t: a.map(e => e.textContent.trim().toLowerCase()), out: a.filter(e => !l1.contains(e)).length }; });
+    if (u.out || u.t.length !== 2) bad("dotted lines on policy and claim: " + JSON.stringify(u));
+    const m = await p.evaluate(() => HARDWORDS.basics().map(([w, x]) => [w, x.split(/\s+/).length, /\bshare|\bproportion|computer voice|printable/i.test(x), !!GLOSSARY.find(w)])); m.forEach(([w, n, ban, g]) => { if (n > 40 || ban || g) bad(`${w}: ${n} words, banned word ${ban}, in the glossary too ${g}`); });
+  },
   "Search on Practice: on a phone too, never in a running mock, and the round waits (task 489)": async (p, s, bad) => {
     await go(p, "#practice"); const vis = () => p.evaluate(() => { const b = document.getElementById("q"), r = b.getBoundingClientRect(); return r.width > 200 && r.height >= 40 && document.scrollingElement.scrollWidth <= innerWidth + 1; });
     if (!(await vis())) return bad("no search box on Practice");

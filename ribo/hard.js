@@ -271,13 +271,20 @@ const LIST=[
  ["coercion",{see:"Coerce"},[]],
  ["misrepresent",{see:"Misrepresentation"},["misrepresents","misrepresented","misrepresenting"]],
  ["negligent",{see:"Negligence"},["negligently"]]];
+/* task 489: the first words of all. They stand in nearly every sentence, so they get no dotted line outside Lesson 1 ("basic"), but a search, a
+   selected word and the Term tab know them. "Insurer" has its meaning with its icon (icons.js). A policy is one of the papers that make the
+   contract (OAP 1, 1.1); a claim can also be made against the insured (OAP 1, 3.3). */
+const BASIC=[
+ ["policy","The document that says what the insurance covers, up to how much, and what it doesn't cover. It is part of the contract between the client and the insurer.",["policies","insurance policy"]],
+ ["claim","A request for the insurer to pay after a loss. A claim can also be made against you, by someone you hurt or whose property you damaged. Liability coverage is for that.",["claims"]]];
 const norm=t=>String(t||"").toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim();
 let BY=null;
 // word or form -> {name, meaning, src:"hard"}, or the glossary's own entry for a "see" word
 function build(){BY=new Map();LIST.forEach(([w,m,forms])=>{let e;
     if(typeof m==="string")e={name:w,meaning:m.charAt(0).toUpperCase()+m.slice(1)+".",src:"hard",d:"",alt:forms};
     else{const g=window.GLOSSARY&&GLOSSARY.all().find(x=>x.name===m.see);if(!g)return;e=g}
-    [w].concat(forms).forEach(f=>{const k=norm(f);if(!BY.has(k))BY.set(k,e)})});return BY}
+    [w].concat(forms).forEach(f=>{const k=norm(f);if(!BY.has(k))BY.set(k,e)})});
+  BASIC.forEach(([w,m,forms])=>{const e={name:w,meaning:m,src:"hard",d:"",alt:forms,basic:true};[w].concat(forms).forEach(f=>{if(!BY.has(f))BY.set(f,e)})});return BY}
 const find=t=>{const m=BY||build(),k=norm(t);return m.get(k)||m.get(k.replace(/es$/,""))||m.get(k.replace(/s$/,""))||null};   // task 385f: "Impairments" finds impairment
-window.HARDWORDS={find,forms:()=>[...(BY||build()).entries()],list:()=>LIST.slice(),norm};
+window.HARDWORDS={find,forms:()=>[...(BY||build()).entries()],list:()=>LIST.slice(),basics:()=>BASIC.slice(),norm};
 })();
