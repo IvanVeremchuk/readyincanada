@@ -650,6 +650,43 @@ const FEATURES = {
   },
 
   // task 147 #4: a Practice round ends with "Redo the N I got wrong" and the misses folded; a redo round never says exam-ready
+  // task 532, row 2: on a phone 0 to 2 of the 4 answers were on the screen when Practice opened, on a computer the first question began at the very bottom
+  "Practice opens with the question in view: the timer's line once, lists and cards below (task 532)": async (p, s, bad) => {
+    await go(p, "#practice"); const ph = isPhone(s);
+    const M = () => p.evaluate(() => { const T = q => { const e = document.querySelector(q); return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }; return { note: T("#ftNote"), card: T("#quiz .qcard"), end: Math.round(document.querySelector("#quiz").getBoundingClientRect().bottom + scrollY), ol: T("#practiceUI .opcflink"), night: T("#nightPractice"), last: T("#lastPractice"), desc: document.getElementById("ftime").getAttribute("aria-describedby"),
+      n: [...document.querySelectorAll("#quiz .opts .opt")].filter(o => o.getBoundingClientRect().bottom <= innerHeight).length }; });
+    let r = await M(); if (r.note === null) bad("the first visit does not explain the timer");
+    if (ph && (r.ol === null || r.ol < r.end)) bad(`phone: "OPCF list" at ${r.ol}px is not below the question (ends at ${r.end}px)`);
+    if (!ph && (r.night === null || r.last === null || r.night < r.end || r.last < r.end)) bad(`computer: the cards at ${r.night} and ${r.last}px are not below the question (ends at ${r.end}px)`);
+    await tap(p, s, "#quiz .opts .opt"); await W(500); if ((await M()).note === null) bad("the line goes away under the finger, on the first answer");
+    await p.evaluate(() => { store.set("ribo-round-run", null); }); const seen = [];
+    for (let k = 0; k < 8; k++) { await p.reload(); await settle(p, 1200); await p.evaluate(() => { scrollTo(0, 0); topic = "all"; start(); }); await W(150); await p.evaluate(() => scrollTo(0, 0)); r = await M(); seen.push(r.n); if (ph && r.note !== null) bad("the timer's line shows again on a later visit"); if (r.desc !== "ftNote") bad("the clock lost its description");
+      if (r.card > (ph ? 500 : 620)) { bad(`the question starts at ${r.card}px`); break; } }
+    const mid = seen.slice().sort((a, b) => a - b)[4]; console.log("      answers in view on opening: " + seen.join(" ")); if (mid < 3) bad(`answers in view on opening: ${seen.join(", ")}`);
+  },
+  // task 532, row 6: the score came to rest, and a quarter of a second later slid 60 px up under the tabs, when the clock's own tick hid the timer lines
+  "Practice: the round's score stays where it lands (task 532)": async (p, s, bad) => {
+    for (const redo of [false, true]) { await go(p, "#practice");
+      await p.evaluate(() => { topic = "all"; roundSize = 10; buildFilters(); start(); i = deck.length - 1; right = 9; render(); }); await W(400);
+      await tap(p, s, "#quiz .opts .opt"); await W(400);
+      const r = await p.evaluate(async () => { const at = () => { const a = document.querySelector("#quiz .eyebrow"), n = document.querySelector("nav.tabs").getBoundingClientRect(), b = a.getBoundingClientRect(); return { t: a.textContent, y: Math.round(b.top), nav: Math.round(n.bottom), on: !document.getElementById("ftime").hidden, note: !document.getElementById("ftNote").hidden }; };
+        document.getElementById("next").click(); const o = [at()]; for (let k = 0; k < 12; k++) { await new Promise(r => setTimeout(r, 100)); o.push(at()); } return o; });
+      if (r[0].t !== "Set complete") return bad("not the round's end: " + r[0].t);
+      if (r[0].on || r[0].note) bad("the timer lines are still there when the score is drawn");
+      const y = r[r.length - 1].y; if (r.slice(6).some(x => Math.abs(x.y - y) > 1)) bad("the score still moves half a second later: " + r.map(x => x.y).join(" ")); if (r.some((x, k) => k && Math.abs(x.y - r[k - 1].y) > 40 && k > 5)) bad("a late jump");
+      if (y < r[r.length - 1].nav) bad(`"Set complete" ends at ${y}px, under the tabs (${r[r.length - 1].nav}px)`); }
+  },
+  // task 532, row 11: after an answer "Next question" was 994 to 2,368 px down a computer's page; now the phone's bar is there too
+  "Practice: Next question stays on the screen after an answer, on a computer too (task 532)": async (p, s, bad) => {
+    await go(p, "#practice"); const out = [];
+    for (const w of isPhone(s) ? [null] : [null, 1000, 700]) { if (w) { await p.setViewportSize({ width: w, height: 900 }); await W(300); }
+      for (const pick of ["math", "long", "pic"]) { await p.evaluate(pick => { const q = pick === "math" ? Q.find(q => CALC.needsMath(q.q, q.o)) : pick === "long" ? Q.slice().sort((a, b) => b.e.length - a.e.length)[0] : Q.find(q => { const f = window.PICS && PICS.figure && PICS.figure(q, null); return !!f; }); topic = "all"; deck = [q, Q[0], Q[1]]; i = 0; right = 0; answered = false; render(); }, pick); await W(250);
+        await tap(p, s, "#quiz .opts .opt"); await W(900);
+        const r = await p.evaluate(async () => { const n = document.getElementById("next"), f = document.querySelector(".gfab"), hit = () => { const b = n.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2), g = f && f.getClientRects().length ? f.getBoundingClientRect() : null;
+              return { top: Math.round(b.top), seen: b.top >= 0 && b.bottom <= innerHeight + 1, hit: e === n || n.contains(e), fab: !!g && Math.min(b.right, g.right) - Math.max(b.left, g.left) > 0 && Math.min(b.bottom, g.bottom) - Math.max(b.top, g.top) > 0 }; };
+          const o = [hit()], max = document.querySelector("#quiz .qcard").getBoundingClientRect().bottom + scrollY - innerHeight, y0 = scrollY; for (const t of [.25, .5, .75]) { if (max <= y0) break; scrollTo({ top: y0 + (max - y0) * t, behavior: "instant" }); await new Promise(r => setTimeout(r, 60)); o.push(hit()); } return { o, h: document.querySelector("#quiz .nextrow").offsetHeight }; });
+        if (r.o.some(x => !x.seen || !x.hit || x.fab)) bad(`${w || "full"} wide, ${pick}: ${JSON.stringify(r.o)}`); if (r.h > 90) bad(`the bar is ${r.h}px tall`); } }
+  },
   "Practice: round end redoes what was missed": async (p, s, bad) => {
     await go(p, "#practice");
     const play = wrongIdx => p.evaluate(wrongIdx => { const n = deck.length; for (let k = 0; k < n; k++) { const q = deck[i];
@@ -2418,6 +2455,32 @@ const FEATURES = {
     else if (!pr.btn) bad(`no Calculator button on "${pr.q}…"`);
   },
 
+  // task 532, rows 3 and 5: the button was 17 px tall; the keys and the word card appeared at once while the page jumped. Both now come up from the bottom edge
+  // (a card above its word comes down from the top edge) in the same 0.2 s, and the page glides with the keys. With "reduce motion" nothing moves.
+  "Calculator and word card: a full-size target, one slide from their own edge (task 532)": async (p, s, bad) => {
+    await go(p, "#practice"); const ph = isPhone(s);
+    const show = () => p.evaluate(async () => { const q = Q.find(q => CALC.needsMath(q.q, q.o) && q.q.length > 200); if (CALC.isOpen()) document.querySelector(".calc .cx").click(); topic = "all"; deck = [q, Q[0]]; i = 0; answered = false; render(); await new Promise(r => setTimeout(r, 400)); if (CALC.isOpen()) document.querySelector(".calc .cx").click(); scrollTo({ top: 0, behavior: "instant" }); await new Promise(r => setTimeout(r, 200)); });
+    await show();
+    const t = await p.evaluate(() => { const b = document.querySelector("#quiz .calcbtn"); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2; let a = r.top, z = r.bottom; const on = y => { const e = document.elementFromPoint(x, y); return e === b; }; while (on(a - 1)) a--; while (on(z + 1)) z++; const c = document.querySelector("#quiz .qtext"), rg = document.createRange(); rg.selectNodeContents(c); const ln = rg.getClientRects()[0];
+      return { tall: Math.round(z - a), look: Math.round(r.height), row: Math.round(document.querySelector("#quiz .qmeta").getBoundingClientRect().height), over: Math.round(z - ln.top) }; });
+    if (t.tall < 44) bad(`the Calculator button can be hit over ${t.tall}px, not 44`); if (t.look > 18 || t.row > 18) bad(`the button or its row grew: ${JSON.stringify(t)}`); if (t.over > 2) bad(`its target covers ${t.over}px of the question's first line`);
+    const film = go => p.evaluate(async go => { const o = [], t0 = performance.now(); (0, eval)("(" + go + ")")(); const d = document.getElementById("side"), c = document.querySelector(".calc"); for (;;) { const e = !c.hidden && c.getClientRects().length ? c : d; const r = e.getBoundingClientRect(), a = e.getAnimations().map(x => x.animationName + " " + x.effect.getTiming().duration); o.push({ t: Math.round(performance.now() - t0), top: Math.round(r.top), left: Math.round(r.left), y: Math.round(scrollY), a: a.join() }); if (performance.now() - t0 > 700) return o; await new Promise(r => requestAnimationFrame(r)); } }, go.toString());
+    if (ph) {
+      const f = await film(() => document.querySelector("#quiz .calcbtn").click()), end = f[f.length - 1], y0 = 0, move = Math.max(...f.slice(1).map((x, k) => Math.abs(x.y - f[k].y)));
+      if (f[0].top < 700 || f[0].top <= end.top || !/200/.test(f[0].a)) bad(`the keys do not come up from the bottom edge: ${JSON.stringify(f.slice(0, 3))}`);
+      if (f.some(x => x.t > 450 && (x.top !== end.top || x.y !== end.y))) bad("still moving after 0.45 s"); if (end.y - y0 > 60 && move > (end.y - y0) * .7) bad(`the page jumps ${move} of its ${end.y - y0}px in one frame`);
+      const q = await p.evaluate(() => { const o = document.querySelector("#quiz .opts").getBoundingClientRect(), c = document.querySelector(".calc").getBoundingClientRect(), t = document.querySelector("#quiz .qtext").getBoundingClientRect(); return { gap: Math.round(c.top - o.bottom), top: Math.round(t.top) }; }); if (q.gap < 0 && q.top > 60) bad("the answers end under the keys: " + JSON.stringify(q));
+      await p.evaluate(() => document.querySelector(".calc .cx").click());
+      // the word card: below its word it comes from the bottom edge, above it from the top edge
+      await p.evaluate(() => { const q = Q.find(q => /\bDCPD\b/.test(q.e) && q.e.length > 200); deck = [q, Q[0]]; i = 0; answered = false; render(); document.querySelector(`#quiz .opt[data-oi="${q.a}"]`).click(); }); await W(700);
+      for (const [block, side, at] of [["start", "bottom", "edgeup"], ["end", "top", "edgedown"]]) { await p.evaluate(block => { SIDE.close(); const w = [...document.querySelectorAll("#quiz .fb abbr")].find(e => e.getClientRects().length); w.id = "w532"; w.scrollIntoView({ block, behavior: "instant" }); scrollBy({ top: block === "start" ? -160 : 110, behavior: "instant" }); }, block); await W(300);
+        const g = await film(() => { const w = document.getElementById("w532"); SIDE.term(w.textContent, w.title || "x", w, w); }), z = g[g.length - 1]; if (!g[0].a.includes(at) || !/200/.test(g[0].a)) bad(`a card at the ${side}: ${g[0].a || "no movement"}`); if (Math.abs(g[0].left - z.left) > 1) bad(`a card at the ${side} slides sideways`); if (at === "edgeup" ? g[0].top <= z.top : g[0].top >= z.top) bad(`a card at the ${side} does not come from its edge: ${g[0].top} to ${z.top}`); }
+      const more = await p.evaluate(async () => { const b = [...document.querySelectorAll("#side button")].find(b => /^More/.test(b.textContent) && b.getClientRects().length); if (!b) return "no More"; b.click(); const d = document.getElementById("side"); return d.classList.contains("peek") ? "still small" : d.getAnimations().map(a => a.animationName).join(); }); if (more) bad("More, from the card to the whole panel: " + more);
+      await p.evaluate(() => SIDE.close());
+    }
+    await p.emulateMedia({ reducedMotion: "reduce" }); await show();
+    const f = await film(() => document.querySelector("#quiz .calcbtn").click()), z = f[f.length - 1]; if (f[0].a || f[0].top !== z.top || f.slice(1).some(x => x.y !== z.y)) bad("with reduced motion the calculator still moves"); await p.emulateMedia({ reducedMotion: "no-preference" });
+  },
   "Calculator: opens on math questions on a computer, not by itself on a phone": async (p, s, bad) => {
     // task 160: a math question (dollar or percent options) opens it on a computer and answering closes it; phones get only the button
     await go(p, "#practice");
@@ -2851,10 +2914,43 @@ const FEATURES = {
     if (all.odd.length) bad(`Details that are not right under a caption, or no longer than it: ${all.odd.slice(0, 6).join(", ")}`);
   },
 
-  // task 331: on the last question of a mock, "Review" and the › arrow in the top bar are "Finish and see my score" itself: the same confirm
+  // task 532: "Finish" on the last question used to throw the page 806 px down to a confirm under the numbers. Now it lands where the unanswered ones are named,
+  // the confirm next to that line and the number grid right below, all under the timer bar.
+  "Mocks: Finish lands on the unanswered numbers, the confirm beside them (task 532)": async (p, s, bad) => {
+    for (const [set, open, want] of [["exam1", [110, 111, 114], /^3 not answered: 111, 112, 115\b/], ["gaps", [], /^All 25 are answered/], ["exam1", [...Array(24).keys()], /^24 not answered: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 and 12 more/]]) for (const sel of ["#mNext", "#mFinish"]) {
+      await go(p, "#practice");
+      await p.evaluate(([set, open]) => { setMode("mock"); mockStart(set); mock.ans = mock.ans.map((_, k) => open.includes(k) ? null : mock.orders[k][0]); mock.cur = mock.qs.length - 1; saveMock(); mockRender(); mockToCard(); }, [set, open]); await W(400);
+      if (await p.$("#mockUI .mleft")) bad("the unanswered line shows before Finish");
+      await tap(p, s, sel); await W(900);
+      const r = await p.evaluate(() => { const R = q => { const e = document.querySelector(q); return e && e.getBoundingClientRect(); }, l = R("#mockUI .mleft"), f = R("#mFinish"), g = R("#mockUI .navgrid"), h = R("#mockUI .mockhead"), b = document.querySelector("#mFinish");
+        return l && { t: document.querySelector("#mockUI .mleft").textContent.trim(), under: Math.round(l.top - h.bottom), fin: Math.round(f.top - l.bottom), grid: Math.round(g.top - f.bottom), row: Math.round(document.querySelector("#mockUI .navgrid button").getBoundingClientRect().bottom), fb: Math.round(f.bottom), n: document.querySelectorAll("#mFinish").length, ih: innerHeight, foc: document.activeElement === b, end: scrollY + innerHeight >= document.documentElement.scrollHeight - 1 }; });
+      if (!r) { bad(`${sel}: no line with the unanswered questions`); continue; }
+      if (!want.test(r.t)) bad(`${sel}: the line reads "${r.t}"`);
+      if (r.under < 0 || (r.under > 24 && !r.end) ||   // a short page ends before the line reaches the bar: all of it is on the screen then
+         r.fin < 0 || r.fin > 24 || r.grid < 0 || r.grid > 32 || r.fb > r.ih || r.row > r.ih || r.n !== 1 || !r.foc) bad(`${sel}: line, confirm and numbers should stand together under the timer bar: ${JSON.stringify(r)}`);
+      await tap(p, s, "#mockUI .navgrid button:nth-child(21)"); await W(500); const b = await p.evaluate(() => ({ cur: mock.cur, armed: mock.armed, l: !!document.querySelector("#mockUI .mleft"), below: document.querySelector("#mFinish").getBoundingClientRect().top > document.querySelector("#mockUI .navgrid").getBoundingClientRect().bottom - 1 }));
+      if (b.cur !== 20 || b.armed || b.l || !b.below) bad(`${sel}: a tap on number 21: ${JSON.stringify(b)}`);
+      await p.evaluate(() => { mockLeave(); setMode("practice"); });
+    }
+  },
+  // task 532: the list of mocks starts with the full exams (they stood 1,355 px down a phone's page), and their buttons come before the small print
+  "Mocks: the full exams come first in the list (task 532)": async (p, s, bad) => {
+    await go(p, "#practice"); await tap(p, s, "#m-mock"); await W(400);
+    const r = await p.evaluate(() => ({ h: [...document.querySelectorAll("#mockUI h4.mpick")].map(x => x.textContent), b: [...document.querySelectorAll("#mockUI .rowbtns button")].map(x => x.textContent.slice(0, 13)), main: [...document.querySelectorAll("#mockUI .rowbtns .btn:not(.ghost)")].map(x => x.textContent),
+      y: Math.round(document.querySelector("#mSets button").getBoundingClientRect().bottom + scrollY), page: innerHeight, p: document.querySelector("#mSets").compareDocumentPosition([...document.querySelectorAll("#mockUI p")].find(x => /draws 115 questions/.test(x.textContent))) & Node.DOCUMENT_POSITION_FOLLOWING }));
+    if (!/^Full mock exams/.test(r.h[0]) || r.b[0] !== "Mock exam 1") bad(`the list starts with "${r.h[0]}", first button "${r.b[0]}"`);
+    if (isPhone(s) && r.y > r.page) bad(`the first full mock is at ${r.y}px on a ${r.page}px screen`);
+    if (!r.p) bad("the small print stands before the full mocks' buttons");
+    if (r.main.length !== 1 || r.main[0] !== "Mock exam 1") bad("one main button, the first full exam not taken yet; it is: " + r.main.join(" | "));
+    // taken once: the next one is the main button; with a saved run, Resume is
+    await p.evaluate(() => { log.mocks = [{ t: Date.now(), pct: 70, used: 1, set: "exam1" }]; mockIntro(); }); let m = await p.evaluate(() => [...document.querySelectorAll("#mockUI .rowbtns .btn:not(.ghost)")].map(x => x.textContent)); if (m.join() !== "Mock exam 2") bad("after Mock exam 1 the main button is " + m.join(" | "));
+    await p.evaluate(() => { mockStart("gaps"); mock = null; setMode("practice"); setMode("mock"); }); m = await p.evaluate(() => [...document.querySelectorAll("#mockUI .rowbtns .btn:not(.ghost)")].map(x => x.textContent)); if (m.join() !== "Resume your unfinished exam") bad("with an unfinished exam the main button is " + m.join(" | "));
+    await p.evaluate(() => { mockLeave(); setMode("practice"); });
+  },
+  // task 331 (named "Finish" since task 532): on the last question of a mock, "Finish" and the › arrow in the top bar are "Finish and see my score" itself: the same confirm
   // (the one tap that guards a slip of the finger), then the score. Before the last question they stay Next. Seen on the Gaps mini mock, all answered.
-  "Mocks: on the last question Review and › finish like Finish and see my score, same confirm": async (p, s, bad) => {
-    for (const [sel, name, skip] of [["#mNext", "Review", 0], ["#mNextT", "the › arrow", 0], ["#mFinish", "Finish and see my score", 0], ["#mNext", "Review with 3 unanswered", 3]]) {
+  "Mocks: on the last question Finish and › finish like Finish and see my score, same confirm": async (p, s, bad) => {
+    for (const [sel, name, skip] of [["#mNext", "Finish", 0], ["#mNextT", "the › arrow", 0], ["#mFinish", "Finish and see my score", 0], ["#mNext", "Finish with 3 unanswered", 3]]) {
       await go(p, "#practice");
       await p.evaluate(skip => { setMode("mock"); mockStart("gaps"); mock.ans = mock.ans.map((_, k) => k < skip ? null : mock.orders[k][0]); mock.cur = mock.qs.length - 2; saveMock(); mockRender(); }, skip); await W(400);
       const st = () => p.evaluate(() => { const f = document.querySelector("#mFinish"), r = f ? f.getBoundingClientRect() : null, ui = document.querySelector("#mockUI");
@@ -2865,7 +2961,7 @@ const FEATURES = {
         await tap(p, s, sel); await W(400); const b = await st(); if (b.cur !== b.n - 1 || b.armed || b.done || !b.run) bad(`${name}: before the last question it did not just go on (question ${b.cur + 1} of ${b.n})`); }
       else await p.evaluate(() => { mock.cur = mock.qs.length - 1; saveMock(); mockRender(); });
       await W(200); const c = await st(), t0 = c.last;   // an earlier case saved a result: only a newer one counts
-      if (c.cur !== c.n - 1 || c.next !== "Review" || c.fin !== "Finish and see my score") { bad(`${name}: the last question reads "${c.next}" and "${c.fin}"`); continue; }
+      if (c.cur !== c.n - 1 || c.next !== "Finish" || c.fin !== "Finish and see my score") { bad(`${name}: the last question reads "${c.next}" and "${c.fin}"`); continue; }
       await tap(p, s, sel); await W(500); const d = await st();
       if (d.done || !d.run || d.last > t0) bad(`${name}: the first tap finished the mock with no confirm`);
       if (!d.armed || d.fin !== `Confirm: finish now (${skip} unanswered)`) bad(`${name}: the first tap on the last question shows "${d.fin}", not the confirm`);
@@ -5804,6 +5900,26 @@ const FEATURES = {
   // task 413: ☆ pins what the panel shows; each pin is a tab under the five, opened as a 412 step, saved on reload; "OPCFs in four groups"
   // is pinned once for everyone and stays unpinned; a picture or explanation under a question has ⧉ (open in the panel) and ☆, drawn again
   // from the question; a pin whose question is gone says "moved" and can be unpinned; many pins scroll; phone buttons 44 px.
+  // task 532, row 4: a tap on ☆ only changed the star; where the pin went was not said
+  "Pins: a tapped ☆ says so beside it, and See pins opens the panel (task 532)": async (p, s, bad) => {
+    await go(p, "#practice"); await p.evaluate(() => localStorage.removeItem("ribo-pins")); await p.reload(); await W(1500);
+    await p.evaluate(() => { const q = Q.find(q => qid(q.q) === "7efgyi"); deck = [q, Q[0]]; i = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click(); }); await W(900);
+    for (const at of ["#quiz .qpic", "#quiz .fb > .explain"]) {
+      await p.evaluate(at => document.querySelector(at + " .picpin").scrollIntoView({ block: "center", behavior: "instant" }), at); await W(200); const y0 = await p.evaluate(at => document.querySelector(at + " .picpin").getBoundingClientRect().top, at);
+      await tap(p, s, at + " .picpin"); await W(400);
+      const r = await p.evaluate(at => { const l = document.querySelector(at + " .pinsay"), b = document.querySelector(at + " .picpin").getBoundingClientRect(); if (!l || !l.getClientRects().length) return null; const q = l.getBoundingClientRect(), g = l.querySelector("button").getBoundingClientRect(), e = document.elementFromPoint(g.left + g.width / 2, g.top + g.height / 2);
+        return { t: l.textContent.replace(/\s+/g, " ").trim(), role: l.getAttribute("role"), gap: Math.round(Math.max(q.top - b.bottom, b.top - q.bottom, b.left - q.right, 0)), left: Math.round(q.left), right: Math.round(innerWidth - q.right), h: Math.round(g.height), hit: l.contains(e), lines: Math.round(q.height), star: b.top }; }, at);
+      if (!r) { bad(`${at}: nothing says the pin was made`); continue; }
+      if (r.t !== "Pinned. See pins" || r.role !== "status") bad(`${at}: it says "${r.t}"`); if (r.gap > 12 || r.left < 0 || r.right < 0 || !r.hit || r.lines > 60) bad(`${at}: the line is not beside the star: ${JSON.stringify(r)}`); if (isPhone(s) && r.h < 44) bad(`${at}: See pins is ${r.h}px tall`); if (Math.abs(r.star - y0) > 1) bad(`${at}: the star moved ${r.star - y0}px under the finger`);
+      await tap(p, s, at + " .pinsay button"); await W(700);
+      const o = await p.evaluate(() => { const d = document.getElementById("side"); d.classList.remove("tabsout"); return { open: !d.hidden, pins: [...d.querySelectorAll(".pinopen")].filter(e => e.getClientRects().length).length, on: (d.querySelector(".pinopen.on") || { title: "" }).title, say: !!document.querySelector(".pinsay") }; });
+      if (!o.open || o.pins < 2 || !o.on || o.say) bad(`${at}: See pins: ${JSON.stringify(o)}`); await p.evaluate(() => SIDE.close()); await W(200);
+      // the second tap takes the pin away, and the line with it; so does a while
+      await tap(p, s, at + " .picpin"); await W(300); if (await p.$(".pinsay")) bad(`${at}: unpinned, the line still says Pinned`);
+      await tap(p, s, at + " .picpin"); await W(300); if (!(await p.$(at + " .pinsay"))) bad(`${at}: pinned again, nothing says so`); await W(7000); if (await p.$(".pinsay")) bad(`${at}: the line never goes away`);
+    }
+    if (/Pinned/.test(await p.evaluate(() => document.querySelector("#quiz .fb > .explain span") ? document.querySelector("#quiz .fb > .explain > span").textContent : ""))) bad("the line is part of the explanation's text");
+  },
   "Pins: header ☆, tabs under the five, OPCF starter, pictures and explanations, moved, reload (task 413)": async (p, s, bad) => {
     const errs = [], onErr = e => errs.push(e.message); p.on("pageerror", onErr);
     await go(p, "#practice"); await p.evaluate(() => localStorage.removeItem("ribo-pins")); await p.reload(); await W(1500);

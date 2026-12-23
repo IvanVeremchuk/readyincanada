@@ -27,7 +27,10 @@ const css=`
 @media (max-width:640px){.sidetabs{flex-wrap:wrap}.sidepins{flex:1 0 100%;flex-direction:row;max-height:none;overflow-x:auto;overflow-y:hidden;align-items:center}
  .sidepins::before{border-top:0;padding:0 4px 0 0;writing-mode:horizontal-tb}.pintab{flex-direction:row;flex:none}
  .sidetabs .pintab button.pinopen{writing-mode:horizontal-tb;min-height:44px;max-width:160px;flex:none;padding:6px 10px}.sidetabs .pintab button.pinx{min-height:44px}}
-.pictools{display:inline-flex;gap:4px;margin-left:auto;flex:none}.pictools button{min-width:36px;min-height:36px;padding:0 6px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:700 16px/1 var(--body,inherit);cursor:pointer}
+.pinsay{position:absolute;top:100%;right:0;z-index:6;margin-top:4px;display:flex;align-items:center;padding:0 0 0 12px;white-space:nowrap;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.18);font:500 15px var(--body,inherit)}
+.pictools .pinsay button{min-height:44px;border:0;background:none;color:var(--accent);font:600 15px var(--body,inherit);padding:0 12px 0 6px;text-decoration:underline}
+@media (prefers-reduced-motion:no-preference){.pinsay{animation:pinsay .15s ease-out;transform-origin:calc(100% - 20px) 0}@keyframes pinsay{from{transform:scale(.9);opacity:0}}}
+.pictools{position:relative;display:inline-flex;gap:4px;margin-left:auto;flex:none}.pictools button{min-width:36px;min-height:36px;padding:0 6px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:700 16px/1 var(--body,inherit);cursor:pointer}
 .pictools .picopen::before{content:"⧉"}.pictools .picpin::before{content:"☆"}.pictools .picpin[aria-pressed="true"]::before{content:"★"}   /* drawn, not text: read-aloud and copied text never see them */
 .pictools button.picpin[aria-pressed="true"]{color:#b7791f;border-color:#b7791f}@media (max-width:640px),(pointer:coarse){.pictools button{min-width:44px;min-height:44px}}
 .pictools.alone{display:flex;justify-content:flex-end;margin:6px 0 0}.explain>.pictools{float:right;margin:0 0 6px 8px}
@@ -94,7 +97,9 @@ body.sideopen .gvoice{z-index:74}
 }
 @media (max-width:640px){.side .sidebody{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
 @media (min-width:641px) and (prefers-reduced-motion:reduce){.sidetabs,.side.tabsout .sidetabs{transition:none}}
-@media (prefers-reduced-motion:no-preference){.side:not([hidden]){animation:sidein .2s ease-out}@keyframes sidein{from{transform:translateX(24px);opacity:.6}}}
+@media (prefers-reduced-motion:no-preference){.side:not([hidden]){animation:sidein .2s ease-out}@keyframes sidein{from{transform:translateX(24px);opacity:.6}}
+ .side.peek:not([hidden]){animation-name:edgeup}.side.peek.peektop:not([hidden]){animation-name:edgedown}}   /* task 532: the small card comes from the edge it stands on (calc.js has the two movements) */
+.side.grown:not([hidden]){animation:none}   /* "More": the card is already here */
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
@@ -359,7 +364,7 @@ function peekPlace(){if(!peekEl||!peekEl.isConnected)return;{const c=body.queryS
   const cap=Math.round(H*.45);side.style.setProperty("--peekh",cap+"px");const need=side.offsetHeight,up=below<need&&above>below;
   side.style.setProperty("--peekh",Math.max(120,Math.min(cap,Math.floor(up?above:below)))+"px");side.style.setProperty("--peekb",floor+"px");
   side.classList.toggle("peektop",up);document.body.classList.toggle("peekontop",up)}
-function peekOff(){if(!peekEl)return;peekEl=null;side.classList.remove("peek","peektop");document.body.classList.remove("peekopen","peekontop")}
+function peekOff(){if(!peekEl)return;peekEl=null;side.classList.add("grown");side.classList.remove("peek","peektop");document.body.classList.remove("peekopen","peekontop")}
 function peekOn(w){peekEl=w;side.classList.add("peek");document.body.classList.add("peekopen")}
 side.querySelector(".sidemore").addEventListener("click",()=>{peekOff();headH();head.focus({preventScroll:true})});
 // a tap anywhere else puts the card away; what was tapped still works
@@ -370,7 +375,7 @@ function open(t,arg,from,word){if(examOn()&&t!=="src")return;
   if(side.hidden){opener=from||document.activeElement;pinsDraw();
     keep(()=>{setW(myW());side.hidden=false;document.body.classList.add("sideopen")},readingEl(opener));tabsIn();headH();pinned=wide()}
   show(t,arg,from);headH();peekPlace();head.focus({preventScroll:true})}
-function close(){if(side.hidden)return;peekOff();hist=[];at=-1;navUpd();giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
+function close(){if(side.hidden)return;peekOff();side.classList.remove("grown");hist=[];at=-1;navUpd();giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
   if(opener&&opener.isConnected&&opener.focus)opener.focus({preventScroll:true});opener=null}
 
 side.addEventListener("click",e=>{const tb=e.target.closest("[data-stab]");if(tb){show(tb.dataset.stab);headH();if(!canHover())tabsOutSoon(1200);return}
@@ -475,12 +480,16 @@ function picView(a){const q=a&&qOf(a.q);if(!q){head.textContent="Moved";body.inn
     body.innerHTML="";body.appendChild(ex);return}
   const f=window.PICS&&PICS.figure?PICS.figure(q,null):null;if(!f){head.textContent="Picture";body.innerHTML="<p>This picture isn't available.</p>";return}
   head.textContent=picTitle(q,"pic",f);body.innerHTML="";body.appendChild(f)}
+/* task 532: a tapped ☆ says what it did, under the star, for 6 seconds: "Pinned. See pins" (the second part opens the panel, where the pins are) */
+let sayT=0;function sayOff(){clearTimeout(sayT);document.querySelectorAll(".pinsay").forEach(x=>x.remove())}
+function say(box,go){const l=document.createElement("div");l.className="pinsay";l.setAttribute("role","status");l.setAttribute("data-noread","");box.appendChild(l);l.innerHTML='Pinned. <button type="button">See pins</button>';
+  l.querySelector("button").onclick=e=>{e.stopPropagation();sayOff();go()};const off=()=>{if(l.contains(document.activeElement))sayT=setTimeout(off,2000);else l.remove()};sayT=setTimeout(off,6000)}
 // ⧉ and ☆ for a picture or an explanation under a question (pics.js calls this)
 function tools(el,q,b){if(!el||!q||el.querySelector(":scope > .pictools, :scope .sphd > .pictools"))return;const arg={q:qid(q.q),b},id=pid("pic",arg);
   const box=document.createElement("div");box.className="pictools";   // a div: the explanation's own text is its first spanbox.setAttribute("data-noread","");
   box.innerHTML=`<button type="button" class="picopen" aria-label="Open in the side panel" title="Open in the side panel"></button><button type="button" class="picpin" data-pid="${esc(id)}" aria-pressed="false" aria-label="Pin to the side tabs" title="Pin to the side tabs"></button>`;
   box.querySelector(".picopen").onclick=e=>{e.stopPropagation();open("pic",arg,e.currentTarget)};
-  box.querySelector(".picpin").onclick=e=>{e.stopPropagation();if(isPinned(id))pinDel(id);else pinAdd("pic",arg,picTitle(q,b,el))};
+  const star=box.querySelector(".picpin");star.onclick=e=>{e.stopPropagation();sayOff();if(isPinned(id))pinDel(id);else{pinAdd("pic",arg,picTitle(q,b,el));say(box,()=>open("pic",arg,star))}};
   const hd=el.querySelector(".sphd");if(hd){const ag=hd.querySelector('[data-sp="again"]');hd.insertBefore(box,ag||null)}else if(b==="why")el.prepend(box);else{box.classList.add("alone");el.appendChild(box)}   // a picture with no header: under it, so its own first step stays first
   pinsDraw()}
 if(document.readyState==="complete")pinsDraw();else addEventListener("load",()=>pinsDraw());   // the questions and the glossary load after this file

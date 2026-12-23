@@ -68,7 +68,10 @@ body.calcdock{padding-bottom:var(--calcdock,372px)}
   .calc.dock.noting .cleft{flex-basis:216px} .calc.dock.noting .ckeys{grid-template-columns:repeat(5,1fr)}.calc.dock.noting .ckeys [data-k="7"]{grid-area:1/1}.calc.dock.noting .ckeys [data-k="8"]{grid-area:1/2}.calc.dock.noting .ckeys [data-k="9"]{grid-area:1/3}.calc.dock.noting .ckeys [data-k="÷"]{grid-area:1/4}.calc.dock.noting .ckeys [data-k="C"]{grid-area:1/5}.calc.dock.noting .ckeys [data-k="4"]{grid-area:2/1}.calc.dock.noting .ckeys [data-k="5"]{grid-area:2/2}.calc.dock.noting .ckeys [data-k="6"]{grid-area:2/3}.calc.dock.noting .ckeys [data-k="×"]{grid-area:2/4}.calc.dock.noting .ckeys [data-k="⌫"]{grid-area:2/5}.calc.dock.noting .ckeys [data-k="1"]{grid-area:3/1}.calc.dock.noting .ckeys [data-k="2"]{grid-area:3/2}.calc.dock.noting .ckeys [data-k="3"]{grid-area:3/3}.calc.dock.noting .ckeys [data-k="−"]{grid-area:3/4}.calc.dock.noting .ckeys [data-k="("]{grid-area:3/5}.calc.dock.noting .ckeys [data-k="0"]{grid-area:4/1}.calc.dock.noting .ckeys [data-k="."]{grid-area:4/2}.calc.dock.noting .ckeys [data-k="="]{grid-area:4/3}.calc.dock.noting .ckeys [data-k="+"]{grid-area:4/4}.calc.dock.noting .ckeys [data-k=")"]{grid-area:4/5}
   .calc.dock.noting{width:auto} .calc.dock .cres{margin-bottom:6px}
   body.calcdock nav.tabs{position:static}}   /* while it is docked the tab bar scrolls away with the page: question, answers and calculator fit on one screen */
-.calcbtn{border:1px solid var(--line);background:var(--paper);color:var(--accent);font:600 12px/13px var(--mono);text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:0 9px;cursor:pointer;margin:-1px 0 -1px auto}   /* no taller than the tags: the row must not grow */
+.calcbtn{border:1px solid var(--line);background:var(--paper);color:var(--accent);font:600 12px/13px var(--mono);text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:0 9px;cursor:pointer;margin:-1px 0 -1px auto;position:relative}   /* no taller than the tags: the row must not grow */
+.calcbtn:not(.xcalc)::after{content:"";position:absolute;inset:-22px -6px -8px}   /* task 532: the finger's target is 44 px tall, over the empty space around it */
+@keyframes edgeup{from{transform:translateY(100%)}}@keyframes edgedown{from{transform:translateY(-100%)}}   /* what comes from the screen's own edge: the docked keys here, the word card in side.js */
+@media (prefers-reduced-motion:no-preference){.calc.dock{animation:edgeup .2s ease-out}}
 .calcbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .xquiz h4.xcalch{display:flex;align-items:center;gap:10px} .calcbtn.xcalc{margin:0 0 0 auto;min-height:44px;padding:0 14px;font-size:13px}
 @media print{.calc,.calcbtn{display:none}}`;
@@ -191,9 +194,9 @@ const rec=box.querySelector(".crec");rec.onclick=()=>{if(window.RECIPES&&RECIPES
 function open(byItself){rec.hidden=!(window.RECIPES&&RECIPES.open)||!!(window.examOn&&examOn());const was=isOpen;if(!isOpen){ex="";done=false;cp=0;paint()}isOpen=true;auto=byItself;box.hidden=false;place();sync();if(!was)fit()}
 /* task 275: opened docked, the page moves up so the answers end above the calculator; the question's first line stays below the tab bar */
 function fit(){if(!box.classList.contains("dock")||pos.dock!=null)return;const c=owner||card();if(!c)return;
-  const nav=document.querySelector("nav.tabs"),nb=nav&&/sticky|fixed/.test(getComputedStyle(nav).position)?Math.max(0,nav.getBoundingClientRect().bottom):0,top=box.getBoundingClientRect().top;
+  const nav=document.querySelector("nav.tabs"),nb=nav&&/sticky|fixed/.test(getComputedStyle(nav).position)?Math.max(0,nav.getBoundingClientRect().bottom):0,top=box.offsetTop;   // where it comes to rest: it is still sliding up
   const end=(c.querySelector(".opts")||c).getBoundingClientRect().bottom,start=(c.querySelector(".qtext")||c).getBoundingClientRect().top;
-  if(end>top-8){const d=Math.min(end-top+8,start-nb-8);if(d>0)scrollBy({top:d})}}
+  if(end>top-8){const d=Math.min(end-top+8,start-nb-8);if(d>0)glide(d)}}
 function close(){if(!isOpen){owner=null;return}isOpen=false;auto=false;lastIn=false;owner=null;box.hidden=true;lane(0);box.classList.remove("dock");dockPad(false);
   if(box.contains(document.activeElement))document.activeElement.blur();sync()}
 /* every Calculator button: pressed only on the one whose question the calculator is open for */
