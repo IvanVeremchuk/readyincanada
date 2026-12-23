@@ -155,14 +155,14 @@ const COVER={"Collision or Upset":"Upset means your car tips or rolls over, for 
  "Specified Perils":"Loss or Damage choice A: pays only for the causes on its list, such as fire, theft, lightning, windstorm, hail, rising water, earthquake, explosion, and riot or civil disturbance (OAP 1, 7.1.2).",
  "All Perils":"Loss or Damage choice D: Collision or Upset plus Comprehensive. It also covers theft of the car by someone in your household, or by an employee who drives, uses, services or repairs it (OAP 1, 7.1.2)."};
 COVER.Collision=COVER["Collision or Upset"];
-const CVRE=/\b(Collision or Upset|Collision|Comprehensive|Specified Perils|All Perils)\b(?![\w-])/g,CVCTX=/Loss or Damage|Section 7|\bOAP|DCPD|\bauto|\bcars?\b|vehicle|Collision|All Perils|Specified Perils|\b7\.\d/i;
+const CVRE=/\b(Collision or Upset|Collision|Comprehensive|[Ss]pecified [Pp]erils|All Perils)\b(?![\w-])/g,CVCTX=/Loss or Damage|Section 7|\bOAP|DCPD|\bauto|\bcars?\b|vehicle|Collision|All Perils|Specified Perils|\b7\.\d/i;
 function coverTerms(root){if(!root||(root.nodeType!==1&&root.nodeType!==3))return;const el=root.nodeType===3?root.parentElement:root;if(!el||el.closest&&el.closest(SKIP))return;
   const list=[];if(root.nodeType===3)list.push(root);else{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))list.push(n)}
   list.forEach(tn=>{const s=tn.nodeValue;CVRE.lastIndex=0;if(!CVRE.test(s))return;const p=tn.parentElement;if(!p||p.closest(SKIP+",.opts,a[href]"))return;
     const block=p.closest(BLOCK)||p,ctx=(p.closest(".explain,.xpl,.xtool,#fcard,.qcard,section,details,article,table")||block).textContent;
     if(!CVCTX.test(block.textContent.replace(CVRE,""))&&!CVCTX.test(ctx.replace(/\bComprehensive\b/g,"")))return;
     const frag=document.createDocumentFragment();let last=0,m;CVRE.lastIndex=0;
-    while((m=CVRE.exec(s))){frag.append(s.slice(last,m.index));const a=document.createElement("abbr");a.className="ab cv";abMean(a,COVER[m[1]]);a.textContent=m[1];frag.append(a);last=m.index+m[0].length}
+    while((m=CVRE.exec(s))){frag.append(s.slice(last,m.index));const a=document.createElement("abbr");a.className="ab cv";abMean(a,COVER[m[1]]||COVER["Specified Perils"]);a.textContent=m[1];frag.append(a);last=m.index+m[0].length}
     frag.append(s.slice(last));tn.replaceWith(frag)})}
 processTree(document.body);noticeKeys(document.body);coverTerms(document.body);mo.observe(document.body,{childList:true,subtree:true});
 /* spell each abbreviation out once per screen: in each visible tab (and the side panel) only the first visible spell-out shows;

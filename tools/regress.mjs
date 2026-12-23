@@ -4682,6 +4682,19 @@ const FEATURES = {
     await hov("#v-laws .lwterm[data-tip]", "a law page's term");
   },
 
+  // task 520: nine words a first-time reader didn't know. Each opens its meaning inside its sentence; "real estate" is not a person's estate
+  "Dotted words: nine words a first-time reader didn't know open their meaning in the sentence (task 520)": async (p, s, bad) => {
+    await go(p, "#practice"); await W(500);
+    const r = await p.evaluate(async () => { const out = [], T = [["Wait until probate is granted.", "probate", /court step confirming who handles an estate/], ["She handles the estate after the death.", "estate", /property and debts/], ["The landlord is an additional insured.", "additional insured", /the policy also covers/],
+        ["The notice goes by registered mail.", "registered mail", /proof of sending and delivery/], ["The notice goes by prepaid courier.", "prepaid courier", /paid in advance by the sender/], ["The client sends the proof of loss.", "proof of loss", /formal statement about the loss/], ["Two proofs of loss were sent.", "proofs of loss", /formal statement about the loss/],
+        ["A snowbird leaves in November.", "snowbird", /spends winters somewhere warm/], ["The car was hit by hail, one of the specified perils.", "specified perils", /only for the causes on its list.*OAP 1, 7\.1\.2/], ["The house is vacant now.", "vacant", /Wordings differ: one insurer's wording/], ["He is a real estate agent.", "estate", null]];
+      const box = document.createElement("div"); document.querySelector("#v-practice").appendChild(box); T.forEach(([t]) => { const q = document.createElement("p"); q.textContent = t; box.appendChild(q); }); await new Promise(ok => setTimeout(ok, 700));
+      [...box.children].forEach((q, i) => { const [t, w, re] = T[i], a = [...q.querySelectorAll("abbr.ab")].find(x => x.textContent.toLowerCase() === w), mean = a ? a.dataset.mean || a.title || "" : "";
+        if (q.textContent !== t) out.push(`"${t}" changed to "${q.textContent}"`); if (re ? !a || !re.test(mean) : a) out.push(`"${w}" in "${t}": ${a ? "opens '" + mean.slice(0, 70) + "'" : "not underlined"}`); });
+      box.remove(); return out; });
+    r.forEach(bad);
+  },
+
   // task 380: the Term tab follows a selected word, and never leaves the last card up. A hard word the glossary doesn't have (hard.js: divulge)
   // shows its plain meaning; a word with no meaning at all says so. The live bug: "divulge" selected in the answer to a question on code rule 5
   // left "Complaints Committee" on the tab.
@@ -6176,8 +6189,8 @@ const FEATURES = {
   "Question bank: pictures on or off by what is asked, and plainer stems (task 442, low)": async (p, s, bad) => {
     await go(p, "#practice"); await W(500);
     const r = await p.evaluate(() => { const out = [], all = Q.concat(MQ), by = id => all.find(q => q.id === id), pic = id => { const e = PICS.figure(by(id)); return e ? e.textContent.replace(/\s+/g, " ") : ""; }, gen = id => { figSeen.clear(); const h = document.createElement("div"); addFigLink(h, by(id), false); return h; };
-      const NEW = { "1xh2evr": /does the agency need to be registered/, o6apsp: /pays extra to rent temporary offices/, "1lkejw7": /^A sole proprietor's highest/, "1ez4p8p": /^What are 'secondary perils'/, qyu938: /which he legally has to pay\.$|which he legally has to pay\. /, "1hvpjnj": /asks the client to pay/, dj2zpm: /^What does the RIB Act itself/, "1x63soi": /today\?$/ };
-      for (const [id, t] of Object.entries(NEW)) if (!by(id) || !t.test(by(id).q)) out.push(id + ": the reworded question lost its id"); if (Object.keys(QKEPT).length !== 11) out.push(Object.keys(QKEPT).length + " kept ids, not 11");
+      const NEW = { "1xh2evr": /does the agency need to be registered/, o6apsp: /pays extra to rent temporary offices/, "1lkejw7": /^A sole proprietor's highest/, "1ez4p8p": /^What are 'secondary perils'/, qyu938: /which he legally has to pay\.$|which he legally has to pay\. /, "1hvpjnj": /asks the client to pay/, dj2zpm: /^What does the RIB Act itself/, "1x63soi": /today\?$/, "1l2o12t": /Nobody will live in the house again/, "1yuaykt": /^What is often the difference/, "1vknmab": /^In one home policy's wording.*Under this policy's wording/ };
+      for (const [id, t] of Object.entries(NEW)) if (!by(id) || !t.test(by(id).q)) out.push(id + ": the reworded question lost its id"); if (Object.keys(QKEPT).length !== 14) out.push(Object.keys(QKEPT).length + " kept ids, not 14");   // 14 since task 520
       if (by("o6apsp") && gen("o6apsp").children.length) out.push("a question on the no-picture list got one after its rewording"); if (!/\$4,200/.test(pic("qyu938")) || !/\$10,000/.test(pic("1lkejw7"))) out.push("a reworded question lost its picture");
       if (!/Actual cash value/i.test(pic("jx6d0s")) || gen("jx6d0s").children.length) out.push("total loss without OPCF 43: the endorsement groups are still under it"); if (!/OPCF|43/.test([...gen("1mll5if").querySelectorAll(".ogrid")].map(x => x.textContent).join())) out.push("the OPCF 43 question lost the endorsement groups");
       if (pic("d94gwc") || gen("d94gwc").children.length) out.push("the order to comply still has the fines map");
@@ -6923,7 +6936,7 @@ const FEATURES = {
       ["up71go", /Never identified, so Section 5 pays nothing for the car \(OAP 1 s\. 5\.2\.3, note\)/, null],
       ["1dl67rx", /driving it under the influence of intoxicating substances \(OAP 1 s\. 7\.2\.2\)/, null],
       ["1azyems", /any similar offence under any law in Canada or the United States \(OAP 1 s\. 7\.2\.2\)/, null],
-      ["3wy1pt", /A paid ticket still counts: paying it is a guilty plea and a conviction \(Provincial Offences Act s\. 8 \(2\)\), and convictions show on the driver's abstract \(the official driving record\) insurers check\./, null]];
+      ["3wy1pt", /A paid ticket still counts: paying it is a guilty plea and a conviction \(Provincial Offences Act s\. 8 \(2\)\), and convictions show on the driver's abstract \(the official driving record\), which insurers check\./, null]];
     const got = {};
     for (const [id, re, pic] of CASES) { const r = await ask(id, "wrong"); if (!r) continue; got[id] = r;
       if (!re.test(r.main)) bad(`${id}: the explanation lacks its new line: "${r.main.slice(0, 110)}"` + (r.main ? "" : ` (side panel: "${r.side}")`));
