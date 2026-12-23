@@ -4259,6 +4259,38 @@ const FEATURES = {
       await p.evaluate(() => SIDE.close()); await W(300); }
   },
 
+  // on a phone the panel covered the whole page, so the sentence with the word was gone. Now a small card, above or below the sentence
+  "Words on a phone: a small card beside the sentence, never on it (task 489)": async (p, s, bad) => {
+    await go(p, "#practice");
+    await p.evaluate(() => { const k = Q.findIndex(q => /subrogation/i.test(q.e) && q.d === "gen"); topic = "all"; deck = [Q[k]].concat(Q.slice(0, 5)); i = 0; right = 0; render(); });
+    await p.evaluate(() => document.querySelector("#quiz .opt").click()); await W(600);
+    const put = (n, at) => p.evaluate(([n, at]) => { const v = [...document.querySelectorAll(".view:not([hidden])")][0], a = [...v.querySelectorAll("abbr.ab")].filter(e => e.getClientRects().length && !e.closest("summary,button:not(.opt),a"))[n]; if (!a) return null; a.scrollIntoView({ block: at }); window.W489 = a;
+      const r = a.getClientRects()[0], x = r.left + r.width / 2, y = r.top + r.height / 2, h = document.elementFromPoint(x, y); return h && (a.contains(h) || h.contains(a)) ? { x, y, t: a.textContent } : { skip: true }; }, [n, at]);
+    const press = async a => { if (isPhone(s)) await p.touchscreen.tap(a.x, a.y); else await p.mouse.click(a.x, a.y); await W(300); };
+    const look = () => p.evaluate(() => { const sd = document.getElementById("side"), q = sd.getBoundingClientRect(), a = window.W489, box = a.closest(".opt,p,li,td,.qtext,.explain,.legend>div") || a.parentElement;
+      // the sentence, found here on its own: the text between the full stops around the word
+      const tw = document.createTreeWalker(box, 4), ns = []; let n, t = "", k = 0; while ((n = tw.nextNode())) { if (a.contains(n)) k = t.length; ns.push([n, t.length]); t += n.nodeValue; }
+      const pre = t.slice(0, k), from = Math.max(...[...pre.matchAll(/[.!?] +(?=[A-Z$])/g)].map(m => m.index + m[0].length), 0), rest = /[.!?](?= +[A-Z$]|\s*$)/.exec(t.slice(k + a.textContent.length)), to = rest ? k + a.textContent.length + rest.index : t.length;
+      const at = x => { const f = ns.filter(e => e[1] <= x).pop(); return [f[0], Math.min(x - f[1], f[0].length)]; }, r = document.createRange(); r.setStart(...at(from)); r.setEnd(...at(to)); const rs = [...r.getClientRects()].filter(x => x.width > 1);
+      const hit = rs.filter(x => x.bottom > q.top + 1 && x.top < q.bottom - 1).length;
+      return { open: !sd.hidden, small: sd.classList.contains("peek"), h: q.height / innerHeight, hit, head: document.getElementById("sideT").textContent, tabs: !!sd.querySelector(".sidetabs").getClientRects().length, cut: document.querySelector("#side .sideclose").getBoundingClientRect().right <= innerWidth, fab: (() => { const f = document.querySelector(".gfab"), b = f && f.getBoundingClientRect(); return !!b && b.width > 0 && b.bottom > q.top && b.top < q.bottom && !f.hidden; })() }; });
+    let n = 0, up = 0; const each = async (from, max) => { for (let k = from; k < max; k++) for (const at of ["center", "end"]) { const a = await put(k, at); if (!a) return; if (a.skip) continue; await press(a); const r = await look(); n++;
+        if (!r.open) { bad(`'${a.t}' (${at}): nothing opened`); continue; }
+        if (!isPhone(s)) { if (r.small) bad(`'${a.t}': the small card shows on a computer`); }
+        else { if (!r.small || r.tabs || r.h > 0.46 || !r.cut) bad(`'${a.t}' (${at}): not a small card: ${JSON.stringify(r)}`); if (r.hit) bad(`'${a.t}' (${at}): the card covers ${r.hit} lines of its sentence`); if (r.fab) bad(`'${a.t}': Read to me sits on the card`); if (await p.evaluate(() => document.getElementById("side").classList.contains("peektop"))) up++; }
+        await p.evaluate(() => SIDE.close()); await W(180); } };
+    const free = async () => { for (let k = 4; k < 30; k++) { const a = await put(k, "center"); if (a && !a.skip) return a; } throw Error("no free word on screen"); };
+    await each(0, isPhone(s) ? 12 : 3); await p.evaluate(() => { location.hash = "#course"; }); await W(500); await p.evaluate(() => { document.querySelectorAll("#v-course details.lesson")[2].open = true; }); await W(400); await each(4, isPhone(s) ? 14 : 6);
+    if (n < 6) bad(`only ${n} words tried`); if (!isPhone(s)) return; if (!up) bad("no word low on the screen had its card above it");
+    // More opens the whole panel with its tabs; a tap elsewhere puts the card away and still does its own job; a word inside the card stays small
+    let a = await free(); await press(a); await tap(p, s, "#side .sidemore"); await W(300); let r = await look(); if (r.small || !r.tabs || r.h < 0.95) bad("More doesn't open the whole panel: " + JSON.stringify(r)); await tap(p, s, "#side .sideclose"); await W(200);
+    await p.evaluate(() => { location.hash = "#practice"; }); await W(400); a = await free(); await press(a); if (!(await look()).small) bad("no small card after the whole panel was closed");
+    const on = await p.evaluate(() => { const b = document.querySelector('nav.tabs a[href="#cards"]').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; return { x, y, free: !document.getElementById("side").contains(document.elementFromPoint(x, y)) }; });
+    if (!on.free) bad("the card of a word in the middle covers the tabs"); else { await press(on); const z = await p.evaluate(() => [document.getElementById("side").hidden, location.hash, document.body.className].join()); if (!z.startsWith("true,#cards") || /peek/.test(z)) bad("a tap on a tab with the card open: " + z); }
+    // a meaning found by the search leaves the search box in sight
+    await go(p, "#plan"); await p.locator("#q").fill("premium"); await W(300); await tap(p, s, "#qres button"); await W(400); const q = await p.evaluate(() => { const s = document.getElementById("side").getBoundingClientRect(), b = document.getElementById("q").getBoundingClientRect(); return { small: document.getElementById("side").classList.contains("peek"), over: b.bottom > s.top && b.top < s.bottom }; }); if (!q.small || q.over) bad("search: " + JSON.stringify(q));
+  },
+
   "Practice: focus timer (task 379)": async (p, s, bad) => {
     // a fixed clock: Date.now() moves only when clk() moves it; the page's own timers keep running, so the 250 ms tick redraws
     let now = Date.parse("2026-12-19T15:00:00Z");

@@ -52,7 +52,17 @@ const css=`
  .sidetabs{order:0;flex-direction:row;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;border-left:0;border-bottom:1px solid var(--line)}
  .sidetabs button{writing-mode:horizontal-tb;min-height:44px;flex:1;padding:6px 4px}
  .sidehead{padding-top:10px}
+ /* task 489: a tapped word's meaning is a small card above or below its sentence, never on it (peekPlace). "More" opens the whole panel. */
+ .side.peek{top:auto;bottom:var(--peekb,0px);max-height:var(--peekh,45vh);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.2);overflow:hidden}
+ .side.peek.peektop{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);border-radius:0 0 16px 16px;box-shadow:0 6px 24px rgba(0,0,0,.2);padding-top:env(safe-area-inset-top,0px)}
+ .side.peek .sidebox{flex:0 1 auto}
+ .side.peek :is(.sidetabs,.sidenav,.sidepin,.sharebtn){display:none}
+ .side.peek .sidehead{flex-wrap:nowrap;padding:6px 8px 6px 16px}.side.peek .sidehead h2{flex:1;order:0;font-size:18px}
+ .side.peek .sidemore{display:block}.side.peek .peekdup{display:none}
+ .side.peek .sidebody{flex:0 1 auto;gap:10px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+ body.peekopen:not(.peekontop) .gfab{display:none}   /* it would sit on the card; "More" brings it back */
 }
+.sidemore{display:none;flex:none;min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--accent);font:600 15px var(--body,inherit);cursor:pointer}
 /* resize grip on the left edge, and tabs that slide out to the right (wider than a phone) */
 .sidegrip,.sidepeek{display:none}
 @media (min-width:641px){
@@ -91,7 +101,7 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 const TABS=[["term","Term"],["opcf","OPCFs"],["big","Big picture"],["src","Source"],["docs","Real docs"]];
 const side=document.createElement("aside");side.id="side";side.className="side";side.hidden=true;side.setAttribute("role","dialog");side.setAttribute("aria-labelledby","sideT");side.setAttribute("data-noabbr","");
 side.innerHTML=`<div class="sidegrip" role="separator" aria-orientation="vertical" aria-label="Resize the side panel (arrow keys; Enter resets)" title="Drag to resize · double-click to reset" tabindex="0"><span class="sidegripk" aria-hidden="true">⋮⋮</span></div><button type="button" class="sidepeek" aria-label="Show the side panel tabs">Tabs</button><div class="sidetabs" role="tablist" aria-label="Side panel">${TABS.map(([k,l])=>`<button type="button" role="tab" data-stab="${k}" aria-selected="false">${l}</button>`).join("")}<div class="sidepins" role="group" aria-label="Pinned"></div></div>
-<div class="sidebox"><div class="sidehead"><div class="sidenav"><button type="button" class="sidenb" aria-label="Back" title="Back (Alt+←)" disabled>←</button><button type="button" class="sidenf" aria-label="Forward" title="Forward (Alt+→)" disabled>→</button></div><h2 id="sideT" tabindex="-1"></h2><button type="button" class="sidepin" aria-pressed="false" aria-label="Pin this to the side tabs" title="Pin to the side tabs">☆</button><button type="button" class="sideclose" aria-label="Close the side panel">Close</button></div><div class="sidebody" role="tabpanel"></div></div>`;
+<div class="sidebox"><div class="sidehead"><div class="sidenav"><button type="button" class="sidenb" aria-label="Back" title="Back (Alt+←)" disabled>←</button><button type="button" class="sidenf" aria-label="Forward" title="Forward (Alt+→)" disabled>→</button></div><h2 id="sideT" tabindex="-1"></h2><button type="button" class="sidepin" aria-pressed="false" aria-label="Pin this to the side tabs" title="Pin to the side tabs">☆</button><button type="button" class="sidemore" aria-label="More: open the whole side panel">More</button><button type="button" class="sideclose" aria-label="Close the side panel">Close</button></div><div class="sidebody" role="tabpanel"></div></div>`;
 document.body.appendChild(side);
 const head=side.querySelector("#sideT"),body=side.querySelector(".sidebody");
 let opener=null,tab="term",lastTerm=null,bigNode=null;
@@ -249,7 +259,7 @@ side.addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key=
 ["wheel","pointerdown","keydown"].forEach(ev=>body.addEventListener(ev,()=>{touched++},{passive:true}));   // the student's own scrolling wins over a late put-back
 
 let curArg=null;
-function show(t,arg,from){noTerm=false;if(t!=="term")rec(t,arg);pinUpd();if(t!=="big")giveBigBack();tab=t;curArg=arg;
+function show(t,arg,from){if(t!=="term")peekOff();noTerm=false;if(t!=="term")rec(t,arg);pinUpd();if(t!=="big")giveBigBack();tab=t;curArg=arg;
   side.querySelectorAll("[data-stab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.stab===t)));
   if(t==="term"){const sel=!arg&&selNow();if(sel&&selView(sel)){}else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}
   else if(t==="opcf"){opcfView(arg);body.scrollTop=0;if(arg&&arg.oc&&window.OPCFREF&&OPCFREF.at)OPCFREF.at(arg.oc);return}
@@ -327,10 +337,34 @@ side.addEventListener("wheel",unpin,{passive:true});
 side.addEventListener("keydown",e=>{if(/^(Arrow|Page|Home$|End$| $)/.test(e.key)&&!e.target.closest(".sidetabs"))unpin()});
 side.addEventListener("pointerdown",e=>{if(!e.target.closest(".sidetabs,.sidepeek"))unpin()});
 
-function open(t,arg,from){if(side.hidden){opener=from||document.activeElement;pinsDraw();
+/* ---------- task 489: the small card on a phone. word: the tapped word, or the box a search came from. The card goes on the side of the word's
+   sentence that has room, below it first, and is never taller than that room; it only scrolls the page when neither side has enough. ---------- */
+let peekEl=null;
+function sentenceRect(w){const box=w.closest(".opt,p,li,td,th,dd,dt,figcaption,summary,h1,h2,h3,h4,h5,h6,.qtext,.what,div")||w,own=w.getBoundingClientRect();if(w.matches("input")||box.matches(".opt"))return (w.matches("input")?w:box).getBoundingClientRect();
+  const tw=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),ns=[];let n,s="",a=-1;while((n=tw.nextNode())){if(a<0&&w.contains(n))a=s.length;ns.push([n,s.length]);s+=n.nodeValue}
+  if(a<0)return own;const z=a+w.textContent.length;let from=0,to=s.length,m;const end=/[.!?]["”’)]*\s+(?=[A-Z“"($0-9])/g;
+  while((m=end.exec(s))){const e=m.index+m[0].length;if(e<=a)from=e;else if(m.index>=z-1){to=m.index+1;break}}
+  const at=k=>{for(let j=ns.length-1;j>=0;j--)if(k>=ns[j][1])return [ns[j][0],Math.min(k-ns[j][1],ns[j][0].nodeValue.length)];return [ns[0][0],0]};
+  try{const r=document.createRange();r.setStart(...at(from));r.setEnd(...at(to));const q=[...r.getClientRects()].filter(x=>x.width>1&&x.height>1);if(!q.length)return own;
+    const top=Math.min(...q.map(x=>x.top)),bottom=Math.max(...q.map(x=>x.bottom));return bottom-top>innerHeight*.5?own:{top,bottom}}catch(e){return own}}
+function peekPlace(){if(!peekEl||!peekEl.isConnected)return;{const c=body.querySelector(".sidecard>b");if(c&&nmT(c.textContent)===nmT(head.textContent))c.classList.add("peekdup")}   // the title already says it
+  const GAP=8,MIN=170,H=innerHeight,bar=document.querySelector(".gbar"),b=bar&&!bar.hidden?bar.getBoundingClientRect():null,floor=b&&b.height&&b.top>H/2?H-b.top+4:0;
+  let r=sentenceRect(peekEl),below=H-floor-r.bottom-GAP,above=r.top-GAP;
+  if(Math.max(below,above)<MIN){const nav=document.querySelector("nav.tabs");scrollBy(0,r.top-(nav?Math.max(0,nav.getBoundingClientRect().bottom):0)-GAP);r=sentenceRect(peekEl);below=H-floor-r.bottom-GAP;above=r.top-GAP}
+  const cap=Math.round(H*.45);side.style.setProperty("--peekh",cap+"px");const need=side.offsetHeight,up=below<need&&above>below;
+  side.style.setProperty("--peekh",Math.max(120,Math.min(cap,Math.floor(up?above:below)))+"px");side.style.setProperty("--peekb",floor+"px");
+  side.classList.toggle("peektop",up);document.body.classList.toggle("peekontop",up)}
+function peekOff(){if(!peekEl)return;peekEl=null;side.classList.remove("peek","peektop");document.body.classList.remove("peekopen","peekontop")}
+function peekOn(w){peekEl=w;side.classList.add("peek");document.body.classList.add("peekopen")}
+side.querySelector(".sidemore").addEventListener("click",()=>{peekOff();headH();head.focus({preventScroll:true})});
+// a tap anywhere else puts the card away; what was tapped still works
+document.addEventListener("click",e=>{if(!peekEl||!e.target.closest||e.target.closest("#side,abbr.ab,.gbar,.gvoice,.gfab"))return;opener=null;close()},true);
+addEventListener("resize",()=>{if(!peekEl)return;if(wide()){peekOff();headH()}else peekPlace()});
+function open(t,arg,from,word){if(t==="term"&&word&&!wide()&&(side.hidden||peekEl))peekOn(word);
+  if(side.hidden){opener=from||document.activeElement;pinsDraw();
     keep(()=>{setW(myW());side.hidden=false;document.body.classList.add("sideopen")},readingEl(opener));tabsIn();headH();pinned=wide()}
-  show(t,arg,from);headH();head.focus({preventScroll:true})}
-function close(){if(side.hidden)return;hist=[];at=-1;navUpd();giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
+  show(t,arg,from);headH();peekPlace();head.focus({preventScroll:true})}
+function close(){if(side.hidden)return;peekOff();hist=[];at=-1;navUpd();giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
   if(opener&&opener.isConnected&&opener.focus)opener.focus({preventScroll:true});opener=null}
 
 side.addEventListener("click",e=>{const tb=e.target.closest("[data-stab]");if(tb){show(tb.dataset.stab);headH();if(!canHover())tabsOutSoon(1200);return}
@@ -366,7 +400,7 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("abbr.ab");if(!a||a.closest("#side"))return;
   const btn=a.closest("button,a[href],summary");if(btn&&!btn.matches(".opt"))return;   // other buttons and links keep working as before
   e.preventDefault();e.stopPropagation();const t=document.querySelector(".abtip");if(t)t.hidden=true;
-  open("term",[a.textContent,mean(a)],btn||a)},true);
+  open("term",[a.textContent,mean(a)],btn||a,a)},true);
 /* task 252: an answered option is a disabled button, and a browser sends no click, mouse or hover event into one, so its terms looked tappable
    but did nothing. Pointer events still arrive: a tap (down and up on the same term) opens its meaning. */
 let downAb=null;const abIn=e=>{const a=e.target.closest&&e.target.closest("abbr.ab");return a&&!a.closest("#side")&&a.closest("button:disabled,[disabled]")?a:null};
@@ -375,7 +409,7 @@ let downAb=null;const abIn=e=>{const a=e.target.closest&&e.target.closest("abbr.
 let spent=null;
 addEventListener("click",e=>{const s=spent;spent=null;if(s&&e.isTrusted&&e.detail&&Date.now()-s.t<700&&Math.hypot(e.clientX-s.x,e.clientY-s.y)<12){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("pointerdown",e=>{spent=null;downAb=abIn(e)},true);
-document.addEventListener("pointerup",e=>{const a=abIn(e);if(!a||a!==downAb)return;downAb=null;spent={x:e.clientX,y:e.clientY,t:Date.now()};e.preventDefault();const t=document.querySelector(".abtip");if(t)t.hidden=true;open("term",[a.textContent,mean(a)],a.closest("button")||a)},true);
+document.addEventListener("pointerup",e=>{const a=abIn(e);if(!a||a!==downAb)return;downAb=null;spent={x:e.clientX,y:e.clientY,t:Date.now()};e.preventDefault();const t=document.querySelector(".abtip");if(t)t.hidden=true;open("term",[a.textContent,mean(a)],a.closest("button")||a,a)},true);
 /* a mouse over any word with a meaning (on the page, in the panel, in an answered option) shows the short box: the only tip it gets (task 380) */
 document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const t=document.querySelector(".abtip");if(!t)return;
   const a=e.target.closest&&e.target.closest("abbr.ab"),m=a&&!ownCard(a)&&mean(a);
@@ -445,5 +479,5 @@ function tools(el,q,b){if(!el||!q||el.querySelector(":scope > .pictools, :scope 
   pinsDraw()}
 if(document.readyState==="complete")pinsDraw();else addEventListener("load",()=>pinsDraw());   // the questions and the glossary load after this file
 
-window.SIDE={lookup,selView,open,close,tools,pins:()=>pinsGet().items.map(x=>({id:x.id,t:x.t,short:x.short,title:x.title,moved:!alive(x)})),pin:(t,arg,title)=>pinAdd(t,arg,title),unpin:id=>pinDel(id),back:()=>navGo(-1),forward:()=>navGo(1),canBack:()=>at>0,canForward:()=>at>=0&&at<hist.length-1,history:()=>hist.map((e,j)=>({t:e.t,arg:e.k,cur:j===at})),term:(w,f,from)=>open("term",[w,f],from),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),fit:()=>setW(myW()),docs:(key,from)=>open("docs",key,from),el:side};
+window.SIDE={lookup,selView,open,close,tools,pins:()=>pinsGet().items.map(x=>({id:x.id,t:x.t,short:x.short,title:x.title,moved:!alive(x)})),pin:(t,arg,title)=>pinAdd(t,arg,title),unpin:id=>pinDel(id),back:()=>navGo(-1),forward:()=>navGo(1),canBack:()=>at>0,canForward:()=>at>=0&&at<hist.length-1,history:()=>hist.map((e,j)=>({t:e.t,arg:e.k,cur:j===at})),term:(w,f,from,word)=>open("term",[w,f],from,word),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),fit:()=>setW(myW()),docs:(key,from)=>open("docs",key,from),el:side};
 })();

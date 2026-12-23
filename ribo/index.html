@@ -3107,7 +3107,7 @@ function doSearch(){const v=norm($("#q").value),box=$("#qres");if(v.length<2){bo
   SEARCH.forEach(it=>{const t=norm(it.t),a=norm(it.a);if(!words.every(w=>t.includes(w)||a.includes(w)))return;
     let sc=(t===v?20:0)+(t.startsWith(v)?8:0)+(t.includes(v)?5:0)+(it.k==="Flashcard"?3:0)+(it.k==="Big picture"?2:0)-t.length/200+(it.pin&&it.pin.test(v)?100:0);hits.push([sc,it])});   // task 410: a pinned entry is first for its own words
   hits.sort((x,y)=>y[0]-x[0]);const top=hits.slice(0,12).map(h=>h[1]);
-  const mean=window.GLOSSARY?meanings($("#q").value).map(([t,a,d])=>({k:"Meaning"+(d?" · "+d:""),t,a,whole:true,go:()=>SIDE.term(t,a,$("#q"))})):[];
+  const mean=window.GLOSSARY?meanings($("#q").value).map(([t,a,d])=>({k:"Meaning"+(d?" · "+d:""),t,a,whole:true,go:()=>SIDE.term(t,a,$("#q"),$("#q"))})):[];
   top.splice(top[0]&&top[0].pin&&/^opcf/.test(v)?1:0,0,...mean);   // "OPCF" itself keeps its four-groups card first (task 410), the meaning right after it
   box.innerHTML=top.length?"":'<p class="cap" style="padding:8px">Nothing found. Try a shorter word.</p>';
   top.forEach(it=>{const b=document.createElement("button");b.type="button";b.innerHTML='<span class="kind"></span><span class="tt"></span><span class="ans"></span>';
@@ -3202,7 +3202,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="topics.js?v=36"></script>
 <script src="tts.js?v=1"></script>
 <script src="extras.js?v=32"></script>
-<script src="side.js?v=29"></script>
+<script src="side.js?v=30"></script>
 <script src="opcf.js?v=15"></script>
 <script src="source.js?v=23"></script>
 <script src="cites.js?v=14"></script>
