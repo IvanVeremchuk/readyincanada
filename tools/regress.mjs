@@ -6649,6 +6649,35 @@ const FEATURES = {
       o.sx = document.documentElement.scrollWidth - document.documentElement.clientWidth; return o; });
     r.out.slice(0, 12).forEach(bad); if (r.sx > 0) bad(`the page scrolls sideways by ${r.sx}px`);
   },
+  // task 696: five pictures for spots where a learner got stuck (what fault changes, a left turn at a light, a borrowed car, who needs which licence, one letter with
+  // two meanings), two practice questions, and "OPCFs are not in the exam book" where a learner looks for them.
+  "Learner's gaps: five pictures fit their screen, two trap questions, OPCFs are not in the exam book (task 696)": async (p, s, bad) => {
+    await go(p, "#course"); await W(400);
+    const r = await p.evaluate(async () => { const o = { out: [], n: 0 }, say = m => o.out.push(m), Wt = ms => new Promise(r => setTimeout(r, ms));
+      const IDS = ["what-fault-changes", "left-turn-light", "borrowed-car", "who-needs-licence", "two-letter-lists"];
+      for (const id of IDS) { const x = EXPLAINERS.find(x => x.id === id), h = document.querySelector(`#v-course [data-explainer="${id}"]`); if (!x || !h) { say("no picture in the lesson: " + id); continue; }
+        if (!TOPICS.some(t => t.groups.some(g => g.items.some(i => i[5] === id)))) say("no topic opens " + id);
+        for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView({ block: "center" }); await Wt(300);
+        const svg = h.querySelector(".xsvg"), rd = h.xplSteps && h.xplSteps(); if (!svg || !rd) { say(id + " is not drawn"); continue; }
+        for (let k = 0; k < x.steps.length; k++) { rd[k].before(); await Wt(900); o.n++; const b = svg.getBoundingClientRect(), G = [...svg.querySelectorAll(".xp:not(.off)")];
+          const T = G.flatMap(g => [...g.querySelectorAll("text")].filter(t => t.textContent.trim()).map(t => { const f = g.querySelector("rect.xf"); return { t: t.textContent, r: t.getBoundingClientRect(), f: f && t.classList.contains("xbt") ? f.getBoundingClientRect() : null }; }));
+          T.forEach(a => { if (a.r.left < b.left - 1 || a.r.right > b.right + 1 || a.r.top < b.top - 1 || a.r.bottom > b.bottom + 1) say(`${id} step ${k + 1}: "${a.t}" is cut off`); if (a.f && (a.r.left < a.f.left + 2 || a.r.right > a.f.right - 2)) say(`${id} step ${k + 1}: "${a.t}" is wider than its box`); });
+          T.forEach((a, i) => T.slice(i + 1).forEach(c => { if (Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left) > 1 && Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top) > 2) say(`${id} step ${k + 1}: "${a.t}" over "${c.t}"`); }));
+          // a label never sits on a car or a person it doesn't belong to
+          G.filter(g => g.querySelector("circle.xw, circle.xf")).forEach(g => { const c = g.getBoundingClientRect(); T.forEach(a => { if (Math.min(a.r.right, c.right) - Math.max(a.r.left, c.left) > 3 && Math.min(a.r.bottom, c.bottom) - Math.max(a.r.top, c.top) > 3) say(`${id} step ${k + 1}: "${a.t}" on a car or a person`); }); }); } }
+      // the bars match the fault: 0, 50, 100; Accident Benefits the same in every step
+      const F = EXPLAINERS.find(x => x.id === "what-fault-changes"), wide = (st, ks) => ks.reduce((n, k) => n + (st.on[k] ? F.parts[k].w : 0), 0), full = F.parts.abF.w;
+      F.steps.slice(0, 3).forEach((st, k) => { const f = k / 2; if (wide(st, ["abF"]) !== full || wide(st, ["liH", "liF"]) !== full * f || wide(st, ["dcH", "dcF"]) !== full * (1 - f) || wide(st, ["coH", "coF"]) !== full * f) say(`fault picture, step ${k + 1}: a bar doesn't match its %`); });
+      for (const [a, k, id] of [["An identified driver with no insurance hits your client's parked car", "$6,700", null], ["At an intersection with traffic lights, your client turns left", "50% at fault", "left-turn-light"], ["Car B is making a left turn at an intersection", "100% at fault", "left-turn-light"]]) { const q = Q.find(q => q.q.startsWith(a)); if (!q || q.o[q.a] !== k) { say("question or its key: " + a); continue; }
+        if (id) { const t = q.q + " " + q.o[q.a], x = EXPLAINERS.find(z => z.asks && z.asks.d.includes(q.d) && [].concat(z.asks.re).every(r => r.test(t)) && !(z.asks.not && z.asks.not.test(t))); if (!x || x.id !== id) say(`under "${a}": ${x ? x.id : "no picture"}`); } }
+      o.under = Q.concat(MQ).filter(q => IDS.includes((EXPLAINERS.find(z => z.asks && z.asks.d.includes(q.d) && [].concat(z.asks.re).every(r => r.test(q.q + " " + q.o[q.a])) && !(z.asks.not && z.asks.not.test(q.q + " " + q.o[q.a]))) || {}).id)).map(q => q.q.slice(0, 90));
+      o.sx = document.documentElement.scrollWidth - document.documentElement.clientWidth; return o; });
+    r.out.slice(0, 12).forEach(bad); if (r.sx > 0) bad(`the page scrolls sideways by ${r.sx}px`); console.log(`      ${r.n} steps; left-turn picture under: ${r.under.join(" | ")}`);
+    await go(p, "#book"); await W(500);
+    const b = await p.evaluate(() => { const e = document.querySelector("#v-book .bkopcf"); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(), a = e.querySelector("[data-opcf4]"); return { t: e.textContent, top: q.top, right: q.right, w: innerWidth, a: !!a, h: a && a.getBoundingClientRect().height }; });
+    if (!b || !/not in the exam book/i.test(b.t) || !b.a || b.right > b.w + 1) bad("Exam book page: " + JSON.stringify(b));
+    else { await tap(p, s, "#v-book .bkopcf [data-opcf4]"); await W(700); if (!(await p.evaluate(() => { const d = document.getElementById("side"); return !!d && !d.hidden && /44R/.test(d.innerText) && /27/.test(d.innerText); }))) bad("the OPCF link on the Exam book page doesn't open the four groups"); }
+  },
   "QA fixes: crash letters above the star, the calculator's x inside its box, a Map tap shows its line in view": async (p, s, bad) => {
     // 1. every crash on the Most tested screen: each car letter is painted after (above) every crash star
     await go(p, "#laws");
