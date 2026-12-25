@@ -3212,8 +3212,9 @@ const FEATURES = {
   // territory section, and three new Practice questions cover missiles against Specified Perils, the surface of the ground, and what All Perils is.
   // No stem of an existing question changed: the ids below are the ids from before.
   // v301 is the last version that saved a mock by place, so its saves are the most common ones: they must open with the same questions, order and answers.
+  // One exception (task 667): a picked option whose words changed since v301 is cleared, and the notice says so; the two option texts themselves decide which, not mocksave.js.
   // The saves are made by v301's own pages, read from the git history and served in place of today's
-  "Mocks: one begun on v301 opens exactly as it was, every kind (task 478)": async (p, s, bad) => {
+  "Mocks: one begun on v301 opens exactly as it was, every kind; only a pick whose words changed is cleared (task 478, 667)": async (p, s, bad) => {
     const kinds = { html: "text/html", js: "text/javascript", css: "text/css", json: "application/json", svg: "image/svg+xml" }; let old = true, miss = "";
     await p.route(u => u.href.startsWith(BASE), async r => { if (!old) return r.continue(); const f = decodeURIComponent(new URL(r.request().url()).pathname.slice(new URL(BASE).pathname.length)) || "index.html"; if (f === "sw.js") return r.fulfill({ status: 404, body: "" });
       try { r.fulfill({ body: await v301(f), contentType: kinds[f.split(".").pop()] || "application/octet-stream", headers: { "cache-control": "no-store" } }); } catch (e) { if (/\.(html|js)$/.test(f)) miss = miss || f; r.fulfill({ status: 404, body: "" }); } });
@@ -3224,11 +3225,14 @@ const FEATURES = {
       await p.evaluate(set => { localStorage.removeItem("ribo-mock-save"); if (set === "weak") Q.slice(0, 40).forEach((q, k) => record(q, k % 3 === 0)); setMode("mock"); mockStart(set || undefined); mock.ans = mock.ans.map((a, k) => k % 11 === 10 ? null : (k * 7 + (k >> 2)) % 4); mock.flags = mock.flags.map((f, k) => k % 9 === 1); mock.cur = 12; mock.notes = "limit 3 x 200"; saveMock(); }, set);
       const a = await look(); if (!a || !a.rows.length) { bad(`${name}: v301 didn't start it`); continue; }
       if (!(await open(false))) return bad("the new pages didn't load"); const z = await look(), note = await p.evaluate(() => [!!document.querySelector("#mockUI .mlost"), !!localStorage.getItem("ribo-mock-run")].join());
-      if (JSON.stringify(a) !== JSON.stringify(z)) bad(`${name}: ${!z ? "it doesn't resume" : a.rows.filter((r, k) => JSON.stringify(r) !== JSON.stringify(z.rows[k])).length + " of " + a.rows.length + " questions differ"}`); if (note !== "false,false") bad(`${name}: a notice, or the old save is still there: ${note}`);
+      if (!z) { bad(`${name}: it doesn't resume`); await p.evaluate(() => { mock = null; localStorage.removeItem("ribo-mock-save"); }); continue; }
+      const rest = m => JSON.stringify({ ...m, rows: m.rows.length }), gone = (r, k) => r[2] !== null && !z.rows[k][1].split("|").includes(r[2]);
+      const off = a.rows.filter((r, k) => { const n = z.rows[k], was = r[1].split("|"), now = n[1].split("|"), kept = was.map((o, j) => now.includes(o) ? now[j] === o : !was.includes(now[j])); return n[0] !== r[0] || n[3] !== r[3] || was.length !== now.length || kept.includes(false) || n[2] !== (gone(r, k) ? null : r[2]); }).length;
+      if (rest(a) !== rest(z) || off) bad(`${name}: ${off} of ${a.rows.length} questions differ`); const want = a.rows.some(gone) + ",false"; if (note !== want) bad(`${name}: the notice and the old save are ${note}, not ${want}`);
       await p.evaluate(() => { mock = null; localStorage.removeItem("ribo-mock-save"); }); }
     // 100 random ones, with every question answered
-    await open(true); const runs = await p.evaluate(() => { const out = []; for (let n = 0; n < 100; n++) { mockStart(); mock.ans = mock.ans.map((a, k) => (k + n) % 4); saveMock(); out.push([localStorage.getItem("ribo-mock-run"), mock.qs.map(x => Q[x].id).join()]); } mock = null; localStorage.removeItem("ribo-mock-run"); return out; });
-    await open(false); const n = await p.evaluate(runs => runs.filter(([t, ids]) => { const o = JSON.parse(t), c = MOCKSAVE.convert(o, Q, SETS, null); return !c || c.ids.join() !== ids || c.ans.join() !== o.ans.join() || JSON.stringify(c.orders) !== JSON.stringify(o.orders) || c.blank.length; }).length, runs); if (n) bad(`${n} of 100 random mocks lose something`);
+    await open(true); const runs = await p.evaluate(() => { const out = []; for (let n = 0; n < 100; n++) { mockStart(); mock.ans = mock.ans.map((a, k) => (k + n) % 4); saveMock(); out.push([localStorage.getItem("ribo-mock-run"), mock.qs.map(x => Q[x].id).join(), mock.qs.map((x, k) => Q[x].o[mock.ans[k]])]); } mock = null; localStorage.removeItem("ribo-mock-run"); return out; });
+    await open(false); const n = await p.evaluate(runs => runs.filter(([t, ids, said]) => { const o = JSON.parse(t), c = MOCKSAVE.convert(o, Q, SETS, null); if (!c || c.ids.join() !== ids || JSON.stringify(c.orders) !== JSON.stringify(o.orders)) return true; const by = Object.fromEntries(Q.map(q => [q.id, q])), gone = c.ids.map((id, k) => by[id].o[o.ans[k]] === said[k] ? -1 : k).filter(k => k >= 0); return c.blank.join() !== gone.join() || c.ans.some((x, k) => x !== (gone.includes(k) ? null : o.ans[k])); }).length, runs); if (n) bad(`${n} of 100 random mocks lose something`);
   },
   "Section 7 questions: conditions kept, same ids, and three new ones (missiles, the surface of the ground, All Perils)": async (p, s, bad) => {
     await go(p, "#practice"); await W(400);
