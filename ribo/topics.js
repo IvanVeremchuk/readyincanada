@@ -34,7 +34,7 @@ const TOPICS=[
   ["No tied selling","No tied selling","You can't make an auto policy depend on buying another policy. Example: \"you only get this auto policy if you also buy our home policy.\"",/tied selling|condition of (buying|purchas|getting)/i,2],
   ["No negative option billing","No negative option billing","You can't charge a client for a product or change they didn't agree to, even if they could cancel it later.",/negative option/i,2],
   ["PIPEDA","PIPEDA: Personal Information Protection and Electronic Documents Act","Federal privacy law. Collect personal information only for a stated purpose, with consent, and keep it safe.",/PIPEDA|privacy|personal information/i,2],
-  ["CASL","CASL: Canada's Anti-Spam Legislation","Get consent before sending commercial emails or texts, and always include a way to unsubscribe. Implied consent runs out: up to 2 years for a client, 6 months after an inquiry.",/CASL|anti-spam|commercial electronic/i,2],
+  ["CASL","CASL: Canada's Anti-Spam Legislation","Get consent before sending commercial emails or texts, and always include a way to unsubscribe. Implied consent runs out: up to 2 years after a purchase, 6 months after a quote request.",/CASL|anti-spam|commercial electronic/i,2],
   ["E&O","E&O: Errors and Omissions insurance","Professional liability for a broker's own mistakes, such as forgetting an endorsement the client asked for.",/E&O|errors and omissions/i,2],
   ["CE every year","CE: Continuing Education","Licences renew every year (October 1 to September 30) and RIBO requires continuing education hours. Tracking them is your job.",/continuing education|\bCE\b|renew/i,2]]}]},
 

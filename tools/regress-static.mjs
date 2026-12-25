@@ -24,6 +24,8 @@ const WRONG = [
   [/(?:caused by|because of) the insured's negligence, including animals/i, "a dog's owner is liable without negligence (Dog Owners' Liability Act, s. 2 (3))"],
   [/OHIP limit outside Canada/i, "the 153 days are counted in Ontario (Reg. 552, s. 1.5 (1))"],
   [/(?:a|A) (?:fine of \$100,000|\$100,000 fine)(?=, (?:jail|or jail|up to 6))/, "it is a maximum: a fine of up to $100,000 (RIB Act, s. 34 (1); Provincial Offences Act, s. 59 (1))"],
+  [/accident benefits are protected \(Insurance Act/i, "not every one: the policy cuts some off after a misrepresentation (OAP 1, 4.3)"],
+  [/one product a condition of|forcing one product to get another/i, "RIBO's handbook (paragraph 4) names auto insurance only"],
 ];
 
 function walk(dir, out = []) {
