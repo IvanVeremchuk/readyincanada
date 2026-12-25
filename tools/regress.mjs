@@ -1077,7 +1077,7 @@ const FEATURES = {
     if (r.any || !/1\.4\.4/.test(r.num["Tell your broker or insurer about an accident with injury or damage"] || "")) bad("accident card is not the injury-or-damage one with OAP 1 1.4.4");
     const want = { "Report a collision to police": /\$5,000.*s\. 199 \(1\).*Reg\. 596 s\. 11/, "Driving uninsured, first offence": /\$5,000 to \$25,000.*suspension of up to 1 year.*CAIA s\. 2 \(3\)/,
       "Driving uninsured, later offence": /\$10,000 to \$50,000.*suspension of up to 1 year.*CAIA s\. 2 \(3\)/, "CVOR needed above": /4,500 kg.*O\. Reg\. 419\/15 s\. 3/,
-      "OHIP limit outside Canada": /212 days.*153 days.*Reg\. 552 s\. 1\.5 \(1\)/, "Home vacancy limit (common)": /not a law/ };
+      "OHIP limit outside Ontario": /212 days.*153 days.*Reg\. 552 s\. 1\.5 \(1\)/, "Home vacancy limit (common)": /not a law/ };
     for (const [k, re] of Object.entries(want)) if (!re.test(r.num[k] || "")) bad(`card '${k}' lost its source: '${(r.num[k] || "missing").slice(0, 80)}'`);
   },
 
@@ -7554,12 +7554,12 @@ const FEATURES = {
       Object.entries(want).forEach(([k, [lw, part, sec, n]]) => { const c = PENMAP.CELL[k], line = L(lw, part).find(a => a[1] === sec && a[0].includes(n));
         if (!line) out.push(`${k}: no ${n} line at ${lw} ${sec}`); if (!c || c.n !== n) out.push(`${k}: the map says ${c && c.n}, the law ${n}`);
         if (c && line && PENMAP.lawLine(c.src) !== line[0]) out.push(`${k}: its tap line is not the law's line`); });
-      if (!L("rib", "offence").some(a => a[1] === "s. 34 (1)" && /6 months/.test(a[0])) || PENMAP.CELL["2i"].sub !== "court: a fine, or jail up to 6 months, or both") out.push("the jail line is not s. 34 (1)'s 6 months");
+      if (!L("rib", "offence").some(a => a[1] === "s. 34 (1)" && /6 months/.test(a[0])) || PENMAP.CELL["2i"].sub !== "court: at most this fine, or jail up to 6 months, or both") out.push("the jail line is not s. 34 (1)'s 6 months");
       const tagged = Q.concat(MQ).filter(q => typeof q.pm === "string"), ids = new Set(tagged.map(q => q.id));
       return { out, n: ids.size, e: window.RIBO_MOCKS.exam1.q.find(q => /^A brokerage corporation is convicted in court/.test(q.q)).e }; });
     law.out.forEach(bad);
     if (law.n !== 13) bad(`${law.n} questions carry the map, not 13 (task 442: not the order to comply)`);
-    if (!law.e.includes("a fine of $100,000, jail for up to 6 months, or both") || /up to \$100,000|and\/or/.test(law.e)) bad("mock 1 Q25's explanation does not word s. 34 (1) as the law file does");
+    if (!law.e.includes("a fine of up to $100,000, jail for up to 6 months, or both") || /fine of \$100,000|and\/or/.test(law.e)) bad("mock 1 Q25's explanation does not word s. 34 (1) as the law file does");
     // the corporation court question in Practice: one map, 4 cells, its cell lit, a tap shows s. 34 (2)'s line, a second tap closes it
     const a = await p.evaluate(() => { const q = window.RIBO_MOCKS.exam1.q.find(q => /^A brokerage corporation is convicted in court/.test(q.q)); setMode("practice"); deck = [q]; i = 0; answered = false; render(); return q.a; });
     await tap(p, s, `#quiz .opt[data-oi="${a}"]`); await W(400);
@@ -7575,7 +7575,7 @@ const FEATURES = {
     if (!m.fit) bad("a cell's number does not fit its box");
     if (m.lit !== "2c") bad(`lit: '${m.lit}', not the corporation court cell`);
     // task 359b: the words a fresh reader did not know are spelled out, and the two $100,000 cells read differently
-    if (!/the brokers' regulator/.test(m.txt) || !/under the RIB Act/.test(m.txt) || /instead|Tap a road/.test(m.txt) || !/most the Discipline Committee can fine/.test(m.txt) || !/court: a fine/.test(m.txt)) bad("map words: " + m.txt.slice(0, 160));
+    if (!/the brokers' regulator/.test(m.txt) || !/under the RIB Act/.test(m.txt) || /instead|Tap a road/.test(m.txt) || !/most the Discipline Committee can fine/.test(m.txt) || !/court: at most this fine/.test(m.txt)) bad("map words: " + m.txt.slice(0, 160));
     // task 359b: a wrong pick of $100,000 on the corporation court question lights the court's $100,000 cell in the second colour, with its why-not line; the right pick, neither
     const wp = await p.evaluate(() => { const q = window.RIBO_MOCKS.exam1.q.find(q => /^A brokerage corporation is convicted in court/.test(q.q)), f = k => PICS.figure(q, k), w = f(q.o.indexOf("$100,000")), r = f(q.a), d = f(q.o.indexOf("$25,000"));
       const pk = e => e ? [...e.querySelectorAll(".pmc.pick")].map(x => x.dataset.k).join() : "?", ln = e => e && e.querySelector(".pmpick") ? e.querySelector(".pmpick").textContent : "";
