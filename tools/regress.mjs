@@ -4087,22 +4087,25 @@ const FEATURES = {
         const e = b && b.querySelector(".told"); return e ? e.textContent : ""; };
       return { sum: L ? L.querySelector("summary").textContent : "", n: li.length, noCite: li.filter(x => !/\((Reg\. 991|OAP 1|SABS|Exam Rules|Lesson 4)[^)]*\)/.test(lt(x)) && !/^OPCF/.test(lt(x))).map(x => lt(x).slice(0, 50)), abbr: L ? L.querySelectorAll("abbr,.abx").length : -1,
         t16: note("16-"), t00: note("00-"), t01: note("01-"), t27: note("27-"), t08: note("08-"), short: li.every(x => lt(x).split(/\s+/).length <= 30), rules: li.map(lt),
-        banned: li.filter(x => /\b(share|proportion)/i.test(x.textContent)).length, sw: document.documentElement.scrollWidth - innerWidth }; });
-    if (!/Older recordings\..*Nov 30 to Dec 17.*The site's text wins/.test(r.sum)) bad(`the Listen tab does not say the recordings are older: "${r.sum.slice(0, 120)}"`);
-    if (r.n !== 13) bad(`${r.n} changed rules listed, not 13`);
+        noTrack: li.filter(x => !/^Tracks? \d/.test(x.querySelector("small").textContent)).map(x => lt(x).slice(0, 50)), still: ["04-", "06-", "12-", "14-", "24-", "31-"].filter(f => note(f)),
+        t03: note("03-"), t23: note("23-"), banned: li.filter(x => /\b(share|proportion)/i.test(x.textContent)).length, sw: document.documentElement.scrollWidth - innerWidth }; });
+    if (!/Older recordings\..*Nov 30 to Dec 25.*The site's text wins/.test(r.sum)) bad(`the Listen tab does not say the recordings are older: "${r.sum.slice(0, 120)}"`);
+    // task 667: 17 tracks were recorded again on Dec 25; six rules are right in every recording now and left the list
+    if (r.n !== 7) bad(`${r.n} changed rules listed, not 7`);
+    if (r.noTrack.length) bad(`a changed rule that no recording says the old way: ${r.noTrack.join(" | ")}`);
+    if (r.still.length) bad(`a note on a track whose flagged rules are fixed: ${r.still.join(" | ")}`);
     if (r.noCite.length) bad(`a changed rule without its section: ${r.noCite.join(" | ")}`);
     if (!r.short) bad("a changed rule runs over 30 words");
     if (r.abbr) bad(`${r.abbr} abbreviations expanded inside the list (it is data-noabbr, to stay short)`);
     if (r.banned) bad('"share" or "proportion" in the list');
-    // task 337: five rules keep the law's condition (HQ's check against ribo/laws)
+    // task 337: the rules keep the law's condition (HQ's check against ribo/laws)
     for (const [no, want, not] of [[1, /money that is the brokerage's own may move to its general account \(Reg\. 991 s\. 16 \(4\) paras\. 4, 5\)/, /earned commission/],
-        [3, /^Unpaid premium, first notice: 10 days in person, by courier, or electronic if agreed; 30 by registered mail/, null],
-        [6, /^OPCF 19 is not a current form; use OPCF 19A/, /is now OPCF 19A/],
-        [8, /made or renewed from July 1, 2026; a renewal keeps it unless declined in writing \(SABS s\. 2 \(1\.0\.1\), \(1\.0\.2\)\)/, null],
-        [10, /a statutory declaration within 90 days after the loss \(OAP 1, Statutory Condition 6 \(1\) \(c\)\)/, /if (the insurer )?ask/]]) {
+        [6, /a statutory declaration within 90 days after the loss \(OAP 1, Statutory Condition 6 \(1\) \(c\)\)/, /if (the insurer )?ask/]]) {
       const t = r.rules[no - 1] || ""; if (!want.test(t) || (not && not.test(t))) bad(`rule ${no} does not keep the law's condition: "${t.slice(0, 120)}"`); }
-    if (r.t16 !== "Older recording: rules 4, 6, 7, 8, 9 changed (list above)") bad(`track 16's note: "${r.t16}"`);
-    if (r.t08 !== "Older recording: rules 11, 13 changed (list above)") bad(`track 08's note: "${r.t08}"`);
+    if (r.t16 !== "Older recording: rule 3 changed (list above)") bad(`track 16's note: "${r.t16}"`);
+    if (r.t03 !== "Older recording: rule 5 changed (list above)") bad(`track 03's note: "${r.t03}"`);
+    if (r.t23 !== "Older recording: rules 4, 6 changed (list above)") bad(`track 23's note: "${r.t23}"`);
+    if (r.t08 !== "Older recording: rule 7 changed (list above)") bad(`track 08's note: "${r.t08}"`);
     if (r.t27 !== "Older recording: some rules changed; the site's text wins") bad(`track 27's note: "${r.t27}"`);
     if (r.t01 !== "Older wording: the site's text wins") bad(`track 01's note: "${r.t01}"`);
     if (r.t00) bad(`track 00 is marked though it is fine: "${r.t00}"`);
@@ -4110,7 +4113,7 @@ const FEATURES = {
     // the player says it too
     const pl = await p.evaluate(() => { const a = document.getElementById("audio"); a.play = () => Promise.resolve(); play(TRACKS.findIndex(t => t.f.startsWith("16-"))); a.pause();
       const e = document.getElementById("nowOld"); const o = { on: !e.hidden && e.textContent }; play(0); a.pause(); o.off = e.hidden; return o; });
-    if (!/^Older recording: rules 4, 6/.test(pl.on || "") || !pl.off) bad(`the player's note: ${JSON.stringify(pl)}`);
+    if (!/^Older recording: rule 3 changed/.test(pl.on || "") || !pl.off) bad(`the player's note: ${JSON.stringify(pl)}`);
   },
 
   "Votes: a 👎 on an explanation that has changed since shows unpressed, with \"Updated\" (task 345)": async (p, s, bad) => {
