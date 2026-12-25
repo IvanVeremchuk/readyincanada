@@ -31,10 +31,10 @@ const TOPICS=[
   ["Level 1 = supervised","Level 1: acting under supervision","A Level 1 broker works for a RIBO-registered brokerage under the supervision of its Principal Broker. You can't run your own brokerage.",/level 1|supervis|principal broker/i,2],
   ["Trust account","Premiums are trust money","Money a client pays for a premium goes into a separate trust account, within 3 banking days at the latest. It is paid out only on the terms it was received under: to the insurer, or back to the client. Only money that belongs to the brokerage, such as earned commission, may move to its general account (Reg. 991 s. 16 (4)).",/trust (account|money|fund)/i,2],
   ["Disclose conflicts","Disclose conflicts of interest","Tell the client in writing about any conflict of interest, or possible one, tied to a deal or a recommendation (Reg. 991 s. 14, rule 7.1). Examples: an insurer owning part of the brokerage, commissions, contingent profit-sharing, fees.",/conflict|contingent|commission/i,2],
-  ["No tied selling","No tied selling","You can't make buying one product a condition of buying another. Example: \"you only get this home policy if you also buy our auto policy.\"",/tied selling|condition of (buying|purchas|getting)/i,2],
+  ["No tied selling","No tied selling","You can't make an auto policy depend on buying another policy. Example: \"you only get this auto policy if you also buy our home policy.\"",/tied selling|condition of (buying|purchas|getting)/i,2],
   ["No negative option billing","No negative option billing","You can't charge a client for a product or change they didn't agree to, even if they could cancel it later.",/negative option/i,2],
   ["PIPEDA","PIPEDA: Personal Information Protection and Electronic Documents Act","Federal privacy law. Collect personal information only for a stated purpose, with consent, and keep it safe.",/PIPEDA|privacy|personal information/i,2],
-  ["CASL","CASL: Canada's Anti-Spam Legislation","Get consent before sending commercial emails or texts, even to existing clients, and always include a way to unsubscribe.",/CASL|anti-spam|commercial electronic/i,2],
+  ["CASL","CASL: Canada's Anti-Spam Legislation","Get consent before sending commercial emails or texts, and always include a way to unsubscribe. Implied consent runs out: up to 2 years for a client, 6 months after an inquiry.",/CASL|anti-spam|commercial electronic/i,2],
   ["E&O","E&O: Errors and Omissions insurance","Professional liability for a broker's own mistakes, such as forgetting an endorsement the client asked for.",/E&O|errors and omissions/i,2],
   ["CE every year","CE: Continuing Education","Licences renew every year (October 1 to September 30) and RIBO requires continuing education hours. Tracking them is your job.",/continuing education|\bCE\b|renew/i,2]]}]},
 
@@ -144,7 +144,7 @@ const TOPICS=[
   ["OAP 4 · garage","OAP 4: Ontario Garage Automobile Policy","For car dealers, repair shops and parking lots. Covers customers' cars in their care.",/OAP ?4|garage/i,5],
   ["SPF 6 · non-owned","SPF 6: Standard Policy Form 6, non-owned automobile","Covers the business's liability when employees drive their own or rented cars on business.",/SPF ?6|non-owned/i,5],
   ["OPCF 27B","OPCF 27B: Business Operations - Liability for Damage to Non-Owned Automobile(s) in Your Care, Custody or Control","Covers a business's liability for damage to cars it doesn't own that are in its care, custody or control.",/27B/i,5],
-  ["CVOR","CVOR: Commercial Vehicle Operator's Registration","Needed for trucks over 4,500 kg and for buses.",/CVOR/i,5],
+  ["CVOR","CVOR: Commercial Vehicle Operator's Registration","Needed for trucks over 4,500 kg, and for buses and tow trucks of any weight.",/CVOR/i,5],
   ["Builders' risk","Builders' risk","Covers a building while it's under construction, for the owner and contractors.",/builders'? risk|under construction|course of construction/i,5],
   ["Floaters","Floaters (inland marine)","Cover property that moves from place to place, such as contractors' tools and equipment.",/floater|contractor'?s'? equipment|tools/i,5],
   ["Cargo","Cargo","Covers goods while they're being transported.",/cargo|in transit|transportation/i,5],
@@ -165,7 +165,7 @@ const TOPICS=[
   ["Medical questionnaire","Medical questionnaire","Answer every question exactly. A wrong answer can void the coverage when you claim.",/questionnaire/i,6],
   ["Call assistance first","Call the assistance company first","In an emergency, call the assistance company before treatment, or as soon as you can. Not calling can reduce what's paid.",{d:"trv",re:/assistance|call/i},6],
   ["Advisories","Travel advisories","If a government travel advisory was in place before you left, related claims are excluded.",/advisor/i,6],
-  ["OHIP 153 days","OHIP: 153 days in Ontario","OHIP (Ontario Health Insurance Plan) needs you in Ontario for 153 days in any 12-month period, so at most about 212 days away. Longer can cost you OHIP, and most travel plans need valid OHIP.",/OHIP|153 days|212 days/i,6]]}]}
+  ["OHIP 153 days","OHIP: 153 days in Ontario","OHIP (Ontario Health Insurance Plan) needs you in Ontario for 153 days in any 12 months: about 212 days away. Longer can cost you OHIP, with a few exceptions. Most travel plans need valid OHIP.",/OHIP|153 days|212 days/i,6]]}]}
 ];
 /* task 317: few words on the main screen. A line over 35 words shows a short form in the topic grids and in the step pictures, and opens in full
    under a "Details" tap. These four are written here, by item label, each from words of its own line; any other long line shows its leading whole

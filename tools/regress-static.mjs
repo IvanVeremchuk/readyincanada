@@ -5,6 +5,7 @@
 //   - JSON: every .json and .webmanifest file under ribo/ parses;
 //   - privacy: no local machine path (a home folder or a temp folder) in any text file the site serves;
 //   - drafts (task 472): no file in a drafts/ folder is in git: every file in this branch is published, so working notes were readable by anyone.
+//   - facts (task 667): lines the law or the form proved wrong must not come back (each with the place that says so).
 // The word caps, banned-word and glossary checks stay in their regress.mjs blocks: they read what the page renders
 // (render(), missEl(), the glossary built at load), so a source-only copy could give a different verdict.
 import fs from "fs"; import path from "path"; import vm from "vm"; import { execFile } from "child_process"; import { fileURLToPath } from "url";
@@ -12,6 +13,18 @@ import fs from "fs"; import path from "path"; import vm from "vm"; import { exec
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..");
 const TEXT = /\.(js|mjs|html|css|json|webmanifest|svg|txt|md)$/i;
 const LOCAL = /\/Users\/[A-Za-z]|\/private\/(tmp|var)\/|\/home\/[a-z][\w-]*\/|[A-Za-z]:\\Users\\/;
+
+const WRONG = [
+  [/(?<!Act itself[^.;]{0,80})\b(?:8|eight) elected members? \+ (?:3|three)/i, "RIBO's Council is 9 + 4 today (O. Reg. 308/98, s. 1)"],
+  [/usually keeping comprehensive/i, "OPCF 16 names what it suspends, and Comprehensive isn't on the list (2.2, 2.3)"],
+  [/up to (?:your own|the insured's) liability limit/i, "OPCF 44R pays up to the 44R limit (s. 4)"],
+  [/fire losses, which lowers the premium/i, "OPCF 40 promises no lower premium"],
+  [/OPCF (?:19|39)\b[^.]{0,20} (?:is|are) not (?:a )?current forms?/i, "say what was checked: not in FSRA's current table"],
+  [/bringing in no-fault accident benefits/i, "smaller no-fault benefits were there before 1990"],
+  [/(?:caused by|because of) the insured's negligence, including animals/i, "a dog's owner is liable without negligence (Dog Owners' Liability Act, s. 2 (3))"],
+  [/OHIP limit outside Canada/i, "the 153 days are counted in Ontario (Reg. 552, s. 1.5 (1))"],
+  [/(?:a|A) (?:fine of \$100,000|\$100,000 fine)(?=, (?:jail|or jail|up to 6))/, "it is a maximum: a fine of up to $100,000 (RIB Act, s. 34 (1); Provincial Offences Act, s. 59 (1))"],
+];
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -37,6 +50,7 @@ export async function staticChecks(root = repo) {
       try { new vm.Script(m[2], { filename: rel(f), lineOffset: line }); } catch (e) { fails.push(`syntax: ${rel(f)} inline script at line ${line + 1}: ${e.message}`); }
     }
     if (/\.(json|webmanifest)$/i.test(f)) try { JSON.parse(txt); } catch (e) { fails.push(`JSON: ${rel(f)}: ${e.message}`); }
+    if (!/[\\/]src[\\/]map-/.test(f)) for (const [re, why] of WRONG) { const w = txt.match(re); if (w) fails.push(`facts: ${rel(f)} line ${txt.slice(0, w.index).split("\n").length}: "${w[0]}": ${why}`); }
     const lm = txt.match(LOCAL); if (lm) fails.push(`privacy: ${rel(f)} line ${txt.slice(0, lm.index).split("\n").length}: a local path ("${lm[0]}")`);
   }
   // what git holds is what gets published (a draft only on this disk is not); with no git here, what is on the disk

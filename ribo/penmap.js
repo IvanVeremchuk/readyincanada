@@ -14,7 +14,7 @@ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"
 const CELL={
  "1i":{n:"$25,000",sub:"most the Discipline Committee can fine",who:"Road 1 · an individual member (a registered broker)",src:["reg991","disc","22",/\$25,000/],cite:"Reg. 991 s. 22",fb:"If the member is an individual, the maximum is $25,000."},
  "1c":{n:"$100,000",sub:"most the Discipline Committee can fine",who:"Road 1 · a member that is not an individual (e.g. a brokerage)",src:["reg991","disc","22",/\$100,000/],cite:"Reg. 991 s. 22",fb:"Maximum fine for misconduct: $100,000."},
- "2i":{n:"$100,000",sub:"court: a fine, or jail up to 6 months, or both",who:"Road 2 · a person",src:["rib","offence","s. 34 (1)",/\$100,000/],cite:"RIB Act s. 34 (1)",fb:"On conviction: a fine of $100,000, or jail for up to 6 months, or both."},
+ "2i":{n:"$100,000",sub:"court: at most this fine, or jail up to 6 months, or both",who:"Road 2 · a person",src:["rib","offence","s. 34 (1)",/\$100,000/],cite:"RIB Act s. 34 (1)",fb:"On conviction: a fine of up to $100,000, or jail for up to 6 months, or both."},
  "2c":{n:"$200,000",sub:"most a court can fine a corporation",who:"Road 2 · a corporation",src:["rib","offence","s. 34 (2)",/\$200,000/],cite:"RIB Act s. 34 (2)",fb:"A corporation: a maximum of $200,000, in place of the $100,000."}};
 const ROAD={
  "1":{who:"Road 1 · RIBO Discipline Committee",rows:[["rib","discipline","s. 18 (5)",/^Penalties/,"RIB Act s. 18 (5)"]],more:"Jail is not on its list."},
@@ -77,7 +77,7 @@ const CORP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V4
 /* the map: opts.lit = the question's cell or road (see q.pm above) */
 function el(opts){style();opts=opts||{};const lit=String(opts.lit||"");
   const root=document.createElement("div");root.className="pm";root.dataset.noread="";root.dataset.noabbr="";root.dataset.nogloss="";root.setAttribute("data-nocite","");
-  root.setAttribute("role","group");root.setAttribute("aria-label","Fines and jail under the RIB Act: two roads. Road 1, RIBO, the brokers' regulator, its Discipline Committee: at most $25,000 for an individual member, $100,000 for another member. Road 2, a court, an offence under the RIB Act: a fine of $100,000 or jail up to 6 months or both, a corporation at most $200,000.");
+  root.setAttribute("role","group");root.setAttribute("aria-label","Fines and jail under the RIB Act: two roads. Road 1, RIBO, the brokers' regulator, its Discipline Committee: at most $25,000 for an individual member, $100,000 for another member. Road 2, a court, an offence under the RIB Act: a fine of up to $100,000 or jail up to 6 months or both, a corporation at most $200,000.");
   const cell=k=>{const c=CELL[k];return `<button type="button" class="pmc" data-k="${k}" aria-pressed="false"><b>${c.n}</b>${c.sub?`<small>${esc(c.sub)}</small>`:""}</button>`};
   root.innerHTML=`<div class="pmg">
 <div class="pmstart">Broke a rule</div>
