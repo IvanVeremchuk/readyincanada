@@ -17,19 +17,22 @@ const TRACKS=[
 "f": "02-lesson-2-rules-for-brokers.mp3",
 "n": "Lesson 2: Rules for brokers",
 "g": "Lessons",
-"s": 477
+"s": 471,
+"v": 2
 },
 {
 "f": "03-lesson-3-auto-insurance.mp3",
 "n": "Lesson 3: Personal auto insurance",
 "g": "Lessons",
-"s": 626
+"s": 638,
+"v": 2
 },
 {
 "f": "04-lesson-4-home-condo-tenant.mp3",
 "n": "Lesson 4: Home, condo and tenant insurance",
 "g": "Lessons",
-"s": 610
+"s": 607,
+"v": 2
 },
 {
 "f": "05-lesson-5-commercial-insurance.mp3",
@@ -41,7 +44,8 @@ const TRACKS=[
 "f": "06-lesson-6-travel-health.mp3",
 "n": "Lesson 6: Travel health insurance",
 "g": "Lessons",
-"s": 233
+"s": 240,
+"v": 2
 },
 {
 "f": "07-lesson-7-clients-and-claims.mp3",
@@ -53,20 +57,22 @@ const TRACKS=[
 "f": "08-lesson-8-exam-technique-and-plan.mp3",
 "n": "Lesson 8: Exam technique and study plan",
 "g": "Lessons",
-"s": 289,
-"v": 3
+"s": 287,
+"v": 4
 },
 {
 "f": "23-document-auto-policy.mp3",
 "n": "The auto policy (OAP 1) and all endorsements",
 "g": "Document walkthroughs",
-"s": 425
+"s": 437,
+"v": 2
 },
 {
 "f": "24-document-home-policy.mp3",
 "n": "The home policy, part by part",
 "g": "Document walkthroughs",
-"s": 441
+"s": 448,
+"v": 2
 },
 {
 "f": "25-document-commercial-policies.mp3",
@@ -90,14 +96,15 @@ const TRACKS=[
 "f": "20-drill-auto-endorsements.mp3",
 "n": "Drill: auto endorsements and policy sections",
 "g": "Glossary and memory drills",
-"s": 297
+"s": 280,
+"v": 2
 },
 {
 "f": "21-drill-numbers-and-limits.mp3",
 "n": "Drill: numbers, limits and time periods",
 "g": "Glossary and memory drills",
-"s": 298,
-"v": 2
+"s": 308,
+"v": 3
 },
 {
 "f": "22-drill-coverages-and-terms.mp3",
@@ -109,19 +116,22 @@ const TRACKS=[
 "f": "10-questions-general.mp3",
 "n": "General questions (41)",
 "g": "Practice questions",
-"s": 2713
+"s": 2778,
+"v": 2
 },
 {
 "f": "11-questions-auto.mp3",
 "n": "Auto questions (47)",
 "g": "Practice questions",
-"s": 3477
+"s": 3578,
+"v": 2
 },
 {
 "f": "12-questions-habitational.mp3",
 "n": "Habitational questions (37)",
 "g": "Practice questions",
-"s": 2662
+"s": 2668,
+"v": 2
 },
 {
 "f": "13-questions-commercial.mp3",
@@ -133,19 +143,22 @@ const TRACKS=[
 "f": "14-questions-travel.mp3",
 "n": "Travel questions (12)",
 "g": "Practice questions",
-"s": 915
+"s": 918,
+"v": 2
 },
 {
 "f": "15-more-questions-general.mp3",
 "n": "More general questions (60)",
 "g": "More practice questions",
-"s": 3996
+"s": 3983,
+"v": 2
 },
 {
 "f": "16-more-questions-auto.mp3",
 "n": "More auto questions (77)",
 "g": "More practice questions",
-"s": 5947
+"s": 6064,
+"v": 2
 },
 {
 "f": "17-more-questions-habitational.mp3",
@@ -169,7 +182,8 @@ const TRACKS=[
 "f": "27-listen-rib-act.mp3",
 "n": "Laws: the RIB Act in plain words",
 "g": "Laws and weak spots",
-"s": 184
+"s": 192,
+"v": 2
 },
 {
 "f": "28-listen-reg-991.mp3",
@@ -193,7 +207,8 @@ const TRACKS=[
 "f": "31-listen-opcfs.mp3",
 "n": "The OPCFs in plain words",
 "g": "Laws and weak spots",
-"s": 230
+"s": 225,
+"v": 2
 },
 {
 "f": "32-listen-weak-spots.mp3",
