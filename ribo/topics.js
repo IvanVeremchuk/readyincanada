@@ -18,7 +18,7 @@ const TOPICS=[
   ["Lloyd's","Lloyd's","A marketplace, not one insurance company. Groups of members (syndicates) take on risks, often unusual or very large ones, usually reached through a broker.",/lloyd/i,1],
   ["MGA","MGA: Managing General Agent","A firm that insurers authorize to underwrite and bind policies (and sometimes settle claims), often for specialty risks. Brokers place business through it.",/\bMGA\b|managing general/i,1],
   ["Reinsurance","Reinsurance","Insurance for insurers. An insurer passes part of a large risk, or many risks, to a reinsurer so one disaster can't sink it.",/reinsur/i,1],
-  ["Facility Association","Facility Association","The auto insurer of last resort, for drivers who couldn't otherwise get auto insurance. Every insurer is a member (Compulsory Automobile Insurance Act).",/facility association|last resort|residual market/i,1],
+  ["Facility Association","Facility Association","The auto insurer of last resort, for drivers who couldn't otherwise get auto insurance. Every insurer that sells car insurance in Ontario is a member (Compulsory Automobile Insurance Act, s. 7 (2)).",/facility association|last resort|residual market/i,1],
   ["Loss ratio","Loss ratio","Claims divided by premiums. A 70% loss ratio means 70 cents of every premium dollar went to claims. Claims on top, premiums on the bottom.",/loss ratio/i,1]]},
  {h:"Regulators",note:"Who makes and enforces the rules.",items:[
   ["RIBO","RIBO: Registered Insurance Brokers of Ontario","Licenses, regulates and disciplines general insurance brokers in Ontario. Complaints about a broker go here.",{d:"gen",re:/\bRIBO\b/},2],
@@ -112,7 +112,7 @@ const TOPICS=[
  {h:"Property side",note:"The business's own things, and its income after a loss.",items:[
   ["Building","Building","The structure and permanent fixtures, insured for what it costs to rebuild, not market value.",{d:"com",re:/building/i},5],
   ["Equipment","Equipment","Machinery, furniture and fixtures the business owns or is responsible for.",{d:"com",re:/equipment(?! breakdown)|machinery|fixtures/i},5],
-  ["Stock","Stock","Goods for sale, raw materials and work in progress. Valued at what the business paid (cost), not the selling price.",{d:"com",re:/\bstock\b|inventory|merchandise/i},5],
+  ["Stock","Stock","Goods for sale, raw materials and work in progress. Typical wording: unsold stock is worth its actual cash value, never more than what it costs to replace. Stock already sold: the selling price, less discounts.",{d:"com",re:/\bstock\b|inventory|merchandise/i},5],
   ["Co-insurance","Co-insurance (commercial)","Same idea as home: insure too low and you pay part of the loss. Commercial clauses are often 80 to 90%.",/co-?insurance/i,5],
   ["Blanket","Blanket coverage","One limit covering several buildings, or several kinds of property, together instead of a separate limit for each.",/blanket/i,5],
   ["Business interruption","BI: Business interruption","Pays lost profit and continuing expenses while the business is shut after an insured property loss, for the indemnity period.",/business interruption|\bBI\b|indemnity period|lost (profit|income)|gross (earnings|profit)/i,5],
@@ -161,7 +161,7 @@ const TOPICS=[
   ["Top-up","Top-up","Extends an existing plan, such as an annual plan or workplace benefits, for the extra days of a longer trip.",/top.up/i,6],
   ["Visitors to Canada","Visitors to Canada","Emergency medical coverage for people visiting Canada, who have no provincial health plan.",/visitor/i,6]]},
  {h:"Watch-outs",note:"Where travel claims most often go wrong.",items:[
-  ["Pre-existing and stability","Pre-existing conditions and the stability period","A condition that existed before the trip is covered only if it was stable for the set period, often 90 or 180 days: no new medication, dose change or new symptoms.",/pre-existing|stab/i,6],
+  ["Pre-existing and stability","Pre-existing conditions and the stability period","A condition that existed before the trip is covered only if it was stable for a set time before the trip, often 90 or 180 days. The policy gives the exact number. Stable: no new medication, dose change or new symptoms.",/pre-existing|stab/i,6],
   ["Medical questionnaire","Medical questionnaire","Answer every question exactly. A wrong answer can void the coverage when you claim.",/questionnaire/i,6],
   ["Call assistance first","Call the assistance company first","In an emergency, call the assistance company before treatment, or as soon as you can. Not calling can reduce what's paid.",{d:"trv",re:/assistance|call/i},6],
   ["Advisories","Travel advisories","If a government travel advisory was in place before you left, related claims are excluded.",/advisor/i,6],
