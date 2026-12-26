@@ -2152,7 +2152,7 @@ function render(){
     // task 147 #4: redo what this round missed; the misses folded below; a redo round never says "exam-ready"
     const byId={};deck.forEach(q=>{byId[q.id]=q});const ms=roundMiss.map(([id,a])=>[byId[id],a]).filter(m=>m[0]),n=ms.length,isRedo=topic==="mockredo",oneArea=!!DOMAINS[topic];
     const byArea=Object.keys(DOMAINS).map(d=>[d,ms.filter(m=>m[0].d===d).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([d,k])=>`${k} ${DOMAINS[d]}`).join(", ");
-    const say=topic==="custom"&&deck.length<5?`Only ${deck.length} question${deck.length>1?"s":""} on this topic, too few to tell if you're ready. Read the topic too.`
+    const say=topic==="custom"&&deck.length<5?`Only ${deck.length} question${deck.length>1?"s":""} on this, too few to tell if you're ready. Read the topic too.`
       :isRedo?(n?`${n} still wrong. Redo them again, or go back to mixed practice.`:"All right this time. Back to mixed practice for new questions.")
       :(pct>=85?"Exam-ready on this topic. Keep it fresh with a mixed set.":pct>=75?"A pass, but too close. Aim for 85% in practice before exam day.":oneArea?"Below the 75% pass mark. Re-read the matching lesson and the source document, then try again.":"Below the 75% pass mark.")
       +(n&&!oneArea&&!isRedo?` Missed: ${byArea}.`:"");
@@ -2278,13 +2278,16 @@ function missEl(q,a,f,w){const el=document.createElement("details");el.className
   const body=el.querySelector(".mbody"),wn=whyNot(q),ex=el.querySelector(".ex");
   if(wn){ex.textContent=wn.main;ex.append(twLine(q),calcLine(q),whyNotList(wn,q,a===null||w?-1:a,null));if(q.s){const s=document.createElement("span");s.textContent="Source: "+q.s+".";s.style.display="block";ex.appendChild(s)}}
   else ex.textContent=q.e+(q.s?" Source: "+q.s+".":"");addFigLink(body,q,true);if(window.XPL)XPL.qlink(body,q);if(window.RECIPES)RECIPES.qlink(body,q);return el}
-function saveRound(p){if(!deck.length||isShared())return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom,picks,said:Object.fromEntries(deck.filter((q,k)=>picksDeck===deck&&picks[k]!=null&&saidText[q.id]!=null).map(q=>[q.id,saidText[q.id]]))})}
+/* task 704: a topic's own round is saved with its topic, so after a reload it still ends with "Back to the Map" or that topic's next round.
+   extras.js holds the topic (CUSTOM) and loads after the round is back: until then roundOf keeps it */
+let roundOf=null;
+function saveRound(p){if(!deck.length||isShared())return;store.set("ribo-round-run",{topic:topic==="custom"?"smart":topic,of:window.CUSTOM?(topic==="custom"?CUSTOM.get():null):roundOf,ids:deck.map(q=>q.id),i,right,p,seed:roundSeed,miss:roundMiss,from:redoFrom,picks,said:Object.fromEntries(deck.filter((q,k)=>picksDeck===deck&&picks[k]!=null&&saidText[q.id]!=null).map(q=>[q.id,saidText[q.id]]))})}
 function restoreRound(){const r=store.get("ribo-round-run",null);if(!r||!Array.isArray(r.ids)||!r.ids.length||!(r.i<r.ids.length))return false;
   const byId={};Q.concat(MQ).forEach(q=>{byId[q.id]=q});let d=r.ids.map(id=>byId[id]);
   // task 478: a question that has left the site leaves the round too; the others keep their answers and their place
   const gone=d.map((x,k)=>x?-1:k).filter(k=>k>=0);if(gone.length){const miss=new Set((Array.isArray(r.miss)?r.miss:[]).map(m=>m[0])),keep=a=>(Array.isArray(a)?a:[]).filter((x,k)=>d[k]);
     if(gone.includes(r.i))r.p=null;r.right=Math.max(0,(r.right||0)-gone.filter(k=>k<r.i&&!miss.has(r.ids[k])).length);r.picks=keep(r.picks);r.i-=gone.filter(k=>k<r.i).length;d=d.filter(Boolean);if(!(r.i<d.length))return false}
-  topic=r.topic||"smart";deck=d;if(topic==="mockredo"){redoDeck=d.slice();redoFrom=r.from||"mock"}i=r.i;right=r.right||0;roundMiss=Array.isArray(r.miss)?r.miss.filter(m=>byId[m[0]]):[];if(r.seed!=null)roundSeed=r.seed;picks=Array.isArray(r.picks)?r.picks:[];picksDeck=deck;
+  topic=r.topic||"smart";deck=d;if(topic==="mockredo"){redoDeck=d.slice();redoFrom=r.from||"mock"}i=r.i;right=r.right||0;roundMiss=Array.isArray(r.miss)?r.miss.filter(m=>byId[m[0]]):[];if(r.seed!=null)roundSeed=r.seed;picks=Array.isArray(r.picks)?r.picks:[];picksDeck=deck;roundOf=r.of||null;if(window.CUSTOM)CUSTOM.set(roundOf);
   {const s=r.said||{};if(r.p!=null&&!reveal&&picks[i]==null)picks[i]=+r.p;picks=picks.map((a,k)=>{const q=deck[k];if(!q||a==null)return a;if(typeof s[q.id]==="string")saidText[q.id]=s[q.id];else delete saidText[q.id];return saidAt(q,a,saidText[q.id])});
     roundMiss=roundMiss.map(([id,a])=>[id,saidAt(byId[id],a,saidText[id])])}
   ftLoad();buildFilters();render();
@@ -3290,9 +3293,9 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
     const look=()=>{if(document.visibilityState!=="visible")return;asked=true;if(reg.waiting)offer();reg.update().catch(()=>{})};
     document.addEventListener("visibilitychange",look);addEventListener("focus",look);addEventListener("online",look)}).catch(()=>{})}
 </script>
-<script src="topics.js?v=40"></script>
+<script src="topics.js?v=41"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=37"></script>
+<script src="extras.js?v=38"></script>
 <script src="side.js?v=31"></script>
 <script src="opcf.js?v=16"></script>
 <script src="source.js?v=24"></script>
@@ -3303,7 +3306,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="calc.js?v=11"></script>
 <script src="examday.js?v=9"></script>
 <script src="eopic.js?v=1"></script>
-<script src="night.js?v=8"></script>
+<script src="night.js?v=9"></script>
 <script src="book.js?v=2"></script>
 <script src="mock/weak.js?v=2"></script>
 <script src="finalplan.js?v=4"></script>

@@ -177,16 +177,17 @@ const TOPICSHORT={"Fault Determination Rules":"Reg. 668 rules an insurer uses to
 /* task 702: a "Test me" round holds only the topic's own questions: its subject, and its words in the question or in the right answer (ownQs in
    extras.js). Where an item's filter above is too wide or too narrow for that, by "subject|label", these words count instead. The filters above
    stay as they are: the glossary, Progress and the night-before page read them too. */
-const TOPICOWN={"gen|Utmost good faith":/good faith|material fact|knowingly leaves/i,"gen|Contribution":/contribution|two home policies/i,"gen|CISRO":/CISRO/,"gen|Subrogation":/subrogat|recovers money from the at-fault/i,
+const TOPICOWN={"gen|RIBO":/\bRIBO\b|(as|under) the RIB Act|(Discipline|Complaints|Registration) Committee|broker's certificate|holds a certificate|breaking the Act is an offence|guilty of an offence|cancel the registration|isn't registered/i,   // task 704: who must register, the committees, fines and offences
+ "gen|Utmost good faith":/good faith|material fact|knowingly leaves/i,"gen|Contribution":/contribution|two home policies/i,"gen|CISRO":/CISRO/,"gen|Subrogation":/subrogat|recovers money from the at-fault/i,
  "gen|OmbudService":/ombud|complains? that/i,"gen|Level 1 = supervised":/level 1|principal broker/i,"gen|Disclose conflicts":/conflict|contingent|pays the brokerage/i,
  "gen|CE every year":/continuing education|\bCE\b/,
  "auto|3 · Liability":/third.party liability|section 3\b|\$200,000 minimum|minimum liability|\d liability limit|first for liability|liability arising/i,
  "auto|27 · Cars you rent or borrow":/(OPCF|form) ?27(?!B)\b|(friend|roommate)'s car|rents a car/i,
- // Section 7 only: "collision" alone is an ordinary word in fault, DCPD and police questions
- "auto|7 · Your car":/comprehensive|all perils|specified perils|section 7\b|loss or damage coverages?\b|loss or damage doesn't|collision or upset|collision deductible|has collision\b|\btow\b/i,
+ // Section 7 only: "collision" alone is an ordinary word in fault, DCPD and police questions. Nor a car hit by an identified driver with no insurance: that is Section 5 (task 704)
+ "auto|7 · Your car":/^(?!.*driver with no insurance).*(?:comprehensive|all perils|specified perils|section 7\b|loss or damage coverages?\b|loss or damage doesn't|collision or upset|collision deductible|has collision\b|\btow\b)/i,
  "auto|6 · DCPD":/DCPD|direct compensation|section 6\b|collision in New York/i,
  "auto|16 / 17 · Suspend / reinstate":/(OPCF|form) ?1[67]\b/i,"auto|49 · DCPD opt-out":/(OPCF|form) ?49\b|opt out of DCPD/i,
- "auto|Fault Determination Rules":/fault determination|rear.end|% at fault|(is|are|was|were) (\w+ )?at fault|percentage of fault/i,
+ "auto|Fault Determination Rules":/fault determination|rear.end|% at fault|(is|are|was|were) (\w+ )?at fault|percentage of fault|degree of fault|fault share/i,
  "auto|Rented car: who pays first":/\brent.*pays first|pays first.*\brent/i,"auto|95% injuries, 5% car":/95 ?%|injuries and car damage/i,
  "auto|Named insured dies":/named insured\b.*\bdies\b/i,"auto|$200,000 minimum":/\$200,000 minimum|minimum (third|liability|limit)/i,
  "hab|Basic · named perils":/\bbasic (form|homeowners)/i,

@@ -18,6 +18,10 @@ const _bf=buildFilters;buildFilters=function(){_bf();if(!customPool)return;const
   sel.prepend(new Option(`This topic: ${customLabel} (${customPool.length})`,"custom"));if(topic==="custom")sel.value="custom";
   if(typeof window.RSET_SUM==="function")RSET_SUM()};   // the phone's "Round settings" line was written before this option existed
 function practiseSet(qs,label,at){customPool=qs;customLabel=label;customAt=at||"";topic="custom";setMode("practice");location.hash="#practice";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}   // the first question just under the tab bar
+// task 704: that topic, kept with an unfinished round (index.html saves it) and taken back after a reload
+window.CUSTOM={get:()=>customPool?{ids:customPool.map(q=>q.id),label:customLabel,at:customAt}:null,
+  set:c=>{if(!c||!Array.isArray(c.ids))return;const by=new Map(Q.concat(MQ).map(q=>[q.id,q])),qs=c.ids.map(id=>by.get(id)).filter(Boolean);if(!qs.length)return;customPool=qs;customLabel=String(c.label||"");customAt=/^\d+\.\d+\.\d+$/.test(c.at)?c.at:"";topic="custom"}};
+if(roundOf){CUSTOM.set(roundOf);buildFilters()}
 const qText=q=>q.q+" "+q.o.join(" ");
 function matches(f){const re=f.re||f,d=f.d;return Q.filter(q=>(!d||q.d===d)&&re.test(qText(q)))}
 // task 702: a topic's own questions, for "Test me" on the map: its subject only, and its words in the question or in the right answer. A wrong answer that names the topic doesn't count
