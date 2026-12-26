@@ -6654,7 +6654,9 @@ const FEATURES = {
   // topic with few questions was filled up from its neighbours. Every topic: what the button says, then 50 drawn rounds, each question checked on its own
   "Map: a topic's Test me rounds hold only its own questions, and the button says how many (task 702)": async (p, s, bad) => {
     await go(p, "#map"); await W(400);
-    const r = await p.evaluate(() => { const out = [], none = [], n = {}, held = localStorage.length; let drawn = 0;
+    // every topic has questions since task 704: two are emptied here, so that the way on from an empty one is still tried
+    const EMPTY = ["gen IBAO (not a regulator)", "hab Basic · named perils"];
+    const r = await p.evaluate(E => { E.forEach(k => { TOPICOWN[k.replace(" ", "|")] = /(?!)/; }); const out = [], none = [], n = {}, held = localStorage.length; let drawn = 0;
       TOPICS.forEach((t, ti) => t.groups.forEach((g, gi) => g.items.forEach((it, ii) => { const name = t.d + " " + it[0], re = TOPICOWN[t.d + "|" + it[0]] || it[3].re || it[3];
         const b = document.querySelector(`#topicsMap .tchip[data-t="${ti}.${gi}.${ii}"]`); b.click(); const d = b.nextElementSibling, tb = d.querySelector('[data-act="test"]');
         if (!tb) { none.push(name); if (!/No practice question on exactly this yet\./.test(d.textContent)) out.push(name + ": no button and no word why");
@@ -6666,12 +6668,12 @@ const FEATURES = {
         for (let k = 0; k < 50; k++) for (const q of pool().slice(0, roundSize || 1e9)) { drawn++; const al = TOPICALSO[t.d + "|" + it[0]]; if (al && q.d === al[0] && al[1].test(q.q + " " + q.o[q.a])) continue; if (q.d !== t.d) out.push(`${name}: a ${q.d} question, "${q.q.slice(0, 50)}"`); else if (!re.test(q.q) && !re.test(q.o[q.a])) out.push(`${name}: named only by a wrong answer, "${q.q.slice(0, 50)}"`); }
         setMode("practice"); b.click(); })));
       const lost = [...Object.keys(TOPICOWN), ...Object.keys(TOPICALSO)].filter(k => !TOPICS.some(t => t.groups.some(g => g.items.some(i => t.d + "|" + i[0] === k))));
-      return { out: [...new Set(out)], none, n, drawn, lost }; });
+      return { out: [...new Set(out)], none, n, drawn, lost }; }, EMPTY);
     r.out.slice(0, 12).forEach(x => bad(x)); if (r.lost.length) bad("TOPICOWN names no topic: " + r.lost.join(", ")); if (r.drawn < 20000) bad(`only ${r.drawn} questions drawn`);
-    const want = ["gen IBAO (not a regulator)", "auto 19 · Old form: stated value", "auto Two policies, one accident", "auto One policy, two names", "auto Rented car: who pays first", "hab Basic · named perils"]; if (r.none.join() !== want.join()) bad("topics with no question of their own: " + r.none.join(", "));
+    if (r.none.join() !== EMPTY.join()) bad("topics with no question of their own: " + r.none.join(", "));
     // read one by one (review of task 702): these belong, and these only name the word
     const has = await p.evaluate(() => { const own = (d, l) => { let r; TOPICS.forEach((t, ti) => t.groups.forEach((g, gi) => g.items.forEach((it, ii) => { if (t.d === d && it[0] === l) r = ownQs(it, d).map(q => q.q); }))); return r; }, f = (d, l, w) => own(d, l).some(q => q.includes(w));
-      return [["Subrogation", f("gen", "Subrogation", "recovers money from the at-fault party")], ["DCPD, New York", f("auto", "6 · DCPD", "New York State with another car")], ["Facility Association", f("gen", "Facility Association", "several at-fault accidents")], ["RIBO, the largest fine", f("gen", "RIBO", "largest fine it can impose")], ["Fault rules, U-turn", f("auto", "Fault Determination Rules", "makes a U-turn")], ["27B", own("auto", "27B · Business: non-owned cars in its care").length === 2],
+      return [["Subrogation", f("gen", "Subrogation", "recovers money from the at-fault party")], ["DCPD, New York", f("auto", "6 · DCPD", "New York State with another car")], ["Facility Association", f("gen", "Facility Association", "several at-fault accidents")], ["RIBO, the largest fine", f("gen", "RIBO", "largest fine it can impose")], ["Fault rules, U-turn", f("auto", "Fault Determination Rules", "makes a U-turn")], ["27B", own("auto", "27B · Business: non-owned cars in its care").length === 5],
         ...["when must a collision be reported", "after a covered collision. Which endorsement", "chain reaction", "Three cars are moving in one lane", "pushes him into the car ahead", "six cars that collide", "none of the Fault Determination Rules", "They were 0% at fault. Under which section", "damage to their car is $8,000", "has $12,000 of damage", "didn't elect out of DCPD", "An identified driver with no insurance hits"].map(w => ["not Your car: " + w, Q.some(q => q.q.includes(w)) && !f("auto", "7 · Your car", w)])].filter(x => !x[1]).map(x => x[0]); });
     if (has.length) bad("questions in the wrong topic: " + has.join("; "));
     for (const [k, low] of [["auto 3 · Liability", 5], ["auto 7 · Your car", 20], ["auto 6 · DCPD", 10], ["auto Fault Determination Rules", 20], ["hab Water trio", 5]]) if (!(r.n[k] >= low)) bad(`${k}: ${r.n[k]} questions, fewer than ${low}`);
@@ -6688,8 +6690,8 @@ const FEATURES = {
       // every topic once as the weakest spot, then 40 random learners
       for (const t of TOPICS) for (const g of t.groups) for (const it of g.items) { const re = it[3].re || it[3]; set(q => re.test(q.q + " " + q.o.join(" ")) && (!it[3].d || it[3].d === q.d) ? 0 : null); look(); }
       for (let k = 0; k < 40; k++) { set(q => rnd() < .5 ? null : rnd() < .6 ? 2 : 0); look(); }
-      // a learner who missed only the questions that name IBAO in a wrong answer: the spot is listed, there is no round, its topic opens
-      set(q => q.d === "gen" && /IBAO|trade association/i.test(q.q + " " + q.o.join(" ")) ? 0 : 2); renderProgress();
+      // a topic with no question of its own (emptied here): the spot is listed, there is no round, its topic opens
+      TOPICOWN["gen|IBAO (not a regulator)"] = /(?!)/; set(q => q.d === "gen" && /IBAO|trade association/i.test(q.q + " " + q.o.join(" ")) ? 0 : 2); renderProgress();
       const row = [...document.querySelectorAll("#pWeak .wkrow")].find(x => /^IBAO/.test(x.textContent.trim())); return { out: [...new Set(out)], seen: seen.size, few, row: row ? [...row.querySelectorAll("button")].map(b => b.textContent) : null, sx: document.documentElement.scrollWidth - innerWidth }; });
     r.out.slice(0, 10).forEach(x => bad(x)); if (r.seen < 60 || !r.few) bad(`only ${r.seen} spots looked at, ${r.few} small ones`); if (r.sx > 0) bad(`Progress scrolls sideways by ${r.sx}px`);
     if (!r.row || r.row.join() !== "Read the topic") bad("IBAO as a weak spot: " + JSON.stringify(r.row));
@@ -6702,6 +6704,18 @@ const FEATURES = {
         const said = +/\((\d+)\)/.exec(b.textContent)[1]; if ((said < 3) !== !!t) out.push(`${x.textContent.slice(0, 40)}: ${said} questions, topic offered: ${!!t}`); b.click(); rounds++;
         const own = pool(); if (own.length !== said) out.push(`${x.textContent.slice(0, 40)}: says ${said}, holds ${own.length}`); if (new Set(own.map(q => q.d)).size !== 1) out.push(`${x.textContent.slice(0, 40)}: more than one subject`); location.hash = "#night"; if (x.getAttribute("aria-expanded") === "true") x.click(); }
       return { out, rounds, rows: rows.length }; }); n.out.slice(0, 8).forEach(x => bad("night before, " + x)); if (n.rounds < 5) bad(`only ${n.rounds} rounds from ${n.rows} night-before lines`);
+  },
+  // task 704: the topics that had no question of their own. The new questions are named by their first words; the answers are read here against the rule in the OAP 1
+  "New questions: seven topics that had none have two or three, each with a line for every wrong answer (task 704)": async (p, s, bad) => {
+    await go(p, "#practice");
+    const r = await p.evaluate(() => { const out = [], own = k => { let r; TOPICS.forEach(t => t.groups.forEach(g => g.items.forEach(it => { if (t.d + "|" + it[0] === k) r = ownQs(it, t.d); }))); return r; };
+      const T = { "gen|IBAO (not a regulator)": 3, "auto|19 · Old form: stated value": 2, "auto|27B · Business: non-owned cars in its care": 5, "auto|Two policies, one accident": 3, "auto|One policy, two names": 3, "auto|Rented car: who pays first": 2, "hab|Basic · named perils": 3 }, all = new Set();
+      for (const [k, n] of Object.entries(T)) { const l = own(k); if (l.length !== n) out.push(`${k}: ${l.length} questions, not ${n}`); l.filter(q => q.d === k.split("|")[0]).forEach(q => all.add(q)); }
+      all.forEach(q => { const w = whyNot(q), t = q.q.slice(0, 50); if (q.o.length !== 4 || new Set(q.o).size !== 4) out.push(t + ": not four different answers"); if (!w || w.items.length !== 3 || w.items.some(x => x.ois.length !== 1)) out.push(t + ": not one line per wrong answer"); if (Q.filter(x => x.id === q.id).length !== 1 || MQ.some(x => x.id === q.id)) out.push(t + ": the same question twice"); });
+      const key = w => { const l = [...all].filter(q => q.q.includes(w)); return l.length === 1 ? l[0].o[l[0].a] : l.length + " found"; }, usd = n => "$" + n.toLocaleString("en-CA");
+      const A = 5e5, B = 15e5; if (key("$400,000 is left for his two policies") !== usd(4e5 * A / (A + B))) out.push("Policy A's part: " + key("$400,000 is left for his two policies"));
+      if (key("the most that her two policies can pay together") !== usd(Math.max(1e6, 2e6))) out.push("two policies together"); if (key("awarded $300,000 and the other $400,000") !== usd(Math.min(7e5, 1e6))) out.push("two awards, one limit"); if (key("the claims are $1,500,000") !== usd(Math.min(15e5 - 1e6, 1e6))) out.push("the driver's policy after the renter's");
+      return { out, n: all.size }; }); r.out.forEach(x => bad(x)); if (r.n !== 19) bad(`${r.n} new questions, not 19`);
   },
   // review of task 702: a word search sent 15 of the night-before lines to a topic of another subject ("Cancel for non-payment" to travel). Now chosen by hand:
   // every line of both pages, in order, and the topic its "Practise this" / "Read the topic" stands for ("" = no button)
