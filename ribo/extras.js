@@ -12,16 +12,17 @@ window.openLesson=openLesson;
 document.addEventListener("click",e=>{const a=e.target.closest("[data-lesson]");if(!a)return;e.preventDefault();openLesson(+a.dataset.lesson)});
 
 /* ================= practice: a custom set from any topic item ================= */
-let customPool=null,customLabel="";
+let customPool=null,customLabel="",customAt="";   // customAt: the topic's place on the Map, for the way back
 const _pool=pool;pool=function(){return topic==="custom"&&customPool?shuffle(customPool):_pool()};
 const _bf=buildFilters;buildFilters=function(){_bf();if(!customPool)return;const sel=$("#topicSel");if(!sel)return;
   sel.prepend(new Option(`This topic: ${customLabel} (${customPool.length})`,"custom"));if(topic==="custom")sel.value="custom";
   if(typeof window.RSET_SUM==="function")RSET_SUM()};   // the phone's "Round settings" line was written before this option existed
-function practiseSet(qs,label){customPool=qs;customLabel=label;topic="custom";setMode("practice");location.hash="#practice";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}   // the first question just under the tab bar
+function practiseSet(qs,label,at){customPool=qs;customLabel=label;customAt=at||"";topic="custom";setMode("practice");location.hash="#practice";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}   // the first question just under the tab bar
 const qText=q=>q.q+" "+q.o.join(" ");
 function matches(f){const re=f.re||f,d=f.d;return Q.filter(q=>(!d||q.d===d)&&re.test(qText(q)))}
 // task 702: a topic's own questions, for "Test me" on the map: its subject only, and its words in the question or in the right answer. A wrong answer that names the topic doesn't count
-function ownQs(it,d,list=Q){const f=it[3],re=(typeof TOPICOWN!=="undefined"&&TOPICOWN[d+"|"+it[0]])||f.re||f;return list.filter(q=>q.d===d&&re.test(q.q+" "+q.o[q.a]))}
+function ownQs(it,d,list=Q){const f=it[3],k=d+"|"+it[0],re=(typeof TOPICOWN!=="undefined"&&TOPICOWN[k])||f.re||f,also=typeof TOPICALSO!=="undefined"&&TOPICALSO[k];
+  return list.filter(q=>{const t=q.q+" "+q.o[q.a];return q.d===d?re.test(t):!!also&&q.d===also[0]&&also[1].test(t)})}
 // the topic's own box on the Map: its part opens, its line is shown
 function openTopic(at){location.hash="#map";setTimeout(()=>{const b=document.querySelector(`#topicsMap .tchip[data-t="${at}"]`);if(!b)return;const f=b.closest("details");if(f)f.open=true;
   if(!b.classList.contains("on"))b.click();underNav(b);b.focus({preventScroll:true})},90)}
@@ -57,7 +58,8 @@ function renderWeak(){const v=document.getElementById("v-progress"),h=[...(v?v.q
     w.btns.forEach(([t,go])=>{const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent=t;b.onclick=go;r.querySelector(".wkb").appendChild(b)});l.appendChild(r)})}
 // one weak spot's round (Progress and Today): missed mock questions stay first, then this topic's misses, then the rest
 function practiseWeak(w){const pq=w.own.filter(q=>Q.includes(q)),mm=w.own.filter(q=>!pq.includes(q));
-  practiseSet(shuffle(mm).concat(shuffle(pq.filter(needsReview)),shuffle(pq.filter(q=>!needsReview(q)))),w.label)}
+  practiseSet(shuffle(mm).concat(shuffle(pq.filter(needsReview)),shuffle(pq.filter(q=>!needsReview(q)))),w.label,w.at)}
+window.backToMap=()=>{if(customAt)openTopic(customAt);else location.hash="#map"};   // after a round of one question (index.html)
 window.ownQs=ownQs;window.topicBtns=topicBtns;   // for the night-before page (night.js)
 window.weakSpots=weakSpots;window.practiseWeak=practiseWeak;   // for Today's last-days plan (index.html finalDays)
 if(typeof renderProgress==="function"){const _rp=renderProgress;renderProgress=function(){const r=_rp.apply(this,arguments);try{renderWeak()}catch(e){console.error(e)}return r}}
@@ -80,7 +82,7 @@ function renderTopics(box,fold){if(!box)return;   // fold: the Map's topics are 
     {const fit=window.STEPS&&STEPS.capFit?STEPS.capFit(it[2],typeof TOPICSHORT!=="undefined"?TOPICSHORT[it[0]]:""):[it[2],""],tp=d.querySelector("p");tp.textContent=fit[0];   // task 317: over 35 words, a short form; the full line under "Details"
       if(fit[1]){const m=document.createElement("details");m.className="mtap";m.innerHTML="<summary>Details</summary><p></p>";m.querySelector("p").textContent=fit[1];tp.after(m)}}
     b.after(d);
-    const tb=d.querySelector('[data-act="test"]');if(tb)tb.onclick=()=>practiseSet(qs,label);const nb=d.querySelector('[data-act="next"]');if(nb)nb.onclick=()=>{const n=box.querySelector(`.tchip[data-t="${nx[0]}"]`);n.click();n.focus({preventScroll:true})};
+    const tb=d.querySelector('[data-act="test"]');if(tb)tb.onclick=()=>practiseSet(qs,label,`${ti}.${gi}.${ii}`);const nb=d.querySelector('[data-act="next"]');if(nb)nb.onclick=()=>{const n=box.querySelector(`.tchip[data-t="${nx[0]}"]`);n.click();n.focus({preventScroll:true})};
     if(guide.on)return;d.scrollIntoView({block:"nearest",behavior:reduced?"auto":"smooth"})});
 }
 renderTopics($("#topicsMap"),true);renderTopics($("#topicsCourse"));

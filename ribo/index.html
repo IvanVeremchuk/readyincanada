@@ -2143,8 +2143,8 @@ function render(){
   if(i>=deck.length&&isShared()){const r=store.get("ribo-round-run",null),mine=!!r&&(r.i>0||(r.picks||[]).length>0);
     box.innerHTML=`<div class="qcard"><div class="eyebrow">${sharedOwn?"Question from the search":"Shared question"}</div><div class="qtext">${reveal?(sharedOwn?"That was the question you looked up.":"That was the shared question."):right?"Right.":"Not this time."}</div><p>${sharedOwn?"Your round is waiting where you left it.":"It doesn't count in your progress."}</p><div class="rowbtns"><button class="btn" type="button" id="sharedBack">${mine?"Back to my round":"Start practice"}</button></div></div>`;
     $("#sharedBack").onclick=()=>{if(!restoreRound())start()};$("#counter").textContent="";return}
-  if(i>=deck.length&&reveal){box.innerHTML=`<div class="qcard"><div class="eyebrow">Study set complete</div><div class="qtext">You read through all ${deck.length} questions with answers shown.</div><p>Turn off "Show answers right away" to test yourself and record a score.</p><div><button class="btn" type="button" id="again">Go through again</button></div></div>`;
-    $("#again").onclick=start;$("#counter").textContent="";return}
+  if(i>=deck.length&&reveal){box.innerHTML=`<div class="qcard"><div class="eyebrow">Study set complete</div><div class="qtext">You read through ${deck.length>1?`all ${deck.length} questions`:"the one question"} with answers shown.</div><p>Turn off "Show answers right away" to test yourself and record a score.</p><div><button class="btn" type="button" id="again">${topic==="custom"&&deck.length===1?"Back to the Map":"Go through again"}</button></div></div>`;
+    $("#again").onclick=topic==="custom"&&deck.length===1?()=>window.backToMap():start;$("#counter").textContent="";return}
   if(i>=deck.length){store.set("ribo-round-run",null);const pct=Math.round(right/deck.length*100);
     {const d=dayEntry();d.r=d.r||[];if(!d.r.includes(topic))d.r.push(topic);store.set("ribo-log",log)}   // rounds finished today, for Today's final-days ticks
     if(topic==="weak10"&&window.LASTREAD)LASTREAD.set("q10",1);   // task 423: the last read's Quick 10
@@ -2152,16 +2152,17 @@ function render(){
     // task 147 #4: redo what this round missed; the misses folded below; a redo round never says "exam-ready"
     const byId={};deck.forEach(q=>{byId[q.id]=q});const ms=roundMiss.map(([id,a])=>[byId[id],a]).filter(m=>m[0]),n=ms.length,isRedo=topic==="mockredo",oneArea=!!DOMAINS[topic];
     const byArea=Object.keys(DOMAINS).map(d=>[d,ms.filter(m=>m[0].d===d).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([d,k])=>`${k} ${DOMAINS[d]}`).join(", ");
-    const say=isRedo?(n?`${n} still wrong. Redo them again, or go back to mixed practice.`:"All right this time. Back to mixed practice for new questions.")
+    const say=topic==="custom"&&deck.length<5?`Only ${deck.length} question${deck.length>1?"s":""} on this topic, too few to tell if you're ready. Read the topic too.`
+      :isRedo?(n?`${n} still wrong. Redo them again, or go back to mixed practice.`:"All right this time. Back to mixed practice for new questions.")
       :(pct>=85?"Exam-ready on this topic. Keep it fresh with a mixed set.":pct>=75?"A pass, but too close. Aim for 85% in practice before exam day.":oneArea?"Below the 75% pass mark. Re-read the matching lesson and the source document, then try again.":"Below the 75% pass mark.")
       +(n&&!oneArea&&!isRedo?` Missed: ${byArea}.`:"");
-    const tn=todayNext();
+    const tn=todayNext(),one=topic==="custom"&&deck.length===1;   // task 702: a topic with one question: the way on is the Map, not the same question again
     const b1=n?`<button class="btn${tn?" ghost":""}" type="button" id="redoRound">${isRedo?`Redo again (${n})`:`Redo the ${n} I got wrong`}</button>`:"";
-    const b2=isRedo?`<button class="btn${n||tn?" ghost":""}" type="button" id="toMixed">Back to mixed practice</button>`:`<button class="btn${n||tn?" ghost":""}" type="button" id="again">Next round</button>`;
+    const b2=isRedo?`<button class="btn${n||tn?" ghost":""}" type="button" id="toMixed">Back to mixed practice</button>`:`<button class="btn${n||tn?" ghost":""}" type="button" id="${one?"toMap":"again"}">${one?"Back to the Map":"Next round"}</button>`;
     box.innerHTML=`<div class="qcard"><div class="eyebrow">${isRedo?"Redo complete":"Set complete"}</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${say}</p><div class="rowbtns">${b1}${b2}${tn?"":`<a class="btn ghost" href="#plan">Back to Today</a>`}</div>${tn}${n?`<details class="rmiss" open><summary>The ${n} you got wrong</summary><div class="rmlist"></div></details>`:""}</div>`;
     if(n){const l=box.querySelector(".rmlist");ms.forEach(([q,a])=>l.appendChild(missEl(q,a,false,saidWas(q,a,saidText[q.id],true))));
       $("#redoRound").onclick=()=>{redoDeck=ms.map(m=>m[0]);redoFrom="round";topic="mockredo";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}}
-    if($("#again"))$("#again").onclick=start;
+    if($("#again"))$("#again").onclick=start;if($("#toMap"))$("#toMap").onclick=()=>window.backToMap();
     if($("#toMixed"))$("#toMixed").onclick=()=>{topic="smart";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)};
     box.insertAdjacentHTML("beforeend",planNext());$("#counter").textContent="";drawScores();buildFilters();return}
   if(picksDeck!==deck){picks=[];picksDeck=deck}   // a new deck (a round, a redo, a test) starts with no answers

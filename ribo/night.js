@@ -94,11 +94,47 @@ function opcfCard(body){
   ol.querySelector("button").onclick=e=>window.SIDE&&SIDE.open("opcf",null,e.currentTarget);
   const n=p.nextElementSibling;if(n&&n.tagName==="P")n.textContent=n.textContent.replace(/^\*\s*/,"");   // the note's "*" pointed at the paragraph's 19* and 39*
   p.replaceWith(w,ol)}
-// the topic map's question filters (topics.js), as on the map: a line gets "Practise this" when 1 to 80 questions match it
-function practice(text){if(typeof TOPICS==="undefined"||typeof Q==="undefined")return null;let best=null;
-  TOPICS.forEach((t,ti)=>t.groups.forEach((g,gi)=>g.items.forEach((it,ii)=>{const f=it[3],re=f.re||f,d=f.d;if(!(re instanceof RegExp)||!re.test(text))return;
-    const qs=Q.filter(q=>(!d||q.d===d)&&re.test(q.q+" "+q.o.join(" ")));if(qs.length&&qs.length<=80&&(!best||qs.length<best.qs.length))best={label:it[0],qs,it,d:t.d,at:`${ti}.${gi}.${ii}`}})));
-  return best}
+/* which topic a line practises, chosen by hand (task 702: a word search sent "Cancel for non-payment" to travel). The first entry whose words are in the line counts;
+   a line with no entry has no button. [words, topics.js subject|label] */
+const LT={sc:"auto|Statutory conditions",ab:"auto|4 · Accident benefits",ua:"auto|5 · Uninsured auto",car:"auto|7 · Your car",dc:"auto|DCPD = damage × % not at fault",fr:"auto|Fault Determination Rules",
+ mb:"auto|Mandatory benefits (2026)",ob:"auto|47R · Optional benefits",p95:"auto|95% injuries, 5% car",ribo:"gen|RIBO",eo:"gen|E&O",tr:"gen|Trust account",ba:"gen|Broker vs agent vs direct writer",
+ l1:"gen|Level 1 = supervised",lr:"gen|Loss ratio",ho:"hab|Homeowners",b:"hab|B · Garage, shed, fence",hc:"hab|Co-insurance",cc:"com|Co-insurance",rc:"hab|RC vs ACV",sl:"hab|Special limits → schedule",
+ w:"hab|Water trio",ag:"com|Aggregate",st:"com|Stock",oh:"trv|OHIP 153 days",em:"trv|Emergency medical",min:"auto|$200,000 minimum"};
+const LINETOPIC=[
+ // the night-before page
+ ["Accident benefits: tell",LT.ab],["Uninsured auto (injury)",LT.ua],["Hit-and-run",LT.ua],["Statutory declaration",LT.sc],["Insurer pays (if it doesn't repair",LT.sc],["Insurer repairs instead of paying",LT.sc],
+ ["Sue for car or contents",LT.sc],["Cancel for non-payment",LT.sc],["Cancel for other reasons",LT.sc],["Days count from: registered mail",LT.sc],["After 60 days in force",LT.sc],["You cancel: short rate",LT.sc],
+ ["Broker: deposit trust money",LT.tr],["Broker: tell RIBO",LT.ribo],["$3M per claim, $6M aggregate",LT.eo],["Fines: misconduct",LT.ribo],["Uninsured auto car damage",LT.ua],["95/5: injuries",LT.p95],
+ ["Theft rental (All Perils",LT.car],["s. 20: charged with impaired",LT.fr],["Broker: for pay",LT.ribo],["Agent: licensed as an agent",LT.ba],["Direct writer: an insurer",LT.ba],["Still mandatory: medical",LT.mb],
+ ["Now optional (Parts",LT.ob],["On renewal, old benefits continue",LT.ob],["Peril = the cause of a loss","gen|Peril vs hazard"],["Broker: works for the client",LT.ba],["Coverages A to D are property",LT.ho],
+ ["Homeowner: A, C, D, E. Tenant","hab|Tenant · no building"],["Basic, broad, comprehensive =","hab|Comprehensive · all risks"],["Sewer backup",LT.w],["Co-insurance: home worth",LT.hc],
+ ["Actual cash value = replacement cost",LT.rc],["Vacancy limit (common)","hab|Vacancy (often 30 days)"],["has its own Coverages A to D","com|CGL"],["Occurrence: when it happened","com|Occurrence vs claims-made"],
+ ["Bond, three parties","com|Bonds"],["pays little outside Canada",LT.oh],["Pre-existing conditions must be stable","trv|Pre-existing and stability"],["Call the assistance company first","trv|Call assistance first"],
+ ["up to 212 days away in any 12 months",LT.oh],["Cancellation = before you leave","trv|Trip interruption"],["Insurer pays attendant care",LT.ab],["Insurer pays income replacement",LT.ab],["Insurer pays death, funeral",LT.ab],
+ ["You choose one weekly benefit",LT.ab],["Unlicensed insurer: return","gen|FSRA"],["cancellation takes effect after the Manager",LT.eo],["or fidelity cancellation or cut",LT.eo],
+ ["Complaint: time to give a written",LT.ribo],["Notice of Suspension",LT.ribo],["Resigned: ask for reinstatement",LT.ribo],
+ // the last-look page: its 50 lines
+ ["Insurer cancels for a missed payment",LT.sc],["Insurer cancels for any other reason",LT.sc],["Registered mail: the days count",LT.sc],["Policy in force over 60 days",LT.sc],["You cancel = short rate",LT.sc],
+ ["Report an accident with injury",LT.sc],["pays your not-at-fault part",LT.dc],["Book example: 25% at fault",LT.dc],["100% at fault and no Collision",LT.car],["applies only if the accident is in Ontario","auto|6 · DCPD"],
+ ["An identified uninsured driver damages your car: Section 5",LT.ua],["Hit and run by a driver",LT.ua],["Rear-end collision in the same lane",LT.fr],["Weather and road conditions",LT.fr],["Minor injury: $3,500",LT.mb],
+ ["Income replacement is now optional",LT.ab],["44R family protection","auto|44R · Family Protection"],["Trust money: deposit it",LT.tr],["$3 million per claim, $6 million aggregate",LT.eo],["Offence under the Act (court)",LT.ribo],
+ ["CEO in writing within 10 calendar days",LT.ribo],["An agent licensed under the Insurance Act",LT.ba],["Only a Level 3 can be",LT.l1],["Complaint about a broker","gen|OmbudService"],["Carry the required amount",LT.cc],
+ ["A detached garage is Coverage B",LT.b],["A special limit often applies",LT.sl],["excludes owned vehicles and professional advice","com|SPF 6 · non-owned"],["A certificate only shows coverage",LT.st],
+ ["The aggregate caps the year",LT.ag],["Insurable interest for property: at the time of loss. Loss ratio",LT.lr],
+ // its calculation cards
+ ["pays (the other car is insured, you are partly",LT.dc],["2. Collision pays",LT.dc],["and Collision together",LT.dc],["4. Fault from a rule first",LT.fr],["5. Collision or Comprehensive alone",LT.car],
+ ["the car and the things in it",LT.dc],["7. Car and trailer",LT.car],["8. An identified uninsured driver",LT.ua],["9. Uninsured driver: 95%",LT.p95],["10. Two policies, and you drive","auto|Two policies, one accident"],
+ ["12. Refund when the insurer cancels",LT.sc],["13. Income replacement benefit",LT.ab],["14. Medical, rehabilitation",LT.mb],["15. Minimum equity",LT.eo],["16. Trust position",LT.tr],["17. Loss ratio",LT.lr],
+ ["18. Co-insurance",LT.cc],["19. Co-insurance",LT.cc],["20. Actual cash value",LT.rc],["21. Actual cash value",LT.rc],["22. Replacement cost",LT.rc],["23. A deductible per occurrence","com|Per claim / per occurrence"],
+ ["24. One home claim",LT.ho],["25. Two policies on the same property","gen|Contribution"],["26. Coverage D","hab|D · Hotel after a loss"],["27. Coverage B",LT.b],["28. Condo: loss assessment","hab|Condo unit owner"],
+ ["per-occurrence limit and aggregate",LT.ag],["30. Umbrella above","com|Umbrella"],["31. Business interruption","com|Business interruption"],["32. Travel: take off",LT.em],
+ // its table of other sums
+ ["Stereo or electronics",LT.car],["Rental car (temporary substitute)",LT.car],["Hurt by an uninsured driver outside Ontario",LT.ua],["Missed instalments",LT.sc],["Not at fault,",LT.dc],["A merchant's stock is destroyed",LT.st],
+ ["Special limit on jewellery",LT.sl],["Baggage with a per-item limit","trv|Baggage"],["Days outside Ontario",LT.oh],["Least insurance to avoid a co-insurance penalty",LT.cc],["A special limit that applies only to theft",LT.sl],
+ ["Which items are Coverage B",LT.b],["A specific limit for each building","com|Blanket"],["Crash where the local minimum liability limit",LT.min],["A multi-trip plan with a limit","trv|Top-up"],["Months compared with a limit in weeks",LT.ab]];
+function practice(text){if(typeof TOPICS==="undefined"||typeof Q==="undefined")return null;const e=LINETOPIC.find(x=>text.includes(x[0]));if(!e)return null;
+  for(const [ti,t] of TOPICS.entries())for(const [gi,g] of t.groups.entries())for(const [ii,it] of g.items.entries())if(t.d+"|"+it[0]===e[1])return {label:it[0],it,d:t.d,at:`${ti}.${gi}.${ii}`};
+  return null}
 function figure(text){if(typeof FIGRULES==="undefined"||typeof cloneFig!=="function")return null;
   for(const r of FIGRULES){const m=r[0],re=m instanceof RegExp?m:m.re;if(!re||re.source===".")continue;if([].concat(re).every(x=>x.test(text))&&!(m.not&&m.not.test(text))){const f=cloneFig(r[1]);if(f)return [r[1],f]}}return null}
 function more(row){
@@ -112,8 +148,8 @@ function more(row){
   cites.slice(0,3).forEach(a=>{const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent="See "+a.textContent;b.onclick=()=>a.click();btns.appendChild(b)});
   if(rcp&&window.CALC&&CALC.openFor){const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent="Open the calculator";b.onclick=()=>CALC.openFor(row);btns.appendChild(b)}
   const pr=practice(text);
-  if(pr&&window.practiseWeak){const own=ownQs(pr.it,pr.d);   // task 702: the topic is found as before, its round holds only its own questions
-    topicBtns(own,pr.at,()=>practiseWeak({own,label:pr.label})).forEach(([t,go])=>{const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent=t;b.onclick=go;btns.appendChild(b)})}
+  if(pr&&window.practiseWeak){box.dataset.topic=pr.d+"|"+pr.label;const own=ownQs(pr.it,pr.d);   // task 702: only the topic's own questions
+    topicBtns(own,pr.at,()=>practiseWeak({own,label:pr.label,at:pr.at})).forEach(([t,go])=>{const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent=t;b.onclick=go;btns.appendChild(b)})}
   const fg=figure(text);
   if(!n&&!fg&&!btns.children.length){const p=document.createElement("p");p.className="nnone";p.textContent="Nothing more on this line: the section and the words above are all the course has.";box.appendChild(p)}
   if(fg){const w=document.createElement("div");w.className="qfig";const h=document.createElement("h4");h.className="figt";h.textContent=fg[0];w.append(h,fg[1]);box.appendChild(w)}

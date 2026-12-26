@@ -6663,12 +6663,17 @@ const FEATURES = {
         if (said !== own) out.push(`${name}: the button says ${said}, the topic has ${own}`);
         if (deck.length !== Math.min(roundSize || 1e9, said)) out.push(`${name}: a round of ${deck.length} from ${said}`);
         const sum = document.getElementById("rsetSum"); if (sum && said <= roundSize && /\d+ questions/.test(sum.textContent)) out.push(`${name}: the settings line gives another number: ${sum.textContent}`);
-        for (let k = 0; k < 50; k++) for (const q of pool().slice(0, roundSize || 1e9)) { drawn++; if (q.d !== t.d) out.push(`${name}: a ${q.d} question, "${q.q.slice(0, 50)}"`); else if (!re.test(q.q) && !re.test(q.o[q.a])) out.push(`${name}: named only by a wrong answer, "${q.q.slice(0, 50)}"`); }
+        for (let k = 0; k < 50; k++) for (const q of pool().slice(0, roundSize || 1e9)) { drawn++; const al = TOPICALSO[t.d + "|" + it[0]]; if (al && q.d === al[0] && al[1].test(q.q + " " + q.o[q.a])) continue; if (q.d !== t.d) out.push(`${name}: a ${q.d} question, "${q.q.slice(0, 50)}"`); else if (!re.test(q.q) && !re.test(q.o[q.a])) out.push(`${name}: named only by a wrong answer, "${q.q.slice(0, 50)}"`); }
         setMode("practice"); b.click(); })));
-      const lost = Object.keys(TOPICOWN).filter(k => !TOPICS.some(t => t.groups.some(g => g.items.some(i => t.d + "|" + i[0] === k))));
+      const lost = [...Object.keys(TOPICOWN), ...Object.keys(TOPICALSO)].filter(k => !TOPICS.some(t => t.groups.some(g => g.items.some(i => t.d + "|" + i[0] === k))));
       return { out: [...new Set(out)], none, n, drawn, lost }; });
     r.out.slice(0, 12).forEach(x => bad(x)); if (r.lost.length) bad("TOPICOWN names no topic: " + r.lost.join(", ")); if (r.drawn < 20000) bad(`only ${r.drawn} questions drawn`);
-    const want = ["gen IBAO (not a regulator)", "auto 19 · Old form: stated value", "auto 27B · Business: non-owned cars in its care", "auto Two policies, one accident", "auto One policy, two names"]; if (r.none.join() !== want.join()) bad("topics with no question of their own: " + r.none.join(", "));
+    const want = ["gen IBAO (not a regulator)", "auto 19 · Old form: stated value", "auto Two policies, one accident", "auto One policy, two names", "auto Rented car: who pays first", "hab Basic · named perils"]; if (r.none.join() !== want.join()) bad("topics with no question of their own: " + r.none.join(", "));
+    // read one by one (review of task 702): these belong, and these only name the word
+    const has = await p.evaluate(() => { const own = (d, l) => { let r; TOPICS.forEach((t, ti) => t.groups.forEach((g, gi) => g.items.forEach((it, ii) => { if (t.d === d && it[0] === l) r = ownQs(it, d).map(q => q.q); }))); return r; }, f = (d, l, w) => own(d, l).some(q => q.includes(w));
+      return [["Subrogation", f("gen", "Subrogation", "recovers money from the at-fault party")], ["DCPD, New York", f("auto", "6 · DCPD", "New York State with another car")], ["Facility Association", f("gen", "Facility Association", "several at-fault accidents")], ["27B", own("auto", "27B · Business: non-owned cars in its care").length === 2],
+        ...["when must a collision be reported", "after a covered collision. Which endorsement", "chain reaction", "Three cars are moving in one lane", "pushes him into the car ahead", "six cars that collide", "none of the Fault Determination Rules", "They were 0% at fault. Under which section", "damage to their car is $8,000", "has $12,000 of damage", "didn't elect out of DCPD"].map(w => ["not Your car: " + w, Q.some(q => q.q.includes(w)) && !f("auto", "7 · Your car", w)])].filter(x => !x[1]).map(x => x[0]); });
+    if (has.length) bad("questions in the wrong topic: " + has.join("; "));
     for (const [k, low] of [["auto 3 · Liability", 5], ["auto 7 · Your car", 20], ["auto 6 · DCPD", 10], ["auto Fault Determination Rules", 20], ["hab Water trio", 5]]) if (!(r.n[k] >= low)) bad(`${k}: ${r.n[k]} questions, fewer than ${low}`);
   },
   // "Practise this" on Progress, Today and the night-before page: which spots are listed is worked out as before, the round holds only the topic's own questions
@@ -6678,7 +6683,7 @@ const FEATURES = {
       const D = Object.fromEntries(TOPICS.map(t => [t.name, t.d])), P = new Set(Q.map(q => q.id)), set = f => { Object.keys(stats).forEach(k => delete stats[k]); for (const q of allQs()) if (P.has(q.id) || q.o.length) { const c = f(q); if (c !== null) stats[q.id] = { s: 2, c, t: Date.now() }; } };
       let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
       const look = () => weakSpots().forEach(w => { const [d, re] = by[D[w.area] + w.label], n = w.own.length; seen.add(D[w.area] + " " + w.label); if (n < 3) few++;
-        w.own.forEach(q => { if (q.d !== d || !(re.test(q.q) || re.test(q.o[q.a]))) out.push(`${w.label}: "${q.q.slice(0, 50)}" (${q.d})`); });
+        w.own.forEach(q => { const al = TOPICALSO[d + "|" + w.label]; if (al && q.d === al[0] && al[1].test(q.q + " " + q.o[q.a])) return; if (q.d !== d || !(re.test(q.q) || re.test(q.o[q.a]))) out.push(`${w.label}: "${q.q.slice(0, 50)}" (${q.d})`); });
         const b = w.btns.map(x => x[0]).join(" | "), want = [n ? `Practise this (${n})` : "", n < 3 ? "Read the topic" : ""].filter(Boolean).join(" | "); if (b !== want) out.push(`${w.label}: buttons "${b}", not "${want}"`); });
       // every topic once as the weakest spot, then 40 random learners
       for (const t of TOPICS) for (const g of t.groups) for (const it of g.items) { const re = it[3].re || it[3]; set(q => re.test(q.q + " " + q.o.join(" ")) && (!it[3].d || it[3].d === q.d) ? 0 : null); look(); }
@@ -6697,6 +6702,73 @@ const FEATURES = {
         const said = +/\((\d+)\)/.exec(b.textContent)[1]; if ((said < 3) !== !!t) out.push(`${x.textContent.slice(0, 40)}: ${said} questions, topic offered: ${!!t}`); b.click(); rounds++;
         const own = pool(); if (own.length !== said) out.push(`${x.textContent.slice(0, 40)}: says ${said}, holds ${own.length}`); if (new Set(own.map(q => q.d)).size !== 1) out.push(`${x.textContent.slice(0, 40)}: more than one subject`); location.hash = "#night"; if (x.getAttribute("aria-expanded") === "true") x.click(); }
       return { out, rounds, rows: rows.length }; }); n.out.slice(0, 8).forEach(x => bad("night before, " + x)); if (n.rounds < 5) bad(`only ${n.rounds} rounds from ${n.rows} night-before lines`);
+  },
+  // review of task 702: a word search sent 15 of the night-before lines to a topic of another subject ("Cancel for non-payment" to travel). Now chosen by hand:
+  // every line of both pages, in order, and the topic its "Practise this" / "Read the topic" stands for ("" = no button)
+  "Night before and last look: each line practises the topic chosen for it, line by line (task 702)": async (p, s, bad) => {
+    const want = { night: [
+      ["Report an accident", ""], ["Accident benefits: tell insure", "auto|4 · Accident benefits"], ["Uninsured auto", "auto|5 · Uninsured auto"], ["Hit-and-run", "auto|5 · Uninsured auto"],
+      ["Statutory declaration", "auto|Statutory conditions"], ["Insurer pays", "auto|Statutory conditions"], ["Insurer repairs instead of pay", "auto|Statutory conditions"],
+      ["Sue for car or contents / for", "auto|Statutory conditions"], ["Newly acquired car: tell insur", ""], ["Cancel for non-payment: regist", "auto|Statutory conditions"], ["Cancel for other reasons", "auto|Statutory conditions"],
+      ["Days count from: registered ma", "auto|Statutory conditions"], ["After 60 days in force, insure", "auto|Statutory conditions"], ["You cancel: short rate", "auto|Statutory conditions"],
+      ["Broker: deposit trust money3 b", "gen|Trust account"], ["Broker: tell RIBO's", "gen|RIBO"], ["E&O", "gen|E&O"], ["Fines: misconduct $25,000 pers", "gen|RIBO"], ["Uninsured auto car damage: $30", "auto|5 · Uninsured auto"],
+      ["95/5: injuries get priority on", "auto|95% injuries, 5% car"], ["Theft rental", "auto|7 · Your car"], ["s. 17: parked car hit = 0%. Bu", ""], ["s. 19: backing up, U-turn, or", ""],
+      ["s. 20: charged with impaired,", "auto|Fault Determination Rules"], ["Also: two cars, two rules givi", ""], ["Broker: for pay, deals with th", "gen|RIBO"],
+      ["Agent: licensed as an agent un", "gen|Broker vs agent vs direct writer"], ["Direct writer: an insurer sell", "gen|Broker vs agent vs direct writer"], ["Still mandatory: medical, reha", "auto|Mandatory benefits (2026)"],
+      ["Now optional", "auto|47R · Optional benefits"], ["On renewal, old benefits conti", "auto|47R · Optional benefits"], ["Insurance pools many premiums", ""], ["Six principles: indemnity", ""],
+      ["Peril = the cause of a loss", "gen|Peril vs hazard"], ["Broker: works for the client,", "gen|Broker vs agent vs direct writer"], ["Deductible: the part of each c", ""], ["Also pictured in the course: n", ""],
+      ["Needs analysis before recommen", ""], ["Coverages A to D are property,", "hab|Homeowners"], ["Homeowner: A, C, D, E. Tenant:", "hab|Tenant · no building"], ["Basic, broad, comprehensive =", "hab|Comprehensive · all risks"],
+      ["Sewer backup, overland water a", "hab|Water trio"], ["Co-insurance: home worth $400,", "hab|Co-insurance"], ["Actual cash value = replacemen", "hab|RC vs ACV"], ["Insure what it costs to rebuil", ""], ["Liability", ""],
+      ["Vacancy limit", "hab|Vacancy (often 30 days)"], ["Package = property, business i", ""], ["CGL", "com|CGL"], ["Occurrence: when it happened.", "com|Occurrence vs claims-made"], ["Bond, three parties: principal", "com|Bonds"],
+      ["OHIP", "trv|OHIP 153 days"], ["Pre-existing conditions must b", "trv|Pre-existing and stability"], ["Call the assistance company fi", "trv|Call assistance first"], ["Cancellation = before you leav", "trv|Trip interruption"],
+      ["Insurer pays attendant care, a", "auto|4 · Accident benefits"], ["Insurer pays income replacemen", "auto|4 · Accident benefits"], ["Insurer pays death, funeral, l", "auto|4 · Accident benefits"],
+      ["You choose one weekly benefit", "auto|4 · Accident benefits"], ["Wrong class, premium too low:", ""], ["Broker: policy or certificate", ""], ["Unlicensed insurer: return to", "gen|FSRA"],
+      ["Audited statement when the Man", ""], ["Year-end position report90 day", ""], ["E&O", "gen|E&O"], ["E&O", "gen|E&O"], ["Notice of a proposal to refuse", ""], ["Complaint: time to give a writ", "gen|RIBO"],
+      ["Notice of Suspension: time to", "gen|RIBO"], ["Inactive", ""], ["Resigned: ask for reinstatemen", "gen|RIBO"]], last: [
+      ["Insurer cancels for a missed p", "auto|Statutory conditions"], ["Insurer cancels for any other", "auto|Statutory conditions"], ["Registered mail: the days coun", "auto|Statutory conditions"],
+      ["Policy in force over 60 days:", "auto|Statutory conditions"], ["You cancel = short rate. The i", "auto|Statutory conditions"], ["Report an accident with injury", "auto|Statutory conditions"],
+      ["Statutory declaration", "auto|Statutory conditions"], ["DC-PD pays your not-at-fault p", "auto|DCPD = damage × % not at fault"], ["Book example: 25% at fault, $5", "auto|DCPD = damage × % not at fault"],
+      ["100% at fault and no Collision", "auto|7 · Your car"], ["DC-PD applies only if the acci", "auto|6 · DCPD"], ["Fire or lightning: no deductib", ""], ["An identified uninsured driver", "auto|5 · Uninsured auto"],
+      ["Hit and run by a driver never", "auto|5 · Uninsured auto"], ["Hit-and-run injury: police wit", "auto|5 · Uninsured auto"], ["Stolen car: rental from 72 hou", ""],
+      ["Rear-end collision in the same", "auto|Fault Determination Rules"], ["A parked car that is hit: 0%.", ""], ["Backing up, a U-turn, or openi", ""], ["Turning left into the path of", ""], ["Two cars, and two rules apply,", ""],
+      ["Weather and road conditions do", "auto|Fault Determination Rules"], ["Minor injury: $3,500 plus HST,", "auto|Mandatory benefits (2026)"], ["Income replacement is now opti", "auto|4 · Accident benefits"],
+      ["Accident benefits: tell the in", "auto|4 · Accident benefits"], ["44R family protection = injury", "auto|44R · Family Protection"], ["20 = a rental while your own c", ""], ["43 = no depreciation", ""],
+      ["Trust money: deposit it as soo", "gen|Trust account"], ["E&O", "gen|E&O"], ["Equity: the greater of the hig", ""], ["Misconduct fine", ""], ["Offence under the Act", "gen|RIBO"], ["Tell RIBO's", "gen|RIBO"],
+      ["An agent licensed under the In", "gen|Broker vs agent vs direct writer"], ["Only a Level 3 can be Principa", "gen|Level 1 = supervised"], ["Complaint about a broker: RIBO", "gen|OmbudService"],
+      ["Co-insurance: home worth $400,", "hab|Co-insurance"], ["Carry the required amount and", "com|Co-insurance"], ["Actual cash value = replacemen", "hab|RC vs ACV"], ["Insure the cost to rebuild, no", ""],
+      ["A detached garage is Coverage", "hab|B · Garage, shed, fence"], ["Liability", ""], ["Sewer backup and overland wate", "hab|Water trio"], ["A special limit often applies", "hab|Special limits → schedule"],
+      ["A CGL", "com|SPF 6 · non-owned"], ["A certificate only shows cover", "com|Stock"], ["The aggregate caps the year: $", "com|Aggregate"], ["OHIP", "trv|OHIP 153 days"], ["Insurable interest for propert", "gen|Loss ratio"],
+      ["1. DC-PD pays", "auto|DCPD = damage × % not at fault"], ["2. Collision pays", "auto|DCPD = damage × % not at fault"], ["3. DC-PD and Collision togethe", "auto|DCPD = damage × % not at fault"],
+      ["4. Fault from a rule first, th", "auto|Fault Determination Rules"], ["5. Collision or Comprehensive", "auto|7 · Your car"], ["6. DC-PD: the car and the thin", "auto|DCPD = damage × % not at fault"],
+      ["7. Car and trailer: two deduct", "auto|7 · Your car"], ["8. An identified uninsured dri", "auto|5 · Uninsured auto"], ["9. Uninsured driver: 95% for i", "auto|95% injuries, 5% car"],
+      ["10. Two policies, and you driv", "auto|Two policies, one accident"], ["11. A judgment bigger than the", ""], ["12. Refund when the insurer ca", "auto|Statutory conditions"],
+      ["13. Income replacement benefit", "auto|4 · Accident benefits"], ["14. Medical, rehabilitation an", "auto|Mandatory benefits (2026)"], ["15. Minimum equity of a broker", "gen|E&O"],
+      ["16. Trust position of a broker", "gen|Trust account"], ["17. Loss ratio Use when: the q", "gen|Loss ratio"], ["18. Co-insurance Use when: the", "com|Co-insurance"], ["19. Co-insurance, then the ded", "com|Co-insurance"],
+      ["20. Actual cash value, depreci", "hab|RC vs ACV"], ["21. Actual cash value, from ag", "hab|RC vs ACV"], ["22. Replacement cost Use when:", "hab|RC vs ACV"], ["23. A deductible per occurrenc", "com|Per claim / per occurrence"],
+      ["24. One home claim that touche", "hab|Homeowners"], ["25. Two policies on the same p", "gen|Contribution"], ["26. Coverage D: extra living c", "hab|D · Hotel after a loss"],
+      ["27. Coverage B as a % of Cover", "hab|B · Garage, shed, fence"], ["28. Condo: loss assessment Use", "hab|Condo unit owner"], ["29. CGL", "com|Aggregate"], ["30. Umbrella above the primary", "com|Umbrella"],
+      ["31. Business interruption Use", "com|Business interruption"], ["32. Travel: take off what some", "trv|Emergency medical"], ["Stereo or electronics that are", "auto|7 · Your car"], ["Rental car", "auto|7 · Your car"],
+      ["Car fire, plus a fire departme", ""], ["One policy with two cars; you", ""], ["Two named insureds on one poli", ""], ["Hurt by an uninsured driver ou", "auto|5 · Uninsured auto"],
+      ["Missed instalments, notice of", "auto|Statutory conditions"], ["Not at fault, DC-PD with a ded", "auto|DCPD = damage × % not at fault"], ["A merchant's stock is destroye", "com|Stock"], ["Agreed", ""],
+      ["Special limit on jewellery or", "hab|Special limits → schedule"], ["Baggage with a per-item limitA", "trv|Baggage"], ["Days outside OntarioAdd the da", "trv|OHIP 153 days"],
+      ["Least insurance to avoid a co-", "com|Co-insurance"], ["A special limit that applies o", "hab|Special limits → schedule"], ["One loss, one deductible, noth", ""],
+      ["Which items are Coverage BAdd", "hab|B · Garage, shed, fence"], ["A specific limit for each buil", "com|Blanket"], ["Crash where the local minimum", "auto|$200,000 minimum"], ["A multi-trip plan with a limit", "trv|Top-up"],
+      ["A deadline counted in daysstar", ""], ["A return due after the end of", ""], ["Months compared with a limit i", "auto|4 · Accident benefits"]] };
+    for (const h of ["night", "last"]) { await go(p, "#" + h); await W(600);
+      const got = await p.evaluate(h => [...document.querySelectorAll(`#v-${h} .nrow`)].map(x => { const c = x.matches("section.rcp"), k = (c ? [...x.querySelectorAll("h3,.ruse")].map(y => y.textContent).join(" ") : x.textContent).replace(/\s+/g, " ").trim();
+        if (x.getAttribute("aria-expanded") !== "true") x.click(); const m = document.querySelector(`#v-${h} .nmore`), t = m && m.dataset.topic || "", b = m ? [...m.querySelectorAll("button")].map(b => b.textContent).filter(b => /^(Practise this|Read the topic)/.test(b)).join("|") : ""; if (x.getAttribute("aria-expanded") === "true") x.click();
+        let n = -1; TOPICS.forEach(tp => tp.groups.forEach(g => g.items.forEach(it => { if (tp.d + "|" + it[0] === t) n = ownQs(it, tp.d).length; }))); return { k, t, b, need: t ? [n ? `Practise this (${n})` : "", n < 3 ? "Read the topic" : ""].filter(Boolean).join("|") : "" }; }), h);
+      if (got.length !== want[h].length) bad(`${h}: ${got.length} lines, the table has ${want[h].length}: choose a topic for the new ones`);
+      want[h].forEach(([k, t], n) => { const g = got[n]; if (!g) return; if (!g.k.startsWith(k)) bad(`${h} ${n + 1}: "${g.k.slice(0, 40)}", the table has "${k}"`); else if (g.t !== t) bad(`${h} ${n + 1} "${k}": ${g.t || "no topic"}, not ${t || "none"}`); else if (g.b !== g.need) bad(`${h} ${n + 1} "${k}": buttons "${g.b}", not "${g.need}"`); }); }
+  },
+  "Practice: after a topic's only question the way on is the Map, not the same question again (task 702)": async (p, s, bad) => {
+    const open = async lab => { await go(p, "#map"); await W(300); return p.evaluate(lab => { const b = [...document.querySelectorAll("#topicsMap .tchip")].find(b => b.textContent.startsWith(lab)); if (!b.classList.contains("on")) b.click(); b.nextElementSibling.querySelector('[data-act="test"]').click(); return deck.length; }, lab); };
+    const play = right => p.evaluate(right => { for (let k = deck.length; k > 0; k--) { const q = deck[i]; [...document.querySelectorAll("#quiz .opts .opt")].find(b => (+b.dataset.oi === q.a) === right).click(); document.getElementById("next").click(); } return { b: [...document.querySelectorAll("#quiz .rowbtns .btn")].map(x => x.textContent), t: document.querySelector("#quiz .qcard").innerText }; }, right);
+    for (const right of [true, false]) { const n = await open("Contribution"); await W(300); const e = await play(right); if (n !== 1) bad(`Contribution has ${n} questions: take another topic with one`);
+      if (e.b.includes("Next round") || !e.b.includes("Back to the Map") || e.b.includes("Redo the 1 I got wrong") === right) bad(`${right ? "right" : "wrong"} answer: ${e.b.join(" | ")}`); if (/exam-ready/i.test(e.t)) bad("one right answer is called exam-ready"); }
+    await tap(p, s, "#toMap"); await W(700); const o = await p.evaluate(() => { const d = document.querySelector("#topicsMap .tdet"); return [location.hash, d && d.textContent.startsWith("Contribution")]; }); if (o.join() !== "#map,true") bad("Back to the Map opened " + JSON.stringify(o));
+    await open("Stock vs mutual"); await W(300); if (!/Only 1 question/.test((await play(true)).t)) bad("nothing says that it was the only question");
+    await open("Trust account"); await W(300); const m = await play(true); if (!m.b.includes("Next round") || m.b.includes("Back to the Map")) bad("a round of five: " + m.b.join(" | "));
   },
   "Broker facts: CISRO's Principles of Conduct, grounds are filed, renew by August 31, benefit disputes at the Tribunal (task 684)": async (p, s, bad) => {
     await go(p, "#course"); const r = await p.evaluate(() => { const out = [], H = document.documentElement.innerHTML, B = JSON.stringify([Q, TOPICS.map(d => d.groups.map(g => g.items.map(x => x.slice(0, 3))))]);
