@@ -2850,7 +2850,7 @@ const FIGRULES=[
  [{d:["hab"],re:/\bactual cash value\b|\bACV\b|\bdepreciat|\breplacement cost\b/i},"Replacement cost vs actual cash value","Home › How losses are paid","home"],
  [{d:["hab"],re:/\btenants?\b|\bcondo\b|\blandlord\b|\brented dwelling\b|\bunit owner\b/i},"Which policy covers what","Home › Policy types","home"],
  [{d:["auto"],re:/\bOPCF\b/i,not:/\bwithout OPCF\b/i},"Endorsements in four groups","Auto › OAP 1 › endorsements (OPCF)","oap1"],
- [{d:["auto"],re:/\bDCPD\b|\bDirect Compensation\b/i},"DCPD: who pays for your car","Auto › OAP 1 Section 6 › Fault Determination Rules","fdr"],
+ [{d:["auto"],re:/\bDCPD\b|\bDirect Compensation\b/i,not:/\bUninsured Automobile Coverage\b/i},"DCPD: who pays for your car","Auto › OAP 1 Section 6 › Fault Determination Rules","fdr"],
  [{d:["auto"],law:["fdr"],re:[/\bfault\b/i,/\brear-?end|\bfrom behind\b|\bfrom the rear\b|\brear bumper\b|\bchang(e|es|ing) lanes?\b|\bleft turn\b|\bturns? left\b|\bparked\b/i],not:/\bchain\b|\bone after another\b|\bpushes\b|\bordinary rules\b|\bcharged?\b|\bsnow|\billegally parked\b|\btwo (Fault Determination )?rules\b|\binto a (private )?driveway\b|\bno insurance\b|\bthen C\b|\bneither changes\b|\bto pass\b|\bovertak|\bhit-and-run\b/i},"Fault Determination Rules at a glance","Auto › Fault Determination Rules › DCPD","fdr"],
  [{d:["auto"],re:/\b(5|15|90|7) days\b|\$200,000|\$65,000|\$1,000,000|\bproof of loss\b/i},"Deadlines and numbers","Auto › OAP 1 and SABS › key numbers","oap1"],
  [{d:["trv"],re:/(?<!\bno )\bOHIP\b|\b212 days\b|\bsnowbird\b/i},"OHIP limit outside Ontario","Travel › OHIP limits","travel"],
