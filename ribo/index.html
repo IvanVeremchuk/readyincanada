@@ -886,7 +886,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <div class="reg r3"><b>CCIR</b><span>National council of regulators. <b>Fair Treatment of Customers</b>.</span></div>
       <div class="reg r3"><b>CISRO</b><span>National agent and broker regulators. <b>Principles of Conduct</b> for agents and brokers.</span></div>
       <div class="reg r4"><b>IBAO</b><span>Brokers' <b>trade association</b> (courses, exams). Not a regulator.</span></div>
-      <div class="reg r4"><b>GIO</b><span>General Insurance OmbudService: helps when a client still disagrees with an <b>insurer</b> after the insurer's own complaint process. Not a regulator.</span></div>
+      <div class="reg r4"><b>GIO</b><span>General Insurance OmbudService: helps when a client still disagrees with an <b>insurer</b> after the insurer's own complaint process. Car accident benefits: the Licence Appeal Tribunal instead. Not a regulator.</span></div>
 </div>
 <p class="cap acrohelp"><b>Telling the six apart:</b> two <b>Ontario regulators</b>: RIBO (the B is for <b>B</b>rokers) and FSRA (everyone else: insurers, agents, auto rates). Two <b>Canada-wide councils</b>, both start with C: CCIR (Council of Insurance <b>R</b>egulators: fair treatment of customers) and CISRO (Insurance <b>S</b>ervices: the people who sell, Principles of Conduct). Two that <b>regulate nobody</b>: IBAO (the A is for <b>A</b>ssociation, the brokers' trade group) and GIO (the O is for <b>O</b>mbudService: complaints about an insurer).</p>
 <h4 class="figt">Your Level 1 licence</h4>
@@ -1436,7 +1436,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
  <li><b>Client calls</b>collect the facts</li>
  <li><b>First notice of loss</b>report to the insurer quickly</li>
  <li><b>Adjuster decides</b>the person who checks the claim for the insurer; you never promise coverage</li>
- <li><b>Settlement</b>or dispute → insurer process → OmbudService</li>
+ <li><b>Settlement, or a dispute</b>first the insurer's complaint officer<br>→ still not solved: the OmbudService (GIO), free<br>Car accident benefits: the Licence Appeal Tribunal instead (Insurance Act, s. 280)</li>
 </ol>
 <p class="cap">Answer pattern for "what should the broker do?": <b>disclose, document, report to the insurer, ask</b>. Not: guess, promise, hide.</p>
 <div class="traps"><h4>Exam traps</h4><ul><li>The <b>adjuster</b>, not the broker, decides coverage.</li><li>Client declines a coverage? <b>Document</b> it, ideally in writing.</li></ul></div><div class="rowbtns"><button class="btn" type="button" data-practice="all">Practice questions: mixed topics</button></div><h4 class="figt details-h">The details</h4>
@@ -1872,7 +1872,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <div class="reg r3"><b>CCIR</b><span>National council of regulators. <b>Fair Treatment of Customers</b>.</span></div>
       <div class="reg r3"><b>CISRO</b><span>National agent and broker regulators. <b>Principles of Conduct</b> for agents and brokers.</span></div>
       <div class="reg r4"><b>IBAO</b><span>Brokers' <b>trade association</b> (courses, exams). Not a regulator.</span></div>
-      <div class="reg r4"><b>GIO</b><span>General Insurance OmbudService: helps when a client still disagrees with an <b>insurer</b> after the insurer's own complaint process. Not a regulator.</span></div>
+      <div class="reg r4"><b>GIO</b><span>General Insurance OmbudService: helps when a client still disagrees with an <b>insurer</b> after the insurer's own complaint process. Car accident benefits: the Licence Appeal Tribunal instead. Not a regulator.</span></div>
     </div>
     </details>
   </section>
@@ -2671,8 +2671,8 @@ const listen=store.get("ribo-listen",{});   // file -> {p: seconds, d: done}
 const audio=$("#audio");let curTrack=null,lastTick=0;
 function fmtMin(s){s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 /* recordings older than the site's fixes (task 322): which rules changed since, by track number; null = older words, same facts */
-const OLDCH=["Trust money: paid out only on the terms received under; money that is the brokerage's own may move to its general account (Reg. 991 s. 16 (4) paras. 4, 5)", "A conflict of interest is disclosed in writing (Reg. 991 s. 14 para. 7.1)", "You cancel mid-term: short-rate, the refund less the insurer's handling costs (OAP 1 1.7.1)", "OPCF 28A excludes the named driver, except the accident benefits the law requires", "Collision when DC-PD also applies: your deductible is the Certificate amount × the % you were at fault (OAP 1 7.3)", "Car damage claim: a statutory declaration within 90 days after the loss (OAP 1, Statutory Condition 6 (1) (c))", "DC-PD: only for an accident in Ontario, with another insured car involved (OAP 1 6.1)"];
-const OLDTR={"1": null, "2": [1, 2], "3": [5], "8": [7], "9": null, "10": [1, 2], "11": [6], "15": [], "16": [3], "20": [4], "21": [6, 7], "22": null, "23": [4, 6], "25": null, "26": [1, 2], "27": [], "28": [], "29": [], "30": null, "32": [7]};
+const OLDCH=["Trust money: paid out only on the terms received under; money that is the brokerage's own may move to its general account (Reg. 991 s. 16 (4) paras. 4, 5)", "A conflict of interest is disclosed in writing (Reg. 991 s. 14 para. 7.1)", "You cancel mid-term: short-rate, the refund less the insurer's handling costs (OAP 1 1.7.1)", "OPCF 28A excludes the named driver, except the accident benefits the law requires", "Collision when DC-PD also applies: your deductible is the Certificate amount × the % you were at fault (OAP 1 7.3)", "Car damage claim: a statutory declaration within 90 days after the loss (OAP 1, Statutory Condition 6 (1) (c))", "DC-PD: only for an accident in Ontario, with another insured car involved (OAP 1 6.1)", "CISRO's document is called Principles of Conduct; RIBO's exam outline still says Code of Conduct (Lesson 2)", "An insurer files its grounds to refuse or end auto insurance with FSRA; they are not \"approved\" rules (Insurance Act s. 238)"];
+const OLDTR={"1": null, "2": [1, 2, 8, 9], "3": [5, 9], "8": [7], "9": [8], "10": [1, 2, 9], "11": [6, 9], "15": [], "16": [3, 9], "20": [4], "21": [6, 7], "22": [8], "23": [4, 6], "25": null, "26": [1, 2, 8], "27": [], "28": [], "29": [], "30": null, "32": [7]};
 const oldOf=t=>{const n=+t.f.slice(0,2);return Object.prototype.hasOwnProperty.call(OLDTR,n)?OLDTR[n]:undefined};
 const oldNote=o=>o===undefined?"":o===null?"Older wording: the site's text wins":o.length?`Older recording: rule${o.length>1?"s":""} ${o.join(", ")} changed (list above)`:"Older recording: some rules changed; the site's text wins";
 (()=>{const ol=$("#lold ol");if(ol)OLDCH.forEach((t,i)=>{const ks=Object.keys(OLDTR).filter(k=>(OLDTR[k]||[]).includes(i+1)).map(Number),li=document.createElement("li"),sm=document.createElement("small");
@@ -2796,7 +2796,7 @@ const NODES={
  ribo:["reg","RIBO",0,"Licenses, regulates and disciplines general insurance brokers in Ontario. Takes complaints about brokers.",["ribact","broker","licence","complain"],"Lesson 2 · picture: who regulates what"],
  fsra:["reg","FSRA",0,"Regulates insurers and agents, approves auto rates and the OAP 1, enforces the Take All Comers rule.",["insact","oap1","sabs","insurer","agent","auto"],"Lesson 2"],
  national:["reg","CCIR and CISRO",0,"National groups of regulators: Fair Treatment of Customers (CCIR) and the Principles of Conduct for Insurance Intermediaries (CISRO).",["broker","agent","sale"],"Lesson 2"],
- gio:["reg","General Insurance OmbudService",0,"Free help when a client disputes an insurer's decision, after the insurer's own complaint process.",["complain","insurer","client"],"Lesson 2 · picture: complaints"],
+ gio:["reg","General Insurance OmbudService",0,"Free help when a client disputes an insurer's decision, after the insurer's own complaint process. Car accident benefits: the Licence Appeal Tribunal instead.",["complain","insurer","client"],"Lesson 2 · picture: complaints"],
  client:["ppl","Client",0,"The person or business buying insurance. Must disclose material facts (utmost good faith).",["broker","agent","sale","claims","complain","caia","privacy"],"Lesson 1"],
  broker:["ppl","You (broker)",0,"Works for the client, shops many insurers. Level 1: supervised by a Principal Broker at a RIBO-registered brokerage.",["client","insurer","ribo","ribact","sale","claims","privacy","national","licence"],"Lessons 2 and 7"],
  agent:["ppl","Agent",0,"Works for the insurer. A captive agent sells only one company. Regulated by FSRA, not RIBO.",["insurer","fsra","client"],"Lesson 1"],

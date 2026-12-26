@@ -4085,13 +4085,14 @@ const FEATURES = {
     const r = await p.evaluate(() => { const L = document.getElementById("lold"), li = L ? [...L.querySelectorAll("li")] : [], lt = x => x.textContent.replace(x.querySelector("small").textContent, "").trim();
       const note = f => { const b = document.querySelectorAll("#tracks .trk")[TRACKS.findIndex(t => t.f.startsWith(f))];
         const e = b && b.querySelector(".told"); return e ? e.textContent : ""; };
-      return { sum: L ? L.querySelector("summary").textContent : "", n: li.length, noCite: li.filter(x => !/\((Reg\. 991|OAP 1|SABS|Exam Rules|Lesson 4)[^)]*\)/.test(lt(x)) && !/^OPCF/.test(lt(x))).map(x => lt(x).slice(0, 50)), abbr: L ? L.querySelectorAll("abbr,.abx").length : -1,
-        t16: note("16-"), t00: note("00-"), t01: note("01-"), t27: note("27-"), t08: note("08-"), short: li.every(x => lt(x).split(/\s+/).length <= 30), rules: li.map(lt),
+      return { sum: L ? L.querySelector("summary").textContent : "", n: li.length, noCite: li.filter(x => !/\((Reg\. 991|OAP 1|SABS|Exam Rules|Insurance Act s\.|Lesson [24])[^)]*\)/.test(lt(x)) && !/^OPCF/.test(lt(x))).map(x => lt(x).slice(0, 50)), abbr: L ? L.querySelectorAll("abbr,.abx").length : -1,
+        t16: note("16-"), t00: note("00-"), t01: note("01-"), t27: note("27-"), t08: note("08-"), short: li.every(x => lt(x).split(/\s+/).length <= 30), rules: li.map(lt), trk: li.map(x => x.querySelector("small").textContent),
         noTrack: li.filter(x => !/^Tracks? \d/.test(x.querySelector("small").textContent)).map(x => lt(x).slice(0, 50)), still: ["04-", "06-", "12-", "14-", "24-", "31-"].filter(f => note(f)),
         t03: note("03-"), t23: note("23-"), banned: li.filter(x => /\b(share|proportion)/i.test(x.textContent)).length, sw: document.documentElement.scrollWidth - innerWidth }; });
     if (!/Older recordings\..*Nov 30 to Dec 25.*The site's text wins/.test(r.sum)) bad(`the Listen tab does not say the recordings are older: "${r.sum.slice(0, 120)}"`);
     // task 667: 17 tracks were recorded again on Dec 25; six rules are right in every recording now and left the list
-    if (r.n !== 7) bad(`${r.n} changed rules listed, not 7`);
+    // task 684: two more, the name of CISRO's document and "approved" underwriting rules, each on the tracks whose script says it the old way
+    if (r.n !== 9) bad(`${r.n} changed rules listed, not 9`); for (const [no, want] of [[8, "Tracks 2, 9, 22, 26"], [9, "Tracks 2, 3, 10, 11, 16"]]) if (r.trk[no - 1] !== want) bad(`rule ${no} is on "${r.trk[no - 1]}", not ${want}`);
     if (r.noTrack.length) bad(`a changed rule that no recording says the old way: ${r.noTrack.join(" | ")}`);
     if (r.still.length) bad(`a note on a track whose flagged rules are fixed: ${r.still.join(" | ")}`);
     if (r.noCite.length) bad(`a changed rule without its section: ${r.noCite.join(" | ")}`);
@@ -4102,8 +4103,8 @@ const FEATURES = {
     for (const [no, want, not] of [[1, /money that is the brokerage's own may move to its general account \(Reg\. 991 s\. 16 \(4\) paras\. 4, 5\)/, /earned commission/],
         [6, /a statutory declaration within 90 days after the loss \(OAP 1, Statutory Condition 6 \(1\) \(c\)\)/, /if (the insurer )?ask/]]) {
       const t = r.rules[no - 1] || ""; if (!want.test(t) || (not && not.test(t))) bad(`rule ${no} does not keep the law's condition: "${t.slice(0, 120)}"`); }
-    if (r.t16 !== "Older recording: rule 3 changed (list above)") bad(`track 16's note: "${r.t16}"`);
-    if (r.t03 !== "Older recording: rule 5 changed (list above)") bad(`track 03's note: "${r.t03}"`);
+    if (r.t16 !== "Older recording: rules 3, 9 changed (list above)") bad(`track 16's note: "${r.t16}"`);
+    if (r.t03 !== "Older recording: rules 5, 9 changed (list above)") bad(`track 03's note: "${r.t03}"`);
     if (r.t23 !== "Older recording: rules 4, 6 changed (list above)") bad(`track 23's note: "${r.t23}"`);
     if (r.t08 !== "Older recording: rule 7 changed (list above)") bad(`track 08's note: "${r.t08}"`);
     if (r.t27 !== "Older recording: some rules changed; the site's text wins") bad(`track 27's note: "${r.t27}"`);
@@ -4113,7 +4114,7 @@ const FEATURES = {
     // the player says it too
     const pl = await p.evaluate(() => { const a = document.getElementById("audio"); a.play = () => Promise.resolve(); play(TRACKS.findIndex(t => t.f.startsWith("16-"))); a.pause();
       const e = document.getElementById("nowOld"); const o = { on: !e.hidden && e.textContent }; play(0); a.pause(); o.off = e.hidden; return o; });
-    if (!/^Older recording: rule 3 changed/.test(pl.on || "") || !pl.off) bad(`the player's note: ${JSON.stringify(pl)}`);
+    if (!/^Older recording: rules 3, 9 changed/.test(pl.on || "") || !pl.off) bad(`the player's note: ${JSON.stringify(pl)}`);
   },
 
   "Votes: a 👎 on an explanation that has changed since shows unpressed, with \"Updated\" (task 345)": async (p, s, bad) => {
@@ -6654,7 +6655,10 @@ const FEATURES = {
       const no = [[/Intermediary code of conduct/i, "CISRO's document has its old name"], [/approved (underwriting )?rules allow|approved underwriting rules|approves auto rates and underwriting rules/i, "underwriting rules are called approved (Insurance Act, s. 238: grounds are filed)"], [/only to pay the insurer or refund the client/i, "trust money: the old rule (Reg. 991, s. 16 (4))"], [/Licences renew every year \(Oct/i, "the renewal deadline is missing (By-Law No. 3, s. 2.4)"]];
       no.forEach(([re, w]) => { if (re.test(H) || re.test(B)) out.push(w); });
       if (!/Principles of Conduct for Insurance Intermediaries/.test(H) || !/exam outline calls them the Code of Conduct/.test(H) || !/exam outline calls them the Code of Conduct/.test(B)) out.push("CISRO: the real name or the outline's name is missing");
-      if (!/Renew and pay every year by <b>Aug 31/.test(H) || !/renew and pay by August 31/.test(B)) out.push("no August 31"); if ((H.match(/Licence Appeal Tribunal/g) || []).length < 2 || !/Licence Appeal Tribunal/.test(B)) out.push("no Licence Appeal Tribunal (Insurance Act, s. 280)"); return out; }); r.forEach(x => bad.push(x));
+      if (!/Renew and pay every year by <b>Aug 31/.test(H) || !/renew and pay by August 31/.test(B)) out.push("no August 31"); if ((H.match(/Licence Appeal Tribunal/g) || []).length < 2 || !/Licence Appeal Tribunal/.test(B)) out.push("no Licence Appeal Tribunal (Insurance Act, s. 280)"); return out; }); r.forEach(x => bad(x));
+    // who does what after a dispute: the claims steps in Lesson 7 and the line on the last-look page name all three, the insurer's complaint officer first
+    const d = await p.evaluate(async () => { const l = new DOMParser().parseFromString(await (await fetch("last-look.html", { cache: "no-store" })).text(), "text/html").getElementById("l50-37"), st = [...document.querySelectorAll("#v-course ol.steps li")].filter(x => /dispute/i.test(x.textContent)); return [st.length, st[0] && st[0].textContent, l && l.textContent]; });
+    if (d[0] !== 1) bad(`${d[0]} claims steps name a dispute`); for (const t of d.slice(1)) { const k = [/complaint officer/, /OmbudService/, /accident benefits: the Licence Appeal Tribunal/].map(re => (t || "").search(re)); if (k.includes(-1) || k[0] > k[1] || k[1] > k[2]) bad("after a dispute: " + t); }
   },
   // task 696: five pictures for spots where a learner got stuck (what fault changes, a left turn at a light, a borrowed car, who needs which licence, one letter with
   // two meanings), two practice questions, and "OPCFs are not in the exam book" where a learner looks for them.
