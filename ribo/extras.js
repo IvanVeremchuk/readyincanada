@@ -21,36 +21,44 @@ function practiseSet(qs,label){customPool=qs;customLabel=label;topic="custom";se
 const qText=q=>q.q+" "+q.o.join(" ");
 function matches(f){const re=f.re||f,d=f.d;return Q.filter(q=>(!d||q.d===d)&&re.test(qText(q)))}
 // task 702: a topic's own questions, for "Test me" on the map: its subject only, and its words in the question or in the right answer. A wrong answer that names the topic doesn't count
-function ownQs(it,d){const f=it[3],re=(typeof TOPICOWN!=="undefined"&&TOPICOWN[d+"|"+it[0]])||f.re||f;return Q.filter(q=>q.d===d&&re.test(q.q+" "+q.o[q.a]))}
+function ownQs(it,d,list=Q){const f=it[3],re=(typeof TOPICOWN!=="undefined"&&TOPICOWN[d+"|"+it[0]])||f.re||f;return list.filter(q=>q.d===d&&re.test(q.q+" "+q.o[q.a]))}
+// the topic's own box on the Map: its part opens, its line is shown
+function openTopic(at){location.hash="#map";setTimeout(()=>{const b=document.querySelector(`#topicsMap .tchip[data-t="${at}"]`);if(!b)return;const f=b.closest("details");if(f)f.open=true;
+  if(!b.classList.contains("on"))b.click();underNav(b);b.focus({preventScroll:true})},90)}
+/* "Practise this" for one topic (Progress, Today, the night-before page): only its own questions, the number on the button (task 702). Fewer than three: the topic's
+   line on the Map is offered beside it; none: only that */
+const topicBtns=(own,at,go)=>[...(own.length?[[`Practise this (${own.length})`,go]]:[]),...(own.length<3?[["Read the topic",()=>openTopic(at)]]:[])];
 
 /* ================= Progress: the 5 weakest spots, by topic-map item (task 118, #9) =================
    Uses the topic map's own question filters (topics.js): no new tags or facts. An item counts once you have 4+ answers on it
    (3+ different questions); items whose questions are almost the same as a weaker one already listed are skipped. */
 function weakSpots(){const out=[],qIds=new Set(Q.map(q=>q.id)),mOnly=(typeof allQs==="function"?allQs():Q).filter(q=>!qIds.has(q.id));
-  TOPICS.forEach(t=>t.groups.forEach(g=>g.items.forEach(it=>{const re=it[3].re||it[3],d=it[3].d,mq=mOnly.filter(q=>(!d||q.d===d)&&re.test(qText(q)));
+  TOPICS.forEach((t,ti)=>t.groups.forEach((g,gi)=>g.items.forEach((it,ii)=>{const re=it[3].re||it[3],d=it[3].d,mq=mOnly.filter(q=>(!d||q.d===d)&&re.test(qText(q)));
     const pq=matches(it[3]);if(pq.length>80)return;   // too wide to be a "spot"
     let a=0,c=0,sn=0;
     pq.concat(mq).forEach(q=>{const s=stats[q.id];if(s&&s.s){sn++;a+=s.s;c+=s.c}});
     // the round: missed mock questions on this topic first, then the Practice questions as before
     const qs=mq.filter(needsReview).concat(pq);
-    if(a>=4&&sn>=3)out.push({label:it[0],area:t.name,qs,pq,a,c,p:c/a})})));
+    const own=()=>ownQs(it,t.d,mOnly).filter(needsReview).concat(ownQs(it,t.d));   // what its round may hold; the list itself is worked out as before (task 702)
+    if(a>=4&&sn>=3)out.push({label:it[0],area:t.name,qs,pq,a,c,p:c/a,own,at:`${ti}.${gi}.${ii}`})})));
   out.sort((x,y)=>x.p-y.p||y.a-x.a);const pick=[];
   for(const w of out){if(w.p>=0.9)break;const ids=new Set(w.qs.map(q=>q.id));
     if(pick.some(o=>{const n=o.qs.filter(q=>ids.has(q.id)).length;return n>=0.8*Math.min(o.qs.length,w.qs.length)}))continue;   // mostly the same questions as a weaker item
     pick.push(w);if(pick.length===5)break}
-  return pick}
+  pick.forEach(w=>{w.own=w.own();w.btns=topicBtns(w.own,w.at,()=>practiseWeak(w))});return pick}
 function renderWeak(){const v=document.getElementById("v-progress"),h=[...(v?v.querySelectorAll("h3"):[])].find(x=>x.textContent.trim()==="Accuracy by topic");if(!h)return;
   let box=document.getElementById("pWeak");if(!box){box=document.createElement("div");box.id="pWeak";h.before(box)}
   const ws=weakSpots();
   box.innerHTML=`<h3>Your weakest spots</h3>`+(ws.length?`<p class="cap">From the topic map, lowest accuracy first (only topics with 4 or more answers, practice and mocks).</p><div class="wkl"></div>`
     :`<p class="cap">Answer a few more questions (practice or a mock): a topic shows here once you have 4 or more answers on it and get under 90% right.</p>`);
   const l=box.querySelector(".wkl");ws.forEach(w=>{const p=Math.round(w.p*100),r=document.createElement("div");r.className="wkrow";
-    r.innerHTML=`<span class="wkn"><b></b> <small></small></span><span class="track"><i class="${p<75?"low":""}" style="width:${p}%"></i></span><span class="num">${p}% <small>${w.c}/${w.a}</small></span><button type="button" class="btn ghost">Practise this (${w.qs.length})</button>`;
+    r.innerHTML=`<span class="wkn"><b></b> <small></small></span><span class="track"><i class="${p<75?"low":""}" style="width:${p}%"></i></span><span class="num">${p}% <small>${w.c}/${w.a}</small></span><span class="wkb"></span>`;
     r.querySelector("b").textContent=w.label;r.querySelector("small").textContent=w.area;
-    r.querySelector("button").onclick=()=>practiseWeak(w);l.appendChild(r)})}
+    w.btns.forEach(([t,go])=>{const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent=t;b.onclick=go;r.querySelector(".wkb").appendChild(b)});l.appendChild(r)})}
 // one weak spot's round (Progress and Today): missed mock questions stay first, then this topic's misses, then the rest
-function practiseWeak(w){const mm=w.qs.filter(q=>!w.pq.includes(q));
-  practiseSet(shuffle(mm).concat(shuffle(w.pq.filter(needsReview)),shuffle(w.pq.filter(q=>!needsReview(q)))),w.label)}
+function practiseWeak(w){const pq=w.own.filter(q=>Q.includes(q)),mm=w.own.filter(q=>!pq.includes(q));
+  practiseSet(shuffle(mm).concat(shuffle(pq.filter(needsReview)),shuffle(pq.filter(q=>!needsReview(q)))),w.label)}
+window.ownQs=ownQs;window.topicBtns=topicBtns;   // for the night-before page (night.js)
 window.weakSpots=weakSpots;window.practiseWeak=practiseWeak;   // for Today's last-days plan (index.html finalDays)
 if(typeof renderProgress==="function"){const _rp=renderProgress;renderProgress=function(){const r=_rp.apply(this,arguments);try{renderWeak()}catch(e){console.error(e)}return r}}
 
@@ -64,14 +72,15 @@ function renderTopics(box,fold){if(!box)return;   // fold: the Map's topics are 
     if(was)return;
     const [ti,gi,ii]=b.dataset.t.split(".").map(Number),g=TOPICS[ti].groups[gi],it=g.items[ii];
     const qs=ownQs(it,TOPICS[ti].d),label=it[0];   // task 702: a topic with few questions gets a short round, never its neighbours' questions
+    const nx=g.items[ii+1]?[`${ti}.${gi}.${ii+1}`,g.items[ii+1][0]]:TOPICS[ti].groups[gi+1]?[`${ti}.${gi+1}.0`,TOPICS[ti].groups[gi+1].items[0][0]]:null;   // the way on from a topic with no question
     b.classList.add("on");b.setAttribute("aria-expanded","true");
     const d=document.createElement("div");d.className="tdet";
-    d.innerHTML=`<b class="tt"></b><p></p><div class="rowbtns">${qs.length?`<button type="button" class="btn" data-act="test">Test me · ${qs.length} question${qs.length>1?"s":""} on this</button>`:""}${it[5]?`<button type="button" class="btn ghost" data-open-explainer="${it[5]}">Show me step by step</button>`:""}<button type="button" class="btn ghost" data-lesson="${it[4]}">Lesson ${it[4]}</button></div>${qs.length?"":`<p class="cap">No practice question on exactly this yet.</p>`}`;
+    d.innerHTML=`<b class="tt"></b><p></p><div class="rowbtns">${qs.length?`<button type="button" class="btn" data-act="test">Test me · ${qs.length} question${qs.length>1?"s":""} on this</button>`:""}${it[5]?`<button type="button" class="btn ghost" data-open-explainer="${it[5]}">Show me step by step</button>`:""}<button type="button" class="btn ghost" data-lesson="${it[4]}">Lesson ${it[4]}</button>${!qs.length&&nx?`<button type="button" class="btn ghost" data-act="next">Next: ${esc(nx[1])} ›</button>`:""}</div>${qs.length?"":`<p class="cap">No practice question on exactly this yet.</p>`}`;
     d.querySelector(".tt").textContent=it[1];
     {const fit=window.STEPS&&STEPS.capFit?STEPS.capFit(it[2],typeof TOPICSHORT!=="undefined"?TOPICSHORT[it[0]]:""):[it[2],""],tp=d.querySelector("p");tp.textContent=fit[0];   // task 317: over 35 words, a short form; the full line under "Details"
       if(fit[1]){const m=document.createElement("details");m.className="mtap";m.innerHTML="<summary>Details</summary><p></p>";m.querySelector("p").textContent=fit[1];tp.after(m)}}
     b.after(d);
-    const tb=d.querySelector('[data-act="test"]');if(tb)tb.onclick=()=>practiseSet(qs,label);
+    const tb=d.querySelector('[data-act="test"]');if(tb)tb.onclick=()=>practiseSet(qs,label);const nb=d.querySelector('[data-act="next"]');if(nb)nb.onclick=()=>{const n=box.querySelector(`.tchip[data-t="${nx[0]}"]`);n.click();n.focus({preventScroll:true})};
     if(guide.on)return;d.scrollIntoView({block:"nearest",behavior:reduced?"auto":"smooth"})});
 }
 renderTopics($("#topicsMap"),true);renderTopics($("#topicsCourse"));

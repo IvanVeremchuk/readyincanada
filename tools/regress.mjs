@@ -6657,7 +6657,8 @@ const FEATURES = {
     const r = await p.evaluate(() => { const out = [], none = [], n = {}, held = localStorage.length; let drawn = 0;
       TOPICS.forEach((t, ti) => t.groups.forEach((g, gi) => g.items.forEach((it, ii) => { const name = t.d + " " + it[0], re = TOPICOWN[t.d + "|" + it[0]] || it[3].re || it[3];
         const b = document.querySelector(`#topicsMap .tchip[data-t="${ti}.${gi}.${ii}"]`); b.click(); const d = b.nextElementSibling, tb = d.querySelector('[data-act="test"]');
-        if (!tb) { none.push(name); if (!/No practice question on exactly this yet\./.test(d.textContent)) out.push(name + ": no button and no word why"); b.click(); return; }
+        if (!tb) { none.push(name); if (!/No practice question on exactly this yet\./.test(d.textContent)) out.push(name + ": no button and no word why");
+          const nx = d.querySelector('[data-act="next"]'), rd = d.querySelector("[data-lesson]"); if (!rd || !nx) out.push(name + ": no way on"); else { nx.click(); const on = document.querySelectorAll("#topicsMap .tchip.on"); if (on.length !== 1 || on[0] === b || nx.textContent !== `Next: ${on[0].firstChild.textContent} ›`) out.push(`${name}: "${nx.textContent}" opened ${on.length ? on[0].textContent : "nothing"}`); on.forEach(x => x.click()); } return; }
         const said = +/^Test me · (\d+) questions? on this$/.exec(tb.textContent.trim())?.[1]; tb.click(); const own = topic === "custom" ? pool().length : -1; n[name] = own;
         if (said !== own) out.push(`${name}: the button says ${said}, the topic has ${own}`);
         if (deck.length !== Math.min(roundSize || 1e9, said)) out.push(`${name}: a round of ${deck.length} from ${said}`);
@@ -6669,6 +6670,33 @@ const FEATURES = {
     r.out.slice(0, 12).forEach(x => bad(x)); if (r.lost.length) bad("TOPICOWN names no topic: " + r.lost.join(", ")); if (r.drawn < 20000) bad(`only ${r.drawn} questions drawn`);
     const want = ["gen IBAO (not a regulator)", "auto 19 · Old form: stated value", "auto 27B · Business: non-owned cars in its care", "auto Two policies, one accident", "auto One policy, two names"]; if (r.none.join() !== want.join()) bad("topics with no question of their own: " + r.none.join(", "));
     for (const [k, low] of [["auto 3 · Liability", 5], ["auto 7 · Your car", 20], ["auto 6 · DCPD", 10], ["auto Fault Determination Rules", 20], ["hab Water trio", 5]]) if (!(r.n[k] >= low)) bad(`${k}: ${r.n[k]} questions, fewer than ${low}`);
+  },
+  // "Practise this" on Progress, Today and the night-before page: which spots are listed is worked out as before, the round holds only the topic's own questions
+  "Practise this: a weak spot's round holds only its own questions, and a small one offers its topic (task 702)": async (p, s, bad) => {
+    await go(p, "#progress");
+    const r = await p.evaluate(() => { const out = [], seen = new Set(), by = {}; let few = 0; TOPICS.forEach(t => t.groups.forEach(g => g.items.forEach(it => { by[t.d + it[0]] = [t.d, TOPICOWN[t.d + "|" + it[0]] || it[3].re || it[3]]; })));
+      const D = Object.fromEntries(TOPICS.map(t => [t.name, t.d])), P = new Set(Q.map(q => q.id)), set = f => { Object.keys(stats).forEach(k => delete stats[k]); for (const q of allQs()) if (P.has(q.id) || q.o.length) { const c = f(q); if (c !== null) stats[q.id] = { s: 2, c, t: Date.now() }; } };
+      let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      const look = () => weakSpots().forEach(w => { const [d, re] = by[D[w.area] + w.label], n = w.own.length; seen.add(D[w.area] + " " + w.label); if (n < 3) few++;
+        w.own.forEach(q => { if (q.d !== d || !(re.test(q.q) || re.test(q.o[q.a]))) out.push(`${w.label}: "${q.q.slice(0, 50)}" (${q.d})`); });
+        const b = w.btns.map(x => x[0]).join(" | "), want = [n ? `Practise this (${n})` : "", n < 3 ? "Read the topic" : ""].filter(Boolean).join(" | "); if (b !== want) out.push(`${w.label}: buttons "${b}", not "${want}"`); });
+      // every topic once as the weakest spot, then 40 random learners
+      for (const t of TOPICS) for (const g of t.groups) for (const it of g.items) { const re = it[3].re || it[3]; set(q => re.test(q.q + " " + q.o.join(" ")) && (!it[3].d || it[3].d === q.d) ? 0 : null); look(); }
+      for (let k = 0; k < 40; k++) { set(q => rnd() < .5 ? null : rnd() < .6 ? 2 : 0); look(); }
+      // a learner who missed only the questions that name IBAO in a wrong answer: the spot is listed, there is no round, its topic opens
+      set(q => q.d === "gen" && /IBAO|trade association/i.test(q.q + " " + q.o.join(" ")) ? 0 : 2); renderProgress();
+      const row = [...document.querySelectorAll("#pWeak .wkrow")].find(x => /^IBAO/.test(x.textContent.trim())); return { out: [...new Set(out)], seen: seen.size, few, row: row ? [...row.querySelectorAll("button")].map(b => b.textContent) : null, sx: document.documentElement.scrollWidth - innerWidth }; });
+    r.out.slice(0, 10).forEach(x => bad(x)); if (r.seen < 60 || !r.few) bad(`only ${r.seen} spots looked at, ${r.few} small ones`); if (r.sx > 0) bad(`Progress scrolls sideways by ${r.sx}px`);
+    if (!r.row || r.row.join() !== "Read the topic") bad("IBAO as a weak spot: " + JSON.stringify(r.row));
+    else { await p.evaluate(() => [...document.querySelectorAll("#pWeak .wkrow")].find(x => /^IBAO/.test(x.textContent.trim())).querySelector("button").click()); await W(700);
+      const o = await p.evaluate(() => { const d = document.querySelector("#topicsMap .tdet"), b = d && d.getBoundingClientRect(); return [location.hash, d && d.textContent.slice(0, 5), !!b && b.height > 40 && b.top > 0 && b.top < innerHeight]; }); if (o.join() !== "#map,IBAO:,true") bad("Read the topic opened " + JSON.stringify(o)); }
+    // the night-before page: every line that offers a round
+    await go(p, "#night"); await W(600);
+    const n = await p.evaluate(() => { const out = []; let rounds = 0; const rows = [...document.querySelectorAll("#v-night .nrow")]; for (const x of rows) { if (x.getAttribute("aria-expanded") !== "true") x.click(); const m = document.querySelector("#v-night .nmore"); if (!m) continue;
+        const b = [...m.querySelectorAll("button")].find(b => /^Practise this/.test(b.textContent)), t = [...m.querySelectorAll("button")].find(b => b.textContent === "Read the topic"); if (!b) { if (x) x.click(); continue; }
+        const said = +/\((\d+)\)/.exec(b.textContent)[1]; if ((said < 3) !== !!t) out.push(`${x.textContent.slice(0, 40)}: ${said} questions, topic offered: ${!!t}`); b.click(); rounds++;
+        const own = pool(); if (own.length !== said) out.push(`${x.textContent.slice(0, 40)}: says ${said}, holds ${own.length}`); if (new Set(own.map(q => q.d)).size !== 1) out.push(`${x.textContent.slice(0, 40)}: more than one subject`); location.hash = "#night"; if (x.getAttribute("aria-expanded") === "true") x.click(); }
+      return { out, rounds, rows: rows.length }; }); n.out.slice(0, 8).forEach(x => bad("night before, " + x)); if (n.rounds < 5) bad(`only ${n.rounds} rounds from ${n.rows} night-before lines`);
   },
   "Broker facts: CISRO's Principles of Conduct, grounds are filed, renew by August 31, benefit disputes at the Tribunal (task 684)": async (p, s, bad) => {
     await go(p, "#course"); const r = await p.evaluate(() => { const out = [], H = document.documentElement.innerHTML, B = JSON.stringify([Q, TOPICS.map(d => d.groups.map(g => g.items.map(x => x.slice(0, 3))))]);

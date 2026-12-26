@@ -96,8 +96,8 @@ function opcfCard(body){
   p.replaceWith(w,ol)}
 // the topic map's question filters (topics.js), as on the map: a line gets "Practise this" when 1 to 80 questions match it
 function practice(text){if(typeof TOPICS==="undefined"||typeof Q==="undefined")return null;let best=null;
-  TOPICS.forEach(t=>t.groups.forEach(g=>g.items.forEach(it=>{const f=it[3],re=f.re||f,d=f.d;if(!(re instanceof RegExp)||!re.test(text))return;
-    const qs=Q.filter(q=>(!d||q.d===d)&&re.test(q.q+" "+q.o.join(" ")));if(qs.length&&qs.length<=80&&(!best||qs.length<best.qs.length))best={label:it[0],qs}})));
+  TOPICS.forEach((t,ti)=>t.groups.forEach((g,gi)=>g.items.forEach((it,ii)=>{const f=it[3],re=f.re||f,d=f.d;if(!(re instanceof RegExp)||!re.test(text))return;
+    const qs=Q.filter(q=>(!d||q.d===d)&&re.test(q.q+" "+q.o.join(" ")));if(qs.length&&qs.length<=80&&(!best||qs.length<best.qs.length))best={label:it[0],qs,it,d:t.d,at:`${ti}.${gi}.${ii}`}})));
   return best}
 function figure(text){if(typeof FIGRULES==="undefined"||typeof cloneFig!=="function")return null;
   for(const r of FIGRULES){const m=r[0],re=m instanceof RegExp?m:m.re;if(!re||re.source===".")continue;if([].concat(re).every(x=>x.test(text))&&!(m.not&&m.not.test(text))){const f=cloneFig(r[1]);if(f)return [r[1],f]}}return null}
@@ -112,8 +112,8 @@ function more(row){
   cites.slice(0,3).forEach(a=>{const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent="See "+a.textContent;b.onclick=()=>a.click();btns.appendChild(b)});
   if(rcp&&window.CALC&&CALC.openFor){const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent="Open the calculator";b.onclick=()=>CALC.openFor(row);btns.appendChild(b)}
   const pr=practice(text);
-  if(pr&&window.practiseWeak){const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent=`Practise this (${pr.qs.length})`;
-    b.onclick=()=>practiseWeak({qs:pr.qs,pq:pr.qs,label:pr.label});btns.appendChild(b)}
+  if(pr&&window.practiseWeak){const own=ownQs(pr.it,pr.d);   // task 702: the topic is found as before, its round holds only its own questions
+    topicBtns(own,pr.at,()=>practiseWeak({own,label:pr.label})).forEach(([t,go])=>{const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent=t;b.onclick=go;btns.appendChild(b)})}
   const fg=figure(text);
   if(!n&&!fg&&!btns.children.length){const p=document.createElement("p");p.className="nnone";p.textContent="Nothing more on this line: the section and the words above are all the course has.";box.appendChild(p)}
   if(fg){const w=document.createElement("div");w.className="qfig";const h=document.createElement("h4");h.className="figt";h.textContent=fg[0];w.append(h,fg[1]);box.appendChild(w)}

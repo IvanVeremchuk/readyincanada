@@ -230,8 +230,8 @@ button .abx,.node .abx{font-size:.85em}
 #quiz .qcard:not(.done) :is(.qtext,.opts) .abx,#mockUI :is(.qtext,.opts) .abx{display:none}
 .abx.rep{display:none!important}
 #pTiles .tsub{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted)}
-.wkl{display:flex;flex-direction:column;gap:10px} .wkrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(80px,1fr) auto auto;align-items:center;gap:10px} .wkrow .wkn small{color:var(--muted)} .wkrow .track{height:10px;background:var(--line);border-radius:5px;overflow:hidden} .wkrow .track i{display:block;height:100%;background:var(--accent)} .wkrow .track i.low{background:var(--bad)} .wkrow .btn{min-height:40px;padding:6px 12px;font-size:14px}
-@media (max-width:640px){.wkrow{grid-template-columns:1fr auto;gap:6px 10px} .wkrow .track{grid-column:1/-1;grid-row:2} .wkrow .btn{grid-column:1/-1}} .abxset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;font-size:14px;color:var(--muted)}
+.wkl{display:flex;flex-direction:column;gap:10px} .wkrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(80px,1fr) auto auto;align-items:center;gap:10px} .wkrow .wkb{display:flex;flex-wrap:wrap;gap:8px} .wkrow .wkn small{color:var(--muted)} .wkrow .track{height:10px;background:var(--line);border-radius:5px;overflow:hidden} .wkrow .track i{display:block;height:100%;background:var(--accent)} .wkrow .track i.low{background:var(--bad)} .wkrow .btn{min-height:40px;padding:6px 12px;font-size:14px}
+@media (max-width:640px){.wkrow{grid-template-columns:1fr auto;gap:6px 10px} .wkrow .track{grid-column:1/-1;grid-row:2} .wkrow .wkb{grid-column:1/-1} .wkrow .wkb .btn{flex:1 1 40%}} .abxset{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;font-size:14px;color:var(--muted)}
 .abtip{position:absolute;z-index:60;pointer-events:none;max-width:min(320px,calc(100vw - 16px));background:var(--ink);color:var(--paper);font-size:14px;line-height:1.35;padding:7px 10px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 /* read-aloud guide */
 .gfab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--accent);color:var(--paper);font:700 15px var(--body);padding:11px 16px 11px 13px;box-shadow:0 6px 20px rgba(0,0,0,.28);cursor:pointer}
@@ -3087,7 +3087,7 @@ function finalDays(box,left,mist){
     else{d=ds.slice().sort((a,b)=>n[a]/w[a]-n[b]/w[b]||w[b]-w[a])[0];txt=`You have answered ${n[d]} of ${tot[d]}. It is ${w[d]}% of the exam.`}
     return[`${DOMAINS[d]} questions`,txt,roundToday(d)?"Another round":`Practise ${DOMAINS[d]}`,()=>go.topic(d),roundToday(d)?"Done today":null]};
   const spotStep=()=>{const ws=typeof weakSpots==="function"?weakSpots():[];if(!ws.length||typeof practiseWeak!=="function")return null;const x=ws[0];
-    return[`Your weakest spot: ${x.label}`,`${x.area} · ${Math.round(x.p*100)}% right (${x.c} of ${x.a}). From Progress, lowest accuracy first.`,`Practise this (${x.qs.length})`,()=>practiseWeak(x),null]};
+    return[`Your weakest spot: ${x.label}`,`${x.area} · ${Math.round(x.p*100)}% right (${x.c} of ${x.a}). From Progress, lowest accuracy first.`,...x.btns[0],null,null,x.btns[1]]};
   let head,sub="Do these in order.",steps=[];
   if(left<=0){head="Exam day. Good luck!";sub="From Lesson 8:"}
   else if(left===1){head="One day to go: the last read";
@@ -3119,12 +3119,13 @@ function finalDays(box,left,mist){
   const day=Math.max(left,0),firstTodo=steps.findIndex(x=>!x[4]&&x[2]);   // the filled button: the first step not done yet
   box._next=firstTodo>=0?steps[firstTodo][0].replace(/<[^>]+>/g,""):"";   // task 248: the result screens name it ("Back to today's plan: next is …")
   box.innerHTML=`<h2>Today · <span class="cap">${day?`${day} day${day===1?"":"s"} to your exam`:"exam day"}</span></h2><div class="next"><b>${head}</b>${sub}</div>`+
-    (steps.length?`<ol class="final">${steps.map((x,k)=>{const bt=(x[2]||x[5])?`<br>${x[2]?`<button class="btn${k===firstTodo?"":" ghost"}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:""}${x[5]?`<button class="btn ghost fdm" type="button" data-fdm="${k}" aria-pressed="${!!x[4]}" data-noabbr>${x[4]?"Not done yet":"✓ Mark done"}</button>`:""}`:"";   // task 423: x[5] = a step ticked by hand
+    (steps.length?`<ol class="final">${steps.map((x,k)=>{const bt=(x[2]||x[5])?`<br>${x[2]?`<button class="btn${k===firstTodo?"":" ghost"}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:""}${x[6]?` <button class="btn ghost" type="button" data-fdx="${k}" data-noabbr>${x[6][0]}</button>`:""}${x[5]?`<button class="btn ghost fdm" type="button" data-fdm="${k}" aria-pressed="${!!x[4]}" data-noabbr>${x[4]?"Not done yet":"✓ Mark done"}</button>`:""}`:"";   // task 423: x[5] = a step ticked by hand
       return x[4]?`<li class="fdone"><details><summary><b>${x[0]}</b><span class="fdtick">✓ ${x[4]}</span></summary>${x[1]}${bt}</details></li>`   // task 248: done = one line with a ✓; tap to open
         :`<li${k===firstTodo?' class="fnow" aria-current="step"':""}><b>${x[0]}</b>${x[1]}${bt}</li>`}).join("")}</ol>`:"");
   if(left<=0){const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");
     let n=h&&h.nextElementSibling;while(n&&(n.matches("ol.vtime")||n.matches(".pace"))){box.appendChild(n.cloneNode(true));n=n.nextElementSibling}}
   box._steps=steps;box.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>{planAt=plainT(steps[+b.dataset.fd][0]);steps[+b.dataset.fd][3]()});
+  box.querySelectorAll("[data-fdx]").forEach(b=>b.onclick=()=>steps[+b.dataset.fdx][6][1]());   // task 702: a weak spot with few questions of its own also opens its topic
   box.querySelectorAll("[data-fdm]").forEach(b=>b.onclick=()=>{const k=+b.dataset.fdm;LASTREAD.set(steps[k][5],!steps[k][4]);   // task 423: tick by hand; focus stays on that step
     const li=$("#today").querySelectorAll("ol.final>li")[k],f=li&&(li.querySelector("summary")||li.querySelector("[data-fdm]"));if(f)f.focus()})}
 
@@ -3290,7 +3291,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 </script>
 <script src="topics.js?v=40"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=36"></script>
+<script src="extras.js?v=37"></script>
 <script src="side.js?v=31"></script>
 <script src="opcf.js?v=16"></script>
 <script src="source.js?v=24"></script>
@@ -3301,7 +3302,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="calc.js?v=11"></script>
 <script src="examday.js?v=9"></script>
 <script src="eopic.js?v=1"></script>
-<script src="night.js?v=7"></script>
+<script src="night.js?v=8"></script>
 <script src="book.js?v=2"></script>
 <script src="mock/weak.js?v=2"></script>
 <script src="finalplan.js?v=4"></script>
