@@ -103,7 +103,7 @@ const LT={sc:"auto|Statutory conditions",ab:"auto|4 · Accident benefits",ua:"au
 // task 704: a third part names the fact: the round holds only the topic's questions about that fact; none = "Read the topic" alone
 const FACT={misc:/largest fine|Which order is NOT/i,fine:/largest fine|Which order is NOT|guilty of an offence|breaking the Act is an offence/i,offence:/guilty of an offence|breaking the Act is an offence/i,explain:/written complaint/i,none:/(?!)/,
  who:/as the RIB Act defines|to be registered under the RIB Act|isn't registered|no certificate under the RIB Act|register as an insurance broker/i,tell:/register with RIBO/i,parked:/parked car|illegally parked/i,
- back:/U-turn|backing/i,left:/turn(s|ing)? left|left turn|left-turning/i,two:/two rules|Two Fault Determination Rules|went through a red light/i,stolen:/stolen|covers theft/i,equity:/equity/i,quarter:/unlicensed insurer/i};
+ back:/U-turn|backing/i,left:/making a left turn|into the path of an oncoming car/i,two:/two rules|Two Fault Determination Rules|went through a red light/i,stolen:/stolen|covers theft/i,equity:/equity/i,quarter:/unlicensed insurer/i};
 const LINETOPIC=[
  // the night-before page
  ["Accident benefits: tell",LT.ab],["Uninsured auto (injury)",LT.ua],["Hit-and-run",LT.ua],["Statutory declaration",LT.sc],["Insurer pays (if it doesn't repair",LT.sc],["Insurer repairs instead of paying",LT.sc],

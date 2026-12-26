@@ -99,7 +99,7 @@ function find(text,ctx){const out=[];RE.lastIndex=0;let m;
     if(al==="police"&&POLADJ.test(after))continue;
     if(al==="RIBO"&&(w!=="RIBO"||RIBOPART.test(after)||/(Council|Manager|CEO|Committee)\s+of\s+$/i.test(text.slice(0,m.index))))continue;
     if(/^Council$/.test(al)&&(/Canadian\s+$/i.test(text.slice(0,m.index))||/^\s+of\b/.test(after)))continue;   // the Canadian Council of Insurance Regulators is not RIBO's
-    const k=keyFor(w,null,ctx);if(!k||!KEY[k])continue;
+    const k=keyFor(w.replace(/\s+/g," "),null,ctx);if(!k||!KEY[k])continue;
     const lead=(w.match(/^(the|an?)\s+/i)||[""])[0];   // the icon goes right before the name, after "the"
     out.push({name:w.slice(lead.length),key:k,svg:KEY[k].svg,hook:hookFor(k,w),cite:KEY[k].cite,start:m.index+lead.length,end:m.index+w.length})}
   return out}
