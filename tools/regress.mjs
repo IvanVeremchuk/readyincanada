@@ -3257,7 +3257,7 @@ const FEATURES = {
         const last = Q.findIndex(x => x.e.endsWith("that list applies after 60 days.")), k = NEW.findIndex(x => x[0] === t);   // the bank's old last question, then the three new ones
         if (last < 0 || Q.indexOf(q) !== last + 1 + k) out.push(`"${t.slice(0, 40)}": not right after the bank's old last question, older questions moved`); }
       // task 335: six small fixes from the FSRA and travel audit; same stems, same keys
-      const M = (f, i) => window.RIBO_MOCKS[f].q[i], F = [[Q[258], "1onkixq", 1, "Yes, unless its approved rules allow it to non-renew; the price can change within approved rates", []],
+      const M = (f, i) => window.RIBO_MOCKS[f].q[i], F = [[Q[258], "1onkixq", 1, "Yes, unless a ground it has filed with FSRA lets it non-renew; the price can change within approved rates", []],
         [Q[270], "hzd9p0", 1, "The named insured chooses; on a renewal, a change needs the named insured and the insurer to agree in writing", ["(SABS s. 2 (1.0.2)-(1.0.3))"]],
         [M("exam5", 96), "v8rg3m", 3, "The legislated standard covering all impairments", ["(FSRA Q&A on optional accident benefits, Individual coverages)", "optional (SABS s. 2 (1.0.1))"]],
         [M("exam1", 62), "1duscy", 2, "July 30", ["the premium taxes are paid to the Minister of Finance at the same time (Reg. 991 s. 10 (3))"]],
@@ -6648,6 +6648,13 @@ const FEATURES = {
       for (const [a, k, id] of nq) { const q = Q.find(q => q.q.startsWith(a)); if (!q || !q.o[q.a].startsWith(k)) { say("question or its key: " + a); continue; } const t = q.q + " " + q.o[q.a], x = EXPLAINERS.find(z => z.asks && z.asks.d.includes(q.d) && [].concat(z.asks.re).every(r => r.test(t)) && !(z.asks.not && z.asks.not.test(t))); if (!x || x.id !== id) say(`under "${a}": ${x ? x.id : "no picture"}`); }
       o.sx = document.documentElement.scrollWidth - document.documentElement.clientWidth; return o; });
     r.out.slice(0, 12).forEach(bad); if (r.sx > 0) bad(`the page scrolls sideways by ${r.sx}px`);
+  },
+  "Broker facts: CISRO's Principles of Conduct, grounds are filed, renew by August 31, benefit disputes at the Tribunal (task 684)": async (p, s, bad) => {
+    await go(p, "#course"); const r = await p.evaluate(() => { const out = [], H = document.documentElement.innerHTML, B = JSON.stringify([Q, TOPICS.map(d => d.groups.map(g => g.items.map(x => x.slice(0, 3))))]);
+      const no = [[/Intermediary code of conduct/i, "CISRO's document has its old name"], [/approved (underwriting )?rules allow|approved underwriting rules|approves auto rates and underwriting rules/i, "underwriting rules are called approved (Insurance Act, s. 238: grounds are filed)"], [/only to pay the insurer or refund the client/i, "trust money: the old rule (Reg. 991, s. 16 (4))"], [/Licences renew every year \(Oct/i, "the renewal deadline is missing (By-Law No. 3, s. 2.4)"]];
+      no.forEach(([re, w]) => { if (re.test(H) || re.test(B)) out.push(w); });
+      if (!/Principles of Conduct for Insurance Intermediaries/.test(H) || !/exam outline calls them the Code of Conduct/.test(H) || !/exam outline calls them the Code of Conduct/.test(B)) out.push("CISRO: the real name or the outline's name is missing");
+      if (!/Renew and pay every year by <b>Aug 31/.test(H) || !/renew and pay by August 31/.test(B)) out.push("no August 31"); if ((H.match(/Licence Appeal Tribunal/g) || []).length < 2 || !/Licence Appeal Tribunal/.test(B)) out.push("no Licence Appeal Tribunal (Insurance Act, s. 280)"); return out; }); r.forEach(x => bad.push(x));
   },
   // task 696: five pictures for spots where a learner got stuck (what fault changes, a left turn at a light, a borrowed car, who needs which licence, one letter with
   // two meanings), two practice questions, and "OPCFs are not in the exam book" where a learner looks for them.

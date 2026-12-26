@@ -24,9 +24,9 @@ const TOPICS=[
   ["RIBO","RIBO: Registered Insurance Brokers of Ontario","Licenses, regulates and disciplines general insurance brokers in Ontario. Complaints about a broker go here.",{d:"gen",re:/\bRIBO\b/},2],
   ["FSRA","FSRA: Financial Services Regulatory Authority of Ontario","Regulates insurers and agents, approves auto rates and the auto policy, and enforces the Take All Comers rule.",/FSRA|Financial Services Regulatory/i,2],
   ["CCIR","CCIR: Canadian Council of Insurance Regulators","The national council of insurance regulators. Its Fair Treatment of Customers guidance means putting the customer's interests first at every step.",/CCIR|fair treatment/i,2],
-  ["CISRO","CISRO: Canadian Insurance Services Regulatory Organizations","The national group of agent and broker regulators. It wrote the Code of Conduct for Insurance Intermediaries.",/CISRO|intermediar/i,2],
+  ["CISRO","CISRO: Canadian Insurance Services Regulatory Organizations","The national group of agent and broker regulators. It wrote the Principles of Conduct for Insurance Intermediaries. RIBO's exam outline calls them the Code of Conduct.",/CISRO|intermediar/i,2],
   ["IBAO (not a regulator)","IBAO: Insurance Brokers Association of Ontario","The brokers' trade association. It runs courses and lobbies for brokers, but it does not license or discipline anyone.",/IBAO|trade association/i,2],
-  ["OmbudService","GIO: General Insurance OmbudService","Free help for a client who disputes an insurer's decision, after the insurer's own complaint process is finished.",/ombud|complain/i,2]]},
+  ["OmbudService","GIO: General Insurance OmbudService","Free help for a client who disputes an insurer's decision, after the insurer's own complaint process is finished. Disputes about car accident benefits go to the Licence Appeal Tribunal (Insurance Act, s. 280).",/ombud|complain/i,2]]},
  {h:"Broker rules",note:"What you must and must not do as a broker.",items:[
   ["Level 1 = supervised","Level 1: acting under supervision","A Level 1 broker works for a RIBO-registered brokerage under the supervision of its Principal Broker. You can't run your own brokerage.",/level 1|supervis|principal broker/i,2],
   ["Trust account","Premiums are trust money","Money a client pays for a premium goes into a separate trust account, within 3 banking days at the latest. It is paid out only on the terms it was received under: to the insurer, or back to the client. Only money that belongs to the brokerage, such as earned commission, may move to its general account (Reg. 991 s. 16 (4)).",/trust (account|money|fund)/i,2],
@@ -36,7 +36,7 @@ const TOPICS=[
   ["PIPEDA","PIPEDA: Personal Information Protection and Electronic Documents Act","Federal privacy law. Collect personal information only for a stated purpose, with consent, and keep it safe.",/PIPEDA|privacy|personal information/i,2],
   ["CASL","CASL: Canada's Anti-Spam Legislation","Get consent before sending commercial emails or texts, and always include a way to unsubscribe. Implied consent runs out: up to 2 years after a purchase, 6 months after a quote request.",/CASL|anti-spam|commercial electronic/i,2],
   ["E&O","E&O: Errors and Omissions insurance","Professional liability for a broker's own mistakes, such as forgetting an endorsement the client asked for.",/E&O|errors and omissions/i,2],
-  ["CE every year","CE: Continuing Education","Licences renew every year (October 1 to September 30) and RIBO requires continuing education hours. Tracking them is your job.",/continuing education|\bCE\b|renew/i,2]]}]},
+  ["CE every year","CE: Continuing Education","A licence runs October 1 to September 30; renew and pay by August 31 (By-Law No. 3, s. 2.4). RIBO requires continuing education hours. Tracking them is your job.",/continuing education|\bCE\b|renew/i,2]]}]},
 
 {d:"auto",name:"Auto",w:25,groups:[
  {h:"OAP 1 sections",note:"OAP 1 = Ontario Automobile Policy, the one standard car policy every Ontario insurer uses. Sections 3 to 7 are the coverages.",items:[

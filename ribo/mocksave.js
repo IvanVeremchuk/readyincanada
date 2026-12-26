@@ -36,9 +36,9 @@ const LISTS=[
 "647|0+0 166+485 167+0 454+198 455+0|24:auto 116:auto 118:auto 319:auto 321:auto 567:auto",
 "647|0+0 166+485 167+0 454+198 455+0|",
 "653|0+0|"];
-const FP={"n":653,"Q":"1tyjcsn","exam1":"1mxcn3l","exam2":"x3xy4b","exam3":"1gnma5n","exam4":"xzc96s","exam5":"1mwxzdo","gaps":"8tquce"};
-const CHANGED="10tqih0:1 10tqih0:3 1108oc7:1 11vwuki:0 11vwuki:1 1447ixq:0 14bd1mn:0 14bd1mn:1 14wdg2l:1 154r9ns:0 1570zns:0 15ytyu:1 1615cf0:2 16s8ycg:1 16sl1xj:1 17ip722:2 17tyy4t:2 17u148s:1 17u148s:3 19ceibt:0 1apmqbl:2 1bbh3il:0 1drsigw:0 1drsigw:1 1eh6s7u:0 1fkk4k3:2 1g7vwo5:0 1gho9ya:0 1gho9ya:1 1ix44o1:3 1kjn0zs:1 1l0igzb:3 1l9qjk5:0 1l9qjk5:1 1m6xpqe:2 1menq61:3 1onkixq:1 1owhded:3 1p1r9tt:1 1t58p9e:2 1t58p9e:3 1thr1jm:2 1un53mh:1 1vb4pum:2 1vejht4:1 1wl2n7j:2 6tq6vo:1 9ooieb:3 a1g6ny:0 adc5sw:2 bcxgxb:3 cr8zg9:1 ddc19y:3 f9sdhg:2 feemw:1 hyrqlt:1 hzd9p0:1 i6lj9t:2 iuhi09:1 jamun7:3 k5gsmy:1 ktnkqv:1 l21xqx:1 mnbk2i:1 omw8m6:1 opdubq:0 qtqmg1:1 qy0zan:1 v5ex94:0 v5ex94:1 v5ex94:2 v5ex94:3 xhhdgz:1".split(" ");
-const LAST={"changed":["10tqih0:1","10tqih0:3","16s8ycg:1","1drsigw:0","1drsigw:1","bcxgxb:3"],"slots":{}};
+const FP={"n":655,"Q":"1iehob8","exam1":"1mxcn3l","exam2":"x3xy4b","exam3":"1gnma5n","exam4":"xzc96s","exam5":"1mwxzdo","gaps":"8tquce"};
+const CHANGED="10tqih0:1 10tqih0:3 1108oc7:1 11vwuki:0 11vwuki:1 1447ixq:0 14bd1mn:0 14bd1mn:1 14wdg2l:1 154r9ns:0 1570zns:0 15ytyu:1 1615cf0:2 16s8ycg:1 16sl1xj:1 17ip722:2 17tyy4t:2 17u148s:1 17u148s:3 19ceibt:0 1apmqbl:2 1bbh3il:0 1drsigw:0 1drsigw:1 1eh6s7u:0 1fkk4k3:2 1g7vwo5:0 1gho9ya:0 1gho9ya:1 1ix44o1:3 1kjn0zs:1 1l0igzb:3 1l9qjk5:0 1l9qjk5:1 1m6xpqe:2 1menq61:3 1nz7bbg:1 1ofouul:1 1onkixq:1 1owhded:3 1p1r9tt:1 1t58p9e:2 1t58p9e:3 1thr1jm:2 1un53mh:1 1vb4pum:2 1vejht4:1 1wl2n7j:2 6tq6vo:1 9ooieb:3 a1g6ny:0 adc5sw:2 bcxgxb:3 cr8zg9:1 ddc19y:3 f9sdhg:2 feemw:1 hyrqlt:1 hzd9p0:1 i6lj9t:2 iuhi09:1 jamun7:3 k5gsmy:1 ktnkqv:1 l21xqx:1 mnbk2i:1 omw8m6:1 opdubq:0 qtqmg1:1 qy0zan:1 v5ex94:0 v5ex94:1 v5ex94:2 v5ex94:3 xhhdgz:1".split(" ");
+const LAST={"changed":["10tqih0:1","10tqih0:3","16s8ycg:1","1drsigw:0","1drsigw:1","1nz7bbg:1","1ofouul:1","1onkixq:1","bcxgxb:3"],"slots":{}};
 // table:end
 const hash=s=>{let h=5381;for(let k=0;k<s.length;k++)h=((h<<5)+h+s.charCodeAt(k))>>>0;return h.toString(36)};
 const print=(qs,n)=>hash(qs.slice(0,n).map(q=>q.id+q.d[0]+q.o.join("|")).join(" "));
