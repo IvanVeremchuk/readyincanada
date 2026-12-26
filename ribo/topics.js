@@ -112,7 +112,7 @@ const TOPICS=[
  {h:"Property side",note:"The business's own things, and its income after a loss.",items:[
   ["Building","Building","The structure and permanent fixtures, insured for what it costs to rebuild, not market value.",{d:"com",re:/building/i},5],
   ["Equipment","Equipment","Machinery, furniture and fixtures the business owns or is responsible for.",{d:"com",re:/equipment(?! breakdown)|machinery|fixtures/i},5],
-  ["Stock","Stock","Goods for sale, raw materials and work in progress. Typical wording: unsold stock is worth its actual cash value, never more than what it costs to replace. Stock already sold: the selling price, less discounts.",{d:"com",re:/\bstock\b|inventory|merchandise/i},5],
+  ["Stock","Stock","Goods for sale, raw materials, work in progress. Typical wording: unsold stock is worth its actual cash value, never more than what it costs to replace. Stock already sold: the selling price, less discounts.",{d:"com",re:/\bstock\b|inventory|merchandise/i},5],
   ["Co-insurance","Co-insurance (commercial)","Same idea as home: insure too low and you pay part of the loss. Commercial clauses are often 80 to 90%.",/co-?insurance/i,5],
   ["Blanket","Blanket coverage","One limit covering several buildings, or several kinds of property, together instead of a separate limit for each.",/blanket/i,5],
   ["Business interruption","BI: Business interruption","Pays lost profit and continuing expenses while the business is shut after an insured property loss, for the indemnity period.",/business interruption|\bBI\b|indemnity period|lost (profit|income)|gross (earnings|profit)/i,5],
