@@ -586,11 +586,11 @@ const FEATURES = {
     await W(600);
     const r = await p.evaluate(() => ({ folds: document.querySelectorAll(".pfold").length, open: document.querySelectorAll(".pfold[open]").length, names: [...document.querySelectorAll(".pfold > summary .pft")].map(x => { const c = x.cloneNode(true); c.querySelectorAll(".abx").forEach(a => a.remove()); return c.textContent.trim(); }),   // without the spelled-out "(Ontario Policy Change Form)"
       list: !!document.querySelector('[data-explainer="oap-map"] .omlist') && getComputedStyle(document.querySelector('[data-explainer="oap-map"] .omlist')).display !== "none" }));
-    if (r.folds !== 14) bad(`${r.folds} folds in Lesson 3, expected 14`);   // 10 since task 152 (uninsured car damage); 14 since tasks 461 and 404: the four parts named below
-    for (const h of ["The car is stolen: two separate payments", "OPCF 44R: the gap above their limit", "What counts as an automobile?", "The named insured dies: who is covered now?"]) if (r.names.filter(n => n === h).length !== 1) bad(`Lesson 3 has no one part "${h}": ${r.names.join(" | ")}`);
+    if (r.folds !== 16) bad(`${r.folds} folds in Lesson 3, expected 16`);   // 10 since task 152 (uninsured car damage); 14 since tasks 461 and 404, 16 since task 696: the six parts named below
+    for (const h of ["The car is stolen: two separate payments", "OPCF 44R: the gap above their limit", "What counts as an automobile?", "The named insured dies: who is covered now?", "You borrow a friend's car: who pays what?", "What does fault change?"]) if (r.names.filter(n => n === h).length !== 1) bad(`Lesson 3 has no one part "${h}": ${r.names.join(" | ")}`);
     if (new Set(r.names).size !== r.folds || r.names.some(n => !n)) bad("Lesson 3: two parts share a name, or one has none: " + r.names.join(" | "));
     if (isPhone(s) && (r.open || !r.list)) bad(`phone: ${r.open} folds open / poster list shown: ${r.list}`);
-    if (!isPhone(s) && r.open !== 14) bad(`desktop: ${r.open} of 14 folds open`);
+    if (!isPhone(s) && r.open !== 16) bad(`desktop: ${r.open} of 16 folds open`);
     // every picture a Practice answer can attach stays picture-sized
     const big = await p.evaluate(() => [...document.querySelectorAll("#v-course h4.figt")].map(h => { const t = h.textContent.trim(), n = figNodes(t) || [];
       return [t, n.reduce((a, e) => a + (e.outerHTML || "").length, 0)]; }).filter(x => x[1] > 20000).map(x => x[0]));
@@ -3269,9 +3269,9 @@ const FEATURES = {
       // OHIP days: the official rule first (153 days in Ontario in any 12-month period), 212 only as what is left; same stems
       const O = [[Q[181], "6tq6vo", 1, "Being in Ontario fewer than 153 days in the 12 months could cost them OHIP, which most travel plans need"], [M("exam5", 31), "1un53mh", 1, "His total would be 220 days away, leaving 145 in Ontario: fewer than the 153 OHIP needs"]];
       O.forEach(([q, id, a, key]) => { const t = q.q.slice(0, 40); if (qid(q.q) !== id) out.push(`"${t}": its id changed (${qid(q.q)})`); if (q.a !== a || q.o[a] !== key) out.push(`"${t}": the key reads "${q.o[q.a]}"`);
-        if (!/physically in Ontario for 153 days in any 12-month period, so at most about 212 days away/.test(q.e) || !q.e.includes("ontario.ca, Apply for OHIP and get a health card") || /allows up to 212|212-day limit|lets a resident be away/.test(q.e + q.o.join())) out.push(`"${t}": does not lead with the 153-day rule`);
+        if (!/^The basic OHIP rule is 153 days in Ontario in any 12-month period, so about 212 days away\b/.test(q.e) || !/Reg\. 552, s\. 1\.5 \(1\)|ontario\.ca, Apply for OHIP and get a health card/.test(q.e) || !/longer absences are allowed \((Reg\. 552, )?s\. 1\.6 to 1\.14\)/.test(q.e) || /allows up to 212|212-day limit|lets a resident be away/.test(q.e + q.o.join())) out.push(`"${t}": does not lead with the 153-day rule`);
         const w = whyNot(q); if (!w || w.items.length !== 3 || w.items.some(it => it.ois.length !== 1)) out.push(`"${t}": not one line per wrong answer`); });
-      const oh = TOPICS.flatMap(t => t.groups.flatMap(g => g.items)).filter(it => /OHIP/.test(it[0])); if (oh.length !== 1 || oh[0][0] !== "OHIP 153 days" || !/^OHIP \(Ontario Health Insurance Plan\) needs you in Ontario for 153 days in any 12-month period, so at most about 212 days away\./.test(oh[0][2]) || oh[0][2].trim().split(/\s+/).length > 35) out.push("the OHIP topic line: " + (oh[0] || [])[2]);
+      const oh = TOPICS.flatMap(t => t.groups.flatMap(g => g.items)).filter(it => /OHIP/.test(it[0])); if (oh.length !== 1 || oh[0][0] !== "OHIP 153 days" || !/^OHIP \(Ontario Health Insurance Plan\) needs you in Ontario for 153 days in any 12 months: about 212 days away\. Longer can cost you OHIP, with a few exceptions\./.test(oh[0][2]) || oh[0][2].trim().split(/\s+/).length > 35) out.push("the OHIP topic line: " + (oh[0] || [])[2]);
       // task 417: a mock may reuse a checked question word for word (the same question, so the same id); two DIFFERENT questions must never share one
       const all = Q.concat(MQ), ids = all.map(q => qid(q.q)); if (new Set(ids).size !== new Set(all.map(q => q.q)).size) out.push("two questions share an id");
       return out; });
@@ -6511,7 +6511,7 @@ const FEATURES = {
     for (let k = 0; k < 4; k++) { await p.evaluate(() => [...document.querySelectorAll("#lw-rib-x-seats button")].find(b => /Next/.test(b.textContent)).click()); await W(700); }
     const c = await p.evaluate(() => { const x = document.querySelector("#lw-rib-x-seats"), v = x.querySelector("svg"), fr = v.getBoundingClientRect(), n = [...document.querySelectorAll(".lw-rib-n")].map(e => e.textContent);
       return { t: v.textContent.replace(/\s+/g, " "), n, wide: document.scrollingElement.scrollWidth > innerWidth + 1, out: [...v.querySelectorAll("text")].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.left < fr.left - 1 || b.right > fr.right + 1); }).length }; });
-    if (!/Today: 9 \+ 4RIBO's Council page/.test(c.t)) bad("the Council picture's 5th step: " + c.t.slice(0, 80)); if (!c.n.includes("9 + 4") || !c.n.includes("8 + 3")) bad("the RIB Act numbers miss a Council size"); if (c.wide || c.out) bad("the Council picture runs off the side");
+    if (!/Today: 9 \+ 4O\. Reg\. 308\/98/.test(c.t)) bad("the Council picture's 5th step: " + c.t.slice(0, 80)); if (!c.n.includes("9 + 4") || !c.n.includes("8 + 3")) bad("the RIB Act numbers miss a Council size"); if (c.wide || c.out) bad("the Council picture runs off the side");
   },
 
   // task 442, the medium rows: reworded questions keep their old id (saved progress, picture, source, shared link), no question names "the
@@ -6539,7 +6539,7 @@ const FEATURES = {
     await go(p, "#practice"); await W(500);
     const r = await p.evaluate(() => { const out = [], all = Q.concat(MQ), by = id => all.find(q => q.id === id), pic = id => { const e = PICS.figure(by(id)); return e ? e.textContent.replace(/\s+/g, " ") : ""; }, gen = id => { figSeen.clear(); const h = document.createElement("div"); addFigLink(h, by(id), false); return h; };
       const NEW = { "1xh2evr": /does the agency need to be registered/, o6apsp: /pays extra to rent temporary offices/, "1lkejw7": /^A sole proprietor's highest/, "1ez4p8p": /^What are 'secondary perils'/, qyu938: /which he legally has to pay\.$|which he legally has to pay\. /, "1hvpjnj": /asks the client to pay/, dj2zpm: /^What does the RIB Act itself/, "1x63soi": /today\?$/, "1l2o12t": /Nobody will live in the house again/, "1yuaykt": /^What is often the difference/, "1vknmab": /^Home policies define these words differently\. In a wording where the furniture doesn't matter, what is the difference/ };
-      for (const [id, t] of Object.entries(NEW)) if (!by(id) || !t.test(by(id).q)) out.push(id + ": the reworded question lost its id"); if (Object.keys(QKEPT).length !== 14) out.push(Object.keys(QKEPT).length + " kept ids, not 14");   // 14 since task 520
+      for (const [id, t] of Object.entries(NEW)) if (!by(id) || !t.test(by(id).q)) out.push(id + ": the reworded question lost its id"); if (Object.keys(QKEPT).length !== 19) out.push(Object.keys(QKEPT).length + " kept ids, not 19");   // 14 since task 520, 19 since task 667
       if (by("o6apsp") && gen("o6apsp").children.length) out.push("a question on the no-picture list got one after its rewording"); if (!/\$4,200/.test(pic("qyu938")) || !/\$10,000/.test(pic("1lkejw7"))) out.push("a reworded question lost its picture");
       if (!/Actual cash value/i.test(pic("jx6d0s")) || gen("jx6d0s").children.length) out.push("total loss without OPCF 43: the endorsement groups are still under it"); if (!/OPCF|43/.test([...gen("1mll5if").querySelectorAll(".ogrid")].map(x => x.textContent).join())) out.push("the OPCF 43 question lost the endorsement groups");
       if (pic("d94gwc") || gen("d94gwc").children.length) out.push("the order to comply still has the fines map");
