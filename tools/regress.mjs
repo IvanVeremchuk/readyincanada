@@ -2275,7 +2275,7 @@ const FEATURES = {
       if (!window.RIBO_MOCKS.exam5.q[60].o.some(o => /far out of proportion to the work/.test(o))) out.bad.push("mock 5 Q61: an option's own words changed");   // options are left as they are
       const el = missEl(window.RIBO_MOCKS.exam1.q[4], null, false); const ex = el.querySelector(".mbody .ex").textContent; out.page = /DC-PD pays only the not-at-fault part/.test(ex) && !BAN.test(ex);   // the explanation itself; the "How to think" steps beside it are another file's text
       return out; });
-    if (r.n < 500 || r.steps !== 121) bad(`${r.n} mock questions and ${r.steps} step sets were checked`);
+    if (r.n < 500 || r.steps !== 125) bad(`${r.n} mock questions and ${r.steps} step sets were checked`);
     if (r.bad.length) bad(r.bad.slice(0, 6).join("; "));
     if (!r.page) bad("mock 1 Q5's explanation still says share on the page");
   },
