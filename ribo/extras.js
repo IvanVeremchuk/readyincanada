@@ -20,6 +20,8 @@ const _bf=buildFilters;buildFilters=function(){_bf();if(!customPool)return;const
 function practiseSet(qs,label){customPool=qs;customLabel=label;topic="custom";setMode("practice");location.hash="#practice";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}   // the first question just under the tab bar
 const qText=q=>q.q+" "+q.o.join(" ");
 function matches(f){const re=f.re||f,d=f.d;return Q.filter(q=>(!d||q.d===d)&&re.test(qText(q)))}
+// task 702: a topic's own questions, for "Test me" on the map: its subject only, and its words in the question or in the right answer. A wrong answer that names the topic doesn't count
+function ownQs(it,d){const f=it[3],re=(typeof TOPICOWN!=="undefined"&&TOPICOWN[d+"|"+it[0]])||f.re||f;return Q.filter(q=>q.d===d&&re.test(q.q+" "+q.o[q.a]))}
 
 /* ================= Progress: the 5 weakest spots, by topic-map item (task 118, #9) =================
    Uses the topic map's own question filters (topics.js): no new tags or facts. An item counts once you have 4+ answers on it
@@ -61,11 +63,10 @@ function renderTopics(box,fold){if(!box)return;   // fold: the Map's topics are 
     box.querySelectorAll(".tdet").forEach(x=>x.remove());box.querySelectorAll(".tchip.on").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-expanded","false")});
     if(was)return;
     const [ti,gi,ii]=b.dataset.t.split(".").map(Number),g=TOPICS[ti].groups[gi],it=g.items[ii];
-    let qs=matches(it[3]);const direct=qs.length;let label=it[0];
-    if(direct<6){const more=[...new Set(g.items.flatMap(x=>matches(x[3])))].filter(q=>!qs.includes(q));qs=qs.concat(shuffle(more).slice(0,10-direct));if(qs.length>direct)label=it[0]+" + "+g.h.toLowerCase()}
+    const qs=ownQs(it,TOPICS[ti].d),label=it[0];   // task 702: a topic with few questions gets a short round, never its neighbours' questions
     b.classList.add("on");b.setAttribute("aria-expanded","true");
     const d=document.createElement("div");d.className="tdet";
-    d.innerHTML=`<b class="tt"></b><p></p><div class="rowbtns">${qs.length?`<button type="button" class="btn" data-act="test">Test me · ${qs.length} question${qs.length>1?"s":""} on this and similar items</button>`:""}${it[5]?`<button type="button" class="btn ghost" data-open-explainer="${it[5]}">Show me step by step</button>`:""}<button type="button" class="btn ghost" data-lesson="${it[4]}">Lesson ${it[4]}</button></div>${direct<qs.length&&direct<6?`<p class="cap">${direct?direct+" question"+(direct>1?"s":"")+" on exactly this, plus":"No question on exactly this yet, so here are"} related ones from ${esc(g.h.toLowerCase())}.</p>`:""}`;
+    d.innerHTML=`<b class="tt"></b><p></p><div class="rowbtns">${qs.length?`<button type="button" class="btn" data-act="test">Test me · ${qs.length} question${qs.length>1?"s":""} on this</button>`:""}${it[5]?`<button type="button" class="btn ghost" data-open-explainer="${it[5]}">Show me step by step</button>`:""}<button type="button" class="btn ghost" data-lesson="${it[4]}">Lesson ${it[4]}</button></div>${qs.length?"":`<p class="cap">No practice question on exactly this yet.</p>`}`;
     d.querySelector(".tt").textContent=it[1];
     {const fit=window.STEPS&&STEPS.capFit?STEPS.capFit(it[2],typeof TOPICSHORT!=="undefined"?TOPICSHORT[it[0]]:""):[it[2],""],tp=d.querySelector("p");tp.textContent=fit[0];   // task 317: over 35 words, a short form; the full line under "Details"
       if(fit[1]){const m=document.createElement("details");m.className="mtap";m.innerHTML="<summary>Details</summary><p></p>";m.querySelector("p").textContent=fit[1];tp.after(m)}}

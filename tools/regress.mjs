@@ -6650,6 +6650,26 @@ const FEATURES = {
       o.sx = document.documentElement.scrollWidth - document.documentElement.clientWidth; return o; });
     r.out.slice(0, 12).forEach(bad); if (r.sx > 0) bad(`the page scrolls sideways by ${r.sx}px`);
   },
+  // task 702: a round from the Map mixed in other subjects (a sewer backup under "7 · Your car"), because a wrong answer that named the topic counted and a
+  // topic with few questions was filled up from its neighbours. Every topic: what the button says, then 50 drawn rounds, each question checked on its own
+  "Map: a topic's Test me rounds hold only its own questions, and the button says how many (task 702)": async (p, s, bad) => {
+    await go(p, "#map"); await W(400);
+    const r = await p.evaluate(() => { const out = [], none = [], n = {}, held = localStorage.length; let drawn = 0;
+      TOPICS.forEach((t, ti) => t.groups.forEach((g, gi) => g.items.forEach((it, ii) => { const name = t.d + " " + it[0], re = TOPICOWN[t.d + "|" + it[0]] || it[3].re || it[3];
+        const b = document.querySelector(`#topicsMap .tchip[data-t="${ti}.${gi}.${ii}"]`); b.click(); const d = b.nextElementSibling, tb = d.querySelector('[data-act="test"]');
+        if (!tb) { none.push(name); if (!/No practice question on exactly this yet\./.test(d.textContent)) out.push(name + ": no button and no word why"); b.click(); return; }
+        const said = +/^Test me · (\d+) questions? on this$/.exec(tb.textContent.trim())?.[1]; tb.click(); const own = topic === "custom" ? pool().length : -1; n[name] = own;
+        if (said !== own) out.push(`${name}: the button says ${said}, the topic has ${own}`);
+        if (deck.length !== Math.min(roundSize || 1e9, said)) out.push(`${name}: a round of ${deck.length} from ${said}`);
+        const sum = document.getElementById("rsetSum"); if (sum && said <= roundSize && /\d+ questions/.test(sum.textContent)) out.push(`${name}: the settings line gives another number: ${sum.textContent}`);
+        for (let k = 0; k < 50; k++) for (const q of pool().slice(0, roundSize || 1e9)) { drawn++; if (q.d !== t.d) out.push(`${name}: a ${q.d} question, "${q.q.slice(0, 50)}"`); else if (!re.test(q.q) && !re.test(q.o[q.a])) out.push(`${name}: named only by a wrong answer, "${q.q.slice(0, 50)}"`); }
+        setMode("practice"); b.click(); })));
+      const lost = Object.keys(TOPICOWN).filter(k => !TOPICS.some(t => t.groups.some(g => g.items.some(i => t.d + "|" + i[0] === k))));
+      return { out: [...new Set(out)], none, n, drawn, lost }; });
+    r.out.slice(0, 12).forEach(x => bad(x)); if (r.lost.length) bad("TOPICOWN names no topic: " + r.lost.join(", ")); if (r.drawn < 20000) bad(`only ${r.drawn} questions drawn`);
+    const want = ["gen IBAO (not a regulator)", "auto 19 · Old form: stated value", "auto 27B · Business: non-owned cars in its care", "auto Two policies, one accident", "auto One policy, two names"]; if (r.none.join() !== want.join()) bad("topics with no question of their own: " + r.none.join(", "));
+    for (const [k, low] of [["auto 3 · Liability", 5], ["auto 7 · Your car", 20], ["auto 6 · DCPD", 10], ["auto Fault Determination Rules", 20], ["hab Water trio", 5]]) if (!(r.n[k] >= low)) bad(`${k}: ${r.n[k]} questions, fewer than ${low}`);
+  },
   "Broker facts: CISRO's Principles of Conduct, grounds are filed, renew by August 31, benefit disputes at the Tribunal (task 684)": async (p, s, bad) => {
     await go(p, "#course"); const r = await p.evaluate(() => { const out = [], H = document.documentElement.innerHTML, B = JSON.stringify([Q, TOPICS.map(d => d.groups.map(g => g.items.map(x => x.slice(0, 3))))]);
       const no = [[/Intermediary code of conduct/i, "CISRO's document has its old name"], [/approved (underwriting )?rules allow|approved underwriting rules|approves auto rates and underwriting rules/i, "underwriting rules are called approved (Insurance Act, s. 238: grounds are filed)"], [/only to pay the insurer or refund the client/i, "trust money: the old rule (Reg. 991, s. 16 (4))"], [/Licences renew every year \(Oct/i, "the renewal deadline is missing (By-Law No. 3, s. 2.4)"]];

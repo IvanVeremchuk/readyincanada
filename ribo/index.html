@@ -3010,7 +3010,7 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
     const ol=document.createElement("button");ol.type="button";ol.className="opcflink";ol.dataset.noabbr="";ol.textContent="OPCF list ›";ol.title="All OPCF endorsements, in the side panel";
     ol.onclick=()=>window.SIDE&&SIDE.open("opcf",null,ol);
     const seat=()=>{const at=innerWidth>640?cr:ui;if(ol.parentNode!==at)at===cr?cr.appendChild(ol):$("#quiz").after(ol)};seat();addEventListener("resize",seat)}   // task 532: on a phone below the question, so the answers fit the screen
-  const sum=()=>{const ts=$("#topicSel"),fixed=ts&&/^(weak|mockredo)/.test(ts.value);   // drills have their own size: leave the round size out
+  const sum=()=>{const ts=$("#topicSel"),fixed=ts&&(/^(weak|mockredo)/.test(ts.value)||ts.value==="custom"&&+(/\((\d+)\)$/.exec(ts.options[ts.selectedIndex].text)||[])[1]<=roundSize);   // drills have their own size, and a topic with few questions gives a shorter round (task 702): leave the round size out
     const sel=[...f.querySelectorAll("select")].filter(x=>!(fixed&&x!==ts)).map(x=>x.options[x.selectedIndex]?x.options[x.selectedIndex].text:"").filter(Boolean);
     const rv=$("#reveal").getAttribute("aria-pressed")==="true",fo=$("#focusT").getAttribute("aria-pressed")!=="true";$("#rsetSum").textContent=sel.join(" · ")+(rv?" · answers shown":"")+(fo?" · no timer":"")};
   const wide=()=>innerWidth>640,sync=()=>{const w=wide();if(d._w!==w){d._w=w;d.open=w}};sync();addEventListener("resize",sync);
@@ -3288,9 +3288,9 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
     const look=()=>{if(document.visibilityState!=="visible")return;asked=true;if(reg.waiting)offer();reg.update().catch(()=>{})};
     document.addEventListener("visibilitychange",look);addEventListener("focus",look);addEventListener("online",look)}).catch(()=>{})}
 </script>
-<script src="topics.js?v=39"></script>
+<script src="topics.js?v=40"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=35"></script>
+<script src="extras.js?v=36"></script>
 <script src="side.js?v=31"></script>
 <script src="opcf.js?v=16"></script>
 <script src="source.js?v=24"></script>

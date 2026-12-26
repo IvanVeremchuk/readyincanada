@@ -174,3 +174,19 @@ const TOPICSHORT={"Fault Determination Rules":"Reg. 668 rules an insurer uses to
  "4 · Accident benefits":"Your own injuries, whoever caused the accident. Also, with conditions, a passenger or pedestrian hurt in an accident with your car. The details are in SABS.",
  "7 · Your car":"Collision: hitting something or rolling over. Comprehensive: almost everything else. All perils: both and more. Specified perils: only those listed. It pays only damage DCPD doesn't cover.",
  "Mandatory benefits (2026)":"Only medical, rehabilitation and attendant care are mandatory: $3,500 for a minor injury, $65,000 for other injuries, $1,000,000 for catastrophic ones, each plus HST. Other benefits are optional."};
+/* task 702: a "Test me" round holds only the topic's own questions: its subject, and its words in the question or in the right answer (ownQs in
+   extras.js). Where an item's filter above is too wide or too narrow for that, by "subject|label", these words count instead. The filters above
+   stay as they are: the glossary, Progress and the night-before page read them too. */
+const TOPICOWN={"gen|Utmost good faith":/good faith|material fact|knowingly leaves/i,"gen|Contribution":/contribution|two home policies/i,"gen|CISRO":/CISRO/,
+ "gen|OmbudService":/ombud|complains? that/i,"gen|Level 1 = supervised":/level 1|principal broker/i,"gen|Disclose conflicts":/conflict|contingent|pays the brokerage/i,
+ "gen|CE every year":/continuing education|\bCE\b/,
+ "auto|3 · Liability":/third.party liability|section 3\b|\$200,000 minimum|minimum liability|\d liability limit|first for liability|liability arising/i,
+ "auto|27 · Cars you rent or borrow":/(OPCF|form) ?27(?!B)\b|(friend|roommate)'s car|rents a car/i,
+ "auto|16 / 17 · Suspend / reinstate":/(OPCF|form) ?1[67]\b/i,"auto|49 · DCPD opt-out":/(OPCF|form) ?49\b|opt out of DCPD/i,
+ "auto|Fault Determination Rules":/fault determination|rear.end|% at fault|(is|are|was|were) (\w+ )?at fault|percentage of fault/i,
+ "auto|Rented car: who pays first":/rented car|rents a car/i,"auto|95% injuries, 5% car":/95 ?%|injuries and car damage/i,
+ "auto|Named insured dies":/named insured\b.*\bdies\b/i,"auto|$200,000 minimum":/\$200,000 minimum|minimum (third|liability|limit)/i,
+ "com|Building":/commercial building|on its building|building limit|building valuation|building, equipment|several buildings/i,
+ "com|Equipment":/tools and equipment|building, equipment|contractor's equipment|fixtures/i,"com|Products-completed operations":/products.completed|completed operations/i,
+ "com|Tail":/\btail\b|extended reporting/i,"trv|Emergency medical":/emergency|travel medical|medical (evacuation|condition|questionnaire)|hospital abroad/i,
+ "trv|Pre-existing and stability":/pre-existing|\bstability|unstable/i};
