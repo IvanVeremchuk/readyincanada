@@ -62,6 +62,7 @@ const FEATURES = {
         if (H.filter(h => h.startsWith(u.pic)).length !== 1) out.push(`${u.id}: ${H.filter(h => h.startsWith(u.pic)).length} pictures`); if (u.qs.length < 5) out.push(`${u.id}: ${u.qs.length} questions`);
         const t = DAYPLAN.ten(u); if (t.length !== Math.min(10, u.qs.length) || new Set(t).size !== t.length || t.some(q => !u.qs.includes(q))) out.push(u.id + ": its round holds " + t.length); });
       n.forEach((v, k) => { if (v !== 1) out.push(`${k} is in ${v} topics`); }); if (new Set(U.map(u => u.id)).size !== U.length || U[0].id !== "principles") out.push("ids or order");
+      const ab = document.querySelector(".aboutfold").textContent, days = U.length + 7 + 3; if (!ab.includes(`The ${U.length} topics`) || !ab.includes(`about ${days} days`)) out.push("About the exam gives other numbers than the plan: " + (ab.match(/Our study advice[^.]*\.[^.]*\./) || [""])[0]);   // topics, the last week, three mock days
       // a wrong answer comes first in its topic's round
       const u = U[3], q = u.qs[u.qs.length - 1]; stats[q.id] = { s: 1, c: 0, w: 1, k: 0, l: 1 }; if (DAYPLAN.ten(u)[0] !== q) out.push("the wrong answer is not first"); return out; });
     r.slice(0, 12).forEach(bad);

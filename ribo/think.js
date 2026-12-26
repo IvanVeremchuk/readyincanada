@@ -270,7 +270,7 @@ const THINK=[
  ["Required = $600,000 × 90 ÷ 100 = $540,000.","Carried $432,000 ÷ $540,000 × 100 = 80%: less than required, so there is a penalty.","Paid: $50,000 × 80 ÷ 100 = $40,000."],
  ["divides by the full $600,000 value; divide by the $540,000 required.",null,"90% of the loss; the 90% sets the insurance required, not the % paid.","ignores the penalty: $432,000 is only 80% of the $540,000 required."]],
 ["exam2",12,"stock that cost $40,000 to buy",[["Merchant's stock","goods a store holds to sell"],"indemnity"],
- ["A merchant's stock is normally valued at what it costs the merchant to replace it, not the selling price.","Cost to buy: $40,000.","Paying $70,000 would give the store a profit it never earned."],
+ ["A merchant's unsold stock is valued at most at what it costs to replace, not the selling price.","Cost to buy: $40,000.","Paying $70,000 would give the store a profit it never earned."],
  ["the lost markup ($70,000 − $40,000), not the cost to replace the stock.",null,"splits the difference; no valuation rule does that.","the retail price: a profit the store never earned."]],
 ["exam2",43,"describes two cars: one with $1,000,000 Liability",["liab"],
  ["She is driving a car she doesn't own.","Her insurer pays up to the highest limit on any one described car (OAP 1, 2.3.1).","Highest limit: $2,000,000. The limits are not added."],
