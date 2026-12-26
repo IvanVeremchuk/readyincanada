@@ -462,7 +462,13 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
  body:not([data-tab="plan"]) .wrap{padding-top:6px}body:not([data-tab="plan"]) nav.tabs{margin-top:0}   /* no blank band above the tabs when the title is hidden (task 274) */
  #nightPractice,#lastPractice{display:none}body.exam3 #nightPractice,body.exam3 #lastPractice{display:flex;padding:10px 14px;order:-1}body.exam3 #nightPractice>span,body.exam3 #lastPractice>span{display:none}
 }
-.planfold>summary,.aboutfold>summary{cursor:pointer;list-style-position:outside}.planfold>summary h2,.aboutfold>summary h2{display:inline;margin:0}.aboutfold{margin-top:28px}.planfold .pfnote,.aboutfold .pfnote{color:var(--muted);font-size:15px}
+/* task 718: Today's folds, its short links, the day's two rules and the list of topics */
+.tfold{margin:16px 0;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 14px}.tfold>summary{cursor:pointer;min-height:56px;padding:12px 0;list-style:none;display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center}
+.tfold>summary::-webkit-details-marker{display:none}.tfold>summary b{font-size:17px}.tfold>summary span{grid-column:1;color:var(--muted);font-size:14.5px}.tfold>summary::after{content:"\25BE";grid-column:2;grid-row:1/3;color:var(--accent);font-size:18px}.tfold[open]>summary::after{content:"\25B4"}.tfold[open]{padding-bottom:14px}
+.tfold h3{font-size:15px;margin:14px 0 6px}.tfold h3 small{color:var(--muted);font-weight:500}.sheeth{font-size:17px;margin:20px 0 4px}
+.sheets{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}.sheets a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:8px 14px;color:var(--ink);text-decoration:none;font-weight:600}.sheets a+a{border-top:1px solid var(--line)}.sheets a::after{content:"\203A";color:var(--accent);font-size:20px}.sheets a:active{background:var(--accent-soft)}
+.prules{font-size:15.5px;line-height:1.45}.prules ul{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.prules li{padding-left:10px;border-left:3px solid var(--accent)}.prules li b{display:block}
+.punits{display:flex;flex-direction:column;gap:6px}.punit{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:500 15.5px var(--body);text-align:left;cursor:pointer}.punit i{font-style:normal;color:var(--ok);font-weight:700;white-space:nowrap;font-size:14px}.punit[aria-current]{border-color:var(--accent);background:var(--accent-soft)} #today .final .btn{min-height:44px}
 .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .goal{font-size:12.5px;color:var(--muted)} .goal b{display:block;font:700 15px var(--display);color:var(--ink)}
 .goal .gb{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px} .goal .gb i{display:block;height:100%;background:var(--ok)}
@@ -711,23 +717,19 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <span id="examLeft" class="cap">Set your date to see a countdown.</span>
     </div>
     <div class="today" id="today"></div>
-    <a class="nightcard" id="opcfPlan" href="#plan" data-opcf4><b>OPCFs in four groups</b><span>Not in the exam book: learn them by number. The course's endorsements on one card (who drives, value of the car, how it's used, protection). Tap a number for its card.</span></a>
-    <a class="nightcard" id="nightPlan" href="#night"><b>Night before the exam: one page to read</b><span>Auto and broker rules (deadlines, money numbers, DC-PD vs Collision, fault rules, OPCFs, the 2026 accident-benefit changes), then the short list for home, commercial, travel and general. Each line with its section; tap any term or line for more.</span></a>
-    <a class="nightcard" id="lastPlan" href="#last"><b>The last 50 and the math recipes</b><span>The 50 lines most often missed, each with its section, then one card for each kind of calculation: the calculator steps, a worked example and the trap. Tap any line or card for more.</span></a>
-    <a class="nightcard" id="examDayLink" href="#examday" data-examday><b>Exam day: timing, what to bring, the rules</b><span>Where to be at 1 hour and 2 hours, when to guess and flag, the ID you need and when to arrive, from RIBO's Exam Rules.</span></a>
-    <a class="nightcard" id="formulaLink" href="formulas.html"><b>Formula sheet: the 8 calculations, one printable page</b><span>Co-insurance, DC-PD and Collision by fault, equity, deductibles, refunds, ACV vs replacement cost, the uninsured-driver $25,000, fee disclosure: each with a worked mock question and its trap.</span></a>
+    <h2 class="sheeth">To read any time</h2>
+    <div class="sheets">
+      <a id="opcfPlan" href="#plan" data-opcf4><span>OPCFs in four groups</span></a>
+      <a id="formulaLink" href="formulas.html"><span>Formula sheet: the 8 calculations</span></a>
+      <a id="nightPlan" href="#night"><span>Night before the exam: one page</span></a>
+      <a id="lastPlan" href="#last"><span>The last 50 and the math recipes</span></a>
+      <a id="examDayLink" href="#examday" data-examday><span>Exam day: timing, what to bring, the rules</span></a>
+    </div>
+    <details class="tfold aboutfold"><summary><b>About the exam</b><span>Booking, dates, what it covers, what it costs.</span></summary>
     <div id="introSlot"></div>
-    <div class="note"><b>About "the real questions":</b> RIBO keeps live exam questions confidential, and its exam rules forbid copying or sharing them. Sites selling "actual questions" or "dumps" are selling leaked or made-up material, and using it can get your result cancelled. The only real questions you can legally use are the retired ones in RIBO's official sample PDF (linked under Free sources). Every practice question on this page is original and mapped to RIBO's published blueprint.</div>
-
-
-
-    <h2>Am I ready?</h2>
-    <div id="readiness" class="ready"></div>
-    <p class="cap" id="readyVerdict"></p>
-
-    <h2>Road to your exam</h2>
+    <p>Book the exam for about 30 days out, through the Insurance Institute of Ontario or IBAO. A fixed date keeps you on schedule.</p>
+    <h2>Dates to know</h2>
     <ol class="road" id="road"></ol>
-
     <h2>What the exam covers</h2>
     <div class="wbar5" role="img" aria-label="Exam weights: General 25 percent, Auto 25, Habitational 25, Commercial 20, Travel 5">
       <span style="flex:25;background:var(--c-gen)">General 25%</span><span style="flex:25;background:var(--c-auto)">Auto 25%</span><span style="flex:25;background:var(--c-hab)">Home 25%</span><span style="flex:20;background:var(--c-com)">Comm. 20%</span><span style="flex:5;background:var(--c-trv)" title="Travel 5%"></span>
@@ -745,33 +747,6 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     </table></div>
     <p>Questions also test thinking level: about 40–45% recall, 40–45% understanding and 15–20% applying a rule to a client situation. That last group includes math (co-insurance, DCPD fault splits, depreciation), so practise the formulas until you can do them fast.</p>
 
-    <h2>Four-week plan (about 90 minutes a day)</h2>
-    <p class="cap">Tick tasks as you finish them. Ticks are saved on this device.</p>
-    <div class="week"><div class="when">Day 1</div><div>
-      <p>Book the exam for about 30 days out, through the Insurance Institute of Ontario or IBAO. A fixed date keeps you on schedule. Download every document under Free sources.</p></div></div>
-    <div class="week"><div class="when">Week 1</div><div>
-      <p><b>General + broker rules.</b> Course lessons 1–2.</p>
-      <ul><li>Read the RIB Act, Reg 991 (code of conduct, trust accounts, records) and By-Law 3 (registration). Skim Regs 989 and 990.</li>
-      <li>Make flashcards: every regulator and what it does, every principle (indemnity, subrogation, utmost good faith, insurable interest).</li>
-      <li>Practice tab: General, 20 questions a day.</li></ul></div></div>
-    <div class="week"><div class="when">Week 2</div><div>
-      <p><b>Auto.</b> Lesson 3. This is the most detailed domain, so read the OAP 1 itself, section by section.</p>
-      <ul><li>Draw the OAP 1 map (Sections 3–7) on one page from memory.</li>
-      <li>Learn the OPCF table in lesson 3 by number and purpose.</li>
-      <li>Read the FSRA July 2026 accident benefits summary. Know what is mandatory now and what is optional.</li>
-      <li>Do 10 DCPD and fault-split calculations.</li></ul></div></div>
-    <div class="week"><div class="when">Week 3</div><div>
-      <p><b>Habitational, commercial, travel.</b> Lessons 4–6.</p>
-      <ul><li>Read one full homeowners wording slowly: insuring agreement, coverages A–H, exclusions, conditions, special limits.</li>
-      <li>Do 10 co-insurance problems until the formula is automatic.</li>
-      <li>Commercial is new since 2025 and is 20% of the score. Focus on concepts, not wording details.</li></ul></div></div>
-    <div class="week"><div class="when">Week 4</div><div>
-      <p><b>Exam practice.</b> Lessons 7–8.</p>
-      <ul><li>Do RIBO's official sample PDF timed, then at least two timed mock exams on the Practice tab.</li>
-      <li>For every miss, find the rule in the source document and write one line about it.</li>
-      <li>Aim for 85%+ in practice. The real exam feels harder than practice.</li>
-      <li>Last two days: flashcards and the OPCF table only. Sleep.</li></ul></div></div>
-
     <h2>What it costs on your own</h2>
     <div class="tbl"><table>
       <tbody>
@@ -781,6 +756,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
         <tr><td>Retakes</td><td>Two attempts per exam provider, at least two weeks apart (Exam Rules 2.19). <b>From January 1, 2027:</b> after two failures with one provider, you wait three months before a third try there. You can go to the other provider without that wait. <b>Until December 31, 2026,</b> RIBO's pages disagree: its news page says the wait drops from eight months to three on January 1, but its Exam Rules already say three. If you failed twice in 2026, ask your exam provider which wait applies: we didn't find it on RIBO's pages. (<a href="https://www.ribo.com/getting-a-license/individual-licenses/new-applicants/examinations/discontinuation-of-ribos-online-exams/" target="_blank" rel="noopener">RIBO's page</a>, read December 22, 2026)</td></tr>
       </tbody>
     </table></div>
+    <div class="note"><b>About "the real questions":</b> RIBO keeps live exam questions confidential, and its exam rules forbid copying or sharing them. Sites selling "actual questions" or "dumps" are selling leaked or made-up material, and using it can get your result cancelled. The only real questions you can legally use are the retired ones in RIBO's official sample PDF (linked under Free sources). Every practice question on this page is original and mapped to RIBO's published blueprint.</div>
+    </details>
   </section>
 
   <!-- COURSE -->
@@ -1918,6 +1895,9 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
   <!-- PROGRESS -->
   <section class="view" id="v-progress" hidden>
     <p>Everything you answer here is remembered on this device: which questions you've seen, which you got wrong, your mock exam results and your daily study log. Nothing is sent anywhere. Use Backup to move your progress to another device.</p>
+    <h3>Am I ready?</h3>
+    <div id="readiness" class="ready"></div>
+    <p class="cap" id="readyVerdict"></p>
     <div class="tiles" id="pTiles"></div>
     <div class="rowbtns"><button class="btn" type="button" id="pReview">Review my mistakes</button><button class="btn ghost" type="button" id="pUnseen">Practise questions I haven't seen</button></div>
     <h3>Accuracy by topic</h3>
@@ -2087,7 +2067,8 @@ function route(){const h=location.hash.replace("#","");const v=views.includes(h)
   if(v==="practice"&&!placed)setTimeout(()=>{const c=document.querySelector("#quiz .qcard");if(c&&$("#mockUI").hidden&&(i>0||answered))underNav(c)},200);
   document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(v==="progress"&&typeof renderProgress==="function")renderProgress();
-  if(v==="plan"&&typeof renderReadiness==="function"){renderReadiness();renderRoad();renderToday()}
+  if(v==="progress"&&typeof renderReadiness==="function")renderReadiness();
+  if(v==="plan"&&typeof renderToday==="function"){renderRoad();renderToday()}
   if(v==="listen"&&typeof renderTracks==="function")renderTracks();
   if(v==="practice"&&typeof buildFilters==="function"&&Q[0].id)buildFilters();
   if(v==="practice"&&resultAway){resultAway=false;if(window.SIDE)SIDE.close()}
@@ -2147,6 +2128,7 @@ function render(){
     $("#again").onclick=topic==="custom"&&deck.length===1?()=>window.backToMap():start;$("#counter").textContent="";return}
   if(i>=deck.length){store.set("ribo-round-run",null);const pct=Math.round(right/deck.length*100);
     {const d=dayEntry();d.r=d.r||[];if(!d.r.includes(topic))d.r.push(topic);store.set("ribo-log",log)}   // rounds finished today, for Today's final-days ticks
+    const pl=topic==="custom"&&window.CUSTOM&&/^plan\./.test((CUSTOM.get()||{}).at)?CUSTOM.get().at:"";if(pl&&window.DAYPLAN)DAYPLAN.ended(pl,right,deck.length);   // task 718: a round of the day's plan
     if(topic==="weak10"&&window.LASTREAD)LASTREAD.set("q10",1);   // task 423: the last read's Quick 10
     if(!best[topic]||pct>best[topic]){best[topic]=pct;store.set("ribo-best",best)}
     // task 147 #4: redo what this round missed; the misses folded below; a redo round never says "exam-ready"
@@ -2156,10 +2138,10 @@ function render(){
       :isRedo?(n?`${n} still wrong. Redo them again, or go back to mixed practice.`:"All right this time. Back to mixed practice for new questions.")
       :(pct>=85?"Exam-ready on this topic. Keep it fresh with a mixed set.":pct>=75?"A pass, but too close. Aim for 85% in practice before exam day.":oneArea?"Below the 75% pass mark. Re-read the matching lesson and the source document, then try again.":"Below the 75% pass mark.")
       +(n&&!oneArea&&!isRedo?` Missed: ${byArea}.`:"");
-    const tn=todayNext(),one=topic==="custom"&&deck.length===1;   // task 702: a topic with one question: the way on is the Map, not the same question again
+    const tn=todayNext()||pl,one=topic==="custom"&&deck.length===1;   // task 702: a topic with one question: the way on is the Map, not the same question again
     const b1=n?`<button class="btn${tn?" ghost":""}" type="button" id="redoRound">${isRedo?`Redo again (${n})`:`Redo the ${n} I got wrong`}</button>`:"";
-    const b2=isRedo?`<button class="btn${n||tn?" ghost":""}" type="button" id="toMixed">Back to mixed practice</button>`:`<button class="btn${n||tn?" ghost":""}" type="button" id="${one?"toMap":"again"}">${one?"Back to the Map":"Next round"}</button>`;
-    box.innerHTML=`<div class="qcard"><div class="eyebrow">${isRedo?"Redo complete":"Set complete"}</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${say}</p><div class="rowbtns">${b1}${b2}${tn?"":`<a class="btn ghost" href="#plan">Back to Today</a>`}</div>${tn}${n?`<details class="rmiss" open><summary>The ${n} you got wrong</summary><div class="rmlist"></div></details>`:""}</div>`;
+    const b2=isRedo?`<button class="btn${n||tn?" ghost":""}" type="button" id="toMixed">Back to mixed practice</button>`:`<button class="btn${n||tn?" ghost":""}" type="button" id="${one?"toMap":"again"}">${one?"Back to the Map":"Next round"}</button>`;if(pl&&planAt==null)planAt="";   // after a reload too, the way on is the plan
+    box.innerHTML=`<div class="qcard"><div class="eyebrow">${isRedo?"Redo complete":"Set complete"}</div><div class="qtext">${right} of ${deck.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div><p>${say}</p><div class="rowbtns">${b1}${pl?"":b2}${tn?"":`<a class="btn ghost" href="#plan">Back to Today</a>`}</div>${pl?"":tn}${n?`<details class="rmiss" open><summary>The ${n} you got wrong</summary><div class="rmlist"></div></details>`:""}</div>`;
     if(n){const l=box.querySelector(".rmlist");ms.forEach(([q,a])=>l.appendChild(missEl(q,a,false,saidWas(q,a,saidText[q.id],true))));
       $("#redoRound").onclick=()=>{redoDeck=ms.map(m=>m[0]);redoFrom="round";topic="mockredo";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}}
     if($("#again"))$("#again").onclick=start;if($("#toMap"))$("#toMap").onclick=()=>window.backToMap();
@@ -2654,7 +2636,7 @@ function renderProgress(){
   drawMockChart();
   $("#pMocks").innerHTML=log.mocks.length?log.mocks.slice().reverse().map(m=>`<tr><td>${new Date(m.t).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</td><td class="${m.pct>=75?"pass":"fail"}"><b>${m.pct}%</b></td>${Object.keys(ab).map(d=>`<td>${m.by[d]?pctTxt(m.by[d][0],m.by[d][1]):"—"}</td>`).join("")}</tr>`).join("")
     :`<tr><td colspan="7">No mock exams yet. Take one on the Practice tab.</td></tr>`;
-  const days=Object.keys(log.days).sort().reverse().slice(0,30);
+  const days=Object.keys(log.days).filter(k=>{const e=log.days[k];return e.a||e.k||e.m}).sort().reverse().slice(0,30);   // not a day on which only a plan step was opened
   $("#pLog").innerHTML=days.length?days.map(k=>{const e=log.days[k];return `<tr><td>${k}</td><td>${e.a}</td><td>${pctTxt(e.c,e.a)}</td><td>${Math.round((e.m||0)/60)} min</td></tr>`}).join("")
     :`<tr><td colspan="4">Nothing logged yet. Answer some questions or play a track.</td></tr>`;
 }
@@ -2971,11 +2953,10 @@ function renderRoad(){const v=$("#examDate").value,box=$("#road");
   if(!v){box.innerHTML='<li class="next"><b>Set your exam date above</b>The road to your exam appears here.</li>';return}
   const exam=new Date(v+"T09:00"),day=864e5,today=new Date();today.setHours(12,0,0,0);
   const at=n=>new Date(exam.getTime()-n*day),fmtD=d=>d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
-  const firstMock=new Date(Math.min(at(16).getTime(),Math.max(today.getTime(),at(25).getTime())));
-  const steps=[[firstMock,"First timed mock exam","See where you stand while you can still move the date for free."],
-    [at(14),"Mock every 2–3 days","Plus RIBO's official sample questions. Fix your weakest topic after each one."],
+  const firstMock=new Date(Math.min(at(8).getTime(),Math.max(today.getTime(),at(21).getTime())));
+  const steps=[[firstMock,"First full mock exam","Today offers one about every five days from here."],
+    [at(7),"Your last week","Today turns into a short list for each day."],
     [at(3),"Last safe day to change the exam free","Free up to 48 hours before your exam date (RIBO Exam Rules 1.8). After that, a new date costs $100 (1.9)."],
-    [at(3),"Light review only","Map, flashcards, the endorsement and numbers drills, your mistakes list. Sleep well."],
     [at(1),"Day before","Check your ID, and the time and address in your booking email. Plan to arrive 30 minutes early (RIBO Exam Rules 3.1)."],
     [exam,"Exam day","Arrive 30 minutes early. 3 hours; plan for up to 115 questions. Breathe, pace yourself, no blanks."]];
   let html="",todayShown=false;
@@ -2984,17 +2965,6 @@ function renderRoad(){const v=$("#examDate").value,box=$("#road");
     html+=`<li class="${k===steps.length-1?"exam":past?"done":(!html.includes('class="next"')?"next":"")}"><span class="rd">${fmtD(d)}</span><b>${t}</b>${sub}</li>`});
   if(!todayShown)html+=`<li class="today"><span class="rd">${fmtD(today)}</span>You are here</li>`;
   box.innerHTML=html}
-
-/* ---------- study plan: tick-off checklist ---------- */
-const planTicks=store.get("ribo-plan",{});
-document.querySelectorAll("#v-plan .week").forEach((w,wi)=>{const lis=w.querySelectorAll("li");if(!lis.length)return;
-  const bar=document.createElement("div");bar.className="wprog";bar.innerHTML="<i></i>";w.lastElementChild.appendChild(bar);
-  const upd=()=>{const n=[...lis].filter(li=>li.classList.contains("ticked")).length;bar.firstChild.style.width=(n/lis.length*100)+"%"};
-  lis.forEach((li,k)=>{const key=wi+"-"+k,id="task-"+key;const txt=li.innerHTML;
-    li.innerHTML=`<label for="${id}"><input type="checkbox" id="${id}"><span>${txt}</span></label>`;
-    const cb=li.querySelector("input");cb.checked=!!planTicks[key];li.classList.toggle("ticked",cb.checked);
-    cb.onchange=()=>{planTicks[key]=cb.checked;store.set("ribo-plan",planTicks);li.classList.toggle("ticked",cb.checked);upd()}});upd()});
-
 
 /* put an element right under the sticky tab bar */
 /* task 595: a heading opened by a link or the search: under the tab bar, and back there each time the page changes size (parts that open or close, pictures that load late;
@@ -3023,25 +2993,6 @@ function underNav(el){if(!el)return;const nav=document.querySelector("nav.tabs")
     if(!wide()&&b.id!=="reveal"&&b.id!=="focusT"){d.open=false;setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}});
   const bf=buildFilters;buildFilters=function(){const r=bf.apply(this,arguments);sum();return r};sum();window.RSET_SUM=sum})();   // extras.js adds "This topic" after this runs: it calls RSET_SUM again
 
-/* ---------- the four-week plan folds away in the last week ---------- */
-(()=>{const h=[...document.querySelectorAll("#v-plan h2")].find(x=>/^Four-week plan/.test(x.textContent));if(!h)return;
-  const d=document.createElement("details");d.className="planfold";d.open=true;d.innerHTML=`<summary><h2>${h.innerHTML}</h2><span class="pfnote"></span></summary>`;
-  let n=h.nextElementSibling;while(n&&n.tagName!=="H2"){const nx=n.nextElementSibling;d.appendChild(n);n=nx}h.replaceWith(d)})();
-
-/* ---------- the last 7 days: the intro, the "real questions" note, the road, what the exam covers and what it costs fold into one
-   closed "About the exam" block at the end of the Today tab; a placeholder keeps each one's place, and they go back outside the last week ---------- */
-(()=>{const v=document.getElementById("v-plan");if(!v)return;
-  const sec=t=>{const h=[...v.children].find(x=>x.tagName==="H2"&&x.textContent.trim().startsWith(t));if(!h)return null;
-    const g=[h];let n=h.nextElementSibling;while(n&&n.tagName!=="H2"&&!n.matches("details.planfold,details.aboutfold")){g.push(n);n=n.nextElementSibling}return g};
-  const groups=[document.getElementById("introSlot"),v.querySelector(":scope > .note"),sec("Road to your exam"),sec("What the exam covers"),sec("What it costs")]
-    .filter(Boolean).map(g=>Array.isArray(g)?g:[g]);
-  const marks=groups.map(g=>{const c=document.createComment("about the exam");g[0].before(c);return c});
-  const d=document.createElement("details");d.className="aboutfold";d.hidden=true;
-  d.innerHTML='<summary><h2>About the exam</h2><span class="pfnote"> The road, what it covers, what it costs. Folded for your last week: tap to open.</span></summary>';v.appendChild(d);
-  let on=false;window.ABOUTFOLD=fin=>{if(fin===on)return;on=fin;
-    if(fin){groups.forEach(g=>g.forEach(e=>d.appendChild(e)));d.open=false;d.hidden=false}
-    else{groups.forEach((g,k)=>{let at=marks[k];g.forEach(e=>{at.after(e);at=e})});d.hidden=true}}})();
-
 /* ---------- the last 7 days: a fixed order of things that already exist, one button each ---------- */
 /* task 333: at the end of a task started from Today's plan, "Next: 2. Your mistakes ›" starts the task after it, read from the live plan;
    after the last task, "Back to Today ›". planAt: the title of the plan step that was started. */
@@ -3068,14 +3019,16 @@ const LASTREAD={key:()=>store.get("ribo-examdate","")||"none",all:()=>store.get(
   set(k,on){const a=this.all(),d=a[this.key()]=a[this.key()]||{};d[k]=on?Date.now():-Date.now();store.set("ribo-lastread",a);
     if(typeof renderToday==="function")try{renderToday()}catch(e){}}};
 window.LASTREAD=LASTREAD;
-function finalDays(box,left,mist){
-  const go={mock:k=>{location.hash="#practice";setMode("mock");mockReady(k);setTimeout(mockTop,50)},   // again after route() scrolls the new tab to the top
+/* what a step's button does: the last week's steps, and the day's plan (plan.js) */
+const planGo={mock:k=>{location.hash="#practice";setMode("mock");mockReady(k);setTimeout(mockTop,50)},   // again after route() scrolls the new tab to the top
     last:k=>{location.hash="#practice";setMode("mock");mock=null;mockResult(mockLastAll()[k])},
     resume:()=>{location.hash="#practice";mockResumeSaved();setTimeout(mockToCard,60);setTimeout(mockToCard,300)},
     topic:t=>{topic=t;setMode("practice");location.hash="#practice";buildFilters();start()},
     deck:k=>{deckKey=k;store.set("ribo-deck",k);buildDeckChips();newQueue();location.hash="#cards"},
     examday:()=>{LASTREAD.set("list",1);location.hash="#course";setTimeout(()=>{const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");if(!h)return;
       const l=h.closest("details");if(l)l.open=true;h.scrollIntoView({block:"start"});window.scrollBy(0,-((document.querySelector("nav.tabs")||{}).offsetHeight||0)-8)},80)}};
+function finalDays(box,left,mist){
+  const go=planGo;
   const done=new Set((log.mocks||[]).map(m=>m.set).filter(Boolean)),nq=k=>(SETS[k].q||[]).length;
   const todo=Object.keys(SETS).filter(k=>nq(k)>=115).find(k=>!done.has(k)),gapsK=Object.keys(SETS).find(k=>nq(k)&&nq(k)<115);
   const lastAll=mockLastAll(),lastK=Object.keys(lastAll).filter(k=>k==="random"||SETS[k]).sort((a,b)=>lastAll[b].t-lastAll[a].t)[0];
@@ -3117,53 +3070,31 @@ function finalDays(box,left,mist){
                     :["Then redo what you missed","When you finish, the result screen has a button to redo just the ones you got wrong.",null,null]);
     if(mist)steps.push([`Your mistakes (${mist})`,"Each leaves the list after two right answers in a row.","Review mistakes",()=>go.topic("review"),null]);
     steps.push(...[areaStep(),spotStep()].filter(Boolean))}
-  {const sm=left>0&&savedMock();if(sm){const v=mockSavedLine(sm);   // an unfinished mock comes first; its own "Start" step goes (starting it again would erase it)
+  const day=Math.max(left,0);stepCard(box,day?`${day} day${day===1?"":"s"} to your exam`:"exam day",head,sub,steps,left>0);
+  if(left<=0){const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");
+    let n=h&&h.nextElementSibling;while(n&&(n.matches("ol.vtime")||n.matches(".pace"))){box.appendChild(n.cloneNode(true));n=n.nextElementSibling}}}
+/* Today's card: the head and a numbered list of steps [title, text, button, action, done label or null, key of a step ticked by hand, a second button].
+   The last week and the day's plan (plan.js) share it. */
+function stepCard(box,cap,head,sub,steps,resume){
+  {const sm=resume!==false&&savedMock();if(sm){const v=mockSavedLine(sm);   // an unfinished mock comes first; its own "Start" step goes (starting it again would erase it)
     steps=steps.filter(x=>!(x[2]&&!x[4]&&x[0].includes(sm.set&&SETS[sm.set]?(SETS[sm.set].title||sm.set):"random mock")));
-    steps.unshift([`Resume ${v.t}: ${v.n} of ${v.m} answered, ${v.left} left`,"The clock kept running while you were away.","Resume",go.resume,null])}}
-  const day=Math.max(left,0),firstTodo=steps.findIndex(x=>!x[4]&&x[2]);   // the filled button: the first step not done yet
+    steps.unshift([`Resume ${v.t}: ${v.n} of ${v.m} answered, ${v.left} left`,"The clock kept running while you were away.","Resume",planGo.resume,null])}}
+  const firstTodo=steps.findIndex(x=>!x[4]&&x[2]);   // the filled button: the first step not done yet
   box._next=firstTodo>=0?steps[firstTodo][0].replace(/<[^>]+>/g,""):"";   // task 248: the result screens name it ("Back to today's plan: next is …")
-  box.innerHTML=`<h2>Today · <span class="cap">${day?`${day} day${day===1?"":"s"} to your exam`:"exam day"}</span></h2><div class="next"><b>${head}</b>${sub}</div>`+
+  box.innerHTML=`<h2>Today${cap?" · ":""}<span class="cap">${cap}</span></h2><div class="next"><b>${head}</b>${sub}</div>`+
     (steps.length?`<ol class="final">${steps.map((x,k)=>{const bt=(x[2]||x[5])?`<br>${x[2]?`<button class="btn${k===firstTodo?"":" ghost"}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:""}${x[6]?` <button class="btn ghost" type="button" data-fdx="${k}" data-noabbr>${x[6][0]}</button>`:""}${x[5]?`<button class="btn ghost fdm" type="button" data-fdm="${k}" aria-pressed="${!!x[4]}" data-noabbr>${x[4]?"Not done yet":"✓ Mark done"}</button>`:""}`:"";   // task 423: x[5] = a step ticked by hand
       return x[4]?`<li class="fdone"><details><summary><b>${x[0]}</b><span class="fdtick">✓ ${x[4]}</span></summary>${x[1]}${bt}</details></li>`   // task 248: done = one line with a ✓; tap to open
         :`<li${k===firstTodo?' class="fnow" aria-current="step"':""}><b>${x[0]}</b>${x[1]}${bt}</li>`}).join("")}</ol>`:"");
-  if(left<=0){const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");
-    let n=h&&h.nextElementSibling;while(n&&(n.matches("ol.vtime")||n.matches(".pace"))){box.appendChild(n.cloneNode(true));n=n.nextElementSibling}}
   box._steps=steps;box.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>{planAt=plainT(steps[+b.dataset.fd][0]);steps[+b.dataset.fd][3]()});
   box.querySelectorAll("[data-fdx]").forEach(b=>b.onclick=()=>steps[+b.dataset.fdx][6][1]());   // task 702: a weak spot with few questions of its own also opens its topic
   box.querySelectorAll("[data-fdm]").forEach(b=>b.onclick=()=>{const k=+b.dataset.fdm;LASTREAD.set(steps[k][5],!steps[k][4]);   // task 423: tick by hand; focus stays on that step
     const li=$("#today").querySelectorAll("ol.final>li")[k],f=li&&(li.querySelector("summary")||li.querySelector("[data-fdm]"));if(f)f.focus()})}
 
-/* ---------- Today: one next step + daily goals ---------- */
-function renderToday(){const box=$("#today");if(!box)return;box._steps=null;
-  let seen=0;Q.forEach(q=>{if(stats[q.id])seen++});const mist=mistakes().length;
-  const lm=log.mocks.length?log.mocks[log.mocks.length-1]:null,daysSinceMock=lm?(Date.now()-lm.t)/864e5:999;
-  const d=log.days[today()]||{a:0,c:0,m:0},cardsToday=(d.k||0);
-  const ed=$("#examDate").value,cal=examDays(ed),left=cal;   // calendar days, so exam morning counts as exam day
-  const fin=cal!=null&&cal>=0&&cal<=7,pf=document.querySelector(".planfold");
+/* ---------- Today: the last week's list, or the day's plan (plan.js) ---------- */
+function renderToday(){const box=$("#today");if(!box)return;box._steps=null;const cal=examDays($("#examDate").value);   // calendar days, so exam morning counts as exam day
   document.body.classList.toggle("exam3",cal!=null&&cal>=0&&cal<=3);
-  if(pf&&pf._fin!==fin){pf._fin=fin;pf.open=!fin;pf.querySelector(".pfnote").textContent=fin?" Folded for your last week: tap to open.":""}
-  if(window.ABOUTFOLD)ABOUTFOLD(fin);
-  if(fin){finalDays(box,cal,mist);return}
-  let next;
-  const sm=savedMock(),sv=sm&&mockSavedLine(sm);
-  if(sm)next=[`Resume ${sv.t}: ${sv.n} of ${sv.m} answered, ${sv.left} left`,"The clock kept running while you were away.","resume","Resume"];
-  else if(!seen)next=["Start with Lesson 1, then a 20-question round","About 15 minutes. Mixed topics picks questions for you.","course","Open Lesson 1"];
-  else if(mist>=10)next=[`Review your ${mist} mistakes`,"They leave the list once you get each right twice in a row.","review","Review mistakes"];
-  else if(seen>=120&&daysSinceMock>4)next=["Take a timed mock exam","115 questions in the exam's mix. It shows you where you stand.","mock","Start a mock exam"];
-  else next=["Do a 20-question Smart round","Mixes your mistakes, unseen questions and your weakest topic.","smart","Start Smart round"];
-  // task 484: before the first answer the question goal is the 20 of the first step; the other two goals join once anything is done
-  const none=!Object.keys(stats).length&&!log.mocks.length,fresh=none&&!sm&&!Object.values(log.days).some(x=>x.a||x.k||x.m),qGoal=none&&!sm?20:30;
-  const g=(v,goal)=>`<div class="gb"><i style="width:${Math.min(100,v/goal*100)}%"></i></div>`;
-  box.innerHTML=`<h2>Today${left!=null&&left>=0?` · <span class="cap">${left} day${left===1?"":"s"} to your exam</span>`:""}</h2>
-   <div class="next"><b>${next[0]}</b>${next[1]}</div>
-   <div class="rowbtns"><button class="btn" type="button" id="goNext">${next[3]}</button><button class="btn ghost" type="button" id="goCards">Flashcards</button></div>
-   <div class="goals"><div class="goal"><b>${d.a}/${qGoal}</b>questions${g(d.a,qGoal)}</div>${fresh?"":`<div class="goal"><b>${cardsToday}/15</b>flashcards${g(cardsToday,15)}</div><div class="goal"><b>${Math.round((d.m||0)/60)}/20</b>min listened${g((d.m||0)/60,20)}</div>`}</div>`;
-  $("#goNext").onclick=()=>{const k=next[2];
-    if(k==="course"){openLesson(1);return}   // extras.js: found by its number, not its place in the list (task 484)
-    if(k==="mock"){location.hash="#practice";setMode("mock");return}
-    if(k==="resume"){location.hash="#practice";mockResumeSaved();setTimeout(mockToCard,60);setTimeout(mockToCard,300);return}
-    topic=k;setMode("practice");location.hash="#practice";buildFilters();start()};
-  $("#goCards").onclick=()=>{location.hash="#cards"}}
+  if(cal!=null&&cal>=0&&cal<=7){if(window.DAYPLAN)DAYPLAN.hide();finalDays(box,cal,mistakes().length);return}
+  if(window.DAYPLAN)DAYPLAN.today(box,cal!=null&&cal>=0?cal:null)}
 // count flashcards in the daily log
 const _grade=grade;grade=function(ok){const d=dayEntry();d.k=(d.k||0)+1;(d.kd=d.kd||{})[deckKey]=(d.kd[deckKey]||0)+1;store.set("ribo-log",log);_grade(ok)};   // kd: per deck, for Today's final-days ticks
 $("#fGot").onclick=()=>grade(true);$("#fAgain").onclick=()=>grade(false);
@@ -3295,7 +3226,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 </script>
 <script src="topics.js?v=41"></script>
 <script src="tts.js?v=1"></script>
-<script src="extras.js?v=38"></script>
+<script src="extras.js?v=39"></script>
 <script src="side.js?v=31"></script>
 <script src="opcf.js?v=16"></script>
 <script src="source.js?v=24"></script>
@@ -3310,6 +3241,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="book.js?v=2"></script>
 <script src="mock/weak.js?v=2"></script>
 <script src="finalplan.js?v=4"></script>
+<script src="plan.js?v=1"></script>
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=40"></script>
 <script src="think.js?v=17"></script>

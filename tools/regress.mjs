@@ -52,6 +52,66 @@ const V301 = new Map(), v301 = f => { if (!V301.has(f)) V301.set(f, new Promise(
 
 /* ---------- the features: each gets a fresh page; throw (or call bad) to fail ---------- */
 const FEATURES = {
+  // task 718: one plan a day in place of the "do this next" card, the four-week plan and the daily goals
+  "Today's plan: every topic of the Map once, its picture and its own questions (task 718)": async (p, s, bad) => {
+    if (isPhone(s)) return;
+    await go(p, "#plan");
+    const r = await p.evaluate(() => { const out = [], n = new Map(), U = DAYPLAN.UNITS; TOPICS.forEach(t => t.groups.forEach(g => g.items.forEach(i => n.set(t.d + "|" + i[0], 0))));
+      const H = [...document.querySelectorAll("#v-course h4.figt")].map(h => { const c = h.cloneNode(true); c.querySelectorAll(".abx,.srcbtn").forEach(x => x.remove()); return c.textContent.replace(/\s+/g, " ").trim(); });
+      U.forEach(u => { u.items.forEach(l => { const k = u.d + "|" + l; if (!n.has(k)) out.push("not on the Map: " + k); else n.set(k, n.get(k) + 1); });
+        if (H.filter(h => h.startsWith(u.pic)).length !== 1) out.push(`${u.id}: ${H.filter(h => h.startsWith(u.pic)).length} pictures`); if (u.qs.length < 5) out.push(`${u.id}: ${u.qs.length} questions`);
+        const t = DAYPLAN.ten(u); if (t.length !== Math.min(10, u.qs.length) || new Set(t).size !== t.length || t.some(q => !u.qs.includes(q))) out.push(u.id + ": its round holds " + t.length); });
+      n.forEach((v, k) => { if (v !== 1) out.push(`${k} is in ${v} topics`); }); if (new Set(U.map(u => u.id)).size !== U.length || U[0].id !== "principles") out.push("ids or order");
+      // a wrong answer comes first in its topic's round
+      const u = U[3], q = u.qs[u.qs.length - 1]; stats[q.id] = { s: 1, c: 0, w: 1, k: 0, l: 1 }; if (DAYPLAN.ten(u)[0] !== q) out.push("the wrong answer is not first"); return out; });
+    r.slice(0, 12).forEach(bad);
+  },
+  "Today's plan: a day from its picture to its ten questions, kept over a reload; one more topic (task 718)": async (p, s, bad) => {
+    await go(p, "#plan"); const T = sel => p.evaluate(x => [...document.querySelectorAll(x)].filter(e => e.checkVisibility()).map(e => e.textContent.replace(/\s+/g, " ").trim()), sel);
+    const words = await p.evaluate(() => document.getElementById("v-plan").innerText.split(/\s+/).length); if (words > 300) bad(`${words} words on Today before anything is opened`);
+    const h = await p.evaluate(() => [...document.querySelectorAll("#v-plan a, #v-plan button, #v-plan summary, #v-plan input")].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 43 && !e.closest("p") && e.id !== "examDate").map(e => e.textContent.trim().slice(0, 30)));
+    if (h.length) bad("small targets: " + h.join(", "));
+    await tap(p, s, "#today [data-fd]"); await W(900);
+    let n = await T("#v-course .plannext .btn"); if (n.join() !== "Next: 2. 10 questions on this topic ›") return bad("under the picture: " + n);
+    await tap(p, s, "#v-course .plannext .btn"); await W(500);
+    let d = await p.evaluate(() => ({ n: deck.length, own: deck.every(q => DAYPLAN.UNITS[0].qs.includes(q)), sum: $("#rsetSum").textContent })); if (d.n !== 10 || !d.own) bad("the round: " + JSON.stringify(d));
+    await p.evaluate(() => { i = 4; render(); }); await p.reload(); await W(1200); await p.evaluate(() => { right = 8; i = deck.length; render(); }); await W(300);
+    n = await T("#quiz .plannext .btn"); if (n.join() !== "Back to Today ›") bad("the end of the round, after a reload: " + n); if ((await T("#quiz .rowbtns .btn")).some(x => /Next round|Back to Today/.test(x))) bad("two ways on at the end of the round");
+    await p.evaluate(() => { location.hash = "#plan"; }); await W(500);
+    let t = (await T("#today")).join(); if (!/Done for today/.test(t) || !/8 of 10 right/.test(await p.evaluate(() => $("#today").textContent))) bad("the day is not done: " + t.slice(0, 200));
+    if (!/1 done/.test((await T("#planTopics summary")).join())) bad("the list doesn't count the topic");
+    await tap(p, s, "#today [data-pmore]"); await W(300); t = (await T("#today .next")).join(); if (!/^Which part of the car policy pays\?/.test(t)) bad("one more topic: " + t);
+    await tap(p, s, "#planTopics summary"); await W(200); await tap(p, s, '#planTopics [data-unit="travel"]'); await W(300); t = (await T("#today .next")).join(); if (!/^Travel insurance/.test(t)) bad("a topic picked from the list: " + t);
+    if (await p.evaluate(() => document.scrollingElement.scrollWidth > innerWidth + 1)) bad("sideways scroll");
+    // a round finished after another topic was picked counts for its own topic, not for the picked one
+    const own = await p.evaluate(() => { [...document.querySelectorAll("#today [data-fd]")].find(b => /questions$/.test(b.textContent)).click(); const at = CUSTOM.get().at;
+      location.hash = "#plan"; document.querySelector('#planTopics [data-unit="water"]').click(); location.hash = "#practice"; right = 5; i = deck.length; render(); const d = log.plan.done; return { at, travel: !!d.travel, water: !!d.water, q: dayEntry().p.q || null }; });
+    if (own.at !== "plan.q.travel" || !own.travel || own.water || own.q) bad("a round counted for the wrong topic: " + JSON.stringify(own));
+    if (!(await p.evaluate(() => { const l = store.get("ribo-log", {}); return l.plan && l.plan.done.principles && !Object.keys(localStorage).some(k => /plan/.test(k)); }))) bad("the plan is not kept in the study log, so the backup would miss it");
+  },
+  "Today's plan: a missed day piles nothing up; a near date puts what counts first; mock days; the last week as before (task 718)": async (p, s, bad) => {
+    if (isPhone(s)) return;
+    await go(p, "#plan");
+    const at = (n, f) => p.evaluate(([n, f]) => { const d = new Date(Date.now() + n * 864e5), z = x => String(x).padStart(2, "0"), v = n == null ? "" : `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; if (f) new Function(f)();
+      $("#examDate").value = v; store.set("ribo-examdate", v); renderToday(); return $("#today").innerText.replace(/\s+/g, " "); }, [n, f]);
+    let t = await at(60); if (!/Topic 1 of 24\. All fit before your last week\./.test(t) || !/60 days to your exam/.test(t)) bad("60 days: " + t.slice(0, 200));
+    t = await at(12); if (!/12 days, 24 topics left: the ones that count most come first\./.test(t)) bad("12 days: " + t.slice(0, 200));
+    t = await at(null); if (!/Topic 1 of 24\. /.test(t) || /days/.test(t.slice(0, 60))) bad("no date: " + t.slice(0, 200));
+    t = await at(-3); if (!/Topic 1 of 24/.test(t)) bad("after the date: " + t.slice(0, 200));
+    // the last study day was five days ago, with one topic done: the second one waits, said in plain words, with no red
+    t = await at(60, `const d=new Date(Date.now()-5*864e5),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");log.days[k]={a:10,c:8,m:0,p:{u:"principles",q:[8,10]}};log.plan={done:{principles:k}}`);
+    if (!/Which part of the car policy pays\?/.test(t) || !/Welcome back\. Nothing piled up\./.test(t) || !/Topic 2 of 24/.test(t) || /behind|late|missed/i.test(t)) bad("after five days away: " + t.slice(0, 260));
+    // the topic stays the same all day, once started
+    const same = await p.evaluate(() => { const d = dayEntry(); d.p = { u: "water" }; DAYPLAN.UNITS[1].qs.forEach(q => { stats[q.id] = { s: 1, c: 1, w: 0, k: 1, l: 1 }; }); renderToday(); const r = $("#today .next b").textContent; delete d.p; return r; }); if (!/^Water/.test(same)) bad("the topic changed during the day: " + same);
+    // a full mock day: three weeks or less, 100 questions seen, none lately; it can be put off
+    t = await at(15, `Q.slice(0,120).forEach(q=>{stats[q.id]={s:1,c:1,w:0,k:1,l:1}})`); if (!/Today: a full mock exam/.test(t) || !/Take Mock exam 1/i.test(t)) bad("15 days, 120 seen: " + t.slice(0, 200));
+    t = await at(40); if (/full mock/.test(t)) bad("a mock 40 days ahead"); await at(15); await p.click("#today [data-fdx]"); await W(200); t = await at(15); if (/full mock/.test(t) || !/questions on this topic/.test(t)) bad("not today: " + t.slice(0, 200));
+    t = await at(7); if (!/7 days to go: one full mock/.test(t)) bad("the last week: " + t.slice(0, 200));
+    // every topic done: the one with the most wrong answers comes back
+    t = await at(60, `log.plan={done:Object.fromEntries(DAYPLAN.UNITS.map(u=>[u.id,"2026-01-05"]))};DAYPLAN.UNITS.find(u=>u.id==="paid").qs.forEach(q=>{stats[q.id]={s:2,c:0,w:2,k:0,l:1}});Q.forEach(q=>{if(!stats[q.id])stats[q.id]={s:1,c:1,w:0,k:1,l:1}})`);
+    if (!/How much is paid/.test(t) || !/the weakest one comes back/.test(t)) bad("all done: " + t.slice(0, 200));
+  },
+
   "Today: final-days card": async (p, s, bad) => {
     await go(p, "#plan");
     await p.evaluate(() => { const d = new Date(Date.now() + 2 * 864e5), z = n => String(n).padStart(2, "0");
@@ -83,15 +143,12 @@ const FEATURES = {
     if (r.filter(x => x.primary).length !== 1) bad(`${r.filter(x => x.primary).length} filled buttons`);
     await setDays(5);
     if (!(await p.evaluate(() => /Your mistakes \(\d+\)/.test(document.querySelector("ol.final").innerText)))) bad("4+ days: no 'Your mistakes (N)' step with mistakes on the list");
-    // round 3 #6 part 4: in the last week the rest of Today folds into one closed "About the exam"; outside it, everything is back in place
+    // task 718: the rest of Today is in one closed "About the exam", in the last week and before it; the list of topics shows only before it
     const st = async n => { await setDays(n); return p.evaluate(() => { const d = document.querySelector("details.aboutfold"), road = document.getElementById("road");
       return { shown: !!d && !d.hidden, open: !!d && d.open, roadIn: !!d && d.contains(road), roadVis: road.getBoundingClientRect().height > 0,
         h: Math.round(document.getElementById("v-plan").getBoundingClientRect().height), order: [...document.querySelectorAll("#v-plan > h2")].map(h => h.textContent.slice(0, 12)).join("|") }; }); };
-    const far = await st(30), near = await st(3), back = await st(30);
-    if (far.shown || far.roadIn || !far.roadVis) bad("30 days out: 'About the exam' fold is showing");
-    if (!near.shown || near.open || !near.roadIn) bad("3 days out: the road is not inside a closed 'About the exam'");
-    if (near.h > far.h * 0.7) bad(`3 days out the Today tab is ${near.h}px, was ${far.h}px`);
-    if (back.order !== far.order || back.roadIn) bad("after the last week the Today tab is not back in its order");
+    for (const n of [30, 3]) { const x = await st(n); if (!x.shown || x.open || !x.roadIn) bad(`${n} days out: the road is not inside a closed 'About the exam'`);
+      const t = await p.evaluate(() => { const f = document.getElementById("planTopics"); return !!f && !f.hidden; }); if (t !== (n > 7)) bad(`${n} days out: the list of topics ${t ? "shows" : "is missing"}`); }
   },
 
   "Today: countdown box agrees with the Today card": async (p, s, bad) => {
@@ -4510,9 +4567,9 @@ const FEATURES = {
     const check = async (n, how) => { await still(); const r = await at();
       if (r.hash !== "#course" || !r.first.startsWith(n + ".") || !r.open || r.gap < 0 || r.gap > 40 || !r.focus) bad(`${how}: lesson ${n}'s title is not right below the tabs: ${JSON.stringify(r)}`); };
     await go(p, "#plan");
-    const label = await p.$eval("#goNext", b => b.textContent.trim());
+    const label = await p.$eval("#today [data-fd]", b => b.textContent.trim());
     if (label !== "Open Lesson 1") return bad(`a new student's button says "${label}"`);
-    await tap(p, s, "#goNext"); await check(1, "Open Lesson 1 on Today");
+    await tap(p, s, "#today [data-fd]"); await check(1, "Open Lesson 1 on Today");
     // the links by number (the topic map's "Lesson N", the week plan's): from another tab, and from inside the Course tab
     for (const from of ["#map", "#course"]) for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
       await p.evaluate(h => { document.querySelectorAll("#v-course details.lesson").forEach(d => { d.open = false; }); location.hash = h; scrollTo(0, 0); }, from); await W(150);
@@ -4524,7 +4581,7 @@ const FEATURES = {
   "Today: the first screen says what this is, and that it is free (task 484)": async (p, s, bad) => {
     await go(p, "#plan");
     const r = await p.evaluate(() => { const e = document.querySelector(".sitewhat"), R = x => x.getBoundingClientRect(), h = document.querySelector(".wrap > h1");
-      if (!e) return null; const lh = parseFloat(getComputedStyle(e).lineHeight), b = R(document.getElementById("goNext"));
+      if (!e) return null; const lh = parseFloat(getComputedStyle(e).lineHeight), b = R(document.querySelector("#today [data-fd]"));
       return { t: e.textContent, under: R(e).top >= R(h).bottom - 1, bottom: R(e).bottom, lines: Math.round(R(e).height / lh), btn: Math.round(b.bottom), h: innerHeight,
         pass: document.querySelectorAll("input[type=password]").length }; });
     if (!r) return bad("no line under the title says what the site is");
@@ -4542,16 +4599,16 @@ const FEATURES = {
     await go(p, "#plan");
     const look = () => p.evaluate(() => { const c = document.createElement("i"); c.style.color = "var(--bad)"; document.body.appendChild(c); const red = getComputedStyle(c).color; c.remove();
       const v = document.querySelector("#readyVerdict .verdict");
-      return { next: document.querySelector("#today .next").textContent, goals: [...document.querySelectorAll("#today .goal")].map(g => g.textContent.trim()), verdict: v.textContent, vred: getComputedStyle(v).color === red,
+      return { next: document.querySelector("#today .next").textContent, steps: [...document.querySelectorAll("#today .final>li>b")].map(g => g.textContent.trim()), filled: [...document.querySelectorAll("#today .btn:not(.ghost)")].map(g => g.textContent.trim()), verdict: v.textContent, vred: getComputedStyle(v).color === red,
         rings: document.querySelector("#readiness").textContent, ringRed: [...document.querySelectorAll("#readiness .fg")].filter(x => getComputedStyle(x).stroke === red).length }; });
     let r = await look();
-    if (!/^Start with Lesson 1, then a 20-question round/.test(r.next)) bad("the first step is: " + r.next);
-    if (r.goals.join() !== "0/20questions") bad("a new student's goals don't match the 20-question round: " + r.goals.join(" | "));
+    if (!/^Six principles of insurance/.test(r.next) || r.filled.join() !== "Open Lesson 1") bad("the first step is: " + JSON.stringify(r));
+    if (r.steps.length !== 2 || !/^One picture/.test(r.steps[0]) || !/^10 questions/.test(r.steps[1])) bad("a new student's steps: " + r.steps.join(" | "));   // task 718: the day's plan
     if (/\bstart\b|take|answer some/i.test(r.verdict + " " + r.rings)) bad(`"Am I ready?" gives a second start instruction: ${r.verdict} / ${r.rings}`);
     if (r.vred || r.ringRed) bad(`red for a new student: the line ${r.vred}, ${r.ringRed} rings`);
-    // someone with answers keeps the card and the line as they were
+    // someone with a wrong answer gets it back first
     await p.evaluate(() => { record(Q[0], true); record(Q[1], false); renderReadiness(); renderToday(); }); r = await look();
-    if (!/^Do a 20-question Smart round/.test(r.next) || r.goals.join() !== "2/30questions,0/15flashcards,0/20min listened") bad("a returning student's Today card changed: " + JSON.stringify(r));
+    if (!/^Six principles/.test(r.next) || r.steps[0] !== "Your mistakes" || r.steps.length !== 3 || r.filled.join() !== "Review mistakes") bad("a returning student's Today card: " + JSON.stringify(r));
     if (!/^Keep building/.test(r.verdict) || !/Take a full timed mock/.test(r.rings)) bad("a returning student's 'Am I ready?' changed: " + JSON.stringify(r));
   },
 
@@ -4663,7 +4720,7 @@ const FEATURES = {
       const r = await p.evaluate(() => ({ now: new Date().toDateString(), road: [...document.querySelectorAll("#road li")].map(l => l.textContent), card: Object.values(DECKS).flatMap(d => d.c || []).filter(c => /^Free exam transfer/.test(c[0])).map(c => c[1]), all: document.body.textContent.replace(/\s+/g, " "),
         links: [...document.querySelectorAll("a[href]")].map(a => a.getAttribute("href")).filter(h => /Exam-2026|RIBO-Exam-Rules-1\.pdf/.test(h)), wide: document.scrollingElement.scrollWidth > innerWidth + 1 }));
       if (!/Dec 31 2026|Jan 01 2027/.test(r.now)) no("the clock is " + r.now); const k = r.road.findIndex(x => /Last safe day to change the exam free/.test(x));
-      if (k < 0 || !/Feb 7Last/.test(r.road[k]) || !/48 hours before.*1\.8.*\$100.*1\.9/.test(r.road[k]) || !/Mock every/.test(r.road[k - 1]) || !/Light review/.test(r.road[k + 1])) no("the plan line: " + JSON.stringify(r.road));
+      if (k < 0 || !/Feb 7Last/.test(r.road[k]) || !/48 hours before.*1\.8.*\$100.*1\.9/.test(r.road[k]) || !/Your last week/.test(r.road[k - 1]) || !/Day before/.test(r.road[k + 1])) no("the plan line: " + JSON.stringify(r.road));
       if (r.card.length !== 1 || !/48 hours.*\$100.*whole fee.*1\.8 to 1\.10/.test(r.card[0])) no("the flashcard: " + r.card); if (r.links.length) no("an old link: " + r.links); if (r.wide) no("sideways scroll");
       if (/more than 15 days before|After this, \$75|it isn't in the sources this course checked/.test(r.all)) no("an old line is still there"); for (const x of ["there are no online exams", "the fee stays the same", "exam rules December 22, 2026", "updated rules take effect in January 2027"]) if (!r.all.includes(x)) no("missing: " + x);
       await p.evaluate(() => { location.hash = "#examday"; }); await W(500); const c = await p.evaluate(() => (document.querySelector("dialog.xday[open]") || {}).innerText || ""); if (!/free up to 48 hours before/.test(c) || !/\$100/.test(c) || !/There are no online exams from that date on/.test(c) || !/updated exam rules take effect in January 2027/.test(c)) no("the Exam day card: " + c.slice(0, 200)); }

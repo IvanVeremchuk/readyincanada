@@ -20,7 +20,7 @@ const _bf=buildFilters;buildFilters=function(){_bf();if(!customPool)return;const
 function practiseSet(qs,label,at){customPool=qs;customLabel=label;customAt=at||"";topic="custom";setMode("practice");location.hash="#practice";buildFilters();start();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),60)}   // the first question just under the tab bar
 // task 704: that topic, kept with an unfinished round (index.html saves it) and taken back after a reload
 window.CUSTOM={get:()=>customPool?{ids:customPool.map(q=>q.id),label:customLabel,at:customAt}:null,
-  set:c=>{if(!c||!Array.isArray(c.ids))return;const by=new Map(Q.concat(MQ).map(q=>[q.id,q])),qs=c.ids.map(id=>by.get(id)).filter(Boolean);if(!qs.length)return;customPool=qs;customLabel=String(c.label||"");customAt=/^\d+\.\d+\.\d+$/.test(c.at)?c.at:"";topic="custom"}};
+  set:c=>{if(!c||!Array.isArray(c.ids))return;const by=new Map(Q.concat(MQ).map(q=>[q.id,q])),qs=c.ids.map(id=>by.get(id)).filter(Boolean);if(!qs.length)return;customPool=qs;customLabel=String(c.label||"");customAt=/^(\d+\.\d+\.\d+|plan\.(?:m|q\.[a-z]+))$/.test(c.at)?c.at:"";topic="custom"}};
 if(roundOf){CUSTOM.set(roundOf);buildFilters()}
 const qText=q=>q.q+" "+q.o.join(" ");
 function matches(f){const re=f.re||f,d=f.d;return Q.filter(q=>(!d||q.d===d)&&re.test(qText(q)))}
@@ -63,8 +63,8 @@ function renderWeak(){const v=document.getElementById("v-progress"),h=[...(v?v.q
 // one weak spot's round (Progress and Today): missed mock questions stay first, then this topic's misses, then the rest
 function practiseWeak(w){const pq=w.own.filter(q=>Q.includes(q)),mm=w.own.filter(q=>!pq.includes(q));
   practiseSet(shuffle(mm).concat(shuffle(pq.filter(needsReview)),shuffle(pq.filter(q=>!needsReview(q)))),w.label,w.at)}
-window.backToMap=()=>{if(customAt)openTopic(customAt);else location.hash="#map"};   // after a round of one question (index.html)
-window.ownQs=ownQs;window.topicBtns=topicBtns;   // for the night-before page (night.js)
+window.backToMap=()=>{if(/^plan/.test(customAt)){location.hash="#plan";return}if(customAt)openTopic(customAt);else location.hash="#map"};   // after a round of one question (index.html)
+window.practiseSet=practiseSet;window.ownQs=ownQs;window.topicBtns=topicBtns;   // for the night-before page (night.js); practiseSet and ownQs: the day's plan (plan.js)
 window.weakSpots=weakSpots;window.practiseWeak=practiseWeak;   // for Today's last-days plan (index.html finalDays)
 if(typeof renderProgress==="function"){const _rp=renderProgress;renderProgress=function(){const r=_rp.apply(this,arguments);try{renderWeak()}catch(e){console.error(e)}return r}}
 
