@@ -195,6 +195,23 @@ const FEATURES = {
     const t = await play(15, true, ["trv"]); if (t[0] !== "trv" || t.filter(x => x === "trv").length !== 1 || count(t).slice(0, 4).some(x => !x)) bad("travel picked, 15 days: " + t);
   },
 
+  "Second try: a backup file brings the choice back; Progress counts the days studied, and days away never lower it (task 755)": async (p, s, bad) => {
+    await go(p, "#plan");
+    await p.evaluate(() => { const z = x => String(x).padStart(2, "0"), f = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); };
+      log.days = { [f(9)]: { a: 10, c: 8, m: 0 }, [f(8)]: { a: 0, c: 0, m: 120 }, [f(5)]: { a: 4, c: 4, m: 0 }, [f(4)]: { a: 0, c: 0, m: 0 } }; });
+    await tap(p, s, '#tryRow [data-try="2"]'); await tap(p, s, '#tryRow [data-weak="com"]'); await tap(p, s, '#tryRow [data-weak="hab"]');
+    await go(p, "#progress"); const tile = () => p.$eval("#pTiles", e => e.innerText.replace(/\s+/g, " "));
+    let t = await tile(); if (!/3 days studied so far/i.test(t) || /streak/i.test(await p.$eval("#v-progress", e => e.innerText))) bad("days studied: " + t);
+    const [dl] = await Promise.all([p.waitForEvent("download"), tap(p, s, "#pExport")]), file = await dl.path(), text = (await import("fs")).readFileSync(file, "utf8");
+    if (!/"try":2/.test(text)) bad("the backup file does not hold the choice");
+    await tap(p, s, "#pReset"); await Promise.all([p.waitForNavigation(), tap(p, s, "#pReset")]); await W(1200);
+    if (await p.evaluate(() => (store.get("ribo-log", {}).plan || {}).try === 2)) bad("erase left the choice"); t = await tile(); if (!/0 days studied so far/i.test(t)) bad("after erase: " + t);
+    await Promise.all([p.waitForNavigation(), p.setInputFiles("#pImport", { name: "ribo-progress.json", mimeType: "application/json", buffer: Buffer.from(text) })]); await W(1200);
+    t = await tile(); if (!/3 days studied so far/i.test(t)) bad("after loading the backup: " + t);
+    await go(p, "#plan"); const r = await p.$eval("#tryRow", e => e.innerText.replace(/\s+/g, " ").trim() + "|" + [...e.querySelectorAll('[aria-pressed="true"]')].map(x => x.textContent));
+    if (!/Hardest parts: Habitational, Commercial/.test(r) || !/\|Second try,Habitational,Commercial$/.test(r)) bad("the choice did not come back: " + r);
+  },
+
   "Today: final-days card": async (p, s, bad) => {
     await go(p, "#plan");
     await p.evaluate(() => { const d = new Date(Date.now() + 2 * 864e5), z = n => String(n).padStart(2, "0");
