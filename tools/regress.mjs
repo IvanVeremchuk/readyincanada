@@ -177,6 +177,18 @@ const FEATURES = {
     if (await say("com", 0, 19, 19) !== "com") bad("19 questions since the tap already cancelled it"); if (await say("hab", 0, 20, 8) !== "com") bad("a subject that was not tapped came before the tapped one");
     if (await say("com", 19, 1, 1) !== "hab") bad("commercial, 20 of 20 right since the tap, still comes first, or home at 40% does not");
     await tapCom(); await tapCom(); if (await say("com", 0, 20, 6) !== "hab" && (await p.evaluate(() => DAYPLAN.pick().d)) !== "com") bad("6 of 20 since the tap: neither weak subject is first");
+    // topics studied before the tap come back, first: with all 26 done, then with one subject done
+    const seed = ds => p.evaluate(ds => { const y = new Date(Date.now() - 5 * 864e5), z = x => String(x).padStart(2, "0"), v = `${y.getFullYear()}-${z(y.getMonth() + 1)}-${z(y.getDate())}`; Object.keys(stats).forEach(k => delete stats[k]);
+      log.days = { [v]: { a: 5, c: 5, m: 0 } }; log.plan = { done: {}, try: 2, noMock: today() }; DAYPLAN.UNITS.forEach(u => { if (!ds || ds.includes(u.d)) { log.plan.done[u.id] = v; u.qs.slice(0, 9).forEach(q => { stats[q.id] = { s: 1, c: 1, w: 0, k: 1, l: 5 }; }); } }); renderToday(); }, ds);
+    const now = () => p.evaluate(() => { const u = DAYPLAN.pick(); return { d: u.d, id: u.id, t: $("#today .next").textContent }; });
+    const press = async d => { if (!(await p.$eval(".tryweak", e => e.open))) await tap(p, s, "#tryAsk"); await tap(p, s, `#tryRow [data-weak="${d}"]`); await W(30); };
+    await seed(null); await at(null); r = await now(); if (!/All 26 topics studied once/.test(r.t)) bad("26 done, nothing tapped: " + r.t);
+    for (const n of [null, 12]) { await seed(null); await at(n); await press("auto"); r = await now(); if (r.d !== "auto" || !/Back again, because you tapped Auto\./.test(r.t) && n === null || /topic 27|studied once/i.test(r.t)) bad(`26 done, auto tapped, ${n} days: ${JSON.stringify(r)}`);
+      const a = r.id; await p.evaluate(id => { DAYPLAN.ended("plan.q." + id, 6, 10); delete log.days[today()]; renderToday(); }, a); r = await now(); if (r.d !== "auto" || r.id === a) bad(`26 done, ${n} days: after one auto topic the next is ${JSON.stringify(r)}`);
+      await press("auto"); if (await p.evaluate(() => log.plan.again.length)) bad("untapped, and its topics still come back"); }
+    await seed(["auto"]); await at(null); r = await now(); if (r.d !== "gen") bad("auto done, nothing tapped: " + r.d); await press("auto"); r = await now(); if (r.d !== "auto") bad("auto done and tapped, and it is not first: " + JSON.stringify(r));
+    await say("auto", 0, 20, 20); r = await now(); if (r.d !== "gen") bad("auto done, tapped, then 20 of 20 right: it still comes back: " + JSON.stringify(r));
+    await p.evaluate(() => { Object.keys(stats).forEach(k => delete stats[k]); log.days = {}; log.plan = { done: {}, try: 2, weak: [] }; });
     // back to a first try: the order of before; the last seven days have their own list, so no choice there
     await tap(p, s, '#tryRow [data-try="1"]'); if (await at(null) !== "gen") bad("first try again: the order did not come back"); r = await row(); if (r.n !== 2) bad("first try again: the subjects still show");
     await at(5).catch(() => {}); if (await p.evaluate(() => document.getElementById("tryRow").checkVisibility())) bad("the choice shows in the last seven days");
@@ -243,6 +255,26 @@ const FEATURES = {
     await go(p, "#progress"); await Promise.all([p.waitForNavigation(), p.setInputFiles("#pImport", { name: "old.json", mimeType: "application/json", buffer: Buffer.from(old) })]); await W(1200);
     r = await see(); if (r.n !== 2 || r.sel !== 2) bad("an old backup: " + JSON.stringify(r).slice(0, 200)); t = await tile(); if (!/1 day studied so far/.test(t)) bad("an old backup, Progress: " + t); t = await today(); if (!/2 questions you got wrong/.test(t)) bad("an old backup, Today: " + t.slice(0, 200));
     if (/in a row/i.test(await p.evaluate(() => [LEAVES, WEAKMOCK.describe(WEAKMOCK.plan())].join(" ")))) bad("a sentence still says in a row");
+  },
+
+  "Mistakes: a round answered to the end but not closed, and the day before the exam (task 755)": async (p, s, bad) => {
+    const D = new Date("2026-03-02T10:00:00").getTime(), clock = t => p.clock.setFixedTime(new Date(t)); await clock(D); await go(p, "#plan");
+    await p.evaluate(() => { Q.slice(0, 3).forEach(q => { stats[q.id] = { s: 1, c: 0, w: 1, k: 0, l: 1 }; }); store.set("ribo-stats", stats); renderToday(); });
+    const step = () => p.evaluate(() => { const l = [...document.querySelectorAll("#today ol.final>li")].find(x => /^Your mistakes/.test(x.querySelector("b").textContent)); return l ? { t: l.textContent.replace(/\s+/g, " "), done: l.classList.contains("fdone"), b: [...l.querySelectorAll("button")].map(b => b.textContent) } : null; });
+    const all3 = async () => { for (let k = 0; k < 3; k++) { await p.evaluate(() => { const q = deck[i], b = [...document.querySelectorAll("#quiz .opt")].find(x => +x.dataset.oi === q.a); b.setAttribute("data-t755", ""); b.scrollIntoView({ block: "center" }); });
+      await tap(p, s, "#quiz .opt[data-t755]"); await W(80); if (k < 2) { await tap(p, s, "#next"); await W(80); } } };
+    const open = () => p.evaluate(() => { const b = [...document.querySelectorAll("#today button")].find(x => x.textContent === "Review mistakes"); if (b) b.click(); return !!b; });
+    if (!(await open())) return bad("no Review mistakes on Today"); await W(300); await all3(); await go(p, "#plan"); let r = await step();
+    if (!r || !r.done || !/Done for today\. 3 come back tomorrow\./.test(r.t) || r.b.join() !== "Continue") bad("three right, the last one not closed: " + JSON.stringify(r));
+    // the next day they are due again: a new round, not yesterday's; again all right and not closed: gone from the list, and Continue opens the score
+    await clock(D + 864e5); await p.reload(); await W(1200); await go(p, "#plan"); r = await step(); if (!r || r.done || !/3 questions you got wrong before/.test(r.t) || r.b.join() !== "Review mistakes") bad("the next day: " + JSON.stringify(r));
+    await open(); await W(300); await all3(); await go(p, "#plan"); r = await step(); if (!r || r.done || !/3 answered so far/.test(r.t) || r.b.join() !== "Continue") bad("the second day, not closed: " + JSON.stringify(r));
+    await p.evaluate(() => [...document.querySelectorAll("#today button")].find(x => x.textContent === "Continue").click()); await W(400); await tap(p, s, "#next"); await W(300); if (!/3 of 3 correct/.test(await p.$eval("#quiz", e => e.textContent))) bad("Continue does not lead to the score");
+    await go(p, "#plan"); r = await step(); if (!r || !r.done || !/3 of 3 right/.test(r.t) || !/None left/.test(r.t)) bad("closed: " + JSON.stringify(r));
+    // the day before the exam: nothing "comes back tomorrow"
+    const line = async (v, due) => p.evaluate(([v, due]) => { $("#examDate").value = v; store.set("ribo-examdate", v); Object.keys(stats).forEach(k => delete stats[k]); Q.slice(0, 3).forEach(q => { record(q, false); record(q, true); }); if (due) record(Q[5], false); topic = "review"; start(); renderProgress(); return [document.querySelector("#quiz").textContent, document.querySelector("#pTiles").textContent]; }, [v, due]);
+    let t = await line("2026-03-04", false); if (!/Done for today\. Nothing left to review before the exam\./.test(t[0]) || !/Nothing left to review before the exam/.test(t[1]) || /tomorrow/.test(t.join())) bad("the day before the exam: " + t.join().slice(0, 300));
+    t = await line("2026-03-04", true); if (/Nothing left|tomorrow|Done for today/.test(t[1]) || !/1mistakes to review/.test(t[1])) bad("the day before, one still to do: " + t[1]); t = await line("2026-03-05", true); if (!/3 come back tomorrow/.test(t[1]) || /Done for today/.test(t[1])) bad("two days before, one still to do: " + t[1]);
   },
 
   "Today: final-days card": async (p, s, bad) => {
@@ -3473,7 +3505,7 @@ const FEATURES = {
     if (!k.ok || !k.fb.includes("the surface of the ground") || k.sx > 1) bad(`the new question on the page: marked right ${k.ok}, sideways scroll ${k.sx}px, text "${k.fb.slice(0, 80)}"`);
   },
   // task 323: a wrong pick on a DC-PD sum that is a known mistake gets ONE small "Your answer" step, first in the one-bar picture (right under the
-  // explanation, above the bar): the same bar, his deductible piece next to the right one, one short line, and the sums on a tap. Found from the
+  // explanation, above the bar): the same bar, the picked deductible piece next to the right one, one short line, and the sums on a tap. Found from the
   // question's own numbers (dcpd.js slipOf); a question's ml lines cover options a sum can't (text options, "what she pays herself").
   // Tom's question (Gaps mock: 20% at fault, $6,000, DC-PD deductible $300) is the worked case; its options don't hold the wrong-% sum ($4,740:
   // 20% of the deductible cut, not 80%), so that pick is tried on a copy of the question. A right answer, or no pick, gets nothing.
@@ -3530,7 +3562,7 @@ const FEATURES = {
       ["Raj is 100% at fault.", "$5,000 from DC-PD", "line", "Right amount, wrong coverage. At 100% at fault, Collision pays it."],
       ["At an Ontario all-way stop", "$3,900 from DC-PD; $300 from Collision", "line", "Collision doesn't pay back the DC-PD deductible. At 0% at fault, it pays nothing."]]);
     if (one.length) bad("one pick per mistake: " + one.slice(0, 5).join("; "));
-    // (3) Practice, real taps, Tom's numbers: the 20% piece (on a copy) and the full deductible; one step, first in the picture, his piece next to the right one
+    // (3) Practice, real taps, Tom's numbers: the 20% piece (on a copy) and the full deductible; one step, first in the picture, the picked piece next to the right one
     const tom = 'MQ.find(q => q.q.startsWith("Tom is 20%"))';
     for (const [opt, k, line, tags, sumYou] of [["$4,740 from DC-PD only", "pct", "You cut 20% of the deductible. DC-PD cuts 80%.", "−$60|−$240", "$6,000 × 80 ÷ 100 = $4,800; $300 × 20 ÷ 100 = $60; $4,800 − $60 = $4,740"],
       ["$4,500 from DC-PD only", "full", "You cut the full deductible. DC-PD cuts 80% of it.", "−$300|−$240", "$6,000 × 80 ÷ 100 = $4,800; $4,800 − $300 = $4,500"]]) {
@@ -6406,7 +6438,7 @@ const FEATURES = {
     if (small) bad(`${small} hand-tick buttons under 44 px`);
   },
 
-  // task 423: a learner finished a "My mistakes" round 18/20 and saw "The 2 you got wrong" with nothing under it
+  // task 423: the end of a "My mistakes" round with two wrong said "The 2 you got wrong" with nothing under it
   "Practice: a My mistakes round with 2 wrong lists those 2 under its end card (task 423)": async (p, s, bad) => {
     await go(p, "#practice");
     await p.evaluate(() => { const qs = Q.slice(0, 20);   // 20 questions on the mistakes list
@@ -6819,7 +6851,7 @@ const FEATURES = {
     await p.evaluate(() => { mockLeave(); setMode("practice"); });
   },
 
-  // task 461: three topics a learner was unsure of: OPCF 44R's gap, what counts as an automobile, the named insured dies. Each has a picture in lesson 3 and under its
+  // task 461: three topics: OPCF 44R's gap, what counts as an automobile, the named insured dies. Each has a picture in lesson 3 and under its
   // questions, and our own questions. 44R covers a low limit, no insurance and an unidentified car everywhere it is explained; no line gives a number of days after a death.
   "44R, what is an automobile, the named insured dies: a picture, lesson lines and questions for each (task 461)": async (p, s, bad) => {
     await go(p, "#course"); await W(400);
@@ -6996,9 +7028,9 @@ const FEATURES = {
     const d = await p.evaluate(async () => { const l = new DOMParser().parseFromString(await (await fetch("last-look.html", { cache: "no-store" })).text(), "text/html").getElementById("l50-37"), st = [...document.querySelectorAll("#v-course ol.steps li")].filter(x => /dispute/i.test(x.textContent)); return [st.length, st[0] && st[0].textContent, l && l.textContent]; });
     if (d[0] !== 1) bad(`${d[0]} claims steps name a dispute`); for (const t of d.slice(1)) { const k = [/complaint officer/, /OmbudService/, /accident benefits: the Licence Appeal Tribunal/].map(re => (t || "").search(re)); if (k.includes(-1) || k[0] > k[1] || k[1] > k[2]) bad("after a dispute: " + t); }
   },
-  // task 696: five pictures for spots where a learner got stuck (what fault changes, a left turn at a light, a borrowed car, who needs which licence, one letter with
+  // task 696: five pictures for rules that are easy to mix up (what fault changes, a left turn at a light, a borrowed car, who needs which licence, one letter with
   // two meanings), two practice questions, and "OPCFs are not in the exam book" where a learner looks for them.
-  "Learner's gaps: five pictures fit their screen, two trap questions, OPCFs are not in the exam book (task 696)": async (p, s, bad) => {
+  "Easy to mix up: five pictures fit their screen, two trap questions, OPCFs are not in the exam book (task 696)": async (p, s, bad) => {
     await go(p, "#course"); await W(400);
     const r = await p.evaluate(async () => { const o = { out: [], n: 0 }, say = m => o.out.push(m), Wt = ms => new Promise(r => setTimeout(r, ms));
       const IDS = ["what-fault-changes", "left-turn-light", "borrowed-car", "who-needs-licence", "two-letter-lists"];

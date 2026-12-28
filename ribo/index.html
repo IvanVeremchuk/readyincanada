@@ -2003,7 +2003,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 })();
 </script>
 <script src="mocksave.js?v=5"></script>
-<script src="questions.js?v=42"></script>
+<script src="questions.js?v=43"></script>
 <script src="laws/sabs-play.js?v=5"></script>
 <script src="laws/fsra-play.js?v=4"></script>
 <script src="laws/fdr-play.js?v=6"></script>
@@ -2058,7 +2058,10 @@ function record(q,ok){if(isShared()&&!sharedOwn)return;const s=stats[q.id]||(sta
 const dayOf=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const resting=q=>{const s=stats[q.id];return !!s&&s.w>0&&s.k===1&&dayOf(s.l)===today()};
 const needsReview=q=>{const s=stats[q.id];return s&&s.w>0&&s.k<2&&!resting(q)};
-const restLine=()=>{const n=allQs().filter(resting).length;return n?`Done for today. ${n} come${n===1?"s":""} back tomorrow.`:""};
+// due: how many are still to do today (then only what comes back is said). The day before the exam nothing comes back "tomorrow": that is exam day
+const restLine=due=>{const n=allQs().filter(resting).length,d=n?examDays($("#examDate").value):null;if(!n)return"";
+  if(d===0||d===1)return due?"":d?"Done for today. Nothing left to review before the exam.":"Done for today.";
+  return`${due?"":"Done for today. "}${n} come${n===1?"s":""} back tomorrow.`};
 const LEAVES="Each leaves the list after two right answers on two different days.";
 // every question a student can answer: Practice plus the mock exams, once each (mock answers count on Progress and "Am I ready?" too)
 const allQs=()=>{const seen=new Set();return Q.concat(MQ).filter(q=>!seen.has(q.id)&&seen.add(q.id))};
@@ -2107,7 +2110,7 @@ function smartPool(){const acc=domainAcc(),W={gen:25,auto:25,hab:25,com:20,trv:5
   return Q.map(q=>{const s=stats[q.id],a=acc[q.d],weak=a.a?1-a.c/a.a:.5;
     const score=(needsReview(q)?6:0)+(!s?2.5:0)+weak*4+W[q.d]/12+Math.random()*2.5-(s&&s.k>=2||resting(q)?3:0);return[score,q]})
     .sort((x,y)=>y[0]-x[0]).map(x=>x[1])}
-/* weak-spot drill: a fixed mix from four of the owner's weak blocks. Per block: the user's own misses first (up to 2),
+/* weak-spot drill: a fixed mix from four hard topics. Per block: the misses on this device first (up to 2),
    then the new drill questions (up to half), then the rest. 20 questions (8/4/4/4), or 10 for the morning (4/2/2/2). */
 const WEAK=[
  ["OPCFs",q=>/\bOPCF/.test(q.q+" "+q.o[q.a]),8,4],
@@ -2634,9 +2637,9 @@ const studiedDays=()=>Object.values(log.days).filter(e=>e.a>0||e.m>=60).length; 
 function renderProgress(){
   let att=0,cor=0,seen=0;Q.forEach(q=>{if(stats[q.id])seen++});allQs().forEach(q=>{const s=stats[q.id];if(s){att+=s.s;cor+=s.c}});
   const mIds=new Set(Q.map(q=>q.id)),mOnly=allQs().filter(q=>!mIds.has(q.id)),mSeen=mOnly.filter(q=>stats[q.id]).length;
-  const nReview=mistakes().length,rest=restLine();
+  const nReview=mistakes().length,rest=restLine(nReview);
   const lf=lastFullMock(),lastMock=lf?lf.pct+"%":"—";
-  $("#pTiles").innerHTML=[[`${seen}/${Q.length}`,`questions seen<small class="tsub">mock questions answered: ${mSeen} of ${mOnly.length}</small>`],[pctTxt(cor,att),"accuracy (all answers)"],[nReview,`mistakes to review${rest?`<small class="tsub">${nReview?rest.replace("Done for today. ",""):rest}</small>`:""}`],[lastMock,"last full mock exam"],[(n=>n+(n===1?" day":" days"))(studiedDays()),"studied so far"]]
+  $("#pTiles").innerHTML=[[`${seen}/${Q.length}`,`questions seen<small class="tsub">mock questions answered: ${mSeen} of ${mOnly.length}</small>`],[pctTxt(cor,att),"accuracy (all answers)"],[nReview,`mistakes to review${rest?`<small class="tsub">${rest}</small>`:""}`],[lastMock,"last full mock exam"],[(n=>n+(n===1?" day":" days"))(studiedDays()),"studied so far"]]
     .map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join("");
   const dom=$("#pDomains");dom.innerHTML="";
   Object.entries(DOMAINS).forEach(([d,name])=>{let a=0,c=0,sn=0;const all=allQs().filter(q=>q.d===d);all.forEach(q=>{const s=stats[q.id];if(s){sn++;a+=s.s;c+=s.c}});
@@ -3251,9 +3254,9 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="book.js?v=2"></script>
 <script src="mock/weak.js?v=3"></script>
 <script src="finalplan.js?v=5"></script>
-<script src="plan.js?v=3"></script>
+<script src="plan.js?v=4"></script>
 <script src="feedback.js?v=2"></script>
-<script src="explainers.js?v=40"></script>
+<script src="explainers.js?v=41"></script>
 <script src="think.js?v=18"></script>
 <script src="hard.js?v=4"></script>
 <script src="gloss.js?v=12"></script>
@@ -3266,7 +3269,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="pforms.js?v=1"></script>
 <script src="share.js?v=3"></script>
 <script src="icons.js?v=11"></script>
-<script src="dcpd.js?v=7"></script>
+<script src="dcpd.js?v=8"></script>
 <script src="penmap.js?v=3"></script>
 <script src="pics.js?v=31"></script>
 <script src="laws/laws.js?v=7"></script>

@@ -88,9 +88,12 @@ const totals=d=>{let s=0,c=0;Q.forEach(q=>{const x=q.d===d&&stats[q.id];if(x&&x.
 function first(){if(plan().try!==2)return null;const on=plan().weak||[],A=[],B=[];
   TOPICS.forEach(({d})=>{const tap=on.includes(d),[t,s0,c0]=tap&&(plan().at||{})[d]||[0,0,0],n=Q.filter(q=>q.d===d&&stats[q.id]&&stats[q.id].s&&(!t||stats[q.id].l>t)).length,[s,c]=totals(d);
     if(n>=ENOUGH&&s>s0){if((c-c0)/(s-s0)<.75)B.push(d)}else if(tap)A.push(d)});return[A,B]}
-function pick(){const todo=UNITS.filter(u=>!isDone(u)),left=daysTo();
+/* what is still to study: the topics not done yet and, on a second try, those of a tapped subject that were done before the tap (plan.again, until each is
+   studied again or the answers there are good enough) */
+const toStudy=()=>{const w=first(),f=w?w.flat():[],a=plan().again||[];return UNITS.filter(u=>!isDone(u)||f.includes(u.d)&&a.includes(u.id))};
+function pick(){const todo=toStudy(),left=daysTo();
   if(todo.length){const w=first(),f=w&&w.flat(),lead=l=>w&&(l.find(u=>w[0].includes(u.d))||l.find(u=>w[1].includes(u.d)))||l[0];if(fits(todo,left))return lead(todo);
-    const had={},unk=new Map(todo.map(u=>[u,unknown(u)]));TOPICS.forEach(t=>had[t.d]=UNITS.filter(u=>u.d===t.d&&isDone(u)).length);
+    const had={},unk=new Map(todo.map(u=>[u,unknown(u)]));TOPICS.forEach(t=>had[t.d]=UNITS.filter(u=>u.d===t.d&&!todo.includes(u)).length);
     const next=l=>{const score=t=>{const us=l.filter(u=>u.d===t.d);return us.length?t.w*Math.max(.5,us.reduce((a,u)=>a+unk.get(u),0)/us.length)/(2*had[t.d]+1):-1};
       const d=TOPICS.slice().sort((a,b)=>score(b)-score(a))[0].d,us=l.filter(u=>u.d===d);return us.find(u=>unk.get(u)>=.5)||us.slice().sort((a,b)=>unk.get(b)-unk.get(a))[0]};
     if(!f||!f.length)return next(todo);
@@ -111,6 +114,7 @@ function ten(u){const out=[],rank=q=>needsReview(q)?0:resting(q)?3:stats[q.id]?2
 
 /* a round of the plan left half-way: how many are answered, or 0 (the saved round, index.html saveRound) */
 const half=at=>{const r=store.get("ribo-round-run",null);if(!r||!r.of||r.of.at!==at||!Array.isArray(r.ids)||r.i>=r.ids.length)return 0;return Math.max(r.i||0,(r.picks||[]).filter(x=>x!=null).length)};
+const whole=at=>half(at)>=((store.get("ribo-round-run",null)||{}).ids||[0]).length;   // every question answered, only the score not opened yet
 const goOn=()=>{begin();setMode("practice");location.hash="#practice";restoreRound();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),90)};
 const go={
   // the picture's place in the Course; under it, the button on to the next step
@@ -125,7 +129,7 @@ function under(u){document.querySelectorAll("#v-course .plannext").forEach(x=>x.
 const rules=u=>`<div class="prules" data-noread><b>Today's rule${u.rules.length>1?"s":""}</b><ul>${u.rules.map(([t,x])=>`<li><b>${esc(t)}</b> ${esc(x)}</li>`).join("")}</ul></div>`;
 // a finished round of the plan (index.html, at the end of a round). A topic's round names its topic: another one may have been picked since, or midnight passed
 function ended(at,right,n){if(at==="plan.m"){begin().m=[right,n];save();return}
-  const id=at.slice(7),d=dayEntry();if(!by[id])return;plan().done[id]=today();(plan().last=plan().last||{})[id]=[right,n];if(!d.p||!by[d.p.u])d.p={u:id};if(d.p.u===id)d.p.q=[right,n];save()}
+  const id=at.slice(7),d=dayEntry();if(!by[id])return;plan().done[id]=today();if(plan().again)plan().again=plan().again.filter(x=>x!==id);(plan().last=plan().last||{})[id]=[right,n];if(!d.p||!by[d.p.u])d.p={u:id};if(d.p.u===id)d.p.q=[right,n];save()}
 
 /* a full mock: in the last three weeks before the date (with no date: at any time), once 100 questions are seen and none was taken for five days */
 function mockDay(left){if(plan().noMock===today()||rec())return null;const full=fullMocks();
@@ -135,21 +139,21 @@ function mockDay(left){if(plan().noMock===today()||rec())return null;const full=
 const mockToday=()=>(log.mocks||[]).filter(m=>ymd(m.t)===today()&&(!m.set||(SETS[m.set]&&SETS[m.set].q.length>=100))).pop();
 
 function today_(box,left){const p=rec()||{},u=unit(),mist=mistakes().length,rest=mist?"":restLine(),fresh=!Object.keys(stats).length&&!(log.mocks||[]).length,steps=[],mk=mockDay(left),md=mockToday();
-  const nDone=UNITS.filter(isDone).length,todo=UNITS.length-nDone,free=left==null?0:Math.max(1,room(left)),cap=left!=null?`${left} day${left===1?"":"s"} to your exam`:"";
+  const nDone=UNITS.filter(isDone).length,study=toStudy(),todo=study.length,again=isDone(u)&&study.includes(u),free=left==null?0:Math.max(1,room(left)),cap=left!=null?`${left} day${left===1?"":"s"} to your exam`:"";
   if(mk){stepCard(box,cap,"Today: a full mock exam","About 3 hours.",[mk]);topics();return}
   if(md&&!p.u){stepCard(box,cap,"Done for today: a full mock",`${md.pct}%. Its result lists what you missed.`,[["Then redo what you missed","Only the ones you got wrong.","Review the result",()=>planGo.last(md.set||"random"),null,null,["One more topic",more]]]);topics();return}
-  const hm=half("plan.m"),hq=half("plan.q."+u.id);
-  if(rest&&!hm)steps.push(["Your mistakes",(p.m?`${p.m[0]} of ${p.m[1]} right. `:"")+LEAVES,null,null,rest]);
-  else if(mist||p.m)steps.push(["Your mistakes",hm?`${hm} answered so far.`:p.m?`${mist?mist+" left on the list.":"None left."}`:`${mist>N?`${N} of ${mist}`:mist} question${mist===1?"":"s"} you got wrong before. ${Math.min(N,mist)} minute${mist===1?"":"s"}.`,hm?"Continue":p.m?(mist?"Another round":null):"Review mistakes",()=>hm?goOn():go.miss(),p.m?`${p.m[0]} of ${p.m[1]} right`:null]);
+  const hm=mist&&whole("plan.m")?0:half("plan.m"),hq=half("plan.q."+u.id);
+  if(rest)steps.push(["Your mistakes",(p.m?`${p.m[0]} of ${p.m[1]} right. `:"")+LEAVES,hm?"Continue":null,goOn,rest]);
+  else if(mist||p.m||hm)steps.push(["Your mistakes",hm?`${hm} answered so far.`:p.m?`${mist?mist+" left on the list.":"None left."}`:`${mist>N?`${N} of ${mist}`:mist} question${mist===1?"":"s"} you got wrong before. ${Math.min(N,mist)} minute${mist===1?"":"s"}.`,hm?"Continue":p.m?(mist?"Another round":null):"Review mistakes",()=>hm?goOn():go.miss(),p.m?`${p.m[0]} of ${p.m[1]} right`:null]);
   steps.push([`One picture: ${u.name}`,"In the course. 10 minutes: look, then say today's rules in your own words.",p.pic?"Open it again":fresh&&u.id==="principles"?"Open Lesson 1":"Open the picture",()=>go.pic(u),p.pic?"Opened":null]);
   const n=Math.min(N,u.qs.length);
   steps.push([`${n} questions on this topic`,hq?`${hq} of ${n} answered.`:`Read why after each one. ${Math.ceil(n*1.5/5)*5} minutes.`,hq?"Continue":p.q?"Another round":`Start the ${n} questions`,()=>hq?goOn():go.round(u),p.q?`${p.q[0]} of ${p.q[1]} right`:null]);
   const all=steps.every(x=>x[4]),min=Math.ceil(((mist||p.m?Math.min(N,p.m?p.m[1]:mist):0)+12+n*1.5)/5)*5;
-  const at=`Topic ${Math.min(nDone+(isDone(u)?0:1),UNITS.length)} of ${UNITS.length}.`;
-  const fit=!todo?`All ${UNITS.length} topics studied once. Now the weakest one comes back.`:left==null?at:fits(UNITS.filter(x=>!isDone(x)),left)?`${at} All fit before your last week.`
+  const at=again?`Back again, because you tapped ${TOPICS.find(t=>t.d===u.d).name}.`:`Topic ${Math.min(nDone+(isDone(u)?0:1),UNITS.length)} of ${UNITS.length}.`;
+  const fit=!todo?`All ${UNITS.length} topics studied once. Now the weakest one comes back.`:left==null?at:fits(study,left)?`${at} All fit before your last week.`
     :free===1?"The last study day before your last week.":`${free} study days for ${todo} topics, so each subject gets days by its part of the exam.`;
   const past=Object.keys(log.days).filter(k=>k<today()&&log.days[k].a>0).sort().pop(),gap=past?Math.round((new Date(today()+"T12:00")-new Date(past+"T12:00"))/864e5):0;
-  const back=gap>1&&!p.u&&todo?`Next: topic ${nDone+1} of ${UNITS.length}. `:"";   // after days away: only what is next (task 755)
+  const back=gap>1&&!p.u&&todo&&!again?`Next: topic ${nDone+1} of ${UNITS.length}. `:"";   // after days away: only what is next (task 755)
   stepCard(box,cap,all?"Done for today":u.name,all?"Close the site, and say today's rules out loud.":`${back}About ${min} minutes. ${back?fit.replace(at,"").trim():fit}`.trim(),steps);
   box.insertAdjacentHTML("beforeend",rules(u));
   if(all)box.insertAdjacentHTML("beforeend",`<div class="rowbtns"><button class="btn ghost" type="button" data-pmore data-noabbr>One more topic</button></div>`);
@@ -159,11 +163,11 @@ function tries(){const r=document.getElementById("tryRow");if(!r)return;
   if(!r.firstChild){r.innerHTML=`<div class="tryset" role="group" aria-label="Which try is this?"><button type="button" data-try="1">First try</button><button type="button" data-try="2">Second try</button></div>
     <details class="tryweak"><summary id="tryAsk"></summary><div class="tryset" role="group" aria-labelledby="tryAsk">${TOPICS.map(t=>`<button type="button" data-weak="${t.d}">${esc(t.name)}</button>`).join("")}</div><p class="cap"></p></details>`;r.querySelector(".tryweak").open=!(plan().weak||[]).length;   // picked before: one line, so the day's first step stays near the top
     r.onclick=e=>{const b=e.target.closest("button");if(!b)return;const p=plan();if(b.dataset.try){if(b.dataset.try==="2"){p.try=2;r.querySelector(".tryweak").open=true}else delete p.try}
-      else{const d=b.dataset.weak,w=p.weak||[];p.weak=w.includes(d)?w.filter(x=>x!==d):w.concat(d);(p.at=p.at||{})[d]=[Date.now(),...totals(d)]}save();renderToday()}}
+      else{const d=b.dataset.weak,w=p.weak||[];p.weak=w.includes(d)?w.filter(x=>x!==d):w.concat(d);p.again=(p.again||[]).filter(x=>by[x]&&by[x].d!==d).concat(w.includes(d)?[]:UNITS.filter(u=>u.d===d&&isDone(u)).map(u=>u.id));(p.at=p.at||{})[d]=[Date.now(),...totals(d)]}save();renderToday()}}
   const two=plan().try===2,w=plan().weak||[];r.hidden=false;r.querySelectorAll("[data-try]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.try==="2")===two));
   r.querySelectorAll("[data-weak]").forEach(b=>b.setAttribute("aria-pressed",w.includes(b.dataset.weak)));r.querySelector(".tryweak").hidden=!two;
   r.querySelector("summary").textContent=w.length?"Hardest parts: "+TOPICS.filter(t=>w.includes(t.d)).map(t=>t.name).join(", "):"Which parts were hardest? Tap any.";
-  r.querySelector(".cap").textContent=`They come first${rec()?", from your next topic":""}. After ${ENOUGH} more questions in a part, your answers here decide.`}
+  r.querySelector(".cap").textContent=`They come first${rec()?", from your next topic":""}. After ${ENOUGH} different practice questions in a part, your answers here decide.`}
 function set(id){const d=dayEntry();d.p={u:id};save();renderToday();underNav($("#today"));const h=$("#today .next");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 function more(){const d=dayEntry(),was=d.p&&d.p.u;const nx=pick(),next=nx.id!==was&&nx||UNITS.filter(u=>u.id!==was).sort((a,b)=>known(a)/a.qs.length-known(b)/b.qs.length)[0];set(next.id)}
 

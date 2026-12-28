@@ -205,9 +205,9 @@ function ofQ(q){let d=null;try{d=window.PICS&&PICS.parse?PICS.parse(q):null}catc
    An option with words the key does not have ("$5,700 from Collision") is not matched by sum. A question can carry its own lines for its options,
    ml: {"option text": "line"} (or {l: "line", cut: n}: the deductible piece that option cut); a line there wins, and is the only step where no sum matches.
    The picture is the bar of the picture below it (amber = Collision's part, teal = DC-PD's part, to scale) with each deductible a red piece CUT OFF
-   its part's end. Under the cut: his piece next to the right one, drawn to one scale with each other (larger than life, so two sizes can be told
+   its part's end. Under the cut: the picked piece next to the right one, drawn to one scale with each other (larger than life, so two sizes can be told
    apart); they drop once. A red bracket or mark above the bar shows a wrong part of the damage or a wrong fault %. ONE line says the mistake;
-   a tap on the step shows his sum and the right one with the question's numbers. Nothing here is read aloud. */
+   a tap on the step shows the picked sum and the right one with the question's numbers. Nothing here is read aloud. */
 const amts=s=>(String(s).match(/\$\d[\d,]*(?:\.\d\d)?/g)||[]).map(x=>+x.replace(/[$,]/g,""));
 const bare=s=>String(s).replace(/\$\d[\d,]*(?:\.\d\d)?/g,"$").replace(/\s+/g," ").trim();
 const near=(a,b)=>Math.abs(a-b)<=1;
@@ -224,7 +224,7 @@ function pairOf(s){const o={};for(const part of String(s).split(/;|\band\b/)){co
   return "d" in o&&"c" in o?o:null}
 const NAME={d:"DC-PD",c:"Collision"};
 
-/* one coverage asked (s = "d" or "c"): his value v */
+/* one coverage asked (s = "d" or "c"): the picked value v */
 function oneOf(c,s,v,hc){const F=c.f,D=c.bill,p=s==="d"?100-F:F,o=100-p,ded=s==="d"?c.dc:c.co,xd=s==="d"?c.co:c.dc,S=NAME[s],X=NAME[s==="d"?"c":"d"];
   if(typeof ded!=="number")return null;
   const P=r2(D*p/100),O=r2(D*o/100),ok=r2(ded*p/100),right=r2(P-ok),base=mul(D,p),oth=s==="d"?[0,F]:[F,100];
@@ -248,7 +248,7 @@ function oneOf(c,s,v,hc){const F=c.f,D=c.bill,p=s==="d"?100-F:F,o=100-p,ded=s===
     for(const cv of ded>0&&pg>0?[cut(ded,pg),cut(0,0)]:[cut(0,0)])T.push(mk("fault",`You used ${g}% at fault. Here it is ${F}%.`,r2(D*pg/100),mul(D,pg),cv,{g}))}
   return T.find(m=>near(m.val,v)&&!near(m.val,right))||null}
 
-/* both coverages: mode "t" (the total), "dc" (each one's amount), "y" (what the driver pays); his value v (a number, or {d, c}) */
+/* both coverages: mode "t" (the total), "dc" (each one's amount), "y" (what the driver pays); the picked value v (a number, or {d, c}) */
 function twoOf(c,mode,v){const F=c.f,N=100-F,D=c.bill,dd=c.dc,noC=c.co==="none",cd=noC?0:c.co;
   if(typeof dd!=="number"||!(typeof c.co==="number"||(mode==="y"&&noC)))return null;
   const dP=r2(D*N/100),cP=r2(D*F/100),pct={own:[N,F],full:[100,100],none:[0,0],swap:[F,N]};

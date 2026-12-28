@@ -671,7 +671,7 @@ const EXPLAINERS=[
  note:"Section 5 pays the lower of the repair cost and the car's actual cash value, minus the deductible (5.4.4), and never more than the minimum liability limits (5.7.1). DCPD also needs the other car's insurer to be licensed in Ontario or filed with FSRA, and your client not to have opted out of DCPD (6.1). The $6,000 example is mock exam 1, #79; the question is #82.",
  source:{t:"RIBO's Consolidated Examinee Resource, Dec 1, 2026 (PDF), OAP 1 sections 5.1.2, 5.2.1, 5.2.3, 5.5, 6.1 and 6.4.1",
   u:"https://www.ribo.com/wp-content/uploads/2025/01/RIBOs-Consolidated-Examinee-Resource-September-18-2024.pdf"}},
-/* task 696: five pictures for spots where a learner got stuck: what fault changes, a left turn at a light, a borrowed car, who needs which licence, one letter with two meanings */
+/* task 696: five pictures for rules that are easy to mix up: what fault changes, a left turn at a light, a borrowed car, who needs which licence, one letter with two meanings */
 {id:"what-fault-changes",d:"auto",one:true,
  title:"What does fault change?",
  sub:"OAP 1, sections 1, 3.3, 6.4.1 and 7.3",
