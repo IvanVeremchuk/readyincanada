@@ -259,15 +259,17 @@ side.addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key=
 ["wheel","pointerdown","keydown"].forEach(ev=>body.addEventListener(ev,()=>{touched++},{passive:true}));   // the student's own scrolling wins over a late put-back
 
 /* While a mock runs on the screen the Source tab is the exam book, as in the exam room. Every other tab works too (task 757), but it is help: the question
-   on the screen is marked "With help", and the result shows the score with and without it (mockHelp in index.html). The first time in a mock one line says so.
+   on the screen is marked "With help", and the result shows the score with and without it (mockHelp in index.html). The first time in a mock one line says so;
+   from elsewhere on the site, every time a question gets its mark.
    On another tab of the site, or in Practice, the panel works as usual and is help too while the mock's clock runs: the mock's current question is marked.
    Only the exam book is free there. What was opened there is shut on the way back (the observer below). */
 const examOn=()=>document.body.classList.contains("inmock")&&document.body.dataset.tab==="practice";
 window.examOn=examOn;   // calc.js and recipes.js ask it too
 let curArg=null;const helpEl=side.querySelector(".sidehelp");
 function show(t,arg,from){const ex=examOn();if(ex&&t==="src"&&arg)arg=null;
-  // the exam book: the Source tab while the page is in its mock, with no law or official page asked for (source.js view)
-  if(!(t==="src"&&document.body.classList.contains("inmock")&&!(arg&&(arg.law||arg.link)))){const h=window.mockHelp&&mockHelp();if(h&&h.first){helpEl.textContent=`Question ${h.n}${ex?"":" of your mock"} is now marked “With help”. Your result shows your score with and without help.`;helpEl.hidden=false}}
+  // the exam book: the Source tab while the page is in its mock, or the site's Exam book tab, with no law or official page asked for (source.js view).
+  // arg can be an item's id: a string has a .link of its own, so only an object is asked
+  if(!(t==="src"&&(document.body.classList.contains("inmock")||document.body.dataset.tab==="book")&&!(arg&&typeof arg==="object"&&(arg.law||arg.link)))){const h=window.mockHelp&&mockHelp();if(h&&(h.first||!ex&&h.now)){helpEl.textContent=`Question ${h.n}${ex?"":" of your mock"} is now marked “With help”. Your result shows your score with and without help.`;helpEl.hidden=false}}
   if(t!=="term")peekOff();noTerm=false;if(t!=="term")rec(t,arg);pinUpd();if(t!=="big")giveBigBack();tab=t;curArg=arg;
   side.querySelectorAll("[data-stab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.stab===t)));
   if(t==="term"){const sel=!arg&&selNow();if(sel&&selView(sel)){}else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}

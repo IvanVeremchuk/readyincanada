@@ -2515,11 +2515,11 @@ function mockLost(){const open=a=>(a||[]).filter(k=>mock.ans[k]===null),c=mock.c
   return `<p class="mlost" role="status">The site was updated during your mock.${say(f,"is a new one","are new ones")}${say(b,"is blank again","are blank again")}${(b.length||f.length)&&mock.ans.some(a=>a!==null)?" Your other answers are kept.":""}${c?` ${c===1?"1 question was":c+" questions were"} taken off the site, so this mock now has ${mock.qs.length}.`:""}</p>`}
 /* task 757: the side panel was opened during a mock (side.js calls this; the exam book, the calculator and the notes don't count). The mock's current question
    is marked, in the save too, and says so; also from another tab of the site, and after a reload while the saved mock's clock runs.
-   {n: its number, first: the first one in this mock} */
+   {n: its number, first: the first one in this mock, now: marked just now} */
 const HELPED='<span class="tag helped">With help</span>';
-function mockHelp(){const away=!mock;if(away)mock=savedMock();if(!mock||mock.done)return null;const k=mock.cur,h=mock.help||(mock.help=mock.qs.map(()=>false)),first=!h.some(Boolean);
+function mockHelp(){const away=!mock;if(away)mock=savedMock();if(!mock||mock.done)return null;const k=mock.cur,h=mock.help||(mock.help=mock.qs.map(()=>false)),first=!h.some(Boolean),now=!h[k];
   if(!h[k]){h[k]=true;saveMock();const m=$("#mockUI .qmeta");if(m&&!m.querySelector(".helped")){const c=m.querySelector(".calcbtn");c?c.insertAdjacentHTML("beforebegin",HELPED):m.insertAdjacentHTML("beforeend",HELPED)}}
-  if(away)mock=null;return {n:k+1,first}}
+  if(away)mock=null;return {n:k+1,first,now}}
 /* a mock's score on one's own: a question answered with help doesn't count as right. An older mock, or one without help, has one score */
 const ownPct=m=>typeof m.own==="number"?m.own:m.pct;
 const ownTxt=m=>ownPct(m)+"%"+(typeof m.own==="number"?" without help":"");   // where only one number is shown
