@@ -1,5 +1,5 @@
 /* Side panel: opens on the right next to any question or lesson, so studying never loses its place.
-   Tabs on its edge: Term (what an underlined word means, with a picture), OPCFs (every endorsement as a card),
+   Tabs on its edge: Must know (short cards that stay, and what the learner kept with ☆: mustknow.js), Term (what an underlined word means, with a picture), OPCFs (every endorsement as a card),
    Big picture (the map, moved in here, so a practice round is never left).
    Tapping an underlined word inside an answer option opens this panel and does NOT count as an answer. */
 (function(){
@@ -16,17 +16,12 @@ const css=`
 .sidenav{display:flex;gap:4px;flex:none;margin-left:-6px}.sidenav button{min-width:40px;min-height:40px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:700 18px/1 var(--body,inherit);cursor:pointer}
 .sidenav button:disabled{opacity:.35;cursor:default}@media (max-width:640px),(pointer:coarse){.sidenav button{min-width:44px;min-height:44px}}
 .sidepin{flex:none;min-width:40px;min-height:40px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font:700 20px/1 var(--body,inherit);cursor:pointer}
-.sidepin[aria-pressed="true"]{color:#b7791f;border-color:#b7791f}@media (max-width:640px),(pointer:coarse){.sidepin{min-width:44px;min-height:44px}}
-.sidepins{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,560px);overflow-y:auto;overscroll-behavior:contain}.sidepins:empty{display:none}
-.sidepins::before{content:"Pinned";font:700 11px var(--body,inherit);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:center;padding-top:4px;border-top:1px solid var(--line)}
-.pintab{display:flex;flex-direction:column;align-items:stretch;gap:2px}
-.sidetabs .pintab button.pinopen{min-height:72px;max-height:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sidetabs .pintab button.pinopen.on{background:var(--accent);border-color:var(--accent);color:var(--paper)}
-.sidetabs .pintab.pingone button.pinopen{font-style:italic;opacity:.7}
-.sidetabs .pintab button.pinx{writing-mode:horizontal-tb;min-height:28px;min-width:44px;padding:0;color:#b7791f;font:700 15px/1 var(--body,inherit)}
-@media (max-width:640px){.sidetabs{flex-wrap:wrap}.sidepins{flex:1 0 100%;flex-direction:row;max-height:none;overflow-x:auto;overflow-y:hidden;align-items:center}
- .sidepins::before{border-top:0;padding:0 4px 0 0;writing-mode:horizontal-tb}.pintab{flex-direction:row;flex:none}
- .sidetabs .pintab button.pinopen{writing-mode:horizontal-tb;min-height:44px;max-width:160px;flex:none;padding:6px 10px}.sidetabs .pintab button.pinx{min-height:44px}}
+.sidepin:disabled{opacity:.35;cursor:default}.sidepin[aria-pressed="true"]{color:#b7791f;border-color:#b7791f}@media (max-width:640px),(pointer:coarse){.sidepin{min-width:44px;min-height:44px}}
+.sidepins{display:flex;flex-direction:column;gap:6px;margin-top:8px}.sidepins:empty{display:none}
+.pintab{display:flex;gap:6px}.pintab button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 15px/1.35 var(--body,inherit);cursor:pointer}
+.pintab .pinopen{flex:1;min-width:0;padding:8px 12px;text-align:left;overflow-wrap:break-word}.pintab .pinopen small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-weight:400;font-size:14px;color:var(--muted)}
+.pintab.pingone .pinopen{font-style:italic;opacity:.7}.pintab .pinx{flex:none;min-width:44px;padding:0;color:#b7791f;font-size:18px}
+.sidehelp{margin:0;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--accent-soft);font:600 15px/1.4 var(--body,inherit)}.sidehelp[hidden]{display:none}
 .pinsay{position:absolute;top:100%;right:0;z-index:6;margin-top:4px;display:flex;align-items:center;padding:0 0 0 12px;white-space:nowrap;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.18);font:500 15px var(--body,inherit)}
 .pictools .pinsay button{min-height:44px;border:0;background:none;color:var(--accent);font:600 15px var(--body,inherit);padding:0 12px 0 6px;text-decoration:underline}
 @media (prefers-reduced-motion:no-preference){.pinsay{animation:pinsay .15s ease-out;transform-origin:calc(100% - 20px) 0}@keyframes pinsay{from{transform:scale(.9);opacity:0}}}
@@ -103,10 +98,10 @@ body.sideopen .gvoice{z-index:74}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
-const TABS=[["term","Term"],["opcf","OPCFs"],["big","Big picture"],["src","Source"],["docs","Real docs"]];
+const TABS=[["must","Must know"],["term","Term"],["opcf","OPCFs"],["big","Big picture"],["src","Source"],["docs","Real docs"]];
 const side=document.createElement("aside");side.id="side";side.className="side";side.hidden=true;side.setAttribute("role","dialog");side.setAttribute("aria-labelledby","sideT");side.setAttribute("data-noabbr","");
-side.innerHTML=`<div class="sidegrip" role="separator" aria-orientation="vertical" aria-label="Resize the side panel (arrow keys; Enter resets)" title="Drag to resize · double-click to reset" tabindex="0"><span class="sidegripk" aria-hidden="true">⋮⋮</span></div><button type="button" class="sidepeek" aria-label="Show the side panel tabs">Tabs</button><div class="sidetabs" role="tablist" aria-label="Side panel">${TABS.map(([k,l])=>`<button type="button" role="tab" data-stab="${k}" aria-selected="false">${l}</button>`).join("")}<div class="sidepins" role="group" aria-label="Pinned"></div></div>
-<div class="sidebox"><div class="sidehead"><div class="sidenav"><button type="button" class="sidenb" aria-label="Back" title="Back (Alt+←)" disabled>←</button><button type="button" class="sidenf" aria-label="Forward" title="Forward (Alt+→)" disabled>→</button></div><h2 id="sideT" tabindex="-1"></h2><button type="button" class="sidepin" aria-pressed="false" aria-label="Pin this to the side tabs" title="Pin to the side tabs">☆</button><button type="button" class="sidemore" aria-label="More: open the whole side panel">More</button><button type="button" class="sideclose" aria-label="Close the side panel">Close</button></div><div class="sidebody" role="tabpanel"></div></div>`;
+side.innerHTML=`<div class="sidegrip" role="separator" aria-orientation="vertical" aria-label="Resize the side panel (arrow keys; Enter resets)" title="Drag to resize · double-click to reset" tabindex="0"><span class="sidegripk" aria-hidden="true">⋮⋮</span></div><button type="button" class="sidepeek" aria-label="Show the side panel tabs">Tabs</button><div class="sidetabs" role="tablist" aria-label="Side panel">${TABS.map(([k,l])=>`<button type="button" role="tab" data-stab="${k}" aria-selected="false">${l}</button>`).join("")}</div>
+<div class="sidebox"><div class="sidehead"><div class="sidenav"><button type="button" class="sidenb" aria-label="Back" title="Back (Alt+←)" disabled>←</button><button type="button" class="sidenf" aria-label="Forward" title="Forward (Alt+→)" disabled>→</button></div><h2 id="sideT" tabindex="-1"></h2><button type="button" class="sidepin" aria-pressed="false" aria-label="Keep this in Must know" title="Keep in Must know">☆</button><button type="button" class="sidemore" aria-label="More: open the whole side panel">More</button><button type="button" class="sideclose" aria-label="Close the side panel">Close</button></div><p class="sidehelp" role="status" hidden></p><div class="sidebody" role="tabpanel"></div></div>`;
 document.body.appendChild(side);
 const head=side.querySelector("#sideT"),body=side.querySelector(".sidebody");
 let opener=null,tab="term",lastTerm=null,bigNode=null;
@@ -263,15 +258,17 @@ navB.addEventListener("click",()=>navGo(-1));navF.addEventListener("click",()=>n
 side.addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();e.stopPropagation();navGo(e.key==="ArrowLeft"?-1:1)}});
 ["wheel","pointerdown","keydown"].forEach(ev=>body.addEventListener(ev,()=>{touched++},{passive:true}));   // the student's own scrolling wins over a late put-back
 
-/* task 532: while a mock runs on the screen the panel is the exam book and nothing else, whoever asks: a pin, a tab, ← →, a link.
+/* While a mock runs on the screen the Source tab is the exam book, as in the exam room. Every other tab works too (task 757), but it is help: the question
+   on the screen is marked "With help", and the result shows the score with and without it (mockHelp in index.html). The first time in a mock one line says so.
    On another tab of the site the panel works as usual; what was opened there is shut on the way back (the observer below). */
 const examOn=()=>document.body.classList.contains("inmock")&&document.body.dataset.tab==="practice";
 window.examOn=examOn;   // calc.js and recipes.js ask it too
-let curArg=null;
-function show(t,arg,from){if(examOn()){if(t!=="src")return;if(arg)arg=null}
+let curArg=null;const helpEl=side.querySelector(".sidehelp");
+function show(t,arg,from){if(examOn()){if(t==="src"){if(arg)arg=null}else{const h=window.mockHelp&&mockHelp();if(h&&h.first){helpEl.textContent=`Question ${h.n} is now marked “With help”. Your result shows your score with and without help.`;helpEl.hidden=false}}}
   if(t!=="term")peekOff();noTerm=false;if(t!=="term")rec(t,arg);pinUpd();if(t!=="big")giveBigBack();tab=t;curArg=arg;
   side.querySelectorAll("[data-stab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.stab===t)));
   if(t==="term"){const sel=!arg&&selNow();if(sel&&selView(sel)){}else if(arg)termView(arg[0],arg[1],from);else if(live(lastTerm))termView(...lastTerm);else termEmpty()}
+  else if(t==="must")mustView();
   else if(t==="opcf"){opcfView(arg);body.scrollTop=0;if(arg&&arg.oc&&window.OPCFREF&&OPCFREF.at)OPCFREF.at(arg.oc);return}
   else if(t==="pic")picView(arg);
   else if(t==="src"){if(window.SOURCE)SOURCE.view(head,body,arg);else{head.textContent="Source";body.innerHTML="<p>The document viewer isn't loaded.</p>"}}
@@ -370,12 +367,12 @@ side.querySelector(".sidemore").addEventListener("click",()=>{peekOff();headH();
 // a tap anywhere else puts the card away; what was tapped still works
 document.addEventListener("click",e=>{if(!peekEl||!e.target.closest||e.target.closest("#side,abbr.ab,.gbar,.gvoice,.gfab"))return;opener=null;close()},true);
 addEventListener("resize",()=>{if(!peekEl)return;if(wide()){peekOff();headH()}else peekPlace()});
-function open(t,arg,from,word){if(examOn()&&t!=="src")return;
+function open(t,arg,from,word){
   if(t==="term"&&word&&!wide()&&(side.hidden||peekEl))peekOn(word);
   if(side.hidden){opener=from||document.activeElement;pinsDraw();
     keep(()=>{setW(myW());side.hidden=false;document.body.classList.add("sideopen")},readingEl(opener));tabsIn();headH();pinned=wide()}
   show(t,arg,from);headH();peekPlace();head.focus({preventScroll:true})}
-function close(){if(side.hidden)return;peekOff();side.classList.remove("grown");hist=[];at=-1;navUpd();giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
+function close(){if(side.hidden)return;peekOff();helpEl.hidden=true;side.classList.remove("grown");hist=[];at=-1;navUpd();giveBigBack();keep(()=>{side.hidden=true;document.body.classList.remove("sideopen")},readingEl(opener));
   if(opener&&opener.isConnected&&opener.focus)opener.focus({preventScroll:true});opener=null}
 
 side.addEventListener("click",e=>{const tb=e.target.closest("[data-stab]");if(tb){show(tb.dataset.stab);headH();if(!canHover())tabsOutSoon(1200);return}
@@ -437,7 +434,8 @@ addEventListener("scroll",tipOff,{capture:true,passive:true});addEventListener("
 addEventListener("keydown",e=>{if(e.key==="Escape")tipOff()},true);
 document.addEventListener("pointerdown",e=>{if(!(e.target.closest&&e.target.closest("abbr.ab")))tipOff()},true);
 
-/* ---------- task 413: pins. ☆ in the header pins what the panel shows; each pin is a tab under the five, with its own ★ to unpin. A picture or
+/* ---------- task 413: pins. ☆ in the header keeps what the panel shows; each one is a line under the cards of Must know (task 757: one place for
+   everything important, before that a strip under the tabs), with its own ★ to take it away. A picture or
    an explanation under a question has ⧉ (open it in the panel) and ☆; its pin keeps only the question's id and the block, so it is drawn again
    from the question each time (later fixes show). Saved on this device (localStorage "ribo-pins"): each pin and unpin keeps its time, so a
    sync can join two devices later (an unpin wins over an older pin). "OPCFs in four groups" is pinned for everyone once; unpinned, it stays
@@ -456,18 +454,20 @@ const isPinned=id=>pinsGet().items.some(x=>x.id===id);
 function pinAdd(t,arg,title,short){const d=pinsGet(),id=pid(t,arg);if(d.items.some(x=>x.id===id))return;delete d.gone[id];
   d.items.push({id,t,arg:arg===undefined?null:arg,title:String(title||"").trim()||"Pinned",short:short||shortOf(title),at:Date.now()});pinsPut(d);pinsDraw()}
 function pinDel(id){const d=pinsGet();d.items=d.items.filter(x=>x.id!==id);d.gone[id]=Date.now();pinsPut(d);pinsDraw()}
-const pinsEl=side.querySelector(".sidepins"),pinB=side.querySelector(".sidepin");
-function pinsDraw(){const d=pinsGet(),cur=at>=0&&hist[at]?pid(hist[at].t,hist[at].arg):"";
-  pinsEl.innerHTML=d.items.map(x=>{const ok=alive(x);return `<div class="pintab${ok?"":" pingone"}"><button type="button" class="pinopen${x.id===cur?" on":""}" data-pin="${esc(x.id)}" title="${esc(ok?x.title:"Moved: "+x.title)}">${esc(ok?x.short:"moved")}</button>`+
-    `<button type="button" class="pinx" data-unpin="${esc(x.id)}" aria-label="Unpin ${esc(x.title)}" title="Unpin">★</button></div>`}).join("");
-  pinUpd();document.querySelectorAll(".picpin[data-pid]").forEach(b=>{const on=d.items.some(x=>x.id===b.dataset.pid);b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",on?"Unpin from the side tabs":"Pin to the side tabs");b.title=on?"Unpin from the side tabs":"Pin to the side tabs"})}
-function pinUpd(){const e=!noTerm&&at>=0&&hist[at];pinB.disabled=!e;const on=!!e&&isPinned(pid(e.t,e.arg));pinB.setAttribute("aria-pressed",String(on));pinB.textContent=on?"★":"☆";
-  pinB.setAttribute("aria-label",on?"Unpin this from the side tabs":"Pin this to the side tabs");pinB.title=on?"Unpin":"Pin to the side tabs";
-  const id=e?pid(e.t,e.arg):"";pinsEl.querySelectorAll(".pinopen").forEach(b=>b.classList.toggle("on",b.dataset.pin===id))}
-pinB.addEventListener("click",()=>{const e=!noTerm&&at>=0&&hist[at];if(!e)return;const id=pid(e.t,e.arg);if(isPinned(id))pinDel(id);else pinAdd(e.t,e.arg,e.t==="opcf"&&!e.arg?STARTER.title:head.textContent,e.t==="opcf"&&!e.arg?STARTER.short:null)});
-function movedView(x){head.textContent="Moved";body.innerHTML=`<p>This pinned item has moved or was renamed: <b>${esc(x.title)}</b>.</p><button type="button" class="sideback" data-unpin="${esc(x.id)}">Unpin it</button>`}
+const pinsEl=document.createElement("div");pinsEl.className="sidepins";pinsEl.setAttribute("role","group");pinsEl.setAttribute("aria-label","Kept with ☆");
+const pinB=side.querySelector(".sidepin");
+function mustView(){if(window.MUST)MUST.view(head,body,pinsEl);else{head.textContent="Must know";body.innerHTML="";body.appendChild(pinsEl)}pinsDraw()}
+function pinsDraw(){const d=pinsGet();
+  pinsEl.innerHTML=d.items.map(x=>{const ok=alive(x),what=ok&&x.t==="term"&&x.arg&&x.arg[1]?`<small>${esc(x.arg[1])}</small>`:"";return `<div class="pintab${ok?"":" pingone"}"><button type="button" class="pinopen" data-pin="${esc(x.id)}">${ok?esc(x.title)+what:"Moved: "+esc(x.title)}</button>`+
+    `<button type="button" class="pinx" data-unpin="${esc(x.id)}" aria-label="Take away ${esc(x.title)}" title="Take away">★</button></div>`}).join("");
+  pinUpd();document.querySelectorAll(".picpin[data-pid]").forEach(b=>{const on=d.items.some(x=>x.id===b.dataset.pid);b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",on?"Take away from Must know":"Keep in Must know");b.title=on?"Take away from Must know":"Keep in Must know"})}
+const pinnable=()=>!noTerm&&at>=0&&hist[at]&&hist[at].t!=="must"?hist[at]:null;   // Must know itself is not kept in itself
+function pinUpd(){const e=pinnable();pinB.disabled=!e;const on=!!e&&isPinned(pid(e.t,e.arg));pinB.setAttribute("aria-pressed",String(on));pinB.textContent=on?"★":"☆";
+  pinB.setAttribute("aria-label",on?"Take this away from Must know":"Keep this in Must know");pinB.title=on?"Take away from Must know":"Keep in Must know"}
+pinB.addEventListener("click",()=>{const e=pinnable();if(!e)return;const id=pid(e.t,e.arg);if(isPinned(id))pinDel(id);else pinAdd(e.t,e.arg,e.t==="opcf"&&!e.arg?STARTER.title:head.textContent,e.t==="opcf"&&!e.arg?STARTER.short:null)});
+function movedView(x){head.textContent="Moved";body.innerHTML=`<p>This item has moved or was renamed: <b>${esc(x.title)}</b>.</p><button type="button" class="sideback" data-unpin="${esc(x.id)}">Take it away</button>`}
 function openPin(id){const x=pinsGet().items.find(y=>y.id===id);if(!x)return;if(!alive(x)){movedView(x);return}show(x.t,x.t==="term"?x.arg:x.arg===null?undefined:x.arg);pinUpd()}
-side.addEventListener("click",e=>{const u=e.target.closest("[data-unpin]");if(u){e.stopImmediatePropagation();pinDel(u.dataset.unpin);if(head.textContent==="Moved")termEmpty();return}
+side.addEventListener("click",e=>{const u=e.target.closest("[data-unpin]");if(u){e.stopImmediatePropagation();pinDel(u.dataset.unpin);if(head.textContent==="Moved")show("must");return}
   const o=e.target.closest("[data-pin]");if(o){e.stopImmediatePropagation();openPin(o.dataset.pin);headH();return}},true);
 // a picture or the explanation under a question, drawn again from the question: {q: id, b: "pic" | "why"}
 const titleCase=t=>String(t||"").replace(/\s+/g," ").trim().split(" ").map((w,k)=>/^[A-Z]{2,}[,.:]?$/.test(w)&&!/^(OPCF|SABS|DCPD|RIBO|FSRA|OAP|CGL|ACV|HST|MIG|IRB|RIB)/.test(w)?(k?w.toLowerCase():w[0]+w.slice(1).toLowerCase()):w).join(" ");
@@ -480,21 +480,21 @@ function picView(a){const q=a&&qOf(a.q);if(!q){head.textContent="Moved";body.inn
     body.innerHTML="";body.appendChild(ex);return}
   const f=window.PICS&&PICS.figure?PICS.figure(q,null):null;if(!f){head.textContent="Picture";body.innerHTML="<p>This picture isn't available.</p>";return}
   head.textContent=picTitle(q,"pic",f);body.innerHTML="";body.appendChild(f)}
-/* task 532: a tapped ☆ says what it did, under the star, for 6 seconds: "Pinned. See pins" (the second part opens the panel, where the pins are) */
+/* task 532: a tapped ☆ says what it did, under the star, for 6 seconds: "Kept in Must know. Show" (the second part opens it there) */
 let sayT=0;function sayOff(){clearTimeout(sayT);document.querySelectorAll(".pinsay").forEach(x=>x.remove())}
-function say(box,go){const l=document.createElement("div");l.className="pinsay";l.setAttribute("role","status");l.setAttribute("data-noread","");box.appendChild(l);l.innerHTML='Pinned. <button type="button">See pins</button>';
+function say(box,go){const l=document.createElement("div");l.className="pinsay";l.setAttribute("role","status");l.setAttribute("data-noread","");box.appendChild(l);l.innerHTML='Kept in Must know. <button type="button">Show</button>';
   l.querySelector("button").onclick=e=>{e.stopPropagation();sayOff();go()};const off=()=>{if(l.contains(document.activeElement))sayT=setTimeout(off,2000);else l.remove()};sayT=setTimeout(off,6000)}
 // ⧉ and ☆ for a picture or an explanation under a question (pics.js calls this)
 function tools(el,q,b){if(!el||!q||el.querySelector(":scope > .pictools, :scope .sphd > .pictools"))return;const arg={q:qid(q.q),b},id=pid("pic",arg);
   const box=document.createElement("div");box.className="pictools";   // a div: the explanation's own text is its first spanbox.setAttribute("data-noread","");
-  box.innerHTML=`<button type="button" class="picopen" aria-label="Open in the side panel" title="Open in the side panel"></button><button type="button" class="picpin" data-pid="${esc(id)}" aria-pressed="false" aria-label="Pin to the side tabs" title="Pin to the side tabs"></button>`;
+  box.innerHTML=`<button type="button" class="picopen" aria-label="Open in the side panel" title="Open in the side panel"></button><button type="button" class="picpin" data-pid="${esc(id)}" aria-pressed="false" aria-label="Keep in Must know" title="Keep in Must know"></button>`;
   box.querySelector(".picopen").onclick=e=>{e.stopPropagation();open("pic",arg,e.currentTarget)};
-  const star=box.querySelector(".picpin");star.onclick=e=>{e.stopPropagation();sayOff();if(isPinned(id))pinDel(id);else{pinAdd("pic",arg,picTitle(q,b,el));say(box,()=>open("pic",arg,star))}};
+  const star=box.querySelector(".picpin");star.onclick=e=>{e.stopPropagation();sayOff();if(isPinned(id))pinDel(id);else{pinAdd("pic",arg,picTitle(q,b,el));say(box,()=>{open("must",undefined,star);pinsEl.scrollIntoView({block:"nearest"})})}};
   const hd=el.querySelector(".sphd");if(hd){const ag=hd.querySelector('[data-sp="again"]');hd.insertBefore(box,ag||null)}else if(b==="why")el.prepend(box);else{box.classList.add("alone");el.appendChild(box)}   // a picture with no header: under it, so its own first step stays first
   pinsDraw()}
 if(document.readyState==="complete")pinsDraw();else addEventListener("load",()=>pinsDraw());   // the questions and the glossary load after this file
 
 {let on=examOn();new MutationObserver(()=>{const now=examOn();if(now===on)return;on=now;if(now){close();if(window.RECIPES&&RECIPES.isOpen())RECIPES.close()}}).observe(document.body,{attributes:true,attributeFilter:["class","data-tab"]})}   // a mock starts, resumes or comes back on the screen: help left open is shut
 
-window.SIDE={lookup,selView,open,close,tools,pins:()=>pinsGet().items.map(x=>({id:x.id,t:x.t,short:x.short,title:x.title,moved:!alive(x)})),pin:(t,arg,title)=>pinAdd(t,arg,title),unpin:id=>pinDel(id),back:()=>navGo(-1),forward:()=>navGo(1),canBack:()=>at>0,canForward:()=>at>=0&&at<hist.length-1,history:()=>hist.map((e,j)=>({t:e.t,arg:e.k,cur:j===at})),term:(w,f,from,word)=>open("term",[w,f],from,word),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),fit:()=>setW(myW()),docs:(key,from)=>open("docs",key,from),el:side};
+window.SIDE={lookup,selView,must:from=>open("must",undefined,from),open,close,tools,pins:()=>pinsGet().items.map(x=>({id:x.id,t:x.t,short:x.short,title:x.title,moved:!alive(x)})),pin:(t,arg,title)=>pinAdd(t,arg,title),unpin:id=>pinDel(id),back:()=>navGo(-1),forward:()=>navGo(1),canBack:()=>at>0,canForward:()=>at>=0&&at<hist.length-1,history:()=>hist.map((e,j)=>({t:e.t,arg:e.k,cur:j===at})),term:(w,f,from,word)=>open("term",[w,f],from,word),big:(node,from)=>{bigNode=node;open("big",node,from)},opcf:from=>open("opcf",null,from),source:(ref,from)=>open("src",ref,from),fit:()=>setW(myW()),docs:(key,from)=>open("docs",key,from),el:side};
 })();

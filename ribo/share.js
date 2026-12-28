@@ -57,7 +57,7 @@ function apply(o){if(!o||o.v!==1)return;const views=["plan","course","map","card
       else say("That question was updated. Here is the Practice tab.")}
     const p=o.p;if(p&&window.SIDE&&ok(p.tab)){
       if(p.tab==="term"&&ok(p.w)){const g=window.GLOSSARY&&GLOSSARY.find(p.w);SIDE.term(p.w,g?g.meaning:"")}
-      else if(p.tab==="opcf"){if(ok(p.oc)&&window.OPCFREF&&OPCFREF.get(p.oc))SIDE.open("opcf",{oc:p.oc});else SIDE.opcf()}else if(p.tab==="big")SIDE.big(ok(p.b)?p.b:null);else if(["src","docs"].includes(p.tab))SIDE.open(p.tab)}
+      else if(p.tab==="opcf"){if(ok(p.oc)&&window.OPCFREF&&OPCFREF.get(p.oc))SIDE.open("opcf",{oc:p.oc});else SIDE.opcf()}else if(p.tab==="big")SIDE.big(ok(p.b)?p.b:null);else if(["must","src","docs"].includes(p.tab))SIDE.open(p.tab)}
     history.replaceState(null,"",location.pathname+location.search+"#"+tab);
     if(ok(o.h)&&o.h){moved=false;let n=0;const go=()=>{const v=document.getElementById("v-"+tab),h=v&&[...v.querySelectorAll("h2,h3,h4")].find(x=>x.textContent.replace(/\s+/g," ").trim()===o.h);
       if(moved||view()!==tab)return;if(!h){if(n++<20)setTimeout(go,250);return}   // some pages load their text late

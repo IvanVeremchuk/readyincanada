@@ -58,6 +58,7 @@ const css=document.createElement("style");css.textContent=`
 .calc .cnote textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .calc .cnb{display:none} .calc.hasnote .cnb{display:block;margin-left:0} .calc.hasnote .crec[hidden]+.cnb{margin-left:auto} .calc .cnb[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .calc.hasnote:not(.noting) .cdrag{min-width:28px} .calc.hasnote:not(.noting) .crec{padding:0 6px;font-size:12px} .calc.hasnote.dock:not(.noting) .chead>span{display:none}   /* four things in one 196px head */
+.calc .cmk{display:none}
 .calc.dock{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 body.calcdock{padding-bottom:var(--calcdock,372px)}
 /* task 275: on a phone the docked calculator is one short band across the bottom (3 rows of 7 keys), so the answers stay readable above it */
@@ -67,6 +68,8 @@ body.calcdock{padding-bottom:var(--calcdock,372px)}
   /* notes open on a phone (task 460): the keys regroup into 4 rows of 5 on the left, still 40px, and the notes take the right side */
   .calc.dock.noting .cleft{flex-basis:216px} .calc.dock.noting .ckeys{grid-template-columns:repeat(5,1fr)}.calc.dock.noting .ckeys [data-k="7"]{grid-area:1/1}.calc.dock.noting .ckeys [data-k="8"]{grid-area:1/2}.calc.dock.noting .ckeys [data-k="9"]{grid-area:1/3}.calc.dock.noting .ckeys [data-k="÷"]{grid-area:1/4}.calc.dock.noting .ckeys [data-k="C"]{grid-area:1/5}.calc.dock.noting .ckeys [data-k="4"]{grid-area:2/1}.calc.dock.noting .ckeys [data-k="5"]{grid-area:2/2}.calc.dock.noting .ckeys [data-k="6"]{grid-area:2/3}.calc.dock.noting .ckeys [data-k="×"]{grid-area:2/4}.calc.dock.noting .ckeys [data-k="⌫"]{grid-area:2/5}.calc.dock.noting .ckeys [data-k="1"]{grid-area:3/1}.calc.dock.noting .ckeys [data-k="2"]{grid-area:3/2}.calc.dock.noting .ckeys [data-k="3"]{grid-area:3/3}.calc.dock.noting .ckeys [data-k="−"]{grid-area:3/4}.calc.dock.noting .ckeys [data-k="("]{grid-area:3/5}.calc.dock.noting .ckeys [data-k="0"]{grid-area:4/1}.calc.dock.noting .ckeys [data-k="."]{grid-area:4/2}.calc.dock.noting .ckeys [data-k="="]{grid-area:4/3}.calc.dock.noting .ckeys [data-k="+"]{grid-area:4/4}.calc.dock.noting .ckeys [data-k=")"]{grid-area:4/5}
   .calc.dock.noting{width:auto} .calc.dock .cres{margin-bottom:6px}
+  .calc.dock .cmk{display:block;margin-left:0}   /* task 757: the tab bar and its Must know button scroll away, so it stands here */
+  body.calcdock .mkbtn{display:none}
   body.calcdock nav.tabs{position:static}}   /* while it is docked the tab bar scrolls away with the page: question, answers and calculator fit on one screen */
 .calcbtn{border:1px solid var(--line);background:var(--paper);color:var(--accent);font:600 12px/13px var(--mono);text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:0 9px;cursor:pointer;margin:-1px 0 -1px auto;position:relative}   /* no taller than the tags: the row must not grow */
 .calcbtn:not(.xcalc)::after{content:"";position:absolute;inset:-22px -6px -8px}   /* task 532: the finger's target is 44 px tall, over the empty space around it */
@@ -79,7 +82,7 @@ document.head.appendChild(css);
 
 const box=document.createElement("section");box.className="calc";box.hidden=true;box.setAttribute("aria-label","Calculator");box.setAttribute("data-noabbr","");
 const K=[["(","op"],[")","op"],["C","clear"],["⌫","back"],["7"],["8"],["9"],["÷","op"],["4"],["5"],["6"],["×","op"],["1"],["2"],["3"],["−","op"],["0"],["."],["=","eq"],["+","op"]];   // five full rows of four
-box.innerHTML=`<div class="chead"><button type="button" class="cdrag" aria-label="Move the calculator (arrow keys; double-click puts it back)" title="Drag to move. Double-click: back to its place.">⠿</button><span>Calculator</span><button type="button" class="crec" hidden>Recipes</button><button type="button" class="crec cnb" aria-pressed="false">Notes</button><button type="button" class="cx" aria-label="Close the calculator">×</button></div>
+box.innerHTML=`<div class="chead"><button type="button" class="cdrag" aria-label="Move the calculator (arrow keys; double-click puts it back)" title="Drag to move. Double-click: back to its place.">⠿</button><span>Calculator</span><button type="button" class="crec" hidden>Recipes</button><button type="button" class="crec cnb" aria-pressed="false">Notes</button><button type="button" class="crec cmk" aria-label="Must know: open the side panel">Must know</button><button type="button" class="cx" aria-label="Close the calculator">×</button></div>
 <div class="cbody"><div class="cleft"><div class="cexpr" aria-hidden="true"><span></span></div><output class="cres" aria-live="polite">0</output>
 <div class="ckeys">${K.map(([t,c])=>`<button type="button" data-k="${t}"${c?` class="${c==="clear"||c==="back"?"op":c}"`:""}>${t}</button>`).join("")}</div></div>
 <div class="cnote"><textarea maxlength="2000" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Notes for this mock" placeholder="Write each result down"></textarea></div></div>
@@ -210,6 +213,7 @@ function turns(){document.querySelectorAll(".xquiz:not([data-calc])").forEach(z=
   b.onclick=e=>{e.stopPropagation();if(isOpen&&owner===z){close();return}owner=z;open(false);ex="";done=false;paint()};
   h.classList.add("xcalch");h.appendChild(b);sync()})}
 box.querySelector(".cx").onclick=close;
+box.querySelector(".cmk").onclick=e=>{if(window.SIDE)SIDE.must(e.currentTarget)};
 
 /* ---- the question on screen: the mock's if one runs, else Practice's ---- */
 function card(){for(const s of ["#mockUI .qcard","#quiz .qcard"]){const c=document.querySelector(s);if(c&&c.getClientRects().length)return c}return null}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RIBO Level 1 Self-Study</title>
-<meta name="description" content="Free self-study for the RIBO Level 1 Ontario insurance broker exam: 8 lessons, 673 original practice questions, 5 full mock exams, audio lessons and progress tracking.">
+<meta name="description" content="Free self-study for the RIBO Level 1 Ontario insurance broker exam: 8 lessons, 681 original practice questions, 5 full mock exams, audio lessons and progress tracking.">
 <meta name="theme-color" content="#0d6b67">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -527,7 +527,13 @@ code,.mono{font-family:var(--mono);font-size:.88em}
 nav.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:28px 0 20px;border-bottom:1px solid var(--line)}
 nav.tabs a{padding:10px 8px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
 nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
-@media (max-width:374px){nav.tabs{gap:2px} nav.tabs a{padding-left:7px;padding-right:7px} nav.tabs .sharebtn{margin-left:0;padding:0 10px}}   /* task 550: two rows on a 360 px phone, not a third one for Share */
+/* task 757: "Must know" opens the side panel from every tab, a mock too. It stands in the top right corner, where nothing else is: in the margin beside the page
+   on a computer, at the end of the tab bar on anything narrower (the bar keeps 44 px free for it). */
+.mkbtn{border:0;background:var(--accent);color:var(--paper);font:700 13px/1.15 var(--body,inherit);cursor:pointer}
+@media (min-width:960px){.mkbtn{position:fixed;top:env(safe-area-inset-top,0px);right:0;min-height:48px;padding:0 10px;border-radius:0 0 0 12px;font-size:14px;max-width:calc((100vw - 828px) / 2 - 8px)} body.sideopen .mkbtn{visibility:hidden}}   /* the open panel has the corner: its first tab is Must know */
+@media (max-width:959px){nav.tabs{padding-right:32px;gap:2px} nav.tabs a{padding-left:7px;padding-right:7px} nav.tabs .sharebtn{margin-left:0;padding:0 10px}
+ .mkbtn{position:absolute;right:-16px;top:4px;bottom:4px;width:44px;padding:0;border-radius:12px 0 0 12px}}
+@media (max-width:389px){nav.tabs a{padding-left:6px;padding-right:6px} nav.tabs .sharebtn{padding:0 6px}} @media (max-width:374px){nav.tabs{gap:1px} nav.tabs .sharebtn{padding:0 3px}}   /* task 550: two rows on a 360 px phone, not a third one for Share */
 nav.tabs a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 section.view{display:flex;flex-direction:column;gap:18px}
 .note{background:var(--warn-soft);color:var(--ink);border-radius:8px;padding:12px 14px;font-size:15.5px}
@@ -578,7 +584,8 @@ td:first-child .abx{display:block;white-space:normal;font-family:var(--body);fon
 .qtext{font-size:18px;font-weight:600}
 .opts{display:flex;flex-direction:column;gap:8px}
 .mockback{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;margin:0 0 12px;border:2px solid var(--accent);border-radius:12px;background:var(--paper)} .mockback span{flex:1 1 220px}
-body.inmock[data-tab="practice"] :is(.gfab,.searchbar,.sidepins,.sidepin){display:none}   /* task 532: only what the exam room gives */
+body.inmock[data-tab="practice"] :is(.gfab,.searchbar){display:none}   /* task 532: the page gives only what the exam room gives; the side panel is there too since task 757, and counts as help */
+.tag.helped{color:var(--ink);background:var(--accent-soft)} body.inmock[data-tab="practice"] .mkgo{display:none}   /* no drill in the middle of a mock */
 .weakbtns{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1} .weakbtns .btn{min-height:44px} .weakbtns .btn[aria-pressed="true"]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
 .opt{display:grid;grid-template-columns:28px 1fr;gap:8px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
 .opt .k{font:600 14px var(--mono);color:var(--muted)}
@@ -599,7 +606,7 @@ body.inmock[data-tab="practice"] :is(.gfab,.searchbar,.sidepins,.sidepin){displa
 /* mock exam */
 .mockhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,0px));z-index:5}
 /* during a timed mock: no hard-rules explainers, best scores or night-before card under it, and the side panel keeps only the exam book */
-body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock #v-practice>p.cap,body.inmock #scores,body.inmock #nightPractice,body.inmock #lastPractice,body.inmock .sidetabs [data-stab]:not([data-stab="src"]){display:none}
+body.inmock #xplHead,body.inmock #xplList,body.inmock #v-practice>h3,body.inmock #v-practice>p.cap,body.inmock #scores,body.inmock #nightPractice,body.inmock #lastPractice{display:none}
 .timer{font:700 22px var(--display);font-variant-numeric:tabular-nums}
 .timer.low{color:var(--bad)}
 .mtime{display:flex;flex-direction:column;line-height:1.15} .mpace{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap} .mpace.behind{color:var(--ink);font-weight:600}
@@ -2002,8 +2009,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     d.querySelector("button").onclick=function(){d.remove()};var sb=document.querySelector(".searchbar");if(sb)sb.after(d);else document.body.prepend(d)});
 })();
 </script>
-<script src="mocksave.js?v=5"></script>
-<script src="questions.js?v=43"></script>
+<script src="mocksave.js?v=6"></script>
+<script src="questions.js?v=44"></script>
 <script src="laws/sabs-play.js?v=5"></script>
 <script src="laws/fsra-play.js?v=4"></script>
 <script src="laws/fdr-play.js?v=6"></script>
@@ -2402,7 +2409,7 @@ function mockRead(){const s=store.get(MOCKSAVE.KEY,null);if(!s||!Array.isArray(s
     const rows=qs.map((x,k)=>x>=0?{k,x}:{k,x:take(k),hole:true}).filter(o=>o.x>=0);if(!rows.length)return null;
     const was=f=>{const o=new Set(s[f]||[]);return (r,j)=>o.has(r.k)||(f==="fresh"&&r.hole)?j:-1};const blank=rows.map(was("blank")),fresh=rows.map(was("fresh"));s.cut=(s.cut||0)+qs.length-rows.length;
     s.blank=blank.filter(j=>j>=0&&!fresh.includes(j));s.fresh=fresh.filter(j=>j>=0);s.cur=Math.max(0,rows.findIndex(o=>o.k>=(s.cur||0)));
-    s.orders=rows.map(o=>o.hole?shuffle([0,1,2,3]):s.orders[o.k]);s.flags=rows.map(o=>o.hole?false:!!(s.flags||[])[o.k]);s.ans=rows.map(o=>o.hole?null:s.ans[o.k]);
+    s.orders=rows.map(o=>o.hole?shuffle([0,1,2,3]):s.orders[o.k]);s.flags=rows.map(o=>o.hole?false:!!(s.flags||[])[o.k]);if(s.help)s.help=rows.map(o=>o.hole?false:!!s.help[o.k]);s.ans=rows.map(o=>o.hole?null:s.ans[o.k]);
     qs=rows.map(o=>o.x);s.ids=qs.map(x=>src[x].id);dirty=true}
   if(!s.done&&(dirty||!Array.isArray(s.picks))){s.picks=s.ans.map((a,k)=>a==null?null:MOCKSAVE.hash(src[qs[k]].o[a]));store.set(MOCKSAVE.KEY,s)}
   if(s.set==="weak"){SETS.weak.q=qs.map(x=>src[x]);qs=qs.map((x,k)=>k)}
@@ -2469,7 +2476,7 @@ function mockReady(set){const wk=set==="weak"&&window.WEAKMOCK?(SETS.weak.pendin
     <details class="mhow"><summary>How it works</summary>
     <p>${what}</p>
     <ul><li><b>Pace:</b> "On pace: question N by now" is under the timer. Over 10 behind, it says to guess, flag and move on.</li>
-    <li><b>Exam book:</b> opens the OAP 1 in a side panel, like the real exam's reference PDF.</li>
+    <li><b>Exam book:</b> opens the OAP 1 in a side panel, like the real exam's reference PDF. The panel's other tabs count as help: your result shows your score with and without it.</li>
     <li><b>Leaving:</b> Stop and leave, at the top, ends it with no score. Finish and see my score is at the bottom. Closing the page doesn't stop the timer.</li>
     <li><b>The real exam:</b> <a href="#examday" data-examday>Exam day</a> has the timing plan, the ID to bring and RIBO's rules.</li></ul></details></div>`;
   let arm=false;
@@ -2506,6 +2513,14 @@ function runTimer(){clearInterval(tickId);tickId=setInterval(()=>{if(!mock||mock
 function mockLost(){const open=a=>(a||[]).filter(k=>mock.ans[k]===null),c=mock.cut||0,b=open(mock.blank),f=open(mock.fresh);if(!b.length&&!c&&!f.length)return "";
   const say=(a,one,many)=>!a.length?"":a.length===1?` Question ${a[0]+1} ${one}: please answer it.`:` ${a.length} questions ${many}: ${a.slice(0,12).map(k=>k+1).join(", ")}${a.length>12?" and more":""}. Please answer them.`;
   return `<p class="mlost" role="status">The site was updated during your mock.${say(f,"is a new one","are new ones")}${say(b,"is blank again","are blank again")}${(b.length||f.length)&&mock.ans.some(a=>a!==null)?" Your other answers are kept.":""}${c?` ${c===1?"1 question was":c+" questions were"} taken off the site, so this mock now has ${mock.qs.length}.`:""}</p>`}
+/* task 757: the side panel was opened during a mock (side.js calls this; the exam book, the calculator and the notes don't count). The question on the screen
+   is marked, in the save too, and says so. {n: its number, first: the first one in this mock} */
+const HELPED='<span class="tag helped">With help</span>';
+function mockHelp(){if(!mock||mock.done)return null;const k=mock.cur,h=mock.help||(mock.help=mock.qs.map(()=>false)),first=!h.some(Boolean);
+  if(!h[k]){h[k]=true;saveMock();const m=$("#mockUI .qmeta");if(m&&!m.querySelector(".helped")){const c=m.querySelector(".calcbtn");c?c.insertAdjacentHTML("beforebegin",HELPED):m.insertAdjacentHTML("beforeend",HELPED)}}
+  return {n:k+1,first}}
+/* a mock's score on one's own: a question answered with help doesn't count as right. An older mock, or one without help, has one score */
+const ownPct=m=>typeof m.own==="number"?m.own:m.pct;
 /* task 532: after Finish, the questions still without an answer, named above the number grid */
 function mockLeft(){const a=mock.ans.map((x,k)=>x===null?k+1:0).filter(Boolean),n=mock.ans.length;return a.length?`<b>${a.length} not answered:</b> ${a.slice(0,12).map(x=>`<button type="button" class="mgo">${x}</button>`).join(", ")}${a.length>12?` and ${a.length-12} more`:""}. Tap a number to go there.`:`<b>All ${n} are answered.</b>`}
 let lostAt=null;   // the first question seen after the update has that line on its card; after that it stands above the number grid
@@ -2514,7 +2529,7 @@ function mockRender(){
   const answered=mock.ans.filter(a=>a!==null).length;
   const arming=leaveArm;leaveArm=false;   // "Leave without scoring" asks once; any other tap cancels it
   box.innerHTML=`<div class="mockhead"><span class="mtime"><span class="timer" id="mTimer">${fmt(mock.end-Date.now())}</span><span class="mpace${mockBehind()?" behind":""}" id="mPace">${mockPace()}</span></span><span class="mrow"><span class="eyebrow">${mock.set&&SETS[mock.set]?`<span class="mset">${SETS[mock.set].title||""} · </span>`:""}Question ${k+1} of ${n} · ${answered} answered</span><span class="qarrows"><button class="qarr" type="button" id="mPrevT" aria-label="Previous question" ${k===0?"disabled":""}>‹</button><button class="qarr" type="button" id="mNextT" aria-label="${k+1<n?"Next question":"Finish and see my score"}">›</button></span><button class="mleave${arming?" arm":""}" type="button" id="mLeave">${arming?"Tap again to leave. Nothing is saved.":"Stop and leave"}</button></span><button class="btn ghost mbook" type="button" id="mBook" data-noabbr>Exam book <small>OAP 1 only for now</small></button></div>
-    <div class="qcard" data-keys data-noabbr>${lost&&k===lostAt?lost:""}<div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}</div>
+    <div class="qcard" data-keys data-noabbr>${lost&&k===lostAt?lost:""}<div class="qmeta"><span class="tag">${DOMAINS[q.d]}</span>${q.y?'<span class="tag y">2026 reform</span>':""}${(mock.help||[])[k]?HELPED:""}</div>
     <div class="qtext"></div><div class="opts"></div>${k===0&&!store.get("ribo-keyhint",false)&&matchMedia("(hover:hover) and (pointer:fine)").matches?'<p class="cap keyhint" data-noabbr>Keyboard: <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> to answer, <kbd>Enter</kbd> or <kbd>→</kbd> for the next question. <kbd>F</kbd> flags.</p>':""}
     <div class="rowbtns"><button class="btn ghost" type="button" id="mPrev" data-key-prev ${k===0?"disabled":""}>Previous</button>
     <button class="btn ghost" type="button" id="mFlag" data-key-flag>${mock.flags[k]?"Remove flag":"Flag for review"}</button>
@@ -2568,37 +2583,38 @@ function mockFinish(){mockShut();
   clearInterval(tickId);mock.done=true;delete mock.notes;   // task 460: the calculator's notes end with their mock
   const answered=mock.ans.filter(a=>a!==null).length,nf=answered<mock.qs.length/2;   // fewer than half answered (or time ran out on an abandoned run): "not finished", not scored
   if(nf)mock.nf=true;saveMock();
-  let right=0;
-  mock.qs.forEach((qi,k)=>{const q=mq(k);if(mock.ans[k]===q.a)right++;
+  const help=(mock.help||[]).some(Boolean)?mock.help.slice():null;let right=0,alone=0;
+  mock.qs.forEach((qi,k)=>{const q=mq(k);if(mock.ans[k]===q.a){right++;if(!help||!help[k])alone++}
     if(!nf&&mock.ans[k]!==null)record(q,mock.ans[k]===q.a)});   // fixed sets too: a miss joins "My mistakes"
-  const pct=Math.round(right/mock.qs.length*100);
+  const pct=Math.round(right/mock.qs.length*100),own=help?Math.round(alone/mock.qs.length*100):undefined;
   const used=(mock.ms||MOCK_MS)-Math.max(0,mock.end-Date.now());
-  const r={t:Date.now(),pct,used,set:mock.set||null,ids:mock.qs.map((qi,k)=>mq(k).id),ans:mock.ans.slice(),said:mock.ans.map((a,k)=>a==null?null:mq(k).o[a]),flags:(mock.flags||[]).slice()};
+  const r={t:Date.now(),pct,used,set:mock.set||null,ids:mock.qs.map((qi,k)=>mq(k).id),ans:mock.ans.slice(),said:mock.ans.map((a,k)=>a==null?null:mq(k).o[a]),flags:(mock.flags||[]).slice(),help:help||undefined,own};
   if(nf){(log.unfinished=log.unfinished||[]).push({t:r.t,set:mock.set||undefined,answered,n:mock.qs.length});store.set("ribo-log",log);r.nf=true}   // kept apart from log.mocks: last, best and "Am I ready?" don't see it
   else{
-    if(mock.qs.length>=100&&(!best.mock||pct>best.mock)){best.mock=pct;store.set("ribo-best",best)}   // a short mock (Gaps) isn't a full-exam score
+    if(mock.qs.length>=100&&(!best.mock||ownPct(r)>best.mock)){best.mock=ownPct(r);store.set("ribo-best",best)}   // a short mock (Gaps) isn't a full-exam score
     const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});mock.qs.forEach((qi,k)=>{const q=mq(k);by[q.d].t++;if(mock.ans[k]===q.a)by[q.d].r++});
-    log.mocks.push({t:Date.now(),pct,used,set:mock.set||undefined,by:Object.fromEntries(Object.entries(by).map(([d,v])=>[d,[v.r,v.t]]))});store.set("ribo-log",log);
+    log.mocks.push({t:Date.now(),pct,own,used,set:mock.set||undefined,by:Object.fromEntries(Object.entries(by).map(([d,v])=>[d,[v.r,v.t]]))});store.set("ribo-log",log);
     const all=store.get("ribo-mock-last",{});all[mock.set||"random"]=r;store.set("ribo-mock-last",all)}
   document.body.classList.remove("inmock");mockResult(r);drawScores();
 }
 /* a result screen, from a saved result: right after finishing, or later from "Review your last result" */
 function mockResult(r){
   const box=$("#mockUI"),src=r.set==="weak"?Q.concat(MQ):r.set&&SETS[r.set]?SETS[r.set].q:Q,byId={};/* a weak-topics result is looked up by its own ids, so a newer build doesn't change it */src.forEach(q=>{byId[q.id]=q});const off=r.ids.filter(id=>!byId[id]).length;   // task 478: a question that has left the site is left out, the rest of the result still shows
-  if(off&&off<r.ids.length){const has=(x,k)=>byId[r.ids[k]];r={...r,ids:r.ids.filter(has),ans:r.ans.filter(has),said:Array.isArray(r.said)?r.said.filter(has):null,flags:(r.flags||[]).length?r.ids.map((x,k)=>!!r.flags[k]).filter(has):[]}}
+  if(off&&off<r.ids.length){const has=(x,k)=>byId[r.ids[k]];r={...r,ids:r.ids.filter(has),ans:r.ans.filter(has),said:Array.isArray(r.said)?r.said.filter(has):null,flags:(r.flags||[]).length?r.ids.map((x,k)=>!!r.flags[k]).filter(has):[],help:r.help?r.help.filter(has):undefined}}
   const qs=r.ids.map(id=>byId[id]);
   if(!qs.length||qs.some(q=>!q)){box.innerHTML=`<div class="qcard"><div class="qtext">This result can't be shown: the questions have changed since you took it.</div><div class="rowbtns"><button class="btn" type="button" id="mAgain">Back to mock exams</button></div></div>`;$("#mAgain").onclick=()=>{mock=null;mockIntro()};return}
-  const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});let right=0;const wrong=[],skipped=[],flagOk=[],fl=r.flags||[];
-  qs.forEach((q,k)=>{const said=(r.said||[])[k],a=saidAt(q,r.ans[k],said),f=!!fl[k],w=saidWas(q,a,said,r.t<MOCKSAVE.FROM);by[q.d].t++;if(a===q.a){right++;by[q.d].r++;if(f)flagOk.push([q,a,f,w])}else if(a===null||a===undefined)skipped.push([q,null,f]);else wrong.push([q,a,f,w])});
+  const by={};Object.keys(DOMAINS).forEach(d=>by[d]={r:0,t:0});let right=0,alone=0;const wrong=[],skipped=[],flagOk=[],fl=r.flags||[],hp=r.help||[],nHelp=hp.filter(Boolean).length;
+  qs.forEach((q,k)=>{const said=(r.said||[])[k],a=saidAt(q,r.ans[k],said),f=!!fl[k],w=saidWas(q,a,said,r.t<MOCKSAVE.FROM);by[q.d].t++;if(a===q.a){right++;if(!hp[k])alone++;by[q.d].r++;if(f)flagOk.push([q,a,f,w])}else if(a===null||a===undefined)skipped.push([q,null,f]);else wrong.push([q,a,f,w])});
   const answered=qs.length-skipped.length;if(r.nf)skipped.length=0;   // a run not finished: don't list the questions it never reached
   const nd=Object.values(by).filter(v=>v.t).length,toDo=[...wrong,...skipped],nFlag=toDo.filter(x=>x[2]).length+flagOk.length;
   const per={};toDo.forEach(([q])=>{per[q.d]=(per[q.d]||0)+1});
   const sumTxt=toDo.length?`To review: ${[wrong.length?`${wrong.length} wrong`:"",skipped.length?`${skipped.length} not answered`:"",nFlag?`${nFlag} flagged`:""].filter(Boolean).join(", ")}. By area: ${Object.entries(per).sort((a,b)=>b[1]-a[1]).map(([d,n])=>`${DOMAINS[d]} ${n}`).join(", ")}. Each question below is folded: tap it to see why.`:"";
-  const pct=Math.round(right/qs.length*100),title=r.set&&SETS[r.set]?(SETS[r.set].title||r.set)+" · ":"",when=new Date(r.t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+  const pct=Math.round(right/qs.length*100),own=Math.round(alone/qs.length*100),title=r.set&&SETS[r.set]?(SETS[r.set].title||r.set)+" · ":"",when=new Date(r.t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
   const tn=todayNext();   // task 248: in the last days, one big button back to the plan
   box.innerHTML=`<div class="qcard"><div class="eyebrow">${title}${r.nf?"Not finished":"Mock exam result"} · ${when}${r.used?" · time used "+fmt(r.used):""}</div>
     <div class="qtext">${right} of ${qs.length} correct: <span class="${pct>=75?"pass":"fail"}">${pct}%</span></div>
-    <p>${r.nf?`Not finished: you answered ${answered} of ${qs.length}, fewer than half. This run isn't scored: it doesn't change your last or best mock score, "Am I ready?" or your Practice stats.`:r.set==="weak"?"This score is on your weakest questions only, so expect it to be lower than a full mock. Read why for each one you got wrong, then redo them.":pct>=85?"Exam-ready. Book the exam and keep doing a mixed set every couple of days.":pct>=75?"A pass, but too close for comfort. Re-study your weakest domain below and take another mock.":`Below the 75% pass mark. Re-read the lessons for ${nd<=2?"your weakest domain":"your two weakest domains"} and the source documents, then try again.`}</p>
+    ${nHelp?`<p class="mhelp"><b>Without help: ${alone} of ${qs.length}, ${own}%.</b> You opened the side panel on ${nHelp===1?"1 question":nHelp+" questions"}; a right answer there counts only in the first number.</p>`:""}
+    <p>${r.nf?`Not finished: you answered ${answered} of ${qs.length}, fewer than half. This run isn't scored: it doesn't change your last or best mock score, "Am I ready?" or your Practice stats.`:r.set==="weak"?"This score is on your weakest questions only, so expect it to be lower than a full mock. Read why for each one you got wrong, then redo them.":own>=85?"Exam-ready. Book the exam and keep doing a mixed set every couple of days.":own>=75?"A pass, but too close for comfort. Re-study your weakest domain below and take another mock.":`Below the 75% pass mark. Re-read the lessons for ${nd<=2?"your weakest domain":"your two weakest domains"} and the source documents, then try again.`}</p>
     ${off?`<p class="mlost">${off===1?"1 question from this exam is":off+" questions from this exam are"} no longer on the site, so ${off===1?"it isn't":"they aren't"} counted here.</p>`:""}
     <div class="score" id="mDom"></div>
     ${wrong.length&&!r.nf?`<p>The ones you got wrong are now in "My mistakes" in Practice. ${LEAVES}</p>`:""}
@@ -2638,7 +2654,7 @@ function renderProgress(){
   let att=0,cor=0,seen=0;Q.forEach(q=>{if(stats[q.id])seen++});allQs().forEach(q=>{const s=stats[q.id];if(s){att+=s.s;cor+=s.c}});
   const mIds=new Set(Q.map(q=>q.id)),mOnly=allQs().filter(q=>!mIds.has(q.id)),mSeen=mOnly.filter(q=>stats[q.id]).length;
   const nReview=mistakes().length,rest=restLine(nReview);
-  const lf=lastFullMock(),lastMock=lf?lf.pct+"%":"—";
+  const lf=lastFullMock(),lastMock=lf?ownPct(lf)+"%":"—";
   $("#pTiles").innerHTML=[[`${seen}/${Q.length}`,`questions seen<small class="tsub">mock questions answered: ${mSeen} of ${mOnly.length}</small>`],[pctTxt(cor,att),"accuracy (all answers)"],[nReview,`mistakes to review${rest?`<small class="tsub">${rest}</small>`:""}`],[lastMock,"last full mock exam"],[(n=>n+(n===1?" day":" days"))(studiedDays()),"studied so far"]]
     .map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join("");
   const dom=$("#pDomains");dom.innerHTML="";
@@ -2647,7 +2663,7 @@ function renderProgress(){
     el.innerHTML=`<span>${name}</span><span class="track" title="${sn} of ${all.length} seen"><i class="${a&&p<75?"low":""}" style="width:${p}%"></i></span><span class="num">${a?p+"%":"—"} <small>${sn}/${all.length}</small></span>`;dom.appendChild(el)});
   const ab={gen:"gen",auto:"auto",hab:"hab",com:"com",trv:"trv"};
   drawMockChart();
-  $("#pMocks").innerHTML=log.mocks.length?log.mocks.slice().reverse().map(m=>`<tr><td>${new Date(m.t).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</td><td class="${m.pct>=75?"pass":"fail"}"><b>${m.pct}%</b></td>${Object.keys(ab).map(d=>`<td>${m.by[d]?pctTxt(m.by[d][0],m.by[d][1]):"—"}</td>`).join("")}</tr>`).join("")
+  $("#pMocks").innerHTML=log.mocks.length?log.mocks.slice().reverse().map(m=>`<tr><td>${new Date(m.t).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</td><td class="${m.pct>=75?"pass":"fail"}"><b>${m.pct}%</b>${typeof m.own==="number"?`<br><small>${m.own}% without help</small>`:""}</td>${Object.keys(ab).map(d=>`<td>${m.by[d]?pctTxt(m.by[d][0],m.by[d][1]):"—"}</td>`).join("")}</tr>`).join("")
     :`<tr><td colspan="7">No mock exams yet. Take one on the Practice tab.</td></tr>`;
   const days=Object.keys(log.days).filter(k=>{const e=log.days[k];return e.a||e.k||e.m}).sort().reverse().slice(0,30);   // not a day on which only a plan step was opened
   $("#pLog").innerHTML=days.length?days.map(k=>{const e=log.days[k];return `<tr><td>${k}</td><td>${e.a}</td><td>${pctTxt(e.c,e.a)}</td><td>${Math.round((e.m||0)/60)} min</td></tr>`}).join("")
@@ -2945,7 +2961,7 @@ function drawMockChart(){const box=$("#pChart");const ms=log.mocks.slice(-12);if
 function ringSvg(p,cls){const r=26,c=2*Math.PI*r,v=Math.max(0,Math.min(1,p||0));
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="${r}"/><circle class="fg ${cls}" cx="32" cy="32" r="${r}" stroke-dasharray="${(c*v).toFixed(1)} ${c.toFixed(1)}"/><text x="32" y="33">${p==null?"—":Math.round(v*100)+"%"}</text></svg>`}
 function renderReadiness(){let att=0,cor=0,seen=0;Q.forEach(q=>{if(stats[q.id])seen++});allQs().forEach(q=>{const st=stats[q.id];if(st){att+=st.s;cor+=st.c}});
-  const lf=lastFullMock(),acc=att?cor/att:null,lastMock=lf?lf.pct/100:null;
+  const lf=lastFullMock(),acc=att?cor/att:null,lastMock=lf?ownPct(lf)/100:null;
   let cTot=0,cKnown=0;Object.entries(DECKS).forEach(([k,d])=>d.c.forEach(c=>{cTot++;if(((cardMem[ckey(k,c)]||{}).k||0)>=2)cKnown++}));
   const cls=(v,good,ok)=>v==null?"low":v>=good?"ok":v>=ok?"mid":"low";
   // no answers yet (task 484): no red, and no second "start here"; the Today card has the one first step
@@ -3240,24 +3256,25 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="topics.js?v=42"></script>
 <script src="tts.js?v=1"></script>
 <script src="extras.js?v=40"></script>
-<script src="side.js?v=31"></script>
+<script src="side.js?v=32"></script>
+<script src="mustknow.js?v=1"></script>
 <script src="opcf.js?v=16"></script>
 <script src="source.js?v=24"></script>
 <script src="cites.js?v=15"></script>
 <script src="realdocs.js?v=3"></script>
 <script src="votes.js?v=5"></script>
 <script src="cardpics.js?v=2"></script>
-<script src="calc.js?v=11"></script>
+<script src="calc.js?v=12"></script>
 <script src="examday.js?v=9"></script>
 <script src="eopic.js?v=1"></script>
 <script src="night.js?v=9"></script>
 <script src="book.js?v=2"></script>
 <script src="mock/weak.js?v=3"></script>
 <script src="finalplan.js?v=5"></script>
-<script src="plan.js?v=4"></script>
+<script src="plan.js?v=5"></script>
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=41"></script>
-<script src="think.js?v=18"></script>
+<script src="think.js?v=19"></script>
 <script src="hard.js?v=4"></script>
 <script src="gloss.js?v=12"></script>
 <script src="figmap.js?v=4"></script>
@@ -3267,7 +3284,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="mathsteps.js?v=9"></script>
 <script src="procsteps.js?v=6"></script>
 <script src="pforms.js?v=1"></script>
-<script src="share.js?v=3"></script>
+<script src="share.js?v=4"></script>
 <script src="icons.js?v=11"></script>
 <script src="dcpd.js?v=8"></script>
 <script src="penmap.js?v=3"></script>

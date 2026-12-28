@@ -188,6 +188,9 @@ const FEATURES = {
       await press("auto"); if (await p.evaluate(() => log.plan.again.length)) bad("untapped, and its topics still come back"); }
     await seed(["auto"]); await at(null); r = await now(); if (r.d !== "gen") bad("auto done, nothing tapped: " + r.d); await press("auto"); r = await now(); if (r.d !== "auto") bad("auto done and tapped, and it is not first: " + JSON.stringify(r));
     await say("auto", 0, 20, 20); r = await now(); if (r.d !== "gen") bad("auto done, tapped, then 20 of 20 right: it still comes back: " + JSON.stringify(r));
+    // a topic finished today isn't "before the tap": it does not come back the same day, so One more topic goes on inside the tapped subject (task 757)
+    await seed(null); await at(null); const td = await p.evaluate(() => { const u = DAYPLAN.UNITS.find(u => u.d === "auto"); log.plan.done[u.id] = today(); renderToday(); return u.id; }); await press("auto");
+    const ag = await p.evaluate(td => ({ has: log.plan.again.includes(td), n: log.plan.again.length, all: DAYPLAN.UNITS.filter(u => u.d === "auto").length }), td); r = await now(); if (ag.has || ag.n !== ag.all - 1 || r.d !== "auto" || r.id === td) bad("a topic finished today comes back on the tap: " + JSON.stringify([ag, r, td]));
     await p.evaluate(() => { Object.keys(stats).forEach(k => delete stats[k]); log.days = {}; log.plan = { done: {}, try: 2, weak: [] }; });
     // back to a first try: the order of before; the last seven days have their own list, so no choice there
     await tap(p, s, '#tryRow [data-try="1"]'); if (await at(null) !== "gen") bad("first try again: the order did not come back"); r = await row(); if (r.n !== 2) bad("first try again: the subjects still show");
@@ -451,10 +454,10 @@ const FEATURES = {
 
   // task 532: a running mock gives only what the exam room gives: the exam book (its PDF), the calculator, the student's own notes and the browser's own Ctrl+F.
   // Every way into the course's help is tried here: pins, tabs, back and forward, links to a law or a term, Recipes, search, cards, a panel left open.
-  "Mocks: only what the exam room gives, no pins, terms, laws, recipes or search (task 532)": async (p, s, bad) => {
+  "Mocks: the page gives only what the exam room gives; the side panel opens and marks the question With help (tasks 532, 757)": async (p, s, bad) => {
     await go(p, "#practice"); const ph = isPhone(s);
     const seen = q => p.evaluate(q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden").map(e => (e.id || e.className) + ": " + e.textContent.trim().slice(0, 24)), q);
-    const HELP = "#nightPractice, #lastPractice, #xplHead, #xplList, .searchbar, .gfab, #side .sidepins button, #side .sidepin, #side .srcmean, #side .lwrlist, #side [data-stab]:not([data-stab='src']), .calc .crec:not(.cnb), .mrpanel";
+    const HELP = "#nightPractice, #lastPractice, #xplHead, #xplList, .searchbar, .gfab, #side .srcmean, #side .lwrlist, .calc .crec:not(.cnb):not(.cmk), .mrpanel";
     const panel = () => p.evaluate(() => { const d = document.getElementById("side"); return d.hidden ? "shut" : document.getElementById("sideT").textContent.trim() + (d.querySelector(".srcpages") ? "" : " (not the book)"); });
     const course = x => x !== "shut" && !/^OAP 1[^(]*$/.test(x);
     // before it: a pin of the student's own, a card with help on the page, and course notes left open in the panel
@@ -473,15 +476,27 @@ const FEATURES = {
     await tap(p, s, "#mBook"); await settle(p, 3000, () => document.querySelector("#side .srcpages canvas, #side .srcpages img"));
     await p.evaluate(() => document.getElementById("side").classList.remove("tabsout")); await W(300);
     if (course(await panel())) bad("Exam book shows " + (await panel()));
+    const marks = () => p.evaluate(() => ({ now: !!(mock.help || [])[mock.cur], n: (mock.help || []).filter(Boolean).length, saved: ((store.get(MOCKSAVE.KEY, {}) || {}).help || []).filter(Boolean).length, tag: !!document.querySelector("#mockUI .qmeta .helped"), line: document.querySelector("#side .sidehelp").hidden ? "" : document.querySelector("#side .sidehelp").textContent }));
+    let mk = await marks(); if (mk.n || mk.tag || mk.line) bad("the exam book counts as help: " + JSON.stringify(mk));
     h = await seen(HELP); if (h.length) bad("in the exam book's panel during a mock: " + h.join(" | "));
     const laws = await p.evaluate(() => [...document.querySelectorAll("#side .srcdoc option")].filter(o => /Laws text/.test(o.textContent) || /^law:/.test(o.value)).map(o => o.textContent)); if (laws.length) bad("the exam book offers the site's own text of the laws: " + laws.join(", "));
-    // every other way in, with the panel open and with it shut
-    for (const shut of [false, true]) for (const [name, f] of [["the starter pin", () => { const b = document.querySelector('[data-pin^="opcf"]'); if (b) b.click(); }], ["the student's own pin", () => { const b = document.querySelector('[data-pin^="term"]'); if (b) b.click(); }],
-      ["the Terms tab", () => document.querySelector('#side [data-stab="term"]').click()], ["a term", () => SIDE.term("DCPD", "x")], ["the OPCF list", () => SIDE.opcf()], ["the big picture", () => SIDE.big("broker")], ["the real documents", () => SIDE.docs()],
-      ["a law", () => SIDE.source({ law: "sabs", sec: "3" })], ["a law's official page", () => SIDE.source({ link: "sabs", sec: "3" })], ["a picture", () => SIDE.open("pic", { q: Q[0].id, b: "why" })], ["back", () => SIDE.back()], ["forward", () => SIDE.forward()], ["the recipes", () => RECIPES.open()]]) {
-      await p.evaluate(shut => { RECIPES.close(); SIDE.close(); if (!shut) document.getElementById("mBook").click(); }, shut); await W(shut ? 60 : 350);
-      await p.evaluate(f); await W(350); const at = await panel(), rec = await p.evaluate(() => RECIPES.isOpen()); if (course(at) || rec) bad(`${name} opens during a mock (panel ${shut ? "shut" : "open"}): ${rec ? "Recipes" : at}`);
+    // every other way in, with the panel open and with it shut: help opens and is counted; a law is still only the exam book, and the recipes stay shut
+    const HELPS = [["the Must know tab", () => document.querySelector('#side [data-stab="must"]').click(), /^Must know$/], ["the Terms tab", () => document.querySelector('#side [data-stab="term"]').click(), /./], ["a term", () => SIDE.term("DCPD", "x"), /^DCPD$/], ["the OPCF list", () => SIDE.opcf(), /OPCF/],
+      ["the big picture", () => SIDE.big("broker"), /big picture/i], ["the real documents", () => SIDE.docs(), /./], ["a picture", () => SIDE.open("pic", { q: Q[0].id, b: "why" }), /^Why not the others$/]];
+    const BOOK = [["a law", () => SIDE.source({ law: "sabs", sec: "3" })], ["a law's official page", () => SIDE.source({ link: "sabs", sec: "3" })], ["the Source tab", () => document.querySelector('#side [data-stab="src"]').click()], ["the recipes", () => RECIPES.open()], ["back", () => SIDE.back()], ["forward", () => SIDE.forward()]];
+    for (const shut of [false, true]) for (const [name, f, want] of [...HELPS, ...BOOK]) {
+      await p.evaluate(shut => { RECIPES.close(); SIDE.close(); delete mock.help; saveMock(); mockRender(); if (!shut) document.getElementById("mBook").click(); }, shut); await W(shut ? 60 : 350);
+      await p.evaluate(f); await W(350); const at = await panel(), rec = await p.evaluate(() => RECIPES.isOpen()); mk = await marks(); const where = `${name} during a mock (panel ${shut ? "shut" : "open"})`;
+      if (rec) bad(where + ": the recipes open"); if (want ? !want.test(at.replace(/ \(not the book\)$/, "")) && at !== "shut" : course(at)) bad(`${where}: ${at}`);
+      const vis = await p.evaluate(() => !document.getElementById("side").hidden);
+      if (want && vis && !(mk.now && mk.n === 1 && mk.saved === 1 && mk.tag && /is now marked “With help”/.test(mk.line))) bad(`${where}: not marked, not saved, or not said: ${JSON.stringify(mk)}`);
+      if (want && !vis && !/tab$/.test(name)) bad(where + ": it does not open"); if (!want && (mk.n || mk.tag)) bad(where + ": counted as help");
     }
+    // the next question: the help shuts and that one isn't marked; the line is said once in a mock
+    await p.evaluate(() => { SIDE.close(); delete mock.help; mock.cur = 0; mockRender(); mockToCard(); SIDE.must(); document.getElementById("mNext").click(); }); await W(400);
+    mk = await marks(); if (mk.now || mk.tag || mk.n !== 1 || (await panel()) !== "shut") bad("the next question is marked too, or the help stays open: " + JSON.stringify(mk) + " " + (await panel()));
+    await p.evaluate(() => SIDE.must()); await W(300); mk = await marks(); if (!mk.now || mk.n !== 2 || mk.line) bad("the second opening: " + JSON.stringify(mk)); if (await p.evaluate(() => [...document.querySelectorAll("#side .mkgo")].some(b => b.getClientRects().length))) bad("a drill can be started in the middle of a mock");
+    await p.evaluate(() => { delete mock.help; saveMock(); mockRender(); });
     await p.evaluate(() => { RECIPES.close(); SIDE.close(); });
     // the calculator stays, with the notes, without the recipes
     await p.evaluate(async () => { mock.cur = mock.qs.findIndex((_, j) => CALC.needsMath(mq(j).q, mq(j).o)); mockRender(); mockToCard(); await new Promise(r => setTimeout(r, 350)); }); if (!(await p.evaluate(() => CALC.isOpen()))) { await tap(p, s, "#mockUI .calcbtn"); await W(400); }
@@ -498,7 +513,7 @@ const FEATURES = {
     await p.evaluate(() => { mockLeave(); setMode("practice"); document.body.classList.add("exam3"); }); await W(400);
     if (!(await seen("#lastPractice")).length) bad("the card does not come back after the mock");
     await p.evaluate(() => SIDE.opcf()); await W(400); await p.evaluate(() => document.getElementById("side").classList.remove("tabsout")); await W(200);
-    if ((await seen("#side .pinopen")).length !== 2 || !/OPCF/.test(await panel())) bad("the pins or the OPCF list do not come back after the mock: " + (await panel()));
+    if (!/OPCF/.test(await panel())) bad("the OPCF list does not come back after the mock: " + (await panel())); await p.evaluate(() => SIDE.must()); await W(300); if ((await seen("#side .pinopen")).length !== 2) bad("what was kept with ☆ is not there after the mock");
     await p.evaluate(() => { SIDE.source({ law: "sabs", sec: "3" }); }); await W(700); if (!/SABS/.test(await panel())) bad("the laws do not open after the mock");
   },
   "Mocks: exam book, pace, leave, unfinished, redo, My mistakes": async (p, s, bad) => {
@@ -1359,7 +1374,8 @@ const FEATURES = {
     if (shown.length) bad("still shown during the mock: " + shown.join(", "));
     await tap(p, s, "#mBook"); await W(800);
     const tabs = await p.evaluate(() => [...document.querySelectorAll(".sidetabs [data-stab]")].filter(b => b.getClientRects().length).map(b => b.dataset.stab).join(","));
-    if (tabs !== "src") bad(`side panel tabs during the mock: ${tabs || "none"} (want only the exam book)`);
+    // task 757: the other tabs are there too, as help; Exam book itself opens on the book and marks nothing
+    const bk = await p.evaluate(() => ({ on: document.querySelector('#side [data-stab][aria-selected="true"]').dataset.stab, help: (mock.help || []).some(Boolean) })); if (tabs !== "must,term,opcf,big,src,docs" || bk.on !== "src" || bk.help) bad(`Exam book during the mock: tabs ${tabs || "none"}, open ${bk.on}, counted as help: ${bk.help}`);
     await p.evaluate(() => SIDE.close()); await W(200);
     await tap(p, s, "#mLeave"); await W(150); await tap(p, s, "#mLeave"); await W(300);
     const back = await p.evaluate(() => ["#xplHead", "#scores"].every(q => document.querySelector(q).getClientRects().length));
@@ -6289,7 +6305,73 @@ const FEATURES = {
   // is pinned once for everyone and stays unpinned; a picture or explanation under a question has ⧉ (open in the panel) and ☆, drawn again
   // from the question; a pin whose question is gone says "moved" and can be unpinned; many pins scroll; phone buttons 44 px.
   // task 532, row 4: a tap on ☆ only changed the star; where the pin went was not said
-  "Pins: a tapped ☆ says so beside it, and See pins opens the panel (task 532)": async (p, s, bad) => {
+  // task 757: a learner could not open the side panel once it was shut, and a mock had no way to it at all
+  "Must know: the button stands on every tab, in a mock and with the calculator docked, and covers nothing (task 757)": async (p, s, bad) => {
+    await go(p, "#plan"); const ph = isPhone(s);
+    // seen whole, takes the tap at its middle and corners, 44 px, and no word, button or field under it at three scroll spots
+    const look = sel => p.evaluate(async sel => { const b = document.querySelector(sel), out = [];
+      for (const f of [0, .5, 1]) { scrollTo(0, f * (document.documentElement.scrollHeight - innerHeight)); await new Promise(r => setTimeout(r, 120)); const r = b.getBoundingClientRect(); if (f && getComputedStyle(b.parentElement).position === "static" && getComputedStyle(b).position !== "fixed") continue;
+        if (!r.width || r.left < 0 || r.right > innerWidth + .5 || r.top < 0 || r.bottom > innerHeight) { out.push(`at ${f}: not on the screen: ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); continue; }
+        if (Math.min(r.width, r.height) < 44) out.push(`${Math.round(r.width)} × ${Math.round(r.height)} px`);
+        for (const [x, y] of [[.5, .5], [.12, .5], [.9, .5], [.5, .12], [.5, .9]]) { const e = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); if (!b.contains(e)) out.push(`at ${f}: ${e ? e.tagName + "." + e.className : "nothing"} is on it`); }
+        const under = [...document.querySelectorAll("main a, main button, main p, main li, main td, main input, main select, main summary, main h1, main h2, main h3, .wrap a, .wrap button, .wrap p, .wrap h1, .wrap h2, .wrap h3, .wrap input, .qcard, .mockhead, .navgrid, .gfab, .calc")].filter(e => e !== b && !e.contains(b) && !b.contains(e) && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden").filter(e => { const q = e.getBoundingClientRect(), x1 = Math.min(q.right, r.right), y0 = Math.max(q.top, r.top), y1 = Math.min(q.bottom, r.bottom);
+          if (Math.max(q.left, r.left) >= x1 - .5 || y0 >= y1 - .5) return false; const n = b.parentElement.getBoundingClientRect(); return !(getComputedStyle(b).position === "absolute" && x1 <= n.right + .5 && y0 >= n.top - .5 && y1 <= n.bottom + .5); });   // what has scrolled under the tab bar is hidden by the bar itself
+        if (under.length) out.push(`at ${f}: it covers ${under[0].tagName}.${under[0].className} "${under[0].textContent.trim().slice(0, 30)}"`); }
+      if (document.documentElement.scrollWidth > innerWidth + 1) out.push("the page is wider than the screen"); return out; }, sel);
+    for (const v of ["plan", "course", "map", "cards", "practice", "listen", "progress", "laws", "book", "sources", "night", "last"]) {
+      await p.evaluate(v => { SIDE.close(); location.hash = "#" + v; }, v); await W(500); if (!(await p.evaluate(() => document.getElementById("side").hidden))) await p.evaluate(() => SIDE.close());
+      (await look(".mkbtn")).forEach(x => bad(`${v}: ${x}`));
+      if (ph) { const rows = await p.evaluate(() => new Set([...document.querySelectorAll("nav.tabs > :not(.mkbtn)")].map(e => Math.round(e.getBoundingClientRect().bottom / 20))).size); if (rows > 2) bad(`${v}: the tab bar has ${rows} rows`); }
+      await p.evaluate(() => scrollTo(0, 0)); await W(150); await tap(p, s, ".mkbtn"); await W(400);
+      const o = await p.evaluate(() => ({ open: !document.getElementById("side").hidden, t: document.getElementById("sideT").textContent, first: document.querySelector("#side [data-stab]").textContent, sel: document.querySelector('#side [data-stab][aria-selected="true"]').dataset.stab })); if (!o.open || o.t !== "Must know" || o.first !== "Must know" || o.sel !== "must") bad(`${v}: the button opens ${JSON.stringify(o)}`);
+      await p.evaluate(() => SIDE.close()); await W(150); }
+    // a mock: over the answers, Next, the numbers and the calculator, before and after an answer
+    await p.evaluate(() => { location.hash = "#practice"; setMode("mock"); mockStart("exam2"); mock.cur = mock.qs.findIndex((_, j) => CALC.needsMath(mq(j).q, mq(j).o)); mockRender(); mockToCard(); }); await W(700);
+    if (ph) { await p.evaluate(() => CALC.isOpen() && document.querySelector(".calc .cx").click()); await W(200); } (await look(".mkbtn")).forEach(x => bad("mock: " + x));
+    await p.evaluate(() => mockToCard()); if (!(await p.evaluate(() => CALC.isOpen()))) { await tap(p, s, "#mockUI .calcbtn"); await W(500); }
+    if (ph) { const c = await p.evaluate(() => { const b = document.querySelector(".calc .cmk"), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), o = [...document.querySelectorAll(".calc button")].filter(x => x !== b && x.getClientRects().length).some(x => { const q = x.getBoundingClientRect(); return q.left < r.right - .5 && q.right > r.left + .5 && q.top < r.bottom - .5 && q.bottom > r.top + .5; }); return { w: r.width, ok: e === b, o, nav: document.querySelector(".mkbtn").getClientRects().length }; });
+      if (!c.w || !c.ok || c.o || c.nav) bad("with the calculator docked: " + JSON.stringify(c)); await tap(p, s, ".calc .cmk"); }
+    else { (await look(".mkbtn")).forEach(x => bad("mock, calculator open: " + x)); await tap(p, s, ".mkbtn"); }
+    await W(400); if (await p.evaluate(() => document.getElementById("side").hidden || document.getElementById("sideT").textContent !== "Must know" || !mock.help[mock.cur])) bad("in a mock the button does not open Must know, or the question isn't marked");
+    await p.evaluate(() => { SIDE.close(); mockLeave(); });
+  },
+  "Must know: a mock's result shows both numbers, kept over a reload; an older save and an older result open as before (task 757)": async (p, s, bad) => {
+    await go(p, "#practice");
+    // three questions with help: two right, one wrong; the rest all right but five
+    await p.evaluate(() => { setMode("mock"); mockStart("exam2"); for (const k of [3, 10, 20]) { mock.cur = k; mockRender(); SIDE.must(); SIDE.close(); } mock.ans = mock.qs.map((_, k) => k === 20 || k > 109 ? (mq(k).a + 1) % 4 : mq(k).a); saveMock(); }); await W(200);
+    await p.reload(); await W(1200); const kept = await p.evaluate(() => { mockResumeSaved(); const h = mock.help.map((x, k) => x ? k : -1).filter(k => k >= 0); mock.cur = 3; mockRender(); return { h, tag: !!document.querySelector("#mockUI .helped") }; });
+    if (kept.h.join() !== "3,10,20" || !kept.tag) bad("after a reload the marks are " + JSON.stringify(kept));
+    await p.evaluate(() => mockFinish()); await W(400);
+    const r = await p.evaluate(() => { const t = document.querySelector("#mockUI .qcard").textContent.replace(/\s+/g, " "), m = log.mocks[log.mocks.length - 1]; return { t, pct: m.pct, own: m.own, best: best.mock, last: ownPct(lastFullMock()), save: store.get("ribo-mock-last", {}).exam2.help.filter(Boolean).length }; });
+    if (!/109 of 115 correct: 95%/.test(r.t) || !/Without help: 107 of 115, 93%\. You opened the side panel on 3 questions/.test(r.t)) bad("the result says: " + r.t.slice(0, 260)); if (r.pct !== 95 || r.own !== 93 || r.best !== 93 || r.last !== 93 || r.save !== 3) bad("kept with the result: " + JSON.stringify({ ...r, t: 0 }));
+    await p.evaluate(() => { location.hash = "#progress"; }); await W(500); if (!/95%\s*93% without help/.test(await p.evaluate(() => document.querySelector("#pMocks").textContent))) bad("Progress does not show both numbers");
+    // no help: one number. A save and a result from before this version have no marks at all
+    const old = await p.evaluate(() => { location.hash = "#practice"; const all = store.get("ribo-mock-last", {}); delete all.exam2.help; delete all.exam2.own; mockResult(all.exam2); const a = document.querySelector("#mockUI .qcard").textContent; mock = null; mockStart("exam2"); mock.ans[0] = mq(0).a; saveMock(); const sv = store.get(MOCKSAVE.KEY, null); const has = "help" in sv; mock = null; mockResumeSaved(); const b = !!mock && mock.ans[0] === mq(0).a && !document.querySelector("#mockUI .helped"); mock.ans = mock.qs.map((_, k) => mq(k).a); mockFinish(); const m = log.mocks[log.mocks.length - 1]; return { a: /Without help/.test(a), has, b, own: "own" in JSON.parse(JSON.stringify(m)), c: /Without help/.test(document.querySelector("#mockUI .qcard").textContent) }; });
+    if (old.a || old.has || !old.b || old.own || old.c) bad("a mock without help: " + JSON.stringify(old));
+  },
+  "Must know: the two cards add up, and their drills go to My mistakes and come back another day (task 757)": async (p, s, bad) => {
+    await go(p, "#practice"); await tap(p, s, ".mkbtn"); await W(400);
+    const c = await p.evaluate(() => { const n = t => +t.replace(/[−]/g, "-"), out = [], el = document.querySelector('#side [data-mk="coins"]'), f = [...el.querySelectorAll(".mkfacts b")].map(x => +x.textContent);
+      const calc = [...el.querySelectorAll(".mksum code")].map(x => { const m = /^([\d.]+) ([×÷]) ([\d.]+) = ([\d.]+)$/.exec(x.textContent); const v = m[2] === "×" ? m[1] * m[3] : m[1] / m[3]; if (Math.abs(v - m[4]) > 1e-9) out.push(x.textContent + " is wrong"); return [+m[1], +m[3], +m[4]]; });
+      if (calc[0][0] !== f[0] || calc[0][1] !== f[1] || calc[1][0] !== f[2] || calc[1][1] !== calc[0][2] || calc[2][0] !== calc[1][2] || calc[2][1] !== f[3]) out.push("the three lines don't use the facts above them: " + JSON.stringify([f, calc]));
+      const ten = el.querySelectorAll(".mkten i"); if (ten.length !== 10 || el.querySelectorAll(".mkten i.f").length !== calc[1][2] * 10) out.push("the blocks don't show " + calc[1][2]);
+      const m = MQ.find(q => q.q.includes("worth $600,000 is insured for $432,000")); if (!m || m.o[m.a] !== "$40,000" || !/\$40,000/.test(el.textContent)) out.push("the mock's own answer isn't $40,000");
+      const per = document.querySelector('#side [data-mk="perils"]'); const rows = [...per.querySelectorAll("tr")].slice(1).map(r => [...r.cells].map(x => x.textContent.trim()).join(": ")); if (rows.join(" | ") !== "Basic: named perils: named perils | Broad: all risks: named perils | Comprehensive: all risks: all risks") out.push("the forms: " + rows.join(" | "));
+      const b = document.querySelector("#side .sidebody"); if (b.scrollWidth > b.clientWidth + 1) out.push("a card is wider than the panel"); if (/\b(shar(e|es|ed|ing)|proportion\w*)\b/i.test(document.querySelector("#side .mk").textContent)) out.push("a word this site doesn't use in explanations"); return out; });
+    c.forEach(bad);
+    // the keys, worked out again from the numbers in each question
+    const d = await p.evaluate(() => { const co = MUST.drill("coins"), pe = MUST.drill("perils"), out = [], pcts = new Set(), $n = t => +t.replace(/[$,]/g, ""); let enough = 0;
+      co.forEach(q => { const V = $n(/worth (\$[\d,]+)/.exec(q.q)[1]), P = +/(\d+)% co-insurance/.exec(q.q)[1], C = $n(/(?:insured for|carries) (\$[\d,]+)/.exec(q.q)[1]), L = $n(/(\$[\d,]+) (?:covered |fire )?loss|loss is (\$[\d,]+)/.exec(q.q).slice(1).find(Boolean)); pcts.add(P); const R = V * P / 100, want = Math.min(L, C, C >= R ? L : C / R * L); if (C >= R) enough++; if ($n(q.o[q.a]) !== want) out.push(`${q.q.slice(0, 50)}: ${q.o[q.a]}, worked out ${want}`); if (!PICS.parse(q)) out.push("no picture: " + q.q.slice(0, 50)); });
+      if ([80, 90, 100].some(x => !pcts.has(x)) || !enough) out.push("percents " + [...pcts] + ", with enough insurance " + enough); for (const [k, a] of [["coins", co], ["perils", pe]]) if (a.length < 5 || a.length > 8 || new Set(a.map(q => q.id)).size !== a.length || a.length !== +/\d+/.exec(document.querySelector(`[data-mkgo="${k}"]`).textContent)[0]) out.push(k + ": " + a.length + " questions");
+      const np = pe.filter(q => /named perils|basic form/i.test(q.q)).length; if (np < 3 || pe.length - np < 3) out.push(`${np} on named perils, ${pe.length - np} on all risks`); pe.concat(co).forEach(q => { const w = whyNot(q); if (!w || q.o.some((o, k) => k !== q.a && !w.map && !q.e.includes("Why not the others"))) out.push("no line for the wrong answers: " + q.q.slice(0, 50)); }); return { out, n: co.length }; });
+    d.out.forEach(bad);
+    await p.locator('#side [data-mkgo="coins"]').scrollIntoViewIfNeeded(); await tap(p, s, '#side [data-mkgo="coins"]'); await W(700);
+    const at = await p.evaluate(() => ({ tab: document.body.dataset.tab, shut: document.getElementById("side").hidden, n: deck.length, co: deck.every(q => MUST.drill("coins").includes(q)), sel: document.querySelector("#topicSel").selectedOptions[0].textContent })); if (at.tab !== "practice" || !at.shut || at.n !== d.n || !at.co || !/Co-insurance \(6\)/.test(at.sel)) bad("the drill: " + JSON.stringify(at));
+    const wrong = await p.evaluate(() => (deck[i].a + 1) % 4); await tap(p, s, `#quiz .opts .opt[data-oi="${wrong}"]`); await W(500);
+    const m = await p.evaluate(() => { const q = deck[i], now = mistakes().some(x => x.id === q.id); record(q, true); const rest = mistakes().some(x => x.id === q.id), st = !!resting(q); const D = Date.now; Date.now = () => D() + 864e5; const O = Date; let next; try { window.Date = class extends O { constructor(...a) { a.length ? super(...a) : super(D() + 864e5); } static now() { return D() + 864e5; } }; next = mistakes().some(x => x.id === q.id); } finally { window.Date = O; Date.now = D; } return { now, rest, st, next }; });
+    if (!m.now || m.rest || !m.st || !m.next) bad("a miss in the drill: " + JSON.stringify(m));
+  },
+  "Pins: a tapped ☆ says so beside it, and Show opens Must know, where it is (tasks 532, 757)": async (p, s, bad) => {
     await go(p, "#practice"); await p.evaluate(() => localStorage.removeItem("ribo-pins")); await p.reload(); await W(1500);
     await p.evaluate(() => { const q = Q.find(q => qid(q.q) === "7efgyi"); deck = [q, Q[0]]; i = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click(); }); await W(900);
     for (const at of ["#quiz .qpic", "#quiz .fb > .explain"]) {
@@ -6297,29 +6379,30 @@ const FEATURES = {
       await tap(p, s, at + " .picpin"); await W(400);
       const r = await p.evaluate(at => { const l = document.querySelector(at + " .pinsay"), b = document.querySelector(at + " .picpin").getBoundingClientRect(); if (!l || !l.getClientRects().length) return null; const q = l.getBoundingClientRect(), g = l.querySelector("button").getBoundingClientRect(), e = document.elementFromPoint(g.left + g.width / 2, g.top + g.height / 2);
         return { t: l.textContent.replace(/\s+/g, " ").trim(), role: l.getAttribute("role"), gap: Math.round(Math.max(q.top - b.bottom, b.top - q.bottom, b.left - q.right, 0)), left: Math.round(q.left), right: Math.round(innerWidth - q.right), h: Math.round(g.height), hit: l.contains(e), lines: Math.round(q.height), star: b.top }; }, at);
-      if (!r) { bad(`${at}: nothing says the pin was made`); continue; }
-      if (r.t !== "Pinned. See pins" || r.role !== "status") bad(`${at}: it says "${r.t}"`); if (r.gap > 12 || r.left < 0 || r.right < 0 || !r.hit || r.lines > 60) bad(`${at}: the line is not beside the star: ${JSON.stringify(r)}`); if (isPhone(s) && r.h < 44) bad(`${at}: See pins is ${r.h}px tall`); if (Math.abs(r.star - y0) > 1) bad(`${at}: the star moved ${r.star - y0}px under the finger`);
+      if (!r) { bad(`${at}: nothing says it was kept`); continue; }
+      if (r.t !== "Kept in Must know. Show" || r.role !== "status") bad(`${at}: it says "${r.t}"`); if (r.gap > 12 || r.left < 0 || r.right < 0 || !r.hit || r.lines > 60) bad(`${at}: the line is not beside the star: ${JSON.stringify(r)}`); if (isPhone(s) && r.h < 44) bad(`${at}: Show is ${r.h}px tall`); if (Math.abs(r.star - y0) > 1) bad(`${at}: the star moved ${r.star - y0}px under the finger`);
       await tap(p, s, at + " .pinsay button"); await W(700);
-      const o = await p.evaluate(() => { const d = document.getElementById("side"); d.classList.remove("tabsout"); return { open: !d.hidden, pins: [...d.querySelectorAll(".pinopen")].filter(e => e.getClientRects().length).length, on: (d.querySelector(".pinopen.on") || { title: "" }).title, say: !!document.querySelector(".pinsay") }; });
-      if (!o.open || o.pins < 2 || !o.on || o.say) bad(`${at}: See pins: ${JSON.stringify(o)}`); await p.evaluate(() => SIDE.close()); await W(200);
+      const o = await p.evaluate(() => { const d = document.getElementById("side"); d.classList.remove("tabsout"); const l = [...d.querySelectorAll(".pinopen")].pop().getBoundingClientRect(); return { open: !d.hidden, title: document.getElementById("sideT").textContent, pins: [...d.querySelectorAll(".pinopen")].filter(e => e.getClientRects().length).length, seen: l.top >= 0 && l.bottom <= innerHeight + 1, say: !!document.querySelector(".pinsay") }; });
+      if (!o.open || o.title !== "Must know" || o.pins < 2 || !o.seen || o.say) bad(`${at}: Show: ${JSON.stringify(o)}`); await p.evaluate(() => SIDE.close()); await W(200);
       // the second tap takes the pin away, and the line with it; so does a while
-      await tap(p, s, at + " .picpin"); await W(300); if (await p.$(".pinsay")) bad(`${at}: unpinned, the line still says Pinned`);
+      await tap(p, s, at + " .picpin"); await W(300); if (await p.$(".pinsay")) bad(`${at}: taken away, the line still says Kept`);
       await tap(p, s, at + " .picpin"); await W(300); if (!(await p.$(at + " .pinsay"))) bad(`${at}: pinned again, nothing says so`); await W(7000); if (await p.$(".pinsay")) bad(`${at}: the line never goes away`);
     }
-    if (/Pinned/.test(await p.evaluate(() => document.querySelector("#quiz .fb > .explain span") ? document.querySelector("#quiz .fb > .explain > span").textContent : ""))) bad("the line is part of the explanation's text");
+    if (/Kept in/.test(await p.evaluate(() => document.querySelector("#quiz .fb > .explain span") ? document.querySelector("#quiz .fb > .explain > span").textContent : ""))) bad("the line is part of the explanation's text");
   },
-  "Pins: header ☆, tabs under the five, OPCF starter, pictures and explanations, moved, reload (task 413)": async (p, s, bad) => {
+  "Pins: header ☆, the list in Must know, OPCF starter, pictures and explanations, moved, reload (tasks 413, 757)": async (p, s, bad) => {
     const errs = [], onErr = e => errs.push(e.message); p.on("pageerror", onErr);
     await go(p, "#practice"); await p.evaluate(() => localStorage.removeItem("ribo-pins")); await p.reload(); await W(1500);
     const pins = () => p.evaluate(() => SIDE.pins());
-    const rail = () => p.evaluate(() => document.getElementById("side").classList.remove("tabsout"));   // the rail slides out on a wide screen until the mouse comes near
+    const rail = async () => { await p.evaluate(() => SIDE.must()); await W(250); };   // the list is under the cards of Must know, and nowhere else
     let ps = await pins(); if (ps.length !== 1 || ps[0].title !== "OPCFs in four groups") bad("a fresh profile does not show the OPCF starter pin: " + JSON.stringify(ps));
     await p.evaluate(() => SIDE.term("Subrogation", (GLOSSARY.find("Subrogation") || {}).meaning || "")); await W(400);
-    await rail();
+    if (await p.locator("#side .pinopen").count()) bad("the kept things also show outside Must know");
+    await rail(); if (await p.locator("#side .sidepin").isEnabled()) bad("Must know can be kept in itself");
     await tap(p, s, '#side .pinopen[data-pin="opcf|null"]'); await W(700);
     if (!/OPCF/.test(await p.locator("#sideT").textContent())) bad("the OPCF pin did not open the OPCFs: " + await p.locator("#sideT").textContent());
     if (await p.locator("#side .sidepin").getAttribute("aria-pressed") !== "true") bad("the header ☆ is not ★ on a pinned view");
-    await tap(p, s, "#side .sidenb"); await W(400); if ((await p.locator("#sideT").textContent()).trim() !== "Subrogation") bad("a pinned tab is not a history step: Back did not return to the term");
+    await tap(p, s, "#side .sidenb"); await W(300); await tap(p, s, "#side .sidenb"); await W(400); if ((await p.locator("#sideT").textContent()).trim() !== "Subrogation") bad("a pinned line is not a history step: Back did not return to the term");
     await tap(p, s, "#side .sidepin"); await W(300); ps = await pins(); if (!ps.some(x => x.t === "term" && /Subrogation/.test(x.title))) bad("the header ☆ did not pin the term: " + JSON.stringify(ps));
     await rail(); await tap(p, s, '#side .pinx[data-unpin="opcf|null"]'); await W(300);
     await p.reload(); await W(1500); ps = await pins();
@@ -6345,7 +6428,7 @@ const FEATURES = {
     if (!ps.some(x => x.t === "pic")) return bad("the picture pin did not survive a reload");
     await p.evaluate(() => SIDE.term("Indemnity", "")); await W(300); await rail();
     await p.evaluate(id => { const b = document.querySelector(`#side .pinopen[data-pin='${id}']`); b.scrollIntoView({ block: "nearest", inline: "nearest" }); b.id = "pin413"; }, ps.find(x => x.t === "pic").id);
-    await rail(); await tap(p, s, "#pin413"); await W(900);
+    await tap(p, s, "#pin413"); await W(900);
     if (!(await p.locator("#side .sidebody .sp.cv").count())) bad("the pinned picture did not open in the panel");
     const st0 = await p.evaluate(() => (document.querySelector("#side .sp.cv") || { dataset: {} }).dataset.step);
     await W(2600); const st1 = await p.evaluate(() => (document.querySelector("#side .sp.cv") || { dataset: {} }).dataset.step);
@@ -6356,10 +6439,10 @@ const FEATURES = {
       for (let k = 0; k < 10; k++) d.items.push({ id: "big|" + k, t: "big", arg: null, title: "Big " + k, short: "Big " + k, at: Date.now() }); localStorage.setItem("ribo-pins", JSON.stringify(d)); });
     await p.reload(); await W(1500); await p.evaluate(() => SIDE.term("Indemnity", "")); await W(300); await rail();
     const mv = await p.evaluate(() => { const t = [...document.querySelectorAll("#side .pintab.pingone .pinopen")]; return t.map(x => x.textContent); });
-    if (mv.join() !== "moved") bad("the gone question's pin does not say 'moved': " + JSON.stringify(mv));
-    const scr = await p.evaluate(() => { const e = document.querySelector("#side .sidepins"); return e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2; });
-    if (!scr) bad("12 pins do not scroll in their strip");
-    await p.evaluate(() => { const b = document.querySelector("#side .pintab.pingone .pinopen"); b.scrollIntoView({ block: "nearest", inline: "nearest" }); b.id = "pinmv"; }); await rail(); await tap(p, s, "#pinmv"); await W(400);
+    if (mv.join() !== "Moved: Gone picture") bad("the gone question's pin does not say 'moved': " + JSON.stringify(mv));
+    const scr = await p.evaluate(() => { const b = document.querySelector("#side .sidebody"), l = [...document.querySelectorAll("#side .pinopen")].pop(); l.scrollIntoView({ block: "end" }); const r = l.getBoundingClientRect(), q = b.getBoundingClientRect(); return b.scrollWidth <= b.clientWidth + 1 && r.top >= q.top && r.bottom <= q.bottom + 1; });
+    if (!scr) bad("the last of 12 kept things can't be reached, or the list is wider than the panel");
+    await p.evaluate(() => { const b = document.querySelector("#side .pintab.pingone .pinopen"); b.scrollIntoView({ block: "nearest", inline: "nearest" }); b.id = "pinmv"; }); await tap(p, s, "#pinmv"); await W(400);
     if ((await p.locator("#sideT").textContent()).trim() !== "Moved") bad("opening a moved pin does not say Moved");
     await tap(p, s, "#side .sidebody [data-unpin]"); await W(300);
     if ((await pins()).some(x => x.title === "Gone picture")) bad("the moved pin could not be unpinned");
@@ -6792,7 +6875,7 @@ const FEATURES = {
       for (const f of ["formulas.html", "last-look.html", "night-before.html", "index.html"]) one(f, new DOMParser().parseFromString((await (await fetch(f, { cache: "no-store" })).text()).replace(/<(style|script)[\s\S]*?<\/\1>/g, "").replace(/<\/(?:li|p|td|h\d|div)>|<br>/g, "$& ; "), "text/html").body.textContent.replace(/\s+/g, " "));
       let kl = 0; Q.concat(MQ).forEach(q => { const c = DCPD.ofQ(q); if (c) q.o.forEach((o, i) => { const m = i !== q.a && DCPD.slipOf(c, q, i); if (m) (m.you || []).concat(m.okSum || []).forEach(x => one("mistake " + q.id, x.s)); });
         const k = CALC.keys(q); if (k) { kl++; const [l, v] = k.split(" = "), w = CALC.calc(l.replace(/[ ,]/g, "")); if (Math.abs(w - +v.replace(/,/g, "")) > 1e-6) out.push(q.id + ": the calculator line " + k + " shows " + w); if (/%/.test(k) || !CALC.wantsCalc(q.q, q.o)) out.push(q.id + ": " + k); } });
-      if (kl !== 38) out.push(kl + " questions have a calculator line, not 38");
+      if (kl !== 41) out.push(kl + " questions have a calculator line, not 41");   // 38, and three of task 757's co-insurance questions (the 100% one has nothing to press)
       Q.concat(MQ).forEach(q => { const f = PICS.figure(q); if (f) { const t = f.textContent; see("picture " + q.id, t); f.querySelectorAll(".spc,.pt,text").forEach(e => one("picture " + q.id, e.textContent)); if (/ ÷ 100 =/.test(t) && f.classList.contains("qsteps") && !/The exam calculator has no % key/.test(t)) out.push(q.id + ": ÷ 100 with no reason under it"); } });
       return out; });
     r.slice(0, 12).forEach(x => bad(x)); if (r.length > 12) bad((r.length - 12) + " more");

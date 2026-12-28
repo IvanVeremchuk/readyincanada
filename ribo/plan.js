@@ -88,7 +88,7 @@ const totals=d=>{let s=0,c=0;Q.forEach(q=>{const x=q.d===d&&stats[q.id];if(x&&x.
 function first(){if(plan().try!==2)return null;const on=plan().weak||[],A=[],B=[];
   TOPICS.forEach(({d})=>{const tap=on.includes(d),[t,s0,c0]=tap&&(plan().at||{})[d]||[0,0,0],n=Q.filter(q=>q.d===d&&stats[q.id]&&stats[q.id].s&&(!t||stats[q.id].l>t)).length,[s,c]=totals(d);
     if(n>=ENOUGH&&s>s0){if((c-c0)/(s-s0)<.75)B.push(d)}else if(tap)A.push(d)});return[A,B]}
-/* what is still to study: the topics not done yet and, on a second try, those of a tapped subject that were done before the tap (plan.again, until each is
+/* what is still to study: the topics not done yet and, on a second try, those of a tapped subject that were done on a day before the tap (plan.again, until each is
    studied again or the answers there are good enough) */
 const toStudy=()=>{const w=first(),f=w?w.flat():[],a=plan().again||[];return UNITS.filter(u=>!isDone(u)||f.includes(u.d)&&a.includes(u.id))};
 function pick(){const todo=toStudy(),left=daysTo();
@@ -163,7 +163,7 @@ function tries(){const r=document.getElementById("tryRow");if(!r)return;
   if(!r.firstChild){r.innerHTML=`<div class="tryset" role="group" aria-label="Which try is this?"><button type="button" data-try="1">First try</button><button type="button" data-try="2">Second try</button></div>
     <details class="tryweak"><summary id="tryAsk"></summary><div class="tryset" role="group" aria-labelledby="tryAsk">${TOPICS.map(t=>`<button type="button" data-weak="${t.d}">${esc(t.name)}</button>`).join("")}</div><p class="cap"></p></details>`;r.querySelector(".tryweak").open=!(plan().weak||[]).length;   // picked before: one line, so the day's first step stays near the top
     r.onclick=e=>{const b=e.target.closest("button");if(!b)return;const p=plan();if(b.dataset.try){if(b.dataset.try==="2"){p.try=2;r.querySelector(".tryweak").open=true}else delete p.try}
-      else{const d=b.dataset.weak,w=p.weak||[];p.weak=w.includes(d)?w.filter(x=>x!==d):w.concat(d);p.again=(p.again||[]).filter(x=>by[x]&&by[x].d!==d).concat(w.includes(d)?[]:UNITS.filter(u=>u.d===d&&isDone(u)).map(u=>u.id));(p.at=p.at||{})[d]=[Date.now(),...totals(d)]}save();renderToday()}}
+      else{const d=b.dataset.weak,w=p.weak||[];p.weak=w.includes(d)?w.filter(x=>x!==d):w.concat(d);p.again=(p.again||[]).filter(x=>by[x]&&by[x].d!==d).concat(w.includes(d)?[]:UNITS.filter(u=>u.d===d&&isDone(u)&&plan().done[u.id]!==today()).map(u=>u.id));(p.at=p.at||{})[d]=[Date.now(),...totals(d)]}save();renderToday()}}
   const two=plan().try===2,w=plan().weak||[];r.hidden=false;r.querySelectorAll("[data-try]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.try==="2")===two));
   r.querySelectorAll("[data-weak]").forEach(b=>b.setAttribute("aria-pressed",w.includes(b.dataset.weak)));r.querySelector(".tryweak").hidden=!two;
   r.querySelector("summary").textContent=w.length?"Hardest parts: "+TOPICS.filter(t=>w.includes(t.d)).map(t=>t.name).join(", "):"Which parts were hardest? Tap any.";
