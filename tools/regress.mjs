@@ -110,7 +110,7 @@ const FEATURES = {
     t = await at(-3); if (!/Topic 1 of 26/.test(t)) bad("after the date: " + t.slice(0, 200));
     // the last study day was five days ago, with one topic done: the second one waits, said in plain words, with no red
     t = await at(60, `const d=new Date(Date.now()-5*864e5),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");log.days[k]={a:10,c:8,m:0,p:{u:"principles",q:[8,10]}};log.plan={done:{principles:k}}`);
-    if (!/Which part of the car policy pays\?/.test(t) || !/Welcome back\. Nothing piled up\./.test(t) || !/Topic 2 of 26/.test(t) || /behind|late|missed/i.test(t)) bad("after five days away: " + t.slice(0, 260));
+    if (!/Which part of the car policy pays\?/.test(t) || !/Next: topic 2 of 26\. About \d+ minutes\. All fit before your last week\./.test(t) || /Topic 2 of 26/.test(t) || /behind|late|missed|welcome|piled|days ago|streak/i.test(t)) bad("after five days away: " + t.slice(0, 260));
     // the topic stays the same all day, once started
     const same = await p.evaluate(() => { const d = dayEntry(); d.p = { u: "water" }; DAYPLAN.UNITS[1].qs.forEach(q => { stats[q.id] = { s: 1, c: 1, w: 0, k: 1, l: 1 }; }); renderToday(); const r = $("#today .next b").textContent; delete d.p; return r; }); if (!/^Water/.test(same)) bad("the topic changed during the day: " + same);
     // a full mock day: three weeks or less, 100 questions seen, none lately; it can be put off
@@ -150,6 +150,49 @@ const FEATURES = {
     // "All fit before your last week" means it, mock days counted
     let yes = 0, no = 0; for (const n of [33, 35, 36, 37, 38, 45]) { const r = await play(n), says = /All fit before your last week/.test(r.first); says ? yes++ : no++; if (says && r.done !== r.all) bad(`${n} days: "All fit", but ${r.done} of ${r.all} were done (${r.got.filter(x => x === "mock").length} mocks)`); }
     if (!yes || !no) bad(`"All fit" was said ${yes} times and not said ${no} times: the edge is not tested`);
+  },
+
+  // task 755: for a student who writes the exam again: the hardest subjects first, nothing else changes
+  "Second try: a quiet choice by the exam date, the picked subjects first, then the learner's own answers (task 755)": async (p, s, bad) => {
+    await go(p, "#plan");
+    const at = n => p.evaluate(n => { const d = new Date(Date.now() + n * 864e5), z = x => String(x).padStart(2, "0"), v = n == null ? "" : `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; $("#examDate").value = v; store.set("ribo-examdate", v); renderToday(); return DAYPLAN.pick().d; }, n);
+    const row = () => p.evaluate(() => { const r = document.getElementById("tryRow"), b = [...r.querySelectorAll("button")].filter(x => x.checkVisibility()); return { shown: r.checkVisibility(), t: r.innerText.replace(/\s+/g, " ").trim(), on: b.filter(x => x.getAttribute("aria-pressed") === "true").map(x => x.textContent), n: b.length,
+      small: b.filter(x => x.getBoundingClientRect().height < 44).length, wide: document.scrollingElement.scrollWidth > innerWidth + 1, start: Math.round(document.querySelector("#today [data-fd]").getBoundingClientRect().bottom), h: innerHeight }; });
+    let r = await row(); if (!r.shown || r.n !== 2 || r.on.join() !== "First try" || r.small || r.wide || r.start > r.h) bad("a new visitor's row: " + JSON.stringify(r));
+    if (await p.evaluate(() => !!(store.get("ribo-log", {}).plan))) bad("looking at the page already saved a plan");
+    const order1 = await p.evaluate(() => DAYPLAN.pick().id);
+    await tap(p, s, '#tryRow [data-try="2"]'); r = await row();
+    if (r.n !== 7 || r.on.join() !== "Second try" || r.small || r.wide || /fail|again|%|worst|bad/i.test(r.t)) bad("second try: " + JSON.stringify(r));
+    if (await p.evaluate(() => DAYPLAN.pick().id) !== order1) bad("nothing picked, and the order changed");
+    await tap(p, s, '#tryRow [data-weak="com"]'); if (await at(null) !== "com" || !/^A business and its property/.test(await p.$eval("#today .next", e => e.textContent))) bad("commercial was picked and is not first");
+    if (!(await p.evaluate(() => document.activeElement && document.activeElement.dataset.weak === "com")) && !isPhone(s)) bad("the focus left the button that was pressed");
+    // kept over a reload, in the study log (so in the backup, and erased with it)
+    await p.reload(); await W(1200); r = await row(); if (r.on.join() !== "Second try" || r.n !== 2 || !/Hardest parts: Commercial$/.test(r.t)) bad("after a reload, not one line: " + JSON.stringify(r));
+    await tap(p, s, "#tryAsk"); r = await row(); if (r.on.join() !== "Second try,Commercial") bad("opened after a reload: " + r.on);
+    if (await p.evaluate(() => { const l = store.get("ribo-log", {}); return l.plan.try !== 2 || l.plan.weak.join() !== "com" || Object.keys(localStorage).some(k => /try|weak/.test(k)); })) bad("the choice is not in the study log only");
+    // 20 answers in a subject: from then on they decide, both ways
+    const say = (d, right) => p.evaluate(([d, right]) => { Q.filter(q => q.d === d).slice(0, 20).forEach((q, k) => { const ok = k < right; stats[q.id] = { s: 1, c: ok ? 1 : 0, w: ok ? 0 : 1, k: ok ? 1 : 0, l: 1 }; }); renderToday(); return DAYPLAN.pick().d; }, [d, right]);
+    if (await say("com", 19) !== "gen") bad("commercial at 95% still comes first"); if (await say("hab", 8) !== "hab") bad("home at 40% does not come first, though it was not picked");
+    // back to a first try: the order of before; the last seven days have their own list, so no choice there
+    await tap(p, s, '#tryRow [data-try="1"]'); if (await at(null) !== "gen") bad("first try again: the order did not come back"); r = await row(); if (r.n !== 2) bad("first try again: the subjects still show");
+    await at(5).catch(() => {}); if (await p.evaluate(() => document.getElementById("tryRow").checkVisibility())) bad("the choice shows in the last seven days");
+    await at(40); if (!(await row()).shown) bad("the choice did not come back outside the last week");
+  },
+  "Second try: with a near date every subject keeps its days, only the order changes (task 755)": async (p, s, bad) => {
+    if (isPhone(s)) return;
+    const T0 = new Date("2026-03-02T10:00:00-05:00").getTime();
+    const play = async (n, two, weak) => { await p.clock.setFixedTime(new Date(T0)); await go(p, "#plan");
+      await p.evaluate(([n, two, weak]) => { Object.keys(stats).forEach(k => delete stats[k]); log.days = {}; log.mocks = []; log.plan = { done: {} }; if (two) { log.plan.try = 2; log.plan.weak = weak; }
+        const d = new Date(Date.now() + n * 864e5), z = x => String(x).padStart(2, "0"), v = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; $("#examDate").value = v; store.set("ribo-examdate", v); }, [n, two, weak]);
+      const got = []; for (let left = n; left > 7; left--) { await p.clock.setFixedTime(new Date(T0 + (n - left) * 864e5));
+        got.push(await p.evaluate(() => { renderToday(); if (/full mock/.test($("#today .next b").textContent)) { log.mocks.push({ t: Date.now(), pct: 70 }); return "mock"; }
+          const u = DAYPLAN.pick(); DAYPLAN.ten(u).forEach((q, k) => { stats[q.id] = { s: 1, c: k > 3 ? 1 : 0, w: k > 3 ? 0 : 1, k: k > 3 ? 1 : 0, l: 1 }; }); DAYPLAN.ended("plan.q." + u.id, 6, 10); return u.d; })); }
+      return got.filter(x => x !== "mock"); };
+    const count = l => ["gen", "auto", "hab", "com", "trv"].map(d => l.filter(x => x === d).length);
+    for (const n of [15, 23, 30]) { const a = await play(n, false, []), b = await play(n, true, ["auto", "com"]), ca = count(a), cb = count(b);
+      if (ca.some((x, k) => Math.abs(x - cb[k]) > 1)) bad(`${n} days: first try ${ca}, second try ${cb}`);
+      if (b[0] !== "auto" && b[0] !== "com" || b.slice(0, 2).some(x => x !== "auto" && x !== "com")) bad(`${n} days: the picked subjects are not first: ${b}`); if (cb.slice(0, 4).some(x => !x)) bad(`${n} days: a big subject got no day: ${cb}`); }
+    const t = await play(15, true, ["trv"]); if (t[0] !== "trv" || t.filter(x => x === "trv").length !== 1 || count(t).slice(0, 4).some(x => !x)) bad("travel picked, 15 days: " + t);
   },
 
   "Today: final-days card": async (p, s, bad) => {

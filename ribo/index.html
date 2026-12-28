@@ -481,6 +481,9 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .countdown{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
 .countdown .examday{font-weight:700} .countdown .examday:empty{display:none}
 .countdown{margin-bottom:16px}
+/* task 755: first or second try, beside the exam date */
+.tryrow{flex-basis:100%}.tryset{display:flex;flex-wrap:wrap;gap:8px}.tryset button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:500 15px var(--body);cursor:pointer}.tryset button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}.tryset button[aria-pressed="true"]::before{content:"\2713\00a0"}
+.tryweak{margin-top:4px}.tryweak summary{min-height:44px;padding:10px 0;cursor:pointer}.tryweak .cap{margin:8px 0 0}
 #pReset{margin-left:auto;color:var(--bad);border-color:var(--bad)} /* erasing sits apart from the backup buttons */
 .countdown b{font:800 26px var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
 .countdown input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
@@ -716,6 +719,7 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
       <input type="date" id="examDate">
       <span id="examDay" class="examday" data-noabbr></span>
       <span id="examLeft" class="cap">Set your date to see a countdown.</span>
+      <div class="tryrow" id="tryRow" data-noread data-noabbr hidden></div>
     </div>
     <div class="today" id="today"></div>
     <h2 class="sheeth">To read any time</h2>
@@ -3242,7 +3246,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="book.js?v=2"></script>
 <script src="mock/weak.js?v=2"></script>
 <script src="finalplan.js?v=4"></script>
-<script src="plan.js?v=1"></script>
+<script src="plan.js?v=2"></script>
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=40"></script>
 <script src="think.js?v=18"></script>

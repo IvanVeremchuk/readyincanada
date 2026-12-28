@@ -80,10 +80,20 @@ const fits=(todo,left)=>left==null||todo.length<=room(left);
    (weight ÷ 1, 3, 5… as each gets a day, less for a subject you know, but never under half, so each big subject is in the first four), then the subject's next topic. Travel (5%) can't come before a big subject.
    All done: the lowest accuracy, not one of the last two days */
 const unknown=u=>1-known(u)/u.qs.length;
+/* second try (task 755): the subjects that come first. Until a subject has 20 answered questions here, the ones the learner tapped; from then on their answers
+   decide: under 75% right (the exam's pass mark) comes first. null on a first try. Only the order changes: every subject keeps its share of the days */
+const ENOUGH=20;
+function first(){if(plan().try!==2)return null;const tapped=plan().weak||[];
+  return TOPICS.filter(t=>{let n=0,a=0,c=0;Q.forEach(q=>{const s=q.d===t.d&&stats[q.id];if(s&&s.s){n++;a+=s.s;c+=s.c}});return n>=ENOUGH?c/a<.75:tapped.includes(t.d)}).map(t=>t.d)}
 function pick(){const todo=UNITS.filter(u=>!isDone(u)),left=daysTo();
-  if(todo.length){if(fits(todo,left))return todo[0];
-    const score=t=>{const us=todo.filter(u=>u.d===t.d),had=UNITS.filter(u=>u.d===t.d&&isDone(u)).length;return us.length?t.w*Math.max(.5,us.reduce((a,u)=>a+unknown(u),0)/us.length)/(2*had+1):-1};
-    const d=TOPICS.slice().sort((a,b)=>score(b)-score(a))[0].d,us=todo.filter(u=>u.d===d);return us.find(u=>unknown(u)>=.5)||us.slice().sort((a,b)=>unknown(b)-unknown(a))[0]}
+  if(todo.length){const f=first(),lead=l=>f&&l.find(u=>f.includes(u.d))||l[0];if(fits(todo,left))return lead(todo);
+    const had={},unk=new Map(todo.map(u=>[u,unknown(u)]));TOPICS.forEach(t=>had[t.d]=UNITS.filter(u=>u.d===t.d&&isDone(u)).length);
+    const next=l=>{const score=t=>{const us=l.filter(u=>u.d===t.d);return us.length?t.w*Math.max(.5,us.reduce((a,u)=>a+unk.get(u),0)/us.length)/(2*had[t.d]+1):-1};
+      const d=TOPICS.slice().sort((a,b)=>score(b)-score(a))[0].d,us=l.filter(u=>u.d===d);return us.find(u=>unk.get(u)>=.5)||us.slice().sort((a,b)=>unk.get(b)-unk.get(a))[0]};
+    if(!f||!f.length)return next(todo);
+    // second try: the topics the days left would get anyway, the learner's subjects first; one of them that would get no day at all gets one
+    const none=f.filter(d=>!had[d]),l=[];let rest=todo.slice();for(let k=Math.max(1,room(left));k>0&&rest.length;k--){const u=next(rest);l.push(u);had[u.d]++;rest=rest.filter(x=>x!==u)}
+    const add=none.filter(d=>!l.some(u=>u.d===d)).map(d=>todo.find(u=>u.d===d)).filter(Boolean);return lead(l.concat(add))}
   const acc=u=>{let a=0,c=0;u.qs.forEach(q=>{const s=stats[q.id];if(s){a+=s.s;c+=s.c}});return a?c/a:0},old=u=>(Date.now()-new Date(plan().done[u.id]+"T12:00"))/864e5;
   const pool=UNITS.filter(u=>old(u)>=2);return(pool.length?pool:UNITS).slice().sort((a,b)=>acc(a)-acc(b)||old(b)-old(a))[0]}
 // today's record: made when a step is started, so the topic stays the same all day whatever is answered in between
@@ -135,21 +145,31 @@ function today_(box,left){const p=rec()||{},u=unit(),mist=mistakes().length,fres
   const fit=!todo?`All ${UNITS.length} topics studied once. Now the weakest one comes back.`:left==null?at:fits(UNITS.filter(x=>!isDone(x)),left)?`${at} All fit before your last week.`
     :free===1?"The last study day before your last week.":`${free} study days for ${todo} topics, so each subject gets days by its part of the exam.`;
   const past=Object.keys(log.days).filter(k=>k<today()&&log.days[k].a>0).sort().pop(),gap=past?Math.round((new Date(today()+"T12:00")-new Date(past+"T12:00"))/864e5):0;
-  const back=gap>2&&!p.u?"Welcome back. Nothing piled up. ":"";
-  stepCard(box,cap,all?"Done for today":u.name,all?"Close the site, and say today's rules out loud.":`${back}About ${min} minutes. ${fit}`,steps);
+  const back=gap>1&&!p.u&&todo?`Next: topic ${nDone+1} of ${UNITS.length}. `:"";   // after days away: only what is next (task 755)
+  stepCard(box,cap,all?"Done for today":u.name,all?"Close the site, and say today's rules out loud.":`${back}About ${min} minutes. ${back?fit.replace(at,"").trim():fit}`.trim(),steps);
   box.insertAdjacentHTML("beforeend",rules(u));
   if(all)box.insertAdjacentHTML("beforeend",`<div class="rowbtns"><button class="btn ghost" type="button" data-pmore data-noabbr>One more topic</button></div>`);
   const m=box.querySelector("[data-pmore]");if(m)m.onclick=more;topics()}
+/* beside the exam date (task 755): first or second try, and on a second try the subjects that were hardest. Kept in log.plan, so the backup and "Erase" cover it */
+function tries(){const r=document.getElementById("tryRow");if(!r)return;
+  if(!r.firstChild){r.innerHTML=`<div class="tryset" role="group" aria-label="Which try is this?"><button type="button" data-try="1">First try</button><button type="button" data-try="2">Second try</button></div>
+    <details class="tryweak"><summary id="tryAsk"></summary><div class="tryset" role="group" aria-labelledby="tryAsk">${TOPICS.map(t=>`<button type="button" data-weak="${t.d}">${esc(t.name)}</button>`).join("")}</div><p class="cap"></p></details>`;r.querySelector(".tryweak").open=!(plan().weak||[]).length;   // picked before: one line, so the day's first step stays near the top
+    r.onclick=e=>{const b=e.target.closest("button");if(!b)return;const p=plan();if(b.dataset.try){if(b.dataset.try==="2"){p.try=2;r.querySelector(".tryweak").open=true}else delete p.try}
+      else{const d=b.dataset.weak,w=p.weak||[];p.weak=w.includes(d)?w.filter(x=>x!==d):w.concat(d)}save();renderToday()}}
+  const two=plan().try===2,w=plan().weak||[];r.hidden=false;r.querySelectorAll("[data-try]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.try==="2")===two));
+  r.querySelectorAll("[data-weak]").forEach(b=>b.setAttribute("aria-pressed",w.includes(b.dataset.weak)));r.querySelector(".tryweak").hidden=!two;
+  r.querySelector("summary").textContent=w.length?"Hardest parts: "+TOPICS.filter(t=>w.includes(t.d)).map(t=>t.name).join(", "):"Which parts were hardest? Tap any.";
+  r.querySelector(".cap").textContent=`They come first${rec()?", from your next topic":""}. After ${ENOUGH} answers in a part, your answers here decide.`}
 function set(id){const d=dayEntry();d.p={u:id};save();renderToday();underNav($("#today"));const h=$("#today .next");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 function more(){const d=dayEntry(),was=d.p&&d.p.u;const nx=pick(),next=nx.id!==was&&nx||UNITS.filter(u=>u.id!==was).sort((a,b)=>known(a)/a.qs.length-known(b)/b.qs.length)[0];set(next.id)}
 
 const good=u=>{const l=(plan().last||{})[u.id];return !l||l[0]/l[1]>=.75};   // "done" from 75% right, the exam's pass mark; under it, "studied"
 /* every topic, closed under the day: what is done, and a tap makes one today's */
-function topics(){let f=document.getElementById("planTopics");const was=f&&f.open;if(!f){f=document.createElement("details");f.id="planTopics";f.className="tfold";$("#today").after(f);
+function topics(){tries();let f=document.getElementById("planTopics");const was=f&&f.open;if(!f){f=document.createElement("details");f.id="planTopics";f.className="tfold";$("#today").after(f);
     f.addEventListener("click",e=>{const b=e.target.closest("[data-unit]");if(b)set(b.dataset.unit)})}
   f.hidden=false;const cur=rec()&&rec().u;f.innerHTML=`<summary><b>All ${UNITS.length} topics</b><span>${UNITS.filter(isDone).length} studied. Tap one to study it today.</span></summary>`+
     TOPICS.map(t=>`<h3>${esc(t.name)} <small>${t.w}% of the exam</small></h3><p class="pread">To read: ${esc(READ[t.d])}</p><div class="punits">${UNITS.filter(u=>u.d===t.d).map(u=>`<button type="button" class="punit" data-unit="${u.id}"${u.id===cur?' aria-current="true"':""}><span>${esc(u.name)}</span>${isDone(u)?`<i${good(u)?"":' class="half"'}>✓ ${good(u)?"done":"studied"}</i>`:""}</button>`).join("")}</div>`).join("")+
     `<p class="pread">These topics use ${new Set(UNITS.flatMap(u=>u.qs)).size} of the ${Q.length} questions. The rest are in mixed practice.</p>`;f.open=!!was}
-window.DAYPLAN={UNITS,today:today_,ended,pick,ten,hide(){const f=document.getElementById("planTopics");if(f)f.hidden=true}};
+window.DAYPLAN={UNITS,today:today_,ended,pick,ten,hide(){["planTopics","tryRow"].forEach(i=>{const f=document.getElementById(i);if(f)f.hidden=true})}};
 renderToday();
 })();
