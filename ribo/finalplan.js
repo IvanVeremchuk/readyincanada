@@ -24,12 +24,12 @@ const C=t=>` <span class="cite">(${t})</span>`;
 const nq=k=>(SETS[k].q||[]).length;
 const isToday=t=>new Date(t).toDateString()===new Date().toDateString();
 const lastOf=k=>(log.mocks||[]).filter(m=>m.set===k).pop();
-/* the full mock for the rehearsal: one not taken yet; when all are taken, the one with the lowest last score */
+/* the full mock for the rehearsal: one not taken yet; when all are taken, the one with the lowest last score, without help (task 757) */
 function fullMock(){const full=Object.keys(SETS).filter(k=>nq(k)>=115);if(!full.length)return null;
   const doneToday=(log.mocks||[]).filter(m=>m.set&&SETS[m.set]&&nq(m.set)>=115&&isToday(m.t)).pop();
-  if(doneToday)return{k:doneToday.set,why:"",done:doneToday.pct};
+  if(doneToday)return{k:doneToday.set,why:"",done:ownTxt(doneToday)};
   const todo=full.find(k=>!lastOf(k));if(todo)return{k:todo,why:"You haven't taken this one yet."};
-  const low=full.slice().sort((a,b)=>lastOf(a).pct-lastOf(b).pct)[0];return{k:low,why:`You have taken every full mock. This is your lowest score so far (${lastOf(low).pct}%).`}}
+  const low=full.slice().sort((a,b)=>ownPct(lastOf(a))-ownPct(lastOf(b)))[0];return{k:low,why:`You have taken every full mock. This is your lowest score so far (${ownTxt(lastOf(low))}).`}}
 const go={
   mock:k=>{location.hash="#practice";setMode("mock");mockReady(k);setTimeout(mockTop,50)},
   topic:t=>{topic=t;setMode("practice");location.hash="#practice";buildFilters();start()},
@@ -40,12 +40,12 @@ function days(){
   const fm=fullMock(),ft=fm?(SETS[fm.k].title||fm.k):"A full mock",wk=SETS.weak&&window.WEAKMOCK,wl=wk&&(log.mocks||[]).filter(m=>m.set==="weak"&&isToday(m.t)).pop(),mist=mistakes().length;
   return[
    {name:"2 days before",goal:"The full rehearsal",time:"about 4 hours",steps:[
-     [`${esc(ft)}, timed`,"3 h",`115 questions, the size our mocks plan for: RIBO lists 100 questions and 15 pilot questions that don't count. Start at the hour your exam starts. No notes and no pauses. Open nothing but the Exam book: the real exam gives you RIBO's reference document in the same way. ${fm?esc(fm.why):""}`,fm&&fm.done==null?[[`Start ${esc(ft)}`,()=>go.mock(fm.k)]]:[],fm&&fm.done!=null?`Done today: ${fm.done}%`:""],
+     [`${esc(ft)}, timed`,"3 h",`115 questions, the size our mocks plan for: RIBO lists 100 questions and 15 pilot questions that don't count. Start at the hour your exam starts. No notes and no pauses. Open nothing but the Exam book: the real exam gives you RIBO's reference document in the same way. ${fm?esc(fm.why):""}`,fm&&fm.done==null?[[`Start ${esc(ft)}`,()=>go.mock(fm.k)]]:[],fm&&fm.done!=null?`Done today: ${fm.done}`:""],
      ["A break away from the screen","20 min","Eat, walk, drink water.",[]],
      ["Its misses","45 min","On the result screen, open each wrong answer and read why. Then tap the Redo button under your score. The wrong ones also join \"My mistakes\".",[]],
      ["Stop for the day","","No second mock today. Tomorrow's mock starts from the questions you got wrong most.",[]]]},
    {name:"The day before",goal:"Close the gaps, then rest",time:"about 3 hours, finished by early evening",steps:[
-     ["Weak-topics mock, timed","1 h",`${wk?WEAKMOCK.N:40} questions: up to ${wk?WEAKMOCK.MISS:24} you got wrong, most-missed first (yesterday's mock counts too), then your weakest topics.`,wk&&!wl?[["Start the weak-topics mock",()=>go.mock("weak")]]:[],wl?`Done today: ${wl.pct}%`:""],
+     ["Weak-topics mock, timed","1 h",`${wk?WEAKMOCK.N:40} questions: up to ${wk?WEAKMOCK.MISS:24} you got wrong, most-missed first (yesterday's mock counts too), then your weakest topics.`,wk&&!wl?[["Start the weak-topics mock",()=>go.mock("weak")]]:[],wl?`Done today: ${ownTxt(wl)}`:""],
      ["Its misses, then \"My mistakes\"","45 min",mist?`Redo what you got wrong, then your list: ${mist} question${mist===1?"":"s"} now. ${LEAVES}`:`Redo what you got wrong. Your mistakes list: ${restLine()||"empty right now."}`,mist?[["Review mistakes",()=>go.topic("review")]]:[]],
      ["Cards: Numbers and OPCFs","30 min","Limits, deadlines, fees and the endorsements. Say each answer before you flip.",[["Numbers",()=>go.deck("num")],["OPCFs",()=>go.deck("opcf")]]],
      ["The night-before sheet","30 min","One slow pass, on one page. Tap any term or line for more.",[["Open the sheet",go.sheet]],window.LASTREAD&&LASTREAD.done("night")?"Done":"","night"],   // task 423: the same tick as Today

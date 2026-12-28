@@ -1,7 +1,7 @@
 /* Task 757: "Must know", the first tab of the side panel. Short cards that stay (co-insurance as three lines to type; named perils and all risks
    as two lists), then what the learner kept with ☆ (side.js: the pins). Each card has a short drill; a miss goes to "My mistakes" like any other.
-   Sources: the co-insurance sum is mock exam 2's own question and its explanation (general insurance principle, not in RIBO's exam book). The two
-   kinds of cover, the three home forms and the exclusions are Lesson 4's, and the questions on wear and tear, sewer backup, earthquake and mice
+   Sources: the co-insurance sum is our own example of the general insurance principle (not in RIBO's exam book). No card uses the numbers or the story
+   of a mock exam question: a card must not give a mock's answer away (tools/regress.mjs checks it). The two kinds of cover, the three home forms and the exclusions are Lesson 4's, and the questions on wear and tear, sewer backup, earthquake and mice
    (checked there against a public Ontario home wording). */
 (function(){
 const css=`.mk .mkcard{gap:10px}.mk .mkcard>b{font-size:18px;line-height:1.25}.mk p{margin:0}.mk :is(p,li) b{font:inherit;font-weight:700}
@@ -24,26 +24,26 @@ const css=`.mk .mkcard{gap:10px}.mk .mkcard>b{font-size:18px;line-height:1.25}.m
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
 const COINS=`<div class="sidecard mkcard" data-mk="coins"><b>Co-insurance: three lines to type</b>
-<div class="mkfacts"><span>Value<b>600</b></span><span>The percent<b>0.9</b></span><span>Did<b>432</b></span><span>Loss<b>50</b></span></div>
+<div class="mkfacts"><span>Value<b>400</b></span><span>The percent<b>0.9</b></span><span>Did<b>288</b></span><span>Loss<b>100</b></span></div>
 <p class="mklab">In thousands of dollars. 0.9 is a 90% clause.</p>
-<ol class="mksum"><li>Should = value × the percent<code>600 × 0.9 = 540</code></li><li>Did ÷ should<code>432 ÷ 540 = 0.8</code></li><li>That × the loss<code>0.8 × 50 = 40</code></li></ol>
+<ol class="mksum"><li>Should = value × the percent<code>400 × 0.9 = 360</code></li><li>Did ÷ should<code>288 ÷ 360 = 0.8</code></li><li>That × the loss<code>0.8 × 100 = 80</code></li></ol>
 <div class="mkten" role="img" aria-label="Ten blocks, eight filled: the insurer pays 8 of 10 parts of the loss">${"<i class=\"f\"></i>".repeat(8)}<i></i><i></i></div>
-<p class="mklab">0.8 = 8 of 10 blocks. The insurer pays $40,000; the client pays the other $10,000.</p>
+<p class="mklab">0.8 = 8 of 10 blocks. The insurer pays $80,000; the client pays the other $20,000.</p>
 <ul class="mkrules"><li><b>Should</b>: the insurance the clause asks for. <b>Did</b>: the insurance the client bought.</li>
-<li><b>The trap</b>: 432 ÷ 600 = 0.72 gives $36,000. Wrong: it divides by the full value, not by should.</li>
+<li><b>The trap</b>: 288 ÷ 400 = 0.72 gives $72,000. Wrong: it divides by the full value, not by the “should” amount.</li>
 <li><b>Did is the same as should, or more</b>: the whole loss is paid. Never more than the policy limit.</li></ul>
 <p class="mklab">Deductible left out. A general insurance principle, not in RIBO's exam book.</p>
 <button type="button" class="btn mkgo" data-mkgo="coins"></button></div>`;
 const PERILS=`<div class="sidecard mkcard" data-mk="perils"><b>Two kinds of cover: what is on the list?</b>
 <div class="mktwo"><div class="mklist np"><b>Named perils</b><em>The list says what pays.</em><span class="y">fire</span><span class="y">wind</span><span class="y">theft</span><strong>Not on the list: not paid</strong></div>
 <div class="mklist ar"><b>All risks</b><em>The list says what does not pay.</em><span class="n">wear and tear</span><span class="n">mice, insects</span><span class="n">earthquake</span><span class="n">sewer backup</span><strong>Not on the list: paid</strong></div></div>
-<p><b>Example</b>: mice chew on the wiring for months. Not paid, even under all risks: mice are on its list of exclusions.</p>
+<p><b>Example</b>: a camera falls into a lake. Named perils: not paid, this is not on the list. All risks: paid, unless an exclusion fits.</p>
 <table class="mkforms"><tr><th>Home form</th><th>House</th><th>Contents</th></tr><tr><th>Basic</th><td>named perils</td><td>named perils</td></tr><tr><th>Broad</th><td class="a">all risks</td><td>named perils</td></tr><tr><th>Comprehensive</th><td class="a">all risks</td><td class="a">all risks</td></tr></table>
 <p class="mklab">Short lists from typical home policies. Some exclusions, such as sewer backup, can be bought back with an endorsement. A general insurance principle, not in RIBO's exam book.</p>
 <button type="button" class="btn mkgo" data-mkgo="perils"></button></div>`;
 
 /* the drills, by the first words of each question, in this order: too low with 80, 90 and 100%, then enough insurance, then the policy limit */
-const DRILLS={coins:["Co-insurance",["A business carries $500,000 on its building","A shop building is worth $800,000","A warehouse worth $500,000 has a 100%","A commercial building worth $1,000,000 has a 90%","A home worth $500,000 has an 80%","A cottage worth $500,000 has an 80%"]],
+const DRILLS={coins:["Co-insurance",["A business carries $500,000 on its building","A shop building is worth $800,000","A warehouse worth $500,000 has a 100%","A commercial building worth $1,000,000 has a 90%","A home worth $500,000 has an 80%","A cottage worth $600,000 has an 80%"]],
  perils:["Would this be paid?",["A cottage is insured for named perils","A client's basic form homeowners policy lists only","A tenant's belongings are insured for named perils","A tenant's belongings are insured for all risks","A home and its contents are insured for all risks","Under an all risks commercial property policy, which loss","Heavy rain causes the municipal sewer"]]};
 const drill=k=>DRILLS[k][1].map(t=>Q.find(q=>q.q.startsWith(t))).filter(Boolean);
 function view(head,body,kept){head.textContent="Must know";body.innerHTML=`<div class="mk" style="display:flex;flex-direction:column;gap:12px">${COINS}${PERILS}<div class="mkkept"><h3>Kept with ☆</h3><p class="mklab">Tap ☆ on a picture or a card to keep it here.</p></div></div>`;

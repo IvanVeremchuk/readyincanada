@@ -141,7 +141,7 @@ const mockToday=()=>(log.mocks||[]).filter(m=>ymd(m.t)===today()&&(!m.set||(SETS
 function today_(box,left){const p=rec()||{},u=unit(),mist=mistakes().length,rest=mist?"":restLine(),fresh=!Object.keys(stats).length&&!(log.mocks||[]).length,steps=[],mk=mockDay(left),md=mockToday();
   const nDone=UNITS.filter(isDone).length,study=toStudy(),todo=study.length,again=isDone(u)&&study.includes(u),free=left==null?0:Math.max(1,room(left)),cap=left!=null?`${left} day${left===1?"":"s"} to your exam`:"";
   if(mk){stepCard(box,cap,"Today: a full mock exam","About 3 hours.",[mk]);topics();return}
-  if(md&&!p.u){stepCard(box,cap,"Done for today: a full mock",`${md.pct}%. Its result lists what you missed.`,[["Then redo what you missed","Only the ones you got wrong.","Review the result",()=>planGo.last(md.set||"random"),null,null,["One more topic",more]]]);topics();return}
+  if(md&&!p.u){stepCard(box,cap,"Done for today: a full mock",`${ownTxt(md)}. Its result lists what you missed.`,[["Then redo what you missed","Only the ones you got wrong.","Review the result",()=>planGo.last(md.set||"random"),null,null,["One more topic",more]]]);topics();return}
   const hm=mist&&whole("plan.m")?0:half("plan.m"),hq=half("plan.q."+u.id);
   if(rest)steps.push(["Your mistakes",(p.m?`${p.m[0]} of ${p.m[1]} right. `:"")+LEAVES,hm?"Continue":null,goOn,rest]);
   else if(mist||p.m||hm)steps.push(["Your mistakes",hm?`${hm} answered so far.`:p.m?`${mist?mist+" left on the list.":"None left."}`:`${mist>N?`${N} of ${mist}`:mist} question${mist===1?"":"s"} you got wrong before. ${Math.min(N,mist)} minute${mist===1?"":"s"}.`,hm?"Continue":p.m?(mist?"Another round":null):"Review mistakes",()=>hm?goOn():go.miss(),p.m?`${p.m[0]} of ${p.m[1]} right`:null]);
