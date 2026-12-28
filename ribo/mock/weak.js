@@ -1,7 +1,7 @@
 /* Weak-topics mock (task 226): a 40-question, 1-hour timed mock, built in the browser from the student's own saved answers
    (ribo-stats in this browser: practice rounds and finished mocks). Nothing is sent anywhere; no question is new.
    Picked in this order:
-   1. questions answered wrong and not yet right twice in a row ("My mistakes"), most misses first: up to 24;
+   1. questions to review today ("My mistakes": wrong, and not yet right on two different days), most misses first: up to 24;
    2. Practice questions on the student's weakest topic-map items (Progress, "Your weakest spots"), ones not seen yet first;
    3. the hard-topics drill's blocks, then the area with the lowest accuracy.
    Steps 2 and 3 draw from the Practice bank only, so a full mock the student hasn't taken keeps its questions unseen.
@@ -28,11 +28,11 @@ function describe(p){
   const hard=list(WEAK.map(w=>w[0].replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase())));
   if(!p.answered)return `<b>No answers are saved on this device yet</b>, so this one can't use your mistakes. It has ${p.nHard} questions from the hard-topics drill (${esc(hard)}) and ${p.nFill} across the five exam areas. Do a practice round or a mock first: the next one is then built from your own wrong answers.`;
   const parts=[];
-  if(p.nMiss)parts.push(`<b>${p.nMiss} question${p.nMiss===1?"":"s"} you got wrong</b> and haven't yet answered right twice in a row${p.openAll>p.nMiss?` (the most-missed of your ${p.openAll})`:""}`);
+  if(p.nMiss)parts.push(`<b>${p.nMiss} question${p.nMiss===1?"":"s"} you got wrong</b> and still have to review${p.openAll>p.nMiss?` (the most-missed of your ${p.openAll})`:""}`);
   if(p.nSpot)parts.push(`<b>${p.nSpot} more on your weakest topic${p.spotNames.length===1?"":"s"}</b>: ${esc(list(p.spotNames))}`);
   if(p.nHard)parts.push(`${p.nHard} from the hard-topics drill (${esc(hard)})`);
   if(p.nFill)parts.push(`${p.nFill} from the area${p.nMiss||p.nSpot?"s":""} where your score is lowest and questions you haven't seen`);
-  return `Built just now from your answers saved on this device, in practice and in mocks: ${parts.join("; ")}. ${p.nMiss?"":"You have no open mistakes right now. "}New questions come from the Practice bank only, so a full mock you haven't taken stays unseen. Each start builds a new one.`}
+  return `Built just now from your answers saved on this device, in practice and in mocks: ${parts.join("; ")}. ${p.nMiss?"":"You have no mistakes to review right now. "}New questions come from the Practice bank only, so a full mock you haven't taken stays unseen. Each start builds a new one.`}
 /* the one line above Start: what this build holds, in numbers; the full account (describe) is under "How it works" */
 function brief(p){
   if(!p.answered)return "<b>No answers saved on this device yet.</b> This build uses the hard topics and all five areas.";

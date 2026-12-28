@@ -80,13 +80,16 @@ const fits=(todo,left)=>left==null||todo.length<=room(left);
    (weight ÷ 1, 3, 5… as each gets a day, less for a subject you know, but never under half, so each big subject is in the first four), then the subject's next topic. Travel (5%) can't come before a big subject.
    All done: the lowest accuracy, not one of the last two days */
 const unknown=u=>1-known(u)/u.qs.length;
-/* second try (task 755): the subjects that come first. Until a subject has 20 answered questions here, the ones the learner tapped; from then on their answers
-   decide: under 75% right (the exam's pass mark) comes first. null on a first try. Only the order changes: every subject keeps its share of the days */
+/* second try (task 755): the subjects that come first, in two lists. A: the ones the learner tapped, until 20 questions there are answered since the tap
+   (plan.at keeps the time and the totals of that moment, so older answers don't cancel it). B: from then on the answers since the tap decide, and in a subject
+   that wasn't tapped all its answers do, from 20 questions: under 75% right (the exam's pass mark). null on a first try. Only the order changes */
 const ENOUGH=20;
-function first(){if(plan().try!==2)return null;const tapped=plan().weak||[];
-  return TOPICS.filter(t=>{let n=0,a=0,c=0;Q.forEach(q=>{const s=q.d===t.d&&stats[q.id];if(s&&s.s){n++;a+=s.s;c+=s.c}});return n>=ENOUGH?c/a<.75:tapped.includes(t.d)}).map(t=>t.d)}
+const totals=d=>{let s=0,c=0;Q.forEach(q=>{const x=q.d===d&&stats[q.id];if(x&&x.s){s+=x.s;c+=x.c}});return[s,c]};
+function first(){if(plan().try!==2)return null;const on=plan().weak||[],A=[],B=[];
+  TOPICS.forEach(({d})=>{const tap=on.includes(d),[t,s0,c0]=tap&&(plan().at||{})[d]||[0,0,0],n=Q.filter(q=>q.d===d&&stats[q.id]&&stats[q.id].s&&(!t||stats[q.id].l>t)).length,[s,c]=totals(d);
+    if(n>=ENOUGH&&s>s0){if((c-c0)/(s-s0)<.75)B.push(d)}else if(tap)A.push(d)});return[A,B]}
 function pick(){const todo=UNITS.filter(u=>!isDone(u)),left=daysTo();
-  if(todo.length){const f=first(),lead=l=>f&&l.find(u=>f.includes(u.d))||l[0];if(fits(todo,left))return lead(todo);
+  if(todo.length){const w=first(),f=w&&w.flat(),lead=l=>w&&(l.find(u=>w[0].includes(u.d))||l.find(u=>w[1].includes(u.d)))||l[0];if(fits(todo,left))return lead(todo);
     const had={},unk=new Map(todo.map(u=>[u,unknown(u)]));TOPICS.forEach(t=>had[t.d]=UNITS.filter(u=>u.d===t.d&&isDone(u)).length);
     const next=l=>{const score=t=>{const us=l.filter(u=>u.d===t.d);return us.length?t.w*Math.max(.5,us.reduce((a,u)=>a+unk.get(u),0)/us.length)/(2*had[t.d]+1):-1};
       const d=TOPICS.slice().sort((a,b)=>score(b)-score(a))[0].d,us=l.filter(u=>u.d===d);return us.find(u=>unk.get(u)>=.5)||us.slice().sort((a,b)=>unk.get(b)-unk.get(a))[0]};
@@ -101,8 +104,8 @@ const rec=()=>(log.days[today()]||{}).p||null;
 const unit=()=>{const p=rec();return p&&by[p.u]||pick()};
 function begin(){const d=dayEntry();if(!d.p||!by[d.p.u])d.p={u:pick().id};save();return d.p}
 /* ten questions: wrong ones first, then new ones, then the rest, taken in turn from the topic's items so a big item doesn't fill the round */
-function ten(u){const out=[],rank=q=>needsReview(q)?0:stats[q.id]?2:1;
-  for(const r of [0,1,2]){const ls=u.lists.map(l=>shuffle(l.filter(q=>rank(q)===r)));let more=true;
+function ten(u){const out=[],rank=q=>needsReview(q)?0:resting(q)?3:stats[q.id]?2:1;
+  for(const r of [0,1,2,3]){const ls=u.lists.map(l=>shuffle(l.filter(q=>rank(q)===r)));let more=true;
     while(more&&out.length<N){more=false;for(const l of ls){let q;while((q=l.shift())&&out.includes(q));if(q&&out.length<N){out.push(q);more=true}}}}
   return out}
 
@@ -131,12 +134,13 @@ function mockDay(left){if(plan().noMock===today()||rec())return null;const full=
   return[`Take ${k?t:"a random mock exam"}`,"115 questions, 3 hours, in one sitting. It shows which topics need more work.","Start the mock",()=>planGo.mock(k),null,null,["Not today: give me a topic",()=>{plan().noMock=today();save();renderToday()}]]}
 const mockToday=()=>(log.mocks||[]).filter(m=>ymd(m.t)===today()&&(!m.set||(SETS[m.set]&&SETS[m.set].q.length>=100))).pop();
 
-function today_(box,left){const p=rec()||{},u=unit(),mist=mistakes().length,fresh=!Object.keys(stats).length&&!(log.mocks||[]).length,steps=[],mk=mockDay(left),md=mockToday();
+function today_(box,left){const p=rec()||{},u=unit(),mist=mistakes().length,rest=mist?"":restLine(),fresh=!Object.keys(stats).length&&!(log.mocks||[]).length,steps=[],mk=mockDay(left),md=mockToday();
   const nDone=UNITS.filter(isDone).length,todo=UNITS.length-nDone,free=left==null?0:Math.max(1,room(left)),cap=left!=null?`${left} day${left===1?"":"s"} to your exam`:"";
   if(mk){stepCard(box,cap,"Today: a full mock exam","About 3 hours.",[mk]);topics();return}
   if(md&&!p.u){stepCard(box,cap,"Done for today: a full mock",`${md.pct}%. Its result lists what you missed.`,[["Then redo what you missed","Only the ones you got wrong.","Review the result",()=>planGo.last(md.set||"random"),null,null,["One more topic",more]]]);topics();return}
   const hm=half("plan.m"),hq=half("plan.q."+u.id);
-  if(mist||p.m)steps.push(["Your mistakes",hm?`${hm} answered so far.`:p.m?`${mist?mist+" left on the list.":"None left."}`:`${mist>N?`${N} of ${mist}`:mist} question${mist===1?"":"s"} you got wrong before. ${Math.min(N,mist)} minute${mist===1?"":"s"}.`,hm?"Continue":p.m?(mist?"Another round":null):"Review mistakes",()=>hm?goOn():go.miss(),p.m?`${p.m[0]} of ${p.m[1]} right`:null]);
+  if(rest&&!hm)steps.push(["Your mistakes",(p.m?`${p.m[0]} of ${p.m[1]} right. `:"")+LEAVES,null,null,rest]);
+  else if(mist||p.m)steps.push(["Your mistakes",hm?`${hm} answered so far.`:p.m?`${mist?mist+" left on the list.":"None left."}`:`${mist>N?`${N} of ${mist}`:mist} question${mist===1?"":"s"} you got wrong before. ${Math.min(N,mist)} minute${mist===1?"":"s"}.`,hm?"Continue":p.m?(mist?"Another round":null):"Review mistakes",()=>hm?goOn():go.miss(),p.m?`${p.m[0]} of ${p.m[1]} right`:null]);
   steps.push([`One picture: ${u.name}`,"In the course. 10 minutes: look, then say today's rules in your own words.",p.pic?"Open it again":fresh&&u.id==="principles"?"Open Lesson 1":"Open the picture",()=>go.pic(u),p.pic?"Opened":null]);
   const n=Math.min(N,u.qs.length);
   steps.push([`${n} questions on this topic`,hq?`${hq} of ${n} answered.`:`Read why after each one. ${Math.ceil(n*1.5/5)*5} minutes.`,hq?"Continue":p.q?"Another round":`Start the ${n} questions`,()=>hq?goOn():go.round(u),p.q?`${p.q[0]} of ${p.q[1]} right`:null]);
@@ -155,11 +159,11 @@ function tries(){const r=document.getElementById("tryRow");if(!r)return;
   if(!r.firstChild){r.innerHTML=`<div class="tryset" role="group" aria-label="Which try is this?"><button type="button" data-try="1">First try</button><button type="button" data-try="2">Second try</button></div>
     <details class="tryweak"><summary id="tryAsk"></summary><div class="tryset" role="group" aria-labelledby="tryAsk">${TOPICS.map(t=>`<button type="button" data-weak="${t.d}">${esc(t.name)}</button>`).join("")}</div><p class="cap"></p></details>`;r.querySelector(".tryweak").open=!(plan().weak||[]).length;   // picked before: one line, so the day's first step stays near the top
     r.onclick=e=>{const b=e.target.closest("button");if(!b)return;const p=plan();if(b.dataset.try){if(b.dataset.try==="2"){p.try=2;r.querySelector(".tryweak").open=true}else delete p.try}
-      else{const d=b.dataset.weak,w=p.weak||[];p.weak=w.includes(d)?w.filter(x=>x!==d):w.concat(d)}save();renderToday()}}
+      else{const d=b.dataset.weak,w=p.weak||[];p.weak=w.includes(d)?w.filter(x=>x!==d):w.concat(d);(p.at=p.at||{})[d]=[Date.now(),...totals(d)]}save();renderToday()}}
   const two=plan().try===2,w=plan().weak||[];r.hidden=false;r.querySelectorAll("[data-try]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.try==="2")===two));
   r.querySelectorAll("[data-weak]").forEach(b=>b.setAttribute("aria-pressed",w.includes(b.dataset.weak)));r.querySelector(".tryweak").hidden=!two;
   r.querySelector("summary").textContent=w.length?"Hardest parts: "+TOPICS.filter(t=>w.includes(t.d)).map(t=>t.name).join(", "):"Which parts were hardest? Tap any.";
-  r.querySelector(".cap").textContent=`They come first${rec()?", from your next topic":""}. After ${ENOUGH} answers in a part, your answers here decide.`}
+  r.querySelector(".cap").textContent=`They come first${rec()?", from your next topic":""}. After ${ENOUGH} more questions in a part, your answers here decide.`}
 function set(id){const d=dayEntry();d.p={u:id};save();renderToday();underNav($("#today"));const h=$("#today .next");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 function more(){const d=dayEntry(),was=d.p&&d.p.u;const nx=pick(),next=nx.id!==was&&nx||UNITS.filter(u=>u.id!==was).sort((a,b)=>known(a)/a.qs.length-known(b)/b.qs.length)[0];set(next.id)}
 

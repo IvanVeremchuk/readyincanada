@@ -62,7 +62,7 @@ function renderWeak(){const v=document.getElementById("v-progress"),h=[...(v?v.q
     w.btns.forEach(([t,go])=>{const b=document.createElement("button");b.type="button";b.className="btn ghost";b.textContent=t;b.onclick=go;r.querySelector(".wkb").appendChild(b)});l.appendChild(r)})}
 // one weak spot's round (Progress and Today): missed mock questions stay first, then this topic's misses, then the rest
 function practiseWeak(w){const pq=w.own.filter(q=>Q.includes(q)),mm=w.own.filter(q=>!pq.includes(q));
-  practiseSet(shuffle(mm).concat(shuffle(pq.filter(needsReview)),shuffle(pq.filter(q=>!needsReview(q)))),w.label,w.at)}
+  practiseSet(shuffle(mm).concat(shuffle(pq.filter(needsReview)),shuffle(pq.filter(q=>!needsReview(q))).sort((a,b)=>resting(a)-resting(b))),w.label,w.at)}
 window.backToMap=()=>{if(/^plan/.test(customAt)){location.hash="#plan";return}if(customAt)openTopic(customAt);else location.hash="#map"};   // after a round of one question (index.html)
 window.practiseSet=practiseSet;window.ownQs=ownQs;window.topicBtns=topicBtns;   // for the night-before page (night.js); practiseSet and ownQs: the day's plan (plan.js)
 window.weakSpots=weakSpots;window.practiseWeak=practiseWeak;   // for Today's last-days plan (index.html finalDays)

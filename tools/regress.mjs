@@ -170,9 +170,13 @@ const FEATURES = {
     await p.reload(); await W(1200); r = await row(); if (r.on.join() !== "Second try" || r.n !== 2 || !/Hardest parts: Commercial$/.test(r.t)) bad("after a reload, not one line: " + JSON.stringify(r));
     await tap(p, s, "#tryAsk"); r = await row(); if (r.on.join() !== "Second try,Commercial") bad("opened after a reload: " + r.on);
     if (await p.evaluate(() => { const l = store.get("ribo-log", {}); return l.plan.try !== 2 || l.plan.weak.join() !== "com" || Object.keys(localStorage).some(k => /try|weak/.test(k)); })) bad("the choice is not in the study log only");
-    // 20 answers in a subject: from then on they decide, both ways
-    const say = (d, right) => p.evaluate(([d, right]) => { Q.filter(q => q.d === d).slice(0, 20).forEach((q, k) => { const ok = k < right; stats[q.id] = { s: 1, c: ok ? 1 : 0, w: ok ? 0 : 1, k: ok ? 1 : 0, l: 1 }; }); renderToday(); return DAYPLAN.pick().d; }, [d, right]);
-    if (await say("com", 19) !== "gen") bad("commercial at 95% still comes first"); if (await say("hab", 8) !== "hab") bad("home at 40% does not come first, though it was not picked");
+    // answers from before the tap don't cancel it, however good; 20 questions answered since the tap decide, on their own; a subject not tapped: all its answers
+    const say = (d, from, n, right) => p.evaluate(([d, from, n, right]) => { Q.filter(q => q.d === d).slice(from, from + n).forEach((q, k) => record(q, k < right)); renderToday(); return DAYPLAN.pick().d; }, [d, from, n, right]);
+    const tapCom = async () => { if (!(await p.$eval(".tryweak", e => e.open))) await tap(p, s, "#tryAsk"); await tap(p, s, '#tryRow [data-weak="com"]'); await W(30); };
+    await tapCom(); await say("com", 0, 30, 30); await tapCom(); if (await at(null) !== "com") bad("30 right answers from before the tap cancelled it");
+    if (await say("com", 0, 19, 19) !== "com") bad("19 questions since the tap already cancelled it"); if (await say("hab", 0, 20, 8) !== "com") bad("a subject that was not tapped came before the tapped one");
+    if (await say("com", 19, 1, 1) !== "hab") bad("commercial, 20 of 20 right since the tap, still comes first, or home at 40% does not");
+    await tapCom(); await tapCom(); if (await say("com", 0, 20, 6) !== "hab" && (await p.evaluate(() => DAYPLAN.pick().d)) !== "com") bad("6 of 20 since the tap: neither weak subject is first");
     // back to a first try: the order of before; the last seven days have their own list, so no choice there
     await tap(p, s, '#tryRow [data-try="1"]'); if (await at(null) !== "gen") bad("first try again: the order did not come back"); r = await row(); if (r.n !== 2) bad("first try again: the subjects still show");
     await at(5).catch(() => {}); if (await p.evaluate(() => document.getElementById("tryRow").checkVisibility())) bad("the choice shows in the last seven days");
@@ -210,6 +214,35 @@ const FEATURES = {
     t = await tile(); if (!/3 days studied so far/i.test(t)) bad("after loading the backup: " + t);
     await go(p, "#plan"); const r = await p.$eval("#tryRow", e => e.innerText.replace(/\s+/g, " ").trim() + "|" + [...e.querySelectorAll('[aria-pressed="true"]')].map(x => x.textContent));
     if (!/Hardest parts: Habitational, Commercial/.test(r) || !/\|Second try,Habitational,Commercial$/.test(r)) bad("the choice did not come back: " + r);
+  },
+
+  "Mistakes: off the list after two right answers on two different days, and it rests in between (task 755)": async (p, s, bad) => {
+    const D = new Date("2026-03-02T23:40:00").getTime(), clock = t => p.clock.setFixedTime(new Date(t)); await clock(D); await go(p, "#practice");
+    // a save from before this change: a, b wrong; c one right long ago; d without a time; e two right in a row: off the list, and it stays off
+    await p.evaluate(D => { const [a, b, c, d, e] = Q; stats[a.id] = { s: 1, c: 0, w: 1, k: 0, l: D - 9e8 }; stats[b.id] = { s: 1, c: 0, w: 1, k: 0, l: D - 9e8 }; stats[c.id] = { s: 2, c: 1, w: 1, k: 1, l: D - 9e8 }; stats[d.id] = { s: 1, c: 0, w: 1, k: 0 }; stats[e.id] = { s: 3, c: 2, w: 1, k: 2, l: D - 9e8 }; store.set("ribo-stats", stats); }, D);
+    await p.reload(); await W(1200);
+    const see = async () => { await p.evaluate(() => { topic = "review"; setMode("practice"); location.hash = "#practice"; buildFilters(); start(); }); await W(150);
+      return p.evaluate(() => ({ n: mistakes().length, sel: +document.querySelector('#topicSel option[value="review"]').textContent.match(/\d+/)[0], deck: deck.length, t: document.querySelector("#quiz").innerText.replace(/\s+/g, " ").trim() })); };
+    const answer = async right => { const n = await p.evaluate(() => deck.length); for (let k = 0; k < n; k++) { await p.evaluate(w => { const q = deck[i], b = [...document.querySelectorAll("#quiz .opt")].find(x => (+x.dataset.oi === q.a) === w); b.setAttribute("data-t755", ""); b.scrollIntoView({ block: "center" }); }, right);
+      await tap(p, s, "#quiz .opt[data-t755]"); await W(80); await tap(p, s, "#next"); await W(80); } };
+    const tile = async () => { await go(p, "#progress"); return p.$eval("#pTiles", e => e.innerText.replace(/\s+/g, " ")); }, today = async v => { await go(p, "#plan"); return p.evaluate(v => { $("#examDate").value = v || ""; store.set("ribo-examdate", v || ""); renderToday(); return $("#today").innerText.replace(/\s+/g, " "); }, v); };
+    let r = await see(); if (r.n !== 4 || r.sel !== 4 || r.deck !== 4) bad("an old save, 4 to review: " + JSON.stringify(r).slice(0, 200));
+    await answer(true); r = await see();   // c had one right on an earlier day: gone. a, b, d rest
+    if (r.n || r.sel || r.deck || !/^Done for today\. 3 come back tomorrow\. Each leaves the list after two right answers on two different days\./.test(r.t)) bad("the same evening: " + JSON.stringify(r));
+    let t = await tile(); if (!/0 mistakes to review Done for today\. 3 come back tomorrow\./.test(t)) bad("Progress, the same evening: " + t);
+    t = await today(); if (!/Your mistakes ?✓ Done for today\. 3 come back tomorrow\./.test(t) || /Review mistakes/.test(t)) bad("Today, the same evening: " + t.slice(0, 300));
+    t = await today("2026-03-05"); if (!/Your mistakes ?✓ Done for today\. 3 come back tomorrow\./.test(t) || /Review mistakes/.test(t)) bad("three days to go, the same evening: " + t.slice(0, 400));
+    await today(); await p.evaluate(() => [0, 1, 3].forEach(k => record(Q[k], true))); if (await p.evaluate(() => [0, 1, 3].some(k => stats[Q[k].id].k !== 1))) bad("a second right answer the same day counted");
+    await p.evaluate(() => record(Q[3], false)); r = await see(); if (r.n !== 1 || r.sel !== 1 || r.deck !== 1) bad("a wrong answer does not bring it back the same day: " + JSON.stringify(r).slice(0, 200)); await answer(true);
+    // half an hour later it is another day: the three are back, once each; right again: gone for good
+    await clock(D + 18e5); await p.reload(); await W(1200); r = await see(); if (r.n !== 3 || r.sel !== 3 || r.deck !== 3) bad("the next day: " + JSON.stringify(r).slice(0, 200)); t = await tile(); if (!/3 mistakes to review/.test(t) || /tomorrow/.test(t)) bad("Progress, the next day: " + t);
+    await see(); await answer(true); r = await see(); if (r.n || !/^No mistakes to review right now\./.test(r.t)) bad("two days, two right answers, still on the list: " + JSON.stringify(r));
+    await clock(D + 3 * 864e5); await p.reload(); await W(1200); r = await see(); if (r.n) bad("back on the list days later: " + r.n);
+    // a backup file from before: loads, with its list, no plan and no second try in it
+    const old = await p.evaluate(() => JSON.stringify({ app: "ribo-prep", v: 1, stats: { [Q[7].id]: { s: 1, c: 0, w: 1, k: 0, l: 1 }, [Q[8].id]: { s: 2, c: 1, w: 1, k: 1, l: 2 }, [Q[9].id]: { s: 3, c: 2, w: 1, k: 2, l: 3 } }, log: { days: { "2025-11-03": { a: 6, c: 3, m: 0 } }, mocks: [] }, best: {}, listen: {} }));
+    await go(p, "#progress"); await Promise.all([p.waitForNavigation(), p.setInputFiles("#pImport", { name: "old.json", mimeType: "application/json", buffer: Buffer.from(old) })]); await W(1200);
+    r = await see(); if (r.n !== 2 || r.sel !== 2) bad("an old backup: " + JSON.stringify(r).slice(0, 200)); t = await tile(); if (!/1 day studied so far/.test(t)) bad("an old backup, Progress: " + t); t = await today(); if (!/2 questions you got wrong/.test(t)) bad("an old backup, Today: " + t.slice(0, 200));
+    if (/in a row/i.test(await p.evaluate(() => [LEAVES, WEAKMOCK.describe(WEAKMOCK.plan())].join(" ")))) bad("a sentence still says in a row");
   },
 
   "Today: final-days card": async (p, s, bad) => {
