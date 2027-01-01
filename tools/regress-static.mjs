@@ -26,6 +26,8 @@ const WRONG = [
   [/(?:a|A) (?:fine of \$100,000|\$100,000 fine)(?=, (?:jail|or jail|up to 6))/, "it is a maximum: a fine of up to $100,000 (RIB Act, s. 34 (1); Provincial Offences Act, s. 59 (1))"],
   [/accident benefits are protected \(Insurance Act/i, "not every one: the policy cuts some off after a misrepresentation (OAP 1, 4.3)"],
   [/one product a condition of|forcing one product to get another/i, "RIBO's handbook (paragraph 4) names auto insurance only"],
+  [/vacant\b[^.]{0,16}\bno people (?:or|and) (?:no )?contents|vacancy usually means empty of furnishings/i, "vacant = moved out for good; wordings differ on furniture (an Ontario court case, 2022 ONSC 7254: a policy where it makes no difference)"],
+  [/statutory declaration within 90 days after the loss \(OAP 1/i, "the policy says 'if requested' (OAP 1, 5.4.2, 6.5, 7.5)"],
 ];
 
 function walk(dir, out = []) {

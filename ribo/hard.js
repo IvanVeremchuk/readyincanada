@@ -261,7 +261,7 @@ const LIST=[
  ["underinsurance","insuring for less than full value",["underinsured", "underinsuring"]],
  ["underwrite","assess a risk and accept or decline it",["underwrites"]],
  ["uninhabitable","not safe or fit to live in",["unlivable"]],
- ["unoccupied","furnished, but nobody living there",["unoccupancy"]],
+ ["unoccupied","nobody living there for now, but they will come back",["unoccupancy"]],
  ["usage-based","priced on how you actually drive",[]],
  ["valuation","working out what something is worth",[]],
  ["vandalism","damage done on purpose by someone",["vandal", "vandals"]],

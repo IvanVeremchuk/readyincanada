@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RIBO Level 1 Self-Study</title>
-<meta name="description" content="Free self-study for the RIBO Level 1 Ontario insurance broker exam: 8 lessons, 681 original practice questions, 5 full mock exams, audio lessons and progress tracking.">
+<meta name="description" content="Free self-study for the RIBO Level 1 Ontario insurance broker exam: 8 lessons, 684 original practice questions, 5 full mock exams, audio lessons and progress tracking.">
 <meta name="theme-color" content="#0d6b67">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -840,7 +840,13 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <div class="vs">
  <div class="vs1"><b>Peril</b><span>The <em>cause</em> of a loss.</span><small>fire · theft · windstorm · hail</small></div>
  <div class="vs2"><b>Hazard</b><span>A <em>condition</em> that makes a loss likelier or worse.</span><small><b>Physical:</b> oily rags, old wiring<br><b>Moral:</b> owner in debt over-insures stock</small></div>
-</div><h4 class="figt">Three ways insurance is sold</h4>
+</div><h4 class="figt">Contract or policy?</h4>
+<div data-explainer="contract-policy"></div>
+<h4 class="figt">Waiver or estoppel?</h4>
+<div data-explainer="waiver-estoppel"></div>
+<h4 class="figt">Assignment or subrogation?</h4>
+<div data-explainer="assignment-subrogation"></div>
+<h4 class="figt">Three ways insurance is sold</h4>
 <div class="chan">
  <div><b>Broker</b><span class="nd you">Client</span><i>↓</i><span class="nd">Broker <small>works for client · registered with RIBO</small></span><i>↓</i><span class="nd many">Many insurers</span></div>
  <div><b>Captive agent</b><span class="nd you">Client</span><i>↓</i><span class="nd">Agent <small>works for one insurer only · licensed under the Insurance Act</small></span><i>↓</i><span class="nd">One insurer</span></div>
@@ -2009,8 +2015,8 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
     d.querySelector("button").onclick=function(){d.remove()};var sb=document.querySelector(".searchbar");if(sb)sb.after(d);else document.body.prepend(d)});
 })();
 </script>
-<script src="mocksave.js?v=6"></script>
-<script src="questions.js?v=44"></script>
+<script src="mocksave.js?v=7"></script>
+<script src="questions.js?v=45"></script>
 <script src="laws/sabs-play.js?v=5"></script>
 <script src="laws/fsra-play.js?v=4"></script>
 <script src="laws/fdr-play.js?v=6"></script>
@@ -2688,7 +2694,7 @@ const listen=store.get("ribo-listen",{});   // file -> {p: seconds, d: done}
 const audio=$("#audio");let curTrack=null,lastTick=0;
 function fmtMin(s){s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 /* recordings older than the site's fixes (task 322): which rules changed since, by track number; null = older words, same facts */
-const OLDCH=["Trust money: paid out only on the terms received under; money that is the brokerage's own may move to its general account (Reg. 991 s. 16 (4) paras. 4, 5)", "A conflict of interest is disclosed in writing (Reg. 991 s. 14 para. 7.1)", "You cancel mid-term: short-rate, the refund less the insurer's handling costs (OAP 1 1.7.1)", "OPCF 28A excludes the named driver, except the accident benefits the law requires", "Collision when DC-PD also applies: your deductible is the Certificate amount × the % you were at fault (OAP 1 7.3)", "Car damage claim: a statutory declaration within 90 days after the loss (OAP 1, Statutory Condition 6 (1) (c))", "DC-PD: only for an accident in Ontario, with another insured car involved (OAP 1 6.1)", "CISRO's document is called Principles of Conduct; RIBO's exam outline still says Code of Conduct (Lesson 2)", "An insurer files its grounds to refuse or end auto insurance with FSRA; they are not \"approved\" rules (Insurance Act s. 238)"];
+const OLDCH=["Trust money: paid out only on the terms received under; money that is the brokerage's own may move to its general account (Reg. 991 s. 16 (4) paras. 4, 5)", "A conflict of interest is disclosed in writing (Reg. 991 s. 14 para. 7.1)", "You cancel mid-term: short-rate, the refund less the insurer's handling costs (OAP 1 1.7.1)", "OPCF 28A excludes the named driver, except the accident benefits the law requires", "Collision when DC-PD also applies: your deductible is the Certificate amount × the % you were at fault (OAP 1 7.3)", "Car damage claim: if the insurer asks, a statutory declaration within 90 days (OAP 1, 5.4.2, 6.5 and 7.5). Statutory Condition 6 (1) (c) sets the same 90 days", "DC-PD: only for an accident in Ontario, with another insured car involved (OAP 1 6.1)", "CISRO's document is called Principles of Conduct; RIBO's exam outline still says Code of Conduct (Lesson 2)", "An insurer files its grounds to refuse or end auto insurance with FSRA; they are not \"approved\" rules (Insurance Act s. 238)"];
 const OLDTR={"1": null, "2": [1, 2, 8, 9], "3": [5, 9], "8": [7], "9": [8], "10": [1, 2, 9], "11": [6, 9], "15": [], "16": [3, 9], "20": [4], "21": [6, 7], "22": [8], "23": [4, 6], "25": null, "26": [1, 2, 8], "27": [], "28": [], "29": [], "30": null, "32": [7]};
 const oldOf=t=>{const n=+t.f.slice(0,2);return Object.prototype.hasOwnProperty.call(OLDTR,n)?OLDTR[n]:undefined};
 const oldNote=o=>o===undefined?"":o===null?"Older wording: the site's text wins":o.length?`Older recording: rule${o.length>1?"s":""} ${o.join(", ")} changed (list above)`:"Older recording: some rules changed; the site's text wins";
@@ -3255,7 +3261,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
     const look=()=>{if(document.visibilityState!=="visible")return;asked=true;if(reg.waiting)offer();reg.update().catch(()=>{})};
     document.addEventListener("visibilitychange",look);addEventListener("focus",look);addEventListener("online",look)}).catch(()=>{})}
 </script>
-<script src="topics.js?v=42"></script>
+<script src="topics.js?v=43"></script>
 <script src="tts.js?v=1"></script>
 <script src="extras.js?v=40"></script>
 <script src="side.js?v=32"></script>
@@ -3273,11 +3279,11 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="book.js?v=2"></script>
 <script src="mock/weak.js?v=3"></script>
 <script src="finalplan.js?v=6"></script>
-<script src="plan.js?v=5"></script>
+<script src="plan.js?v=6"></script>
 <script src="feedback.js?v=2"></script>
-<script src="explainers.js?v=41"></script>
-<script src="think.js?v=19"></script>
-<script src="hard.js?v=4"></script>
+<script src="explainers.js?v=42"></script>
+<script src="think.js?v=20"></script>
+<script src="hard.js?v=5"></script>
 <script src="gloss.js?v=12"></script>
 <script src="figmap.js?v=4"></script>
 <script src="steps.js?v=21"></script>
@@ -3294,7 +3300,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="laws/laws.js?v=7"></script>
 <script src="laws/ui.js?v=1"></script>
 <script src="laws/oap.js?v=5"></script>
-<script src="laws/oap2.js?v=3"></script>
+<script src="laws/oap2.js?v=4"></script>
 <script src="laws/rib.js?v=6"></script>
 <script src="laws/reg991.js?v=5"></script>
 <script src="laws/sabs.js?v=6"></script>

@@ -8,7 +8,7 @@ const UNITS=[
  ["principles","gen","Six principles of insurance","Six principles to know by name",["Indemnity","Insurable interest","Utmost good faith","Subrogation","Contribution","Proximate cause","Salvage (insurer keeps what's left)"]],
  ["pays","auto","Which part of the car policy pays?","Which section pays for what",["Who pays what","3 · Liability","7 · Your car","OAP 1 on one page"]],
  ["types","hab","Owner, tenant or condo?","Which policy covers what",["Tenant · no building","Condo unit owner","Homeowners","Seasonal / secondary"]],
- ["words","gen","Peril, deductible, binder: the basic words","Peril or hazard?",["Peril vs hazard"],
+ ["words","gen","Peril, deductible, binder: the basic words","Peril or hazard?",["Peril vs hazard","Contract vs policy","Waiver vs estoppel","Assignment vs subrogation"],
   [["Deductible","The part of a claim you pay yourself. The insurer pays only what is over it."]]],
  ["market","gen","Who sells insurance?","Three ways insurance is sold",["Stock vs mutual","Facility Association","Broker vs agent vs direct writer","Lloyd's","MGA","Reinsurance","Loss ratio"]],
  ["fault","auto","Who is at fault?","Fault rules as the cars move",["Fault Determination Rules"]],
@@ -61,7 +61,7 @@ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"
 const by=Object.fromEntries(UNITS.map(u=>[u.id,u]));
 const item=(d,l)=>{for(const t of TOPICS)if(t.d===d)for(const g of t.groups)for(const it of g.items)if(it[0]===l)return it;return null};
 UNITS.forEach(u=>{u.its=u.items.map(l=>item(u.d,l)).filter(Boolean);u.lists=u.its.map(it=>ownQs(it,u.d));if(MORE[u.id]){const x=new Set(MORE[u.id].split(" "));u.lists.push(Q.filter(q=>x.has(q.id)))}
-  u.rules=u.its.slice(0,2).map(it=>[it[1].replace(/ \((OAP 1|Insurance Act).*$/,""),(typeof TOPICSHORT!=="undefined"&&TOPICSHORT[it[0]])||it[2]]).concat(u.own).slice(0,2);u.qs=[...new Set(u.lists.flat())]});
+  u.rules=u.its.slice(0,u.own.length?1:2).map(it=>[it[1].replace(/ \((OAP 1|Insurance Act).*$/,""),(typeof TOPICSHORT!=="undefined"&&TOPICSHORT[it[0]])||it[2]]).concat(u.own).slice(0,2);u.qs=[...new Set(u.lists.flat())]});
 const plan=()=>log.plan=log.plan||{done:{}},save=()=>store.set("ribo-log",log);
 const known=u=>u.qs.filter(q=>{const s=stats[q.id];return s&&s.k>0}).length;
 const isDone=u=>!!plan().done[u.id];

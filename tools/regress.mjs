@@ -52,6 +52,46 @@ const V301 = new Map(), v301 = f => { if (!V301.has(f)) V301.set(f, new Promise(
 
 /* ---------- the features: each gets a fresh page; throw (or call bad) to fail ---------- */
 const FEATURES = {
+  // task 818: three word pairs as step-by-step pictures, reached from the Map; each says what each word is, gives an example, ends on how to tell them
+  // apart and names its section. And the rules read in the law again: vacant (wordings differ), 90 days (if asked), non-earner (both halves)
+  "Word pairs: contract or policy, waiver or estoppel, assignment or subrogation; three rules keep their condition (task 818)": async (p, s, bad) => {
+    await go(p, "#map"); await W(300);
+    const PAIRS = [["Contract vs policy", "contract-policy", ["Insurance Act, s. 1"], ["binding oral agreement", "document that shows the deal"]], ["Waiver vs estoppel", "waiver-estoppel", ["s. 131 (1)(a)", "s. 131 (1)(b)", "s. 131 (2)"], ["in writing", "relies on that", "waives nothing"]],
+      ["Assignment vs subrogation", "assignment-subrogation", ["s. 138 (1)", "s. 152 (1)", "s. 278 (1)"], ["signs over her right", "Omar signs nothing"]]];
+    for (const [label, id, cites, says] of PAIRS) {
+      const r = await p.evaluate(([label, id, cites, says]) => { const out = [], x = EXPLAINERS.find(x => x.id === id), it = TOPICS.find(t => t.d === "gen").groups.flatMap(g => g.items).find(i => i[0] === label); if (!x || !it) return ["missing"];
+        const w = t => t.split(/\s+/).length; if (it[5] !== id) out.push("the Map doesn't open it"); if (w(it[2]) > 35) out.push(`its Map line is ${w(it[2])} words`); if (w(x.note) > 35) out.push(`its note is ${w(x.note)} words`);
+        const c = x.steps.map(z => z.cite).join(" | "), t = x.steps.map(z => z.say).join(" "); cites.forEach(z => { if (!c.includes(z)) out.push("no cite " + z); }); says.forEach(z => { if (!t.includes(z)) out.push(`lost "${z}"`); });
+        if (!/^To tell them apart, ask:/.test(x.steps[x.steps.length - 1].say)) out.push("doesn't end on how to tell them apart"); if (!/Example|Lena|Sam/.test(t)) out.push("no example"); x.quiz.o.forEach((o, i) => { if (i !== x.quiz.a && !x.quiz.why[i]) out.push("no reason for: " + o); });
+        if (document.querySelectorAll(`#v-course [data-explainer="${id}"]`).length !== 1) out.push("not once in the lesson"); return out; }, [label, id, cites, says]);
+      r.forEach(m => bad(`${id}: ${m}`)); if (r.length) continue;
+      // from the Map, by taps, to the last step; no word runs out of its box or the picture
+      await p.evaluate(l => { const b = [...document.querySelectorAll("#topicsMap .tchip")].find(b => b.textContent === l); for (let d = b.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; b.id = "t818"; }, label);
+      await tap(p, s, "#t818"); await W(200); await tap(p, s, "#topicsMap .tdet [data-open-explainer]"); await W(900); await p.evaluate(() => { document.getElementById("t818").id = ""; });
+      const H = await p.evaluate(id => { const h = [...document.querySelectorAll(`[data-explainer="${id}"], [data-xid="${id}"]`)].find(h => h.checkVisibility() && h.querySelector(".xstage") && h.getBoundingClientRect().height > 50); if (!h) return 0; h.dataset.t818 = id; return EXPLAINERS.find(x => x.id === id).steps.length; }, id);
+      if (!H) { bad(id + ": the Map's button doesn't show it"); continue; }
+      for (let k = 0; k < H; k++) { if (k) { await tap(p, s, `[data-t818="${id}"] [data-x="next"]`); await W(700); }
+        const o = await p.evaluate(id => { const h = document.querySelector(`[data-t818="${id}"]`), out = [], S = h.querySelector(".xstage svg").getBoundingClientRect();
+          const T = [...h.querySelectorAll(".xstage .xp:not(.off)")].flatMap(g => [...g.querySelectorAll("text")].filter(t => t.textContent.trim()).map(t => { const b = t.getBoundingClientRect(), r = g.querySelector("rect"), R = r && r.getBoundingClientRect(); return { t: t.textContent, b, R }; }));
+          T.forEach(({ t, b, R }) => { if (b.left < S.left - 1 || b.right > S.right + 1 || b.bottom > S.bottom + 1) out.push(`"${t}" leaves the picture`); if (R && (b.width > R.width - 4)) out.push(`"${t}" is wider than its box`); });
+          T.forEach((a, i) => T.slice(i + 1).forEach(c => { if (Math.min(a.b.right, c.b.right) - Math.max(a.b.left, c.b.left) > 2 && Math.min(a.b.bottom, c.b.bottom) - Math.max(a.b.top, c.b.top) > 3) out.push(`"${a.t}" and "${c.t}" overlap`); }));
+          return { out, n: h.querySelector(".xn").textContent, words: T.length }; }, id);
+        if (!o.n.startsWith(`Step ${k + 1} of`) || !o.words) bad(`${id}: step ${k + 1}: ${o.n}, ${o.words} words drawn`); o.out.forEach(m => bad(`${id} step ${k + 1}: ${m}`)); }
+      await go(p, "#map"); await W(200);
+    }
+    if (isPhone(s)) return;
+    const f = await p.evaluate(async () => { const out = [], see = (n, t, must) => must.forEach(m => { if (!m.test(t)) out.push(`${n} lost ${m}`); }), get = async f => (await fetch(f, { cache: "no-store" })).text();
+      const v = Q.find(q => q.q.startsWith("What is often the difference between 'vacant'")); see("vacant or unoccupied", v.o[v.a] + " " + v.e, [/^Vacant: everyone has moved out for good; unoccupied: away for now/, /wordings/, /furniture/]);
+      const sp = new DOMParser().parseFromString(await get("sample-policy.html"), "text/html").body.textContent.replace(/\s+/g, " "); see("the sample policy", sp, [/"Vacant": everyone who lived in the dwelling has moved out/, /"Unoccupied": the people who live in the dwelling are away for now/]);
+      see("the list of changed rules", await get("index.html"), [/Car damage claim: if the insurer asks, a statutory declaration within 90 days/]); see("condition 6", await get("laws/oap2.js"), [/This condition doesn't say “if asked”; sections 5\.4\.2, 6\.5 and 7\.5 of the policy do/]);
+      see("non-earner picture", EXPLAINERS.find(x => x.id === "non-earner-18").note, [/doesn't qualify for income replacement/, /students and recent graduates/, /benefit instead \(s\. 12 \(3\) \(d\)\)/]); see("non-earner word", await get("think.js"), [/Non-earner","[^"]*doesn't qualify for income replacement[^"]*chose income replacement or caregiver/]);
+      const w = DAYPLAN.UNITS.find(u => u.id === "words"); if (!w.rules.some(r => r[0] === "Deductible")) out.push("the basic words lost the deductible"); return out; });
+    f.forEach(bad);
+    // each new word pair has a question of its own, with a line for every wrong answer, and its picture under the answer
+    const q3 = await p.evaluate(() => ["weekly sprinkler test", "wood stove inspected every year", "right to any premium refund, and the lender"].flatMap(w => { const l = Q.filter(q => q.q.includes(w)); if (l.length !== 1) return [`${l.length} questions with "${w}"`]; const q = l[0], y = whyNot(q), t = q.q + " " + q.o[q.a], x = EXPLAINERS.find(z => z.asks && z.asks.d.includes(q.d) && [].concat(z.asks.re).every(r => r.test(t)));
+      return [!y || y.items.length !== 3 ? `"${w}": not a line for every wrong answer` : "", !/Insurance Act, s\. 13[18]/.test(q.e) ? `"${w}": no section` : "", !x || !/waiver-estoppel|assignment-subrogation/.test(x.id) ? `"${w}": no picture of the pair` : ""].filter(Boolean); }));
+    q3.forEach(bad);
+  },
   // task 718: one plan a day in place of the "do this next" card, the four-week plan and the daily goals
   "Today's plan: every topic of the Map once, its picture and its own questions (task 718)": async (p, s, bad) => {
     if (isPhone(s)) return;
@@ -5239,7 +5279,7 @@ const FEATURES = {
     await go(p, "#practice"); await W(500);
     const r = await p.evaluate(async () => { const out = [], T = [["Wait until probate is granted.", "probate", /^Court step confirming who handles an estate/], ["She handles the estate after the death.", "estate", /^Property and debts/], ["The landlord is an additional insured.", "additional insured", /the policy also covers/],
         ["The notice goes by registered mail.", "registered mail", /proof of sending and delivery/], ["The notice goes by prepaid courier.", "prepaid courier", /paid in advance by the sender/], ["The client sends the proof of loss.", "proof of loss", /^Formal statement about the loss/], ["Two proofs of loss were sent.", "proofs of loss", /^Formal statement about the loss/],
-        ["A snowbird leaves in November.", "snowbird", /spends winters somewhere warm/], ["The car was hit by hail, one of the specified perils.", "specified perils", /only for the causes on its list.*OAP 1, 7\.1\.2/], ["The house is vacant now.", "vacant", /Wordings differ: one insurer's wording/], ["He is a real estate agent.", "estate", null]];
+        ["A snowbird leaves in November.", "snowbird", /spends winters somewhere warm/], ["The car was hit by hail, one of the specified perils.", "specified perils", /only for the causes on its list.*OAP 1, 7\.1\.2/], ["The house is vacant now.", "vacant", /moved out for good\. Wordings differ: in several, furniture left inside changes nothing/], ["He is a real estate agent.", "estate", null]];
       const box = document.createElement("div"); document.querySelector("#v-practice").appendChild(box); T.forEach(([t]) => { const q = document.createElement("p"); q.textContent = t; box.appendChild(q); }); await new Promise(ok => setTimeout(ok, 700));
       [...box.children].forEach((q, i) => { const [t, w, re] = T[i], a = [...q.querySelectorAll("abbr.ab")].find(x => x.textContent.toLowerCase() === w), mean = a ? a.dataset.mean || a.title || "" : "";
         if (q.textContent !== t) out.push(`"${t}" changed to "${q.textContent}"`); if (re ? !a || !re.test(mean) : a) out.push(`"${w}" in "${t}": ${a ? "opens '" + mean.slice(0, 70) + "'" : "not underlined"}`); });
