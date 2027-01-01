@@ -4380,7 +4380,7 @@ const FEATURES = {
     if (r.banned) bad('"share" or "proportion" in the list');
     // task 337: the rules keep the law's condition (HQ's check against ribo/laws)
     for (const [no, want, not] of [[1, /money that is the brokerage's own may move to its general account \(Reg\. 991 s\. 16 \(4\) paras\. 4, 5\)/, /earned commission/],
-        [6, /a statutory declaration within 90 days after the loss \(OAP 1, Statutory Condition 6 \(1\) \(c\)\)/, /if (the insurer )?ask/]]) {
+        [6, /a statutory declaration within 90 days after the loss \(OAP 1, Statutory Condition 6 \(1\) \(c\)\); sections 5\.4\.2, 6\.5 and 7\.5 say “if requested”/, /if (the insurer )?ask/]]) {
       const t = r.rules[no - 1] || ""; if (!want.test(t) || (not && not.test(t))) bad(`rule ${no} does not keep the law's condition: "${t.slice(0, 120)}"`); }
     if (r.t16 !== "Older recording: rules 3, 9 changed (list above)") bad(`track 16's note: "${r.t16}"`);
     if (r.t03 !== "Older recording: rules 5, 9 changed (list above)") bad(`track 03's note: "${r.t03}"`);
