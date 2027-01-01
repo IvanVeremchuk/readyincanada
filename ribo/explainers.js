@@ -823,12 +823,12 @@ const EXPLAINERS=[
    on:{head:[180,28,"Sam relies on it"],p:[50,92],pL:[50,144,"Sam"],act:[200,78,"buys no alarm"],no:[200,132,"insurer can't use the rule"],low:[180,190,"he relied on it, and would lose by it"]}},
   {say:"The trap: after a loss, the insurer looks into the claim or takes part in an appraisal. That alone waives nothing.",cite:"Insurance Act, s. 131 (2)",
    on:{head:[180,28,"Trap: checking a claim"],q:[50,92,null,"other"],qL:[50,144,"insurer"],no:[212,92,"looks into the claim"],low:[180,190,"not a waiver"]}},
-  {say:"To tell them apart, ask: is there something in writing from the insurer? Yes: waiver. No, but it acted as if the rule was off and you relied on that: estoppel.",cite:"Insurance Act, s. 131 (1)",
-   on:{head:[180,28,"Is it in writing?"],w:[95,92,"Waiver"],e:[265,92,"Estoppel"],wL:[95,136,"yes, in writing"],eL:[265,136,"no: it acted, you relied"]}}],
+  {say:"To tell them apart, ask: is there a written notice from the insurer that excuses you? Yes: waiver. No, but its conduct made you believe the rule is off, and you relied on that: estoppel.",cite:"Insurance Act, s. 131 (1)",
+   on:{head:[180,28,"A written notice?"],w:[95,92,"Waiver"],e:[265,92,"Estoppel"],wL:[95,136,"yes: it excuses you"],eL:[265,136,"no: it acted, you relied"]}}],
  quiz:{
   q:"Ana's cottage policy says someone must check the cottage every week in winter. Her insurer writes to her: “Every second week is enough this year.” What is this?",
   o:["Estoppel, because she may rely on it","Waiver, because the insurer wrote it to her","Subrogation, because a right has moved","Nothing, because a policy rule can't be eased"],a:1,
-  why:{0:"Estoppel is for when nothing is in writing and the insurer's actions misled her.",2:"Subrogation is about recovering money after a claim is paid.",3:"The insurer can excuse her from all or part of a rule (s. 131 (1)(a))."},
+  why:{0:"Estoppel is for when there is no written notice excusing her, but the insurer's conduct makes her believe the rule is off.",2:"Subrogation is about recovering money after a claim is paid.",3:"The insurer can excuse her from all or part of a rule (s. 131 (1)(a))."},
   yes:"Right: it is in writing, so it is a waiver.",no:"Not yet. Try again, or look at the steps.",
   steps:["The rule: a check every week.","The insurer eased part of it, in writing (s. 131 (1)(a)).","In writing means <b>waiver</b>. She must still check every second week."]},
  note:"The Act's heading says “Waiver and estoppel” but doesn't name which paragraph is which. Matching (a) to waiver and (b) to estoppel is our reading.",
@@ -1345,6 +1345,7 @@ if(list)EXPLAINERS.forEach(x=>{const d=document.createElement("details");d.class
   d.innerHTML='<summary><span class="xtt"></span><span class="w"></span></summary><div></div>';d.querySelector(".xtt").textContent=x.title;d.querySelector(".w").textContent=[x.sub,x.steps&&x.steps.length+" short steps",x.tool&&(x.tool.label||"try it yourself")].filter(Boolean).join(" · ");
   d.addEventListener("toggle",()=>{if(d.open)mount(d.lastElementChild,x)});list.appendChild(d)});
 function openExplainer(id){location.hash="#practice";setTimeout(()=>{const d=document.querySelector(`#xplList [data-xid="${id}"]`);if(!d)return;d.open=true;
+  if(window.abxOnce)abxOnce();   // task 818: hide the repeated spelled-out names above now, not during the scroll: it would stop too low
   const s=d.querySelector("summary");d.scrollIntoView({block:"start",behavior:reducedMotion.matches?"auto":"smooth"});s.focus({preventScroll:true})},90)}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-open-explainer]");if(b)openExplainer(b.dataset.openExplainer)});
 EXPLAINERS.forEach(x=>SEARCH.push({k:"Step by step",t:x.title,a:x.sub+". "+x.about,go:()=>openExplainer(x.id)}));

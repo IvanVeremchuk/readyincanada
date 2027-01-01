@@ -67,9 +67,10 @@ const FEATURES = {
       r.forEach(m => bad(`${id}: ${m}`)); if (r.length) continue;
       // from the Map, by taps, to the last step; no word runs out of its box or the picture
       await p.evaluate(l => { const b = [...document.querySelectorAll("#topicsMap .tchip")].find(b => b.textContent === l); for (let d = b.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; b.id = "t818"; }, label);
-      await tap(p, s, "#t818"); await W(200); await tap(p, s, "#topicsMap .tdet [data-open-explainer]"); await W(900); await p.evaluate(() => { document.getElementById("t818").id = ""; });
-      const H = await p.evaluate(id => { const h = [...document.querySelectorAll(`[data-explainer="${id}"], [data-xid="${id}"]`)].find(h => h.checkVisibility() && h.querySelector(".xstage") && h.getBoundingClientRect().height > 50); if (!h) return 0; h.dataset.t818 = id; return EXPLAINERS.find(x => x.id === id).steps.length; }, id);
+      await tap(p, s, "#t818"); await W(200); await tap(p, s, "#topicsMap .tdet [data-open-explainer]"); await W(1900); await p.evaluate(() => { document.getElementById("t818").id = ""; });
+      const H = await p.evaluate(id => { const h = [...document.querySelectorAll(`[data-explainer="${id}"], [data-xid="${id}"]`)].find(h => h.checkVisibility() && h.querySelector(".xstage") && h.getBoundingClientRect().height > 50); if (!h) return 0; h.dataset.t818 = id; const top = h.getBoundingClientRect().top - document.querySelector("nav.tabs").getBoundingClientRect().bottom; if (top < 0 && h.matches("#xplList *")) window.__t818 = Math.round(top); return EXPLAINERS.find(x => x.id === id).steps.length; }, id);
       if (!H) { bad(id + ": the Map's button doesn't show it"); continue; }
+      const up = await p.evaluate(() => window.__t818 || 0); if (up) bad(`${id}: opened from the Map, it starts ${-up}px under the menu`);
       for (let k = 0; k < H; k++) { if (k) { await tap(p, s, `[data-t818="${id}"] [data-x="next"]`); await W(700); }
         const o = await p.evaluate(id => { const h = document.querySelector(`[data-t818="${id}"]`), out = [], S = h.querySelector(".xstage svg").getBoundingClientRect();
           const T = [...h.querySelectorAll(".xstage .xp:not(.off)")].flatMap(g => [...g.querySelectorAll("text")].filter(t => t.textContent.trim()).map(t => { const b = t.getBoundingClientRect(), r = g.querySelector("rect"), R = r && r.getBoundingClientRect(); return { t: t.textContent, b, R }; }));
@@ -81,10 +82,10 @@ const FEATURES = {
     }
     if (isPhone(s)) return;
     const f = await p.evaluate(async () => { const out = [], see = (n, t, must) => must.forEach(m => { if (!m.test(t)) out.push(`${n} lost ${m}`); }), get = async f => (await fetch(f, { cache: "no-store" })).text();
-      const v = Q.find(q => q.q.startsWith("What is often the difference between 'vacant'")); see("vacant or unoccupied", v.o[v.a] + " " + v.e, [/^Vacant: everyone has moved out for good; unoccupied: away for now/, /wordings/, /furniture/]);
+      const v = Q.find(q => q.q.startsWith("What is often the difference between 'vacant'")); see("vacant or unoccupied", v.o[v.a] + " " + v.e, [/^Vacant: everyone has moved out for good; unoccupied: away for now/, /In several wordings furniture/, /Our study tip, not law: if the question gives a wording, follow it/]);
       const sp = new DOMParser().parseFromString(await get("sample-policy.html"), "text/html").body.textContent.replace(/\s+/g, " "); see("the sample policy", sp, [/"Vacant": everyone who lived in the dwelling has moved out/, /"Unoccupied": the people who live in the dwelling are away for now/]);
       see("the list of changed rules", await get("index.html"), [/Car damage claim: if the insurer asks, a statutory declaration within 90 days/]); see("condition 6", await get("laws/oap2.js"), [/This condition doesn't say “if asked”; sections 5\.4\.2, 6\.5 and 7\.5 of the policy do/]);
-      see("non-earner picture", EXPLAINERS.find(x => x.id === "non-earner-18").note, [/doesn't qualify for income replacement/, /students and recent graduates/, /benefit instead \(s\. 12 \(3\) \(d\)\)/]); see("non-earner word", await get("think.js"), [/Non-earner","[^"]*doesn't qualify for income replacement[^"]*chose income replacement or caregiver/]);
+      see("non-earner picture", EXPLAINERS.find(x => x.id === "non-earner-18").note, [/doesn't qualify for income replacement/, /students and recent graduates/, /benefit instead \(s\. 12 \(3\) \(d\)\)/]); see("non-earner word", await get("think.js"), [/Non-earner","[^"]*don't qualify for income replacement: not for the first 4 weeks, not before age 18, not more than 104 weeks after the accident;[^"]*chose income replacement or caregiver/]);
       const w = DAYPLAN.UNITS.find(u => u.id === "words"); if (!w.rules.some(r => r[0] === "Deductible")) out.push("the basic words lost the deductible"); return out; });
     f.forEach(bad);
     // each new word pair has a question of its own, with a line for every wrong answer, and its picture under the answer

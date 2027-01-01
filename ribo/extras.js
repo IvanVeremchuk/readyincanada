@@ -188,6 +188,7 @@ function abxOnce(){onceT=0;const all=store.get("ribo-abbr","once")==="always";
   document.querySelectorAll(".view,.side").forEach(v=>{const used=new Set(),on=!v.hidden&&!all;
     v.querySelectorAll(".abx[data-k]").forEach(x=>{if(!on){x.classList.remove("rep");return}const host=x.parentElement;if(!host||!host.getClientRects().length)return;
       const k=x.dataset.k;x.classList.toggle("rep",used.has(k));used.add(k)})})}
+window.abxOnce=abxOnce;   // explainers.js: before it scrolls to a picture story (task 818)
 const abxSoon=()=>{if(!onceT)onceT=setTimeout(()=>requestAnimationFrame(abxOnce),120)};
 new MutationObserver(abxSoon).observe(document.body,{childList:true,subtree:true});
 document.addEventListener("toggle",abxSoon,true);addEventListener("hashchange",abxSoon);document.addEventListener("click",abxSoon,true);abxSoon();
