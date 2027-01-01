@@ -52,6 +52,24 @@ const V301 = new Map(), v301 = f => { if (!V301.has(f)) V301.set(f, new Promise(
 
 /* ---------- the features: each gets a fresh page; throw (or call bad) to fail ---------- */
 const FEATURES = {
+  // task 825: five more pairs side by side, one line each where the lesson first uses the two words: both words, an example, the section, and the condition in the rule.
+  // The site spells out OAP 1 and CGL at their first mention, so a few words may stand after them
+  "Word pairs: one line says the difference, in the lesson, with its section (task 825)": async (p, s, bad) => {
+    await go(p, "#course"); await W(300);
+    const f = await p.evaluate(() => { const out = [], n = t => t.replace(/\s+/g, " ").trim();
+      const L = { misrep: ["1.", /Utmost good faith/, [/saying something untrue/, /leaving out something you had to tell/, /if it is fraudulent, meaning done to deceive \(Insurance Act, s\. 148, condition 1\)/, /“knowingly misrepresents or fails to disclose” what the application asks for \(s\. 233 \(1\)\(a\)\)/]],
+        insured: ["3.", null, [/person or company the Certificate is issued to/, /anyone the policy covers, named or not/, /OAP 1\b.{0,40}, 1\.3 and 3\.2/]],
+        substitute: ["3.", null, [/no one living in your home may own it/, /within 14 days of delivery and pay any extra premium/, /this insurer to insure all your cars/, /OAP 1\b.{0,40}, 2\.2\.1 and 2\.2\.2/]],
+        coins: ["4.", /Co-insurance: the penalty/, [/even if you insured for enough/, /only if you insured for less than the clause requires/, /Deductible: OAP 1\b[^;]*7\.3;/]],
+        injury: ["5.", null, [/harm to the body/, /rights or good name/, /in a CGL\b.{0,40} it is bodily injury/, /Typical CGL\b.{0,40} wording/]] };
+      for (const [k, [no, before, must]] of Object.entries(L)) { const all = document.querySelectorAll(`#v-course [data-pair="${k}"]`); if (all.length !== 1) { out.push(`${k}: ${all.length} lines`); continue; }
+        const e = all[0], t = n(e.textContent), d = e.closest("details.lesson"); d.open = true; for (let x = e.parentElement.closest("details"); x; x = x.parentElement.closest("details")) x.open = true;
+        if (!d.querySelector("summary h3").textContent.startsWith(no)) out.push(`${k}: not in lesson ${no}`); if (before && !before.test(e.previousElementSibling.textContent)) out.push(`${k}: not beside its rule`);
+        must.forEach(m => { if (!m.test(t)) out.push(`${k} lost ${m}`); }); if (!/^The difference:/.test(t)) out.push(`${k}: doesn't start with "The difference:"`); if (t.split(" ").length > 85) out.push(`${k}: ${t.split(" ").length} words`);
+        const b = e.getBoundingClientRect(); if (!e.checkVisibility() || b.height < 20 || b.right > innerWidth + 1 || b.left < 0) out.push(`${k}: not readable on the screen`); }
+      return out; });
+    f.forEach(bad);
+  },
   // task 818: three word pairs as step-by-step pictures, reached from the Map; each says what each word is, gives an example, ends on how to tell them
   // apart and names its section. And the rules read in the law again: vacant (wordings differ), 90 days (if asked), non-earner (both halves)
   "Word pairs: contract or policy, waiver or estoppel, assignment or subrogation; three rules keep their condition (task 818)": async (p, s, bad) => {
