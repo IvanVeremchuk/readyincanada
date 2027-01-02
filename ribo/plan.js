@@ -148,7 +148,7 @@ function today_(box,left){const p=rec()||{},u=unit(),mist=mistakes().length,rest
   steps.push([`One picture: ${u.name}`,"In the course. 10 minutes: look, then say today's rules in your own words.",p.pic?"Open it again":fresh&&u.id==="principles"?"Open Lesson 1":"Open the picture",()=>go.pic(u),p.pic?"Opened":null]);
   const n=Math.min(N,u.qs.length);
   steps.push([`${n} questions on this topic`,hq?`${hq} of ${n} answered.`:`Read why after each one. ${Math.ceil(n*1.5/5)*5} minutes.`,hq?"Continue":p.q?"Another round":`Start the ${n} questions`,()=>hq?goOn():go.round(u),p.q?`${p.q[0]} of ${p.q[1]} right`:null]);
-  steps.forEach(x=>{x.say=esc(x[0].replace(/^\d+ questions/,"Questions")+(/[.?!]$/.test(x[0])?"":"."))});   // what Read to me says for the line
+  steps.forEach(x=>{x.auto=true;x.say=esc(x[0].replace(/^\d+ questions/,"Questions")+(/[.?!]$/.test(x[0])?"":"."))});   // what Read to me says for the line; auto: it may also start the step
   const all=steps.every(x=>x[4]),min=Math.ceil(((mist||p.m?Math.min(N,p.m?p.m[1]:mist):0)+12+n*1.5)/5)*5;
   const at=again?`Back again, because you tapped ${TOPICS.find(t=>t.d===u.d).name}.`:`Topic ${Math.min(nDone+(isDone(u)?0:1),UNITS.length)} of ${UNITS.length}.`;
   const fit=!todo?`All ${UNITS.length} topics studied once. Now the weakest one comes back.`:left==null?at:fits(study,left)?`${at} All fit before your last week.`

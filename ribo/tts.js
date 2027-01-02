@@ -1,6 +1,6 @@
 /* Recorded AI-voice clips for the read-aloud buttons (task 210).
    A line finds its clip by a hash of its text. Files: <base><key>.mp3, listed in <base>index.json.
-   Nothing is fetched until a read button is tapped. A line with no clip, or any fetch that fails, uses the device voice.
+   Nothing is fetched until a read button is tapped. A line with no clip, or any fetch that fails, uses the device voice (Today reads its recorded lines only).
    #tts=off turns the recorded voice off on this device; #tts=on brings it back.
    On a test computer (localhost) the clips can come from the site itself: #tts=/tts/ . */
 (function(){
@@ -34,11 +34,19 @@ function key(t){const u=enc.encode(String(t));let h=0x811c9dc5,g=0x811c9dc5;for(
 // second chance: the same words with capitals, spaces and punctuation ignored
 const loose=t=>String(t).toLowerCase().replace(/[^a-z0-9$%]+/g,"");
 
-let man=null,manP=null,dead=false,rate=1,cur=null,run=0,fails=0;
-function load(){if(!base||dead)return Promise.resolve(null);
-  // a slow or broken connection must not hold up reading: after 5 seconds the device voice takes over for this visit
-  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),5000);
-  return manP||(manP=fetch(base+"index.json",{signal:ctl.signal}).then(r=>r.ok?r.json():null).then(j=>{clearTimeout(t);man=j&&j.clips?j:null;if(!man)dead=true;return man}).catch(()=>{clearTimeout(t);dead=true;return null}))}
+let man=null,manP=null,missed=0,dead=false,rate=1,cur=null,run=0,fails=0;
+// the list of clips is kept on the device (in the store sw.js keeps the played clips in): on the next visit it is there at once, and the newer one is
+// fetched behind it. The live list takes one to two seconds, so on a first visit whoever reads waits for it (task 830; before, a list that came late
+// counted as no list, and the device voice read everything)
+const LIST=base+"index.json",good=j=>j&&j.clips?j:null;
+async function stored(){try{const r=await (await caches.open("ribo-tts-v1")).match(LIST);return r?good(await r.json()):null}catch(e){return null}}
+async function fresh(){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
+  try{const r=await fetch(LIST,{signal:ctl.signal});if(!r.ok)return null;const copy=r.clone(),j=good(await r.json());
+    if(j){man=j;try{await (await caches.open("ribo-tts-v1")).put(LIST,copy)}catch(e){}}return j}catch(e){return null}finally{clearTimeout(t)}}
+// load(): as long as it takes, and each call after a failure tries again. load(ms): at most that long, and not again within 30 seconds of a miss: for readers that go on with the device voice
+function load(ms){if(!base)return Promise.resolve(null);if(!ms){dead=false;fails=0}else if(dead||!man&&Date.now()-missed<30000)return Promise.resolve(null);
+  if(!manP)manP=stored().then(j=>{if(!j)return fresh();man=j;fresh();return j}).then(j=>{if(!j){manP=null;missed=Date.now()}return j});
+  return ms?Promise.race([manP,new Promise(r=>setTimeout(()=>{if(!man)missed=Date.now();r(man)},ms))]):manP}
 function find(t){if(!man||dead||!t)return null;const k=key(t);if(man.clips[k])return k;const l=man.loose&&man.loose[key(loose(t))];return l&&man.clips[l]?l:null}
 
 // one audio element for every clip: a phone lets an element go on playing by itself only after it was started by a tap
@@ -48,7 +56,7 @@ const urls=new Map();   // key -> promise of a blob address (the whole file: Saf
 function blob(k){if(urls.has(k))return urls.get(k);const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),6000);
   const p=fetch(base+k+".mp3",{signal:ctl.signal}).then(r=>{clearTimeout(t);if(!r.ok)throw new Error("clip "+r.status);return r.blob()}).then(b=>URL.createObjectURL(b));
   p.catch(()=>{clearTimeout(t);urls.delete(k)});urls.set(k,p);
-  for(const old of urls.keys()){if(urls.size<=6)break;if(old===k||(cur&&cur.keys.includes(old)))continue;urls.get(old).then(u=>URL.revokeObjectURL(u),()=>{});urls.delete(old)}
+  for(const old of urls.keys()){if(urls.size<=32)break;if(old===k||(cur&&cur.keys.includes(old)))continue;urls.get(old).then(u=>URL.revokeObjectURL(u),()=>{});urls.delete(old)}
   return p}
 function stop(){run++;cur=null;try{A.pause()}catch(e){}}
 // plays the clips in order; o.onend when all are done, o.onfail when one cannot be fetched or played, o.onblock when the browser wants a tap first
@@ -72,5 +80,7 @@ window.riboTTS={speakable,key,loose,base,load,find,play,stop,session,audio:A,
   // call inside the tap that starts reading: it lets the element play the clips that follow without another tap
   unlock(){if(!base||cur)return;try{A.src=SIL;const p=A.play();if(p)p.catch(()=>{})}catch(e){}},
   preload(keys){(keys||[]).forEach(k=>{blob(k).catch(()=>{})})},
+  // all of these clips are here, whole: true or false. A question is read by one voice, so this is asked before its first word
+  ready:keys=>Promise.all(keys.map(blob)).then(()=>true,()=>false),
   voice:()=>man&&man.voices&&man.voices[0]||"Recorded AI voice"};
 })();

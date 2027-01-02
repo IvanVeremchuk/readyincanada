@@ -247,6 +247,8 @@ details.lesson,details.lesson h4.figt,#tkGloss{scroll-margin-top:calc(var(--navh
 .gbar button{border:0;background:transparent;color:inherit;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font:700 14px var(--body)}
 .gbar button svg{width:22px;height:22px;fill:currentColor} .gbar .gmain{background:var(--accent);color:var(--paper)}
 .gbar .grate{width:auto;padding:0 8px;border-radius:999px} .gpos{font:600 12.5px var(--mono);opacity:.75;padding:0 4px;white-space:nowrap} .gbar.rec .gpos::before{content:"● ";color:var(--accent)}
+.voicenote{position:fixed;right:14px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 62px);z-index:50;max-width:min(300px,calc(100vw - 28px));margin:0;padding:10px 14px;border-radius:12px;background:var(--ink);color:var(--paper);font:600 14px/1.4 var(--body);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.gbar.says .gpos{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 8px);max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:7px 14px;border-radius:999px;background:var(--ink);opacity:1;font:600 14px var(--body);box-shadow:0 4px 16px rgba(0,0,0,.3)}
 .gvoice{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 66px);z-index:56;width:min(420px,calc(100vw - 20px));max-height:calc(100vh - 110px);overflow:auto;background:var(--ink);color:var(--paper);border-radius:16px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px;font:15px var(--body)}
 .gvoice[hidden]{display:none}
 .gvoice label{font-weight:700}
@@ -2340,7 +2342,7 @@ function ftMath(q){if(!q)return false;if(window.CALC&&CALC.wantsCalc&&CALC.wants
   return q.o.every(o=>/^\s*\$?\s?\d[\d,]*(\.\d+)?\s*%?\s*$/.test(o))}
 function ftReset(){ft={run:false,end:0,left:FT_START,out:false,streak:0,armed:true,hi:i,deck};fx={i:-1,deck:null,end:0,len:0};clearTimeout(ftFlashId);
   const f=document.querySelector("#ftime .fplus");if(f){f.textContent="";f.classList.remove("on")}}
-function ftWaiting(){const k=ft.hi;return ftActive()&&k<deck.length&&picks[k]==null&&!ft.out&&!ftMath(deck[k])}
+function ftWaiting(){const k=ft.hi;return ftActive()&&k<deck.length&&picks[k]==null&&!ft.out&&!ftMath(deck[k])&&!(window.guide&&guide.auto&&guide.on&&!guide.hold&&!guide.paused)}   // task 830: nor while the day's plan is read aloud: it starts once the answers have been read
 function ftTick(){const want=ftWaiting()&&!$("#practiceUI").hidden&&(!ft.armed||(!$("#v-practice").hidden&&document.visibilityState==="visible"));   // Practice, not the mock exam
   if(ft.run&&!want){ft.left=ftLeft();ft.run=false}
   else if(!ft.run&&want&&ft.left>0){ft.run=true;ft.armed=false;ft.end=Date.now()+ft.left}
@@ -2900,7 +2902,7 @@ function figNodes(title){const heads=[...document.querySelectorAll("#v-map h3, #
   const plain=x=>{const c=x.cloneNode(true);c.querySelectorAll(".abx,.srcbtn").forEach(e=>e.remove());return c.textContent.replace(/\s+/g," ").trim()};   // headings get "(…)" added by the abbreviation helper
   const h=heads.find(x=>plain(x)===title);if(!h)return null;
   const out=[];let el=h.nextElementSibling;
-  while(el&&!el.matches("h2,h3,h4.figt,.traps,.onemin,.rowbtns,.pfold,.pfhint")){out.push(el);el=el.nextElementSibling}
+  while(el&&!el.matches("h2,h3,h4.figt,.traps,.onemin,.rowbtns,.pfold,.pfhint,.prules,.plannext")){out.push(el);el=el.nextElementSibling}
   return out}
 function cloneFig(title){const nodes=figNodes(title);if(!nodes||!nodes.length)return null;const frag=document.createElement("div");
   nodes.forEach(n=>{const c=n.cloneNode(true);figN++;
@@ -3112,6 +3114,7 @@ function finalDays(box,left,mist){
                     :["Then redo what you missed","When you finish, the result screen has a button to redo just the ones you got wrong.",null,null]);
     if(mist)steps.push([`Your mistakes (${mist})`,LEAVES,"Review mistakes",()=>go.topic("review"),null]);else if(rest)steps.push(["Your mistakes",LEAVES,null,null,rest]);
     steps.push(...[areaStep(),spotStep()].filter(Boolean))}
+  steps.forEach(x=>{if(/^(Your mistakes|Hard-topics drill)|[a-z] questions$/.test(x[0]))x.auto=true});   // rounds Read to me may start by itself (task 830); never a mock
   const day=Math.max(left,0);stepCard(box,day?`${day} day${day===1?"":"s"} to your exam`:"exam day",head,sub,steps,left>0);
   if(left<=0){const h=[...document.querySelectorAll("#v-course h4.figt")].find(x=>x.textContent.trim()==="Exam day");
     let n=h&&h.nextElementSibling;while(n&&(n.matches("ol.vtime")||n.matches(".pace"))){box.appendChild(n.cloneNode(true));n=n.nextElementSibling}}}
@@ -3267,8 +3270,8 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
     document.addEventListener("visibilitychange",look);addEventListener("focus",look);addEventListener("online",look)}).catch(()=>{})}
 </script>
 <script src="topics.js?v=43"></script>
-<script src="tts.js?v=1"></script>
-<script src="extras.js?v=41"></script>
+<script src="tts.js?v=2"></script>
+<script src="extras.js?v=42"></script>
 <script src="side.js?v=32"></script>
 <script src="mustknow.js?v=1"></script>
 <script src="opcf.js?v=16"></script>
@@ -3284,7 +3287,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const had
 <script src="book.js?v=2"></script>
 <script src="mock/weak.js?v=3"></script>
 <script src="finalplan.js?v=6"></script>
-<script src="plan.js?v=6"></script>
+<script src="plan.js?v=7"></script>
 <script src="feedback.js?v=2"></script>
 <script src="explainers.js?v=42"></script>
 <script src="think.js?v=20"></script>
