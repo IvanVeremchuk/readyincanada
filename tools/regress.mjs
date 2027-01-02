@@ -7014,14 +7014,14 @@ const FEATURES = {
   },
 
   // task 425: the four groups and the course's OPCF table list the same forms, each with the icon of its card; a number and its words never share
-  // a column, and the short names stay on one line; the phone picture is there and was made from today's four groups
+  // a column, and the short names stay on one line (in the side panel on a computer, 360 to 376px wide since task 839, on two at most); the phone picture is there and was made from today's four groups
   "OPCF forms: one row each, with its card's icon, the same in the four groups and the table; a phone picture (task 425)": async (p, s, bad) => {
     const look = sel => p.evaluate(sel => { const g = document.querySelector(sel); if (!g) return null; const R = e => e.getBoundingClientRect(), b = R(g);
       return { over: Math.round(b.right - document.documentElement.clientWidth), rows: [...g.querySelectorAll(":scope>div>span")].map(sp => { const em = sp.querySelector("em"), ic = sp.querySelector(".ocicon"), rg = document.createRange(); rg.setStartAfter(em); rg.setEndAfter(sp.lastChild);
         const w = [...rg.getClientRects()].filter(x => x.width > 1), e = R(em), i = ic && R(ic); return { n: em.textContent.trim(), t: OPCFREF.groups().flatMap(x => x.rows).find(x => x.n === em.textContent.trim())?.words || "", icon: ic ? ic.innerHTML : "", iw: i ? Math.round(i.width) : 0, spelled: !!sp.querySelector(".abx"),
           bad: !i || i.right > e.left + 1 || w.some(x => x.left < e.right || x.right > R(sp.parentNode).right + 1), lines: new Set(w.map(x => Math.round(x.bottom / 8))).size, h: Math.round(R(sp).height) }; }) }; }, sel);
     const test = (n, r) => { if (!r) return bad(n + ": no four groups"); if (r.rows.length !== 20) bad(`${n}: ${r.rows.length} rows, want 20`); if (r.over > 0) bad(`${n}: ${r.over}px off the screen`);
-      for (const x of r.rows) { if (x.bad || x.iw < 40) bad(`${n}: ${x.n} runs into its icon, number or edge: ` + JSON.stringify([x.iw, x.lines])); if (!/old form/.test(x.t) && !x.spelled && x.h > 46)   // #night spells short names out
+      for (const x of r.rows) { if (x.bad || x.iw < 40) bad(`${n}: ${x.n} runs into its icon, number or edge: ` + JSON.stringify([x.iw, x.lines])); if (!/old form/.test(x.t) && !x.spelled && x.h > (/^panel/.test(n) && !isPhone(s) ? 68 : 46))   // #night spells short names out
           bad(`${n}: ${x.n} "${x.t}" wraps (${x.h}px)`); } };
     for (const v of isPhone(s) ? [p.viewportSize()] : [{ width: 1280, height: 900 }, { width: 1440, height: 900 }]) { await p.setViewportSize(v); await go(p, "#course");
       await p.evaluate(() => { const e = document.querySelector("#v-course .ogrid"); openUp(e); e.scrollIntoView(); }); await W(200); const c = await look("#v-course .ogrid"); test(`Course ${v.width}`, c);
