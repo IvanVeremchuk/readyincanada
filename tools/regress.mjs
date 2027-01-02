@@ -61,8 +61,72 @@ async function fakeClips(p) { const st = { wait: 0, list: true }, c = JSON.parse
     const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (/^blob:/.test(this.src)) __clips.push(this.src); return pl.call(this); }; });
   return st; }
 
+// task 839: the windows it is measured in (the fourth also with the panel dragged to 320 px, as on the pictures that reported it), and what is measured
+const sizes839 = s => isPhone(s) ? [[390, 844, 0]] : [[1440, 813, 0], [1440, 813, 320], [1280, 720, 0], [1728, 1000, 0], [1920, 1080, 0], [820, 1180, 0]];
+async function open839(p, width, height, saved, hash) { await p.setViewportSize({ width, height }); await p.goto("about:blank"); await go(p, hash);
+  await p.evaluate(w => { w ? localStorage.setItem("ribo-side-w", w) : localStorage.removeItem("ribo-side-w"); sessionStorage.removeItem("ribo-calc-pos"); }, saved); await p.goto("about:blank"); await go(p, hash); await W(600); }
+// where the question (or, with no selector, the text in the middle of the screen) is, where each of its lines ends, where the tab bar's items are, and what lies on what
+const see839 = (p, sel) => p.evaluate(sel => { const big = innerWidth >= 1100, R = e => e.getBoundingClientRect(), n = x => Math.round(x * 10) / 10, vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
+  if (!sel && !(window.__el839 && window.__el839.isConnected && window.__tab839 === location.hash)) { window.__tab839 = location.hash;
+    window.__el839 = [...document.querySelectorAll(".view:not([hidden]) :is(p,li,h2,h3,summary,button,a)")].filter(e => vis(e) && e.textContent.trim().length > 12 && !e.closest("#bigmap,#bigpanel") && R(e).top > 120).sort((a, b) => Math.abs(R(a).top - innerHeight * .5) - Math.abs(R(b).top - innerHeight * .5))[0]; }
+  const c = sel ? document.querySelector(sel) : window.__el839, t = (sel && c.querySelector(".qtext")) || c, g = document.createRange(); g.selectNodeContents(t); const lines = [...g.getClientRects()].filter(r => r.width > 1), nav = document.querySelector("nav.tabs"), r = R(c), f = document.querySelector(".gfab");
+  const o = { x: n(r.left), w: n(r.width), y: n(r.top), h: n(r.height), line: [n(lines[0].left), n(lines[0].top), n(lines[0].right)], ends: lines.map(q => Math.round(q.right - lines[0].left) + "," + Math.round(q.top - lines[0].top)).join(" "), nav: [nav, ...nav.querySelectorAll("a,.sharebtn")].map(e => R(e)).map(q => [n(q.left), n(q.top), n(q.height)]), sy: n(scrollY), hits: [] };
+  const P = [["the side panel", document.querySelector("#side:not([hidden])")], ["the math recipes", document.querySelector(".mrpanel:not([hidden])")], ["the calculator", document.querySelector(".calc:not([hidden])")]].filter(x => vis(x[1]));
+  o.shown = P.map(x => x[0]); const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  if (big) { const page = document.querySelector(".view:not([hidden])");
+    for (const [k, e] of P) { const q = R(e); for (const [w, z] of [["the question", c], ["the page", page], ["the tab bar", nav]]) if (over(q, R(z))) o.hits.push(`${k} lies on ${w}`); if (q.left < -1 || q.right > innerWidth + 1 || q.top < -1 || q.bottom > innerHeight + 1) o.hits.push(`${k} is not whole on the screen`); }
+    P.forEach((a, k) => P.slice(k + 1).forEach(b => { if (over(R(a[1]), R(b[1]))) o.hits.push(`${a[0]} and ${b[0]} lie on each other`); })); if (P.length > 1 && P[0][0] === "the side panel" && P[1][0] === "the math recipes") o.hits.push("two panels at a time");
+    if (vis(f)) { const q = R(f), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); if (!f.contains(e)) o.hits.push("Read to me is covered"); if (over(q, r) || over(q, R(page))) o.hits.push("Read to me lies on the page"); const b = P.length && P[0][1].querySelector(".sidebody,.mrpbody"); if (b && over(q, R(b))) o.hits.push("Read to me lies on the panel's text"); } }
+  return o; }, sel);
+function moved839(a, b, loose) { const out = [], d = (k, x, y) => { if (Math.abs(x - y) > 1) out.push(`${k} ${x} → ${y}`); };   // loose: the docked calculator of a narrow window slides the answers above itself (task 275)
+  d("left edge", a.x, b.x); d("width", a.w, b.w); d("first line, left", a.line[0], b.line[0]); d("first line, end", a.line[2], b.line[2]); if (a.ends !== b.ends) out.push("the lines break differently");
+  if (!loose) { d("top", a.y, b.y); d("first line, top", a.line[1], b.line[1]); d("scroll position", a.sy, b.sy); a.nav.forEach((q, k) => q.forEach((v, j) => { if (Math.abs(v - b.nav[k][j]) > 1 && !out.some(x => /tab bar/.test(x))) out.push(`tab bar: ${["left", "top", "height"][j]} ${v} → ${b.nav[k][j]}`); })); } return out; }
+// every one alone, every order of two, closed in both orders, then the side panel's other tabs
+async function walk839(p, at, sel, kinds, tabs, bad) { const narrow = (p.viewportSize().width < 1100), said = new Set(), say = m => { if (!said.has(m) && said.size < 6) { said.add(m); bad(`${at}: ${m}`); } };
+  const act = (k, on) => p.evaluate(([k, on]) => { const cb = document.querySelector("#mockUI .calcbtn, #quiz .calcbtn"), nb = document.querySelector(".calc .cnb"), folded = nb && nb.getAttribute("aria-pressed") !== "true";
+    if (k === "must") on ? SIDE.must() : SIDE.close(); else if (k === "math") on ? RECIPES.open() : RECIPES.close(); else if (k === "calc") { if (on !== CALC.isOpen()) cb.click(); } else if (k === "notes") { if (on) { if (!CALC.isOpen()) cb.click(); if (folded) nb.click(); } else { if (!folded) nb.click(); if (CALC.isOpen()) cb.click(); } }
+    else if (on) { if (document.querySelector("#side").hidden) SIDE.must(); document.querySelector(`#side [data-stab="${k}"]`).click(); } else SIDE.close(); }, [k, on]);
+  const NAME = { must: "the side panel", math: "the math recipes", calc: "the calculator", notes: "the calculator" }, base = await see839(p, sel); base.hits.forEach(h => say(`nothing open: ${h}`));
+  const step = async (how, loose, want) => { await W(260); const o = await see839(p, sel); moved839(base, o, loose).forEach(m => say(`${how}: ${m}`)); o.hits.forEach(h => say(`${how}: ${h}`)); if (want && !o.shown.includes(want)) say(`${how}: ${want} does not show`); if (!want && how.endsWith("all closed") && o.shown.length) say(`${how}: ${o.shown.join(", ")} still there`); };
+  const back = () => p.evaluate(y => scrollTo({ top: y, behavior: "instant" }), base.sy), calcish = k => k === "calc" || k === "notes";
+  for (const a of kinds) { await act(a, true); await step(`${a} opened`, narrow && calcish(a), NAME[a]); await act(a, false); await step(`${a} opened, all closed`, narrow && calcish(a)); await back(); }
+  for (const a of kinds) for (const b of kinds) if (a !== b && !(calcish(a) && calcish(b))) for (const first of [a, b]) { const l = narrow && (calcish(a) || calcish(b));
+    await act(a, true); await W(150); await act(b, true); await step(`${a}, then ${b}`, l, NAME[b]); await act(first, false); await step(`${a}, then ${b}, ${first} closed`, l, null); await act(first === a ? b : a, false); await step(`${a}, then ${b}, all closed`, l); await back(); }
+  for (const t of tabs) { await act(t, true); await W(300); await step(`tab ${t} opened`, false, NAME.must); await act(t, false); await step(`tab ${t} opened, all closed`, false); }
+}
+
 /* ---------- the features: each gets a fresh page; throw (or call bad) to fail ---------- */
 const FEATURES = {
+  // task 839: "screen jumps". The question, its lines and the tab bar stay where they are when a panel opens or closes, in every order of two; from 1100 px on
+  // nothing in the right column lies on the page or on Read to me, and only one panel shows. Narrower, a panel may lie over the page, which still must not move.
+  "Screen: in Practice no panel moves the question, its lines or the tab bar, or covers them (task 839)": async (p, s, bad) => {
+    for (const [width, height, saved] of sizes839(s)) { const at = `${width}x${height}${saved ? ` (dragged to ${saved})` : ""}`; await open839(p, width, height, saved, "#practice");
+      for (const answered of [false, true]) {
+        await p.evaluate(async answered => { const q = Q.find(x => /^A cottage worth \$600,000 has an 80%/.test(x.q)) || Q.find(x => CALC.needsMath(x.q, x.o)); setMode("practice"); deck = [q]; i = 0; right = 0; render();
+          if (answered) document.querySelectorAll("#quiz .opts .opt")[(q.a + 1) % q.o.length].click(); const c = document.querySelector("#quiz .qcard"); await new Promise(r => setTimeout(r, 500));
+          scrollTo({ top: scrollY + c.getBoundingClientRect().top - 150, behavior: "instant" }); document.querySelector(".calc .cx").click(); }, answered); await W(900);
+        await walk839(p, `${at}, ${answered ? "answered" : "open question"}`, "#quiz .qcard", ["must", "math", "calc"], answered ? ["term", "opcf", "big", "src", "docs"] : [], bad);
+      } }
+  },
+  "Screen: on Today, Course, Map, Cards, Laws and in a mock no panel moves the page (task 839)": async (p, s, bad) => {
+    for (const [width, height, saved] of sizes839(s)) { const at = `${width}x${height}${saved ? ` (dragged to ${saved})` : ""}`; await open839(p, width, height, saved, "#plan");
+      for (const v of ["plan", "course", "map", "cards", "laws"]) { await p.evaluate(v => { location.hash = "#" + v; }, v); await W(700); await p.evaluate(() => scrollTo({ top: 260, behavior: "instant" })); await W(250);
+        await walk839(p, `${at}, ${v}`, null, ["must", "math"], v === "map" ? ["big"] : [], bad); }
+      await p.evaluate(() => { location.hash = "#practice"; setMode("mock"); mockStart("exam4"); mock.cur = mock.qs.findIndex((_, j) => CALC.needsMath(mq(j).q, mq(j).o)); mockRender(); mockToCard(); }); await W(900); await p.evaluate(() => document.querySelector(".calc .cx").click()); await W(200);
+      await walk839(p, `${at}, mock`, "#mockUI .qcard", ["must", "calc", "notes"], ["src"], bad); await p.evaluate(() => mockLeave()); }
+  },
+  "Screen: dragging the panel's edge moves the page along, and closing it then moves nothing (task 839)": async (p, s, bad) => {
+    if (isPhone(s)) return;
+    await open839(p, 1440, 813, 0, "#practice"); await p.evaluate(() => { document.querySelector(".calc .cx").click(); SIDE.must(); }); await W(400);
+    for (const dx of [-120, -2000, 2000]) { const g = await p.evaluate(() => { const r = document.querySelector(".sidegrip").getBoundingClientRect(); return [r.left + 8, r.top + 300]; });
+      await p.mouse.move(...g); await p.mouse.down(); await p.mouse.move(Math.max(2, Math.min(1438, g[0] + dx)), g[1], { steps: 5 }); await p.mouse.up(); await W(300);
+      const a = await see839(p, "#quiz .qcard"); if (a.hits.length) bad(`dragged by ${dx}: ${a.hits.join("; ")}`); if (a.w < 560) bad(`dragged by ${dx}: the question is ${a.w}px wide`);
+      await p.evaluate(() => SIDE.close()); await W(300); const b = await see839(p, "#quiz .qcard"); moved839(a, b).forEach(m => bad(`dragged by ${dx}, then closed: ${m}`));
+      await p.reload(); await W(1200); await p.evaluate(() => { document.querySelector(".calc .cx").click(); scrollTo(0, 0); }); await W(200); const c = await see839(p, "#quiz .qcard"); if (Math.abs(c.x - b.x) > 1 || Math.abs(c.w - b.w) > 1) bad(`dragged by ${dx}, after a reload: the question is at ${c.x}, ${c.w}px wide, not ${b.x}, ${b.w}`);
+      await p.evaluate(() => { document.querySelector(".calc .cx").click(); SIDE.must(); }); await W(400); }
+    await p.evaluate(() => { localStorage.removeItem("ribo-side-w"); SIDE.close(); });
+  },
+
   // task 830: Read to me. The clips are stood in for by silence of 0.15 s; which texts have one comes from the saved list (tools/tts-clips.json), so these need no internet.
   // fake(): serves /tts/ (st.wait = ms the list takes, st.list = false: no list) and logs what the device voice says and which clips play
   "Read to me 1: on Today a late clip list is waited for, a kept one is used at once, and with none it says so; never the device voice (task 830)": async (p, s, bad) => {
@@ -1830,8 +1894,8 @@ const FEATURES = {
       if (r.err) { bad(r.err); break; }
       if (r.open > 4) bad(`${width}px: the paragraph moved ${r.open}px when the panel opened`);
       if (r.close > 4) bad(`${width}px: the paragraph moved ${r.close}px when the panel closed`);
-      if (width >= 1280 && r.rewrap) bad(`${width}px: the reading column narrowed (its lines rewrap)`);
-      if (width >= 1280 && (r.pw < 400 || r.pw > 640)) bad(`${width}px: the panel opened ${r.pw}px wide (want 400 to 640)`);
+      if (r.rewrap) bad(`${width}px: the reading column narrowed (its lines rewrap)`);
+      if (width >= 1280 && (r.pw < 360 || r.pw > 640)) bad(`${width}px: the panel opened ${r.pw}px wide (want 360 to 640)`);   // task 839: 360, so that the page beside it never moves
     }
     await p.setViewportSize(vp);
   },
@@ -1885,12 +1949,12 @@ const FEATURES = {
         await p.evaluate(t => { SIDE.close(); if (t === "term") SIDE.term("E&O", "Errors and Omissions"); else if (t === "opcf") SIDE.opcf(); else SIDE.big(); }, t); await W(500);
         const hit = sel => p.evaluate(sel => { const e = document.querySelector(sel), sd = document.getElementById("side"); if (!e || e.hidden) return { gone: true };
           const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, at = document.elementFromPoint(x, y), pr = sd.getBoundingClientRect();
-          return { on: !!at && e.contains(at), inView: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, left: r.left < pr.left - 1 && r.right <= pr.left, panel: !sd.hidden,
+          return { on: !!at && e.contains(at), inView: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, free: [...document.querySelectorAll(".view:not([hidden]), #side .sidebody")].every(v => { const q = v.getBoundingClientRect(); return r.right <= q.left || r.left >= q.right || r.bottom <= q.top || r.top >= q.bottom; }), panel: !sd.hidden,
             pad: parseFloat(getComputedStyle(sd.querySelector(".sidebody")).paddingBottom) }; }, sel);
         const f = await hit(".gfab");
         if (!f.panel) { bad(`${width}px ${t}: the panel did not open`); continue; }
         if (f.gone || !f.on || !f.inView) bad(`${width}px ${t}: Read to me is not visible and on top with the panel open ${JSON.stringify(f)}`);
-        if (width >= 1100 && !f.left) bad(`${width}px ${t}: Read to me is not left of the panel`);
+        if (width >= 1100 && !f.free) bad(`${width}px ${t}: Read to me lies on the page or on the panel's text`);   // task 839: at the panel's foot, before that on the page beside it
         if (isPhone(s) && f.pad < 80) bad(`phone ${t}: the panel's text has ${f.pad}px under it, so Read to me covers its last line`);
       }
       await tap(p, s, ".gfab"); await W(800);
@@ -2796,7 +2860,7 @@ const FEATURES = {
     if ((await p.$$eval(".mrpanel .mrl", b => b.length)) !== 32) bad("All recipes did not bring the list back");
     await tap(p, s, ".mrpanel .mrx"); await W(300);
     if (await p.evaluate(() => RECIPES.isOpen() || !CALC.isOpen())) bad("the × did not close the panel, or closed the calculator opened for the question");
-    if (await p.evaluate(() => document.body.classList.contains("mrpush") || parseFloat(getComputedStyle(document.body).paddingRight) > 0)) bad("the page stays pushed aside after the panel is closed");
+    if (await p.evaluate(() => document.body.classList.contains("mrpush"))) bad("the page still counts the recipes as open after they are closed");
     // Cards: the deck, and the link from a turned card to its picture
     await go(p, "#cards"); await W(400);
     const dn = await pickDeck(p, "Math recipes"), dk = /^Math recipes \(\d+ of 32 known\)/.test(dn || "") ? await p.evaluate(() => ({ front: document.getElementById("ffront").textContent })) : null;
@@ -7086,7 +7150,7 @@ const FEATURES = {
     const toMath = () => p.evaluate(async () => { const k = mock.qs.findIndex((_, j) => CALC.needsMath(mq(j).q, mq(j).o)); mock.cur = k; mock.ans[k] = null; saveMock(); mockRender(); mockToCard(); await new Promise(r => setTimeout(r, 350)); return k; });
     const openIt = async () => { if (!(await p.evaluate(() => CALC.isOpen()))) { await tap(p, s, "#mockUI .calcbtn"); await W(350); } };
     const R = () => p.evaluate(() => { const b = document.querySelector(".calc"), r = b.getBoundingClientRect(), n = b.querySelector("textarea"), a = document.querySelector("#mockUI .opts").getBoundingClientRect(), v = e => !!e.getClientRects().length, f = v(n) && n.getBoundingClientRect();
-      return { dock: b.classList.contains("dock"), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), ansBottom: Math.round(a.bottom), ansLeft: Math.round(a.left), field: v(n), fw: f ? Math.round(f.width) : 0, fh: f ? Math.round(f.height) : 0, fs: parseFloat(getComputedStyle(n).fontSize), keys: v(b.querySelector(".ckeys")), kr: Math.round(b.querySelector(".ckeys").getBoundingClientRect().right), kmin: Math.round(Math.min(...[...b.querySelectorAll(".ckeys button")].flatMap(e => [e.getBoundingClientRect().width, e.getBoundingClientRect().height]))), kn: new Set([...b.querySelectorAll(".ckeys button")].map(e => { const q = e.getBoundingClientRect(); return Math.round(q.left) + "," + Math.round(q.top); })).size, fl: f ? Math.round(f.left) : 0, gap: f ? Math.round(f.top - b.querySelector(".cnb").getBoundingClientRect().bottom) : 0, qTop: Math.round(document.querySelector("#mockUI .qtext").getBoundingClientRect().top), qw: Math.round(document.querySelector("#mockUI .qcard").getBoundingClientRect().width), res: v(b.querySelector(".cres")), btn: v(b.querySelector(".cnb")), pressed: b.querySelector(".cnb").getAttribute("aria-pressed"), val: n.value, vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth - innerWidth, head: [...b.querySelectorAll(".chead>*")].filter(v).every(e => e.getBoundingClientRect().right <= r.right && e.getBoundingClientRect().left >= r.left) }; });
+      return { dock: b.classList.contains("dock"), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), ansBottom: Math.round(a.bottom), ansLeft: Math.round(a.left), ansRight: Math.round(a.right), field: v(n), fw: f ? Math.round(f.width) : 0, fh: f ? Math.round(f.height) : 0, fs: parseFloat(getComputedStyle(n).fontSize), keys: v(b.querySelector(".ckeys")), kr: Math.round(b.querySelector(".ckeys").getBoundingClientRect().right), kmin: Math.round(Math.min(...[...b.querySelectorAll(".ckeys button")].flatMap(e => [e.getBoundingClientRect().width, e.getBoundingClientRect().height]))), kn: new Set([...b.querySelectorAll(".ckeys button")].map(e => { const q = e.getBoundingClientRect(); return Math.round(q.left) + "," + Math.round(q.top); })).size, fl: f ? Math.round(f.left) : 0, gap: f ? Math.round(f.top - b.querySelector(".cnb").getBoundingClientRect().bottom) : 0, qTop: Math.round(document.querySelector("#mockUI .qtext").getBoundingClientRect().top), qw: Math.round(document.querySelector("#mockUI .qcard").getBoundingClientRect().width), res: v(b.querySelector(".cres")), btn: v(b.querySelector(".cnb")), pressed: b.querySelector(".cnb").getAttribute("aria-pressed"), val: n.value, vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth - innerWidth, head: [...b.querySelectorAll(".chead>*")].filter(v).every(e => e.getBoundingClientRect().right <= r.right && e.getBoundingClientRect().left >= r.left) }; });
     await p.evaluate(() => { store.set("ribo-mock-save", null); setMode("mock"); mockStart("gaps"); }); await W(500);
     const k = await toMath(); await openIt(); const r0 = await R();
     if (!r0.btn || r0.field || !r0.keys || !r0.head || r0.pressed !== "false" || (!ph && !r0.dock && r0.right - r0.left !== 196)) bad(`a mock's calculator should open with one Notes button and the notes folded: ${JSON.stringify(r0)}`);
@@ -7094,7 +7158,7 @@ const FEATURES = {
     await tap(p, s, ".calc .cnb"); await W(350); const r1 = await R();
     if (!r1.field || !r1.keys || !r1.res || !r1.head || r1.pressed !== "true" || r1.fl < r1.kr || r1.gap < 3 || r1.fs < 16 || r1.fw < 110 || r1.fh < 120 || r1.sw > 1 || r1.bottom > r1.vh + 1 || r1.right > r1.vw || r1.left < 0) bad(`opened, the notes should be right of the keys and on screen: ${JSON.stringify(r1)}`);
     if (r1.kn !== 20 || r1.kmin < (ph ? 36 : 34)) bad(`with the notes open, ${r1.kn} keys have their own place and the smallest side is ${r1.kmin}px`);
-    if (r1.dock ? r1.ansBottom > r1.top + 1 && r1.qTop > 150 : r1.right > r1.ansLeft) bad(`the open notes cover the answers: ${JSON.stringify(r1)}`);
+    if (r1.dock ? r1.ansBottom > r1.top + 1 && r1.qTop > 150 : r1.right > r1.ansLeft && r1.left < r1.ansRight) bad(`the open notes cover the answers: ${JSON.stringify(r1)}`);
     if (!ph && r1.qw < r0.qw - 1) bad(`the question got narrower: ${r0.qw}px, then ${r1.qw}px`);
     await tap(p, s, ".calc .cnote textarea"); await p.keyboard.type(NOTE); await W(150);
     const ty = await p.evaluate(() => ({ note: mock.notes, saved: (store.get("ribo-mock-save", {}) || {}).notes, ans: mock.ans[mock.cur], cur: mock.cur, ex: CALC.state().ex }));

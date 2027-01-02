@@ -44,7 +44,6 @@ const css=`
 .sideback{align-self:flex-start;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 15px var(--body,inherit);cursor:pointer}
 .side .qfig{margin:0}
 .side .bigmap{order:2}
-@media (min-width:1100px){body.sideopen{padding-right:var(--sidepush,var(--sidew,min(480px,100vw)))}}   /* only as much as the panel covers: see setW() */
 @media (max-width:640px){
  .side{width:100vw;flex-direction:column;border-left:0}
  .sidetabs{order:0;flex-direction:row;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;border-left:0;border-bottom:1px solid var(--line)}
@@ -73,6 +72,8 @@ const css=`
  .sidegrip:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
  body.sidedrag{cursor:col-resize;user-select:none;-webkit-user-select:none}
  body.sidedrag .side .sidebody{pointer-events:none}
+ /* the rail ends above the panel's foot on a low window: its tabs get a little shorter, then it scrolls (task 839) */
+ .sidetabs{max-height:calc(100% - var(--sidehd,64px) - 8px);overflow-y:auto;scrollbar-width:none}.sidetabs button{flex:0 1 auto;min-height:78px;height:96px;padding-top:4px;padding-bottom:4px}
  /* the rail's room is kept whether it is out or slid away, so the text never rewraps when a tab is tapped or the rail moves (task 353) */
  .sidebox{padding-right:calc(var(--tabw,64px) + 4px)}
  .sidetabs{position:absolute;right:0;top:var(--sidehd,64px);bottom:auto;z-index:3;padding:8px 6px;border:1px solid var(--line);border-right:0;border-radius:12px 0 0 12px;box-shadow:-6px 4px 18px rgba(0,0,0,.14);transition:transform .22s ease,visibility 0s}
@@ -85,11 +86,20 @@ const css=`
 body.sideopen .gfab{z-index:72}
 body.sideopen .gbar{z-index:73}
 body.sideopen .gvoice{z-index:74}
-@media (min-width:641px){
+@media (min-width:641px) and (max-width:1099px){
  body.sideopen .gfab{right:max(14px,min(calc(var(--sidew,480px) + 14px),calc(100% - 170px)))}
  body.sideopen .gbar{left:max(calc((100% - var(--sidew,480px)) / 2),170px)}
  body.sideopen .gvoice{left:max(calc((100% - var(--sidew,480px)) / 2),calc(min(420px,100vw - 20px) / 2 + 10px))}
 }
+/* task 839: on a computer the page beside the panel stays free, so Read to me stands at the panel's own foot, left of the tabs; the panel's text ends above it */
+@media (min-width:1100px){
+ body.sideopen:not(.calcfoot) .gfab{right:78px}
+ body.calcfoot .gfab{width:52px;height:52px;padding:0;border-radius:50%;justify-content:center} body.calcfoot .gfab span{display:none}   /* beside the calculator: its round form, as on a phone */
+ body:not(.calcfoot,[data-tab="book"],.inmock[data-tab="practice"]) .side .sidebody{margin-bottom:72px;border-bottom:1px solid var(--line)}
+ body.calcfoot .side{bottom:var(--calcfoot,360px);border-bottom:1px solid var(--line)}
+}
+@media (min-width:641px){body.sideopen .mrpanel{visibility:hidden}}   /* one panel at a time: the math recipes wait, as they were, until this one is closed */
+.bighole{display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:15px;text-align:center}
 @media (max-width:640px){.side .sidebody{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
 @media (min-width:641px) and (prefers-reduced-motion:reduce){.sidetabs,.side.tabsout .sidetabs{transition:none}}
 @media (prefers-reduced-motion:no-preference){.side:not([hidden]){animation:sidein .2s ease-out}@keyframes sidein{from{transform:translateX(24px);opacity:.6}}
@@ -110,8 +120,10 @@ let opener=null,tab="term",lastTerm=null,bigNode=null;
 const bigEls=()=>["#bigmap","#bigpanel"].map(s=>document.querySelector(s)).filter(Boolean);
 let bigHome=null;
 function takeBig(){const els=bigEls();if(!els.length)return false;if(!bigHome){bigHome=els.map(e=>({e,parent:e.parentNode,next:e.nextSibling}))}
-  els.forEach(e=>body.appendChild(e));return true}
-function giveBigBack(){if(!bigHome)return;bigHome.slice().reverse().forEach(({e,parent,next})=>{parent.insertBefore(e,next&&next.parentNode===parent?next:null)});bigHome=null}
+  els.forEach(e=>{const h=e.offsetHeight;if(h&&!body.contains(e)){const p=document.createElement("div");p.className="bighole";p.dataset.noread="";p.style.height=h+"px";p.style.margin=getComputedStyle(e).margin;
+    p.textContent=e.id==="bigmap"?"The map is open in the side panel.":"";e.before(p)}   // task 839: its place on the page stays as tall as it was
+    body.appendChild(e)});return true}
+function giveBigBack(){if(!bigHome)return;document.querySelectorAll(".bighole").forEach(p=>p.remove());bigHome.slice().reverse().forEach(({e,parent,next})=>{parent.insertBefore(e,next&&next.parentNode===parent?next:null)});bigHome=null}
 
 /* ---------- what an underlined word means ---------- */
 function deckCards(key){const out=[];const k=key.toLowerCase();
@@ -283,20 +295,17 @@ function show(t,arg,from){const ex=examOn();if(ex&&t==="src"&&arg)arg=null;
 /* ---------- width: bigger by default on wide screens; drag or arrow keys on the left edge; remembered ---------- */
 const grip=side.querySelector(".sidegrip"),tabsEl=side.querySelector(".sidetabs"),peek=side.querySelector(".sidepeek");
 const WKEY="ribo-side-w",wide=()=>innerWidth>640;
-const minW=()=>Math.min(320,innerWidth),maxW=()=>Math.round(innerWidth*.75);
-/* Opening the panel must not move what the student is reading (task 183). On a wide screen the default width leaves the reading column
-   (.wrap, 860px) its full width, so no line rewraps: 400 to 640px, the room the column doesn't need. The page is pushed only as far as
-   the panel would cover the column, so on very wide screens it barely moves. Whatever still changes, keep() holds the element being
-   read at the same height on the screen. */
-const colW=()=>{const w=document.querySelector(".wrap");return w&&parseFloat(getComputedStyle(w).maxWidth)||860};
-const pageW=()=>document.documentElement.clientWidth||innerWidth;
+const minW=()=>Math.min(320,innerWidth),maxW=()=>RCOL.wide()&&!inBook()?RCOL.max():Math.round(innerWidth*.75);
+/* Opening the panel must not move what the student is reading (task 183; since task 839 not by a pixel). From 1100 px on, the page keeps the panel's
+   room free all the time, open or closed (RCOL in index.html): the reading column (860px) stands as near the middle as that room lets it. The default
+   width, 360 to 640px, leaves the column its full width and, where the window has it, the calculator's place on the left. Dragging the edge moves the
+   column along, and it stays there. On narrower windows the panel lies over the page; keep() holds the element being read at the same height. */
 const inBook=()=>document.body.dataset.tab==="book"&&wide();let bookW=null;   // task 401: the Exam book page gives the document the room the list doesn't need
-const defW=()=>inBook()?Math.round(Math.min(1000,Math.max(innerWidth-440,innerWidth*.58))):innerWidth>=1100?Math.round(Math.max(400,Math.min(640,pageW()-colW()))):Math.round(Math.min(maxW(),Math.max(320,innerWidth*.45,Math.min(480,innerWidth))));
+const defW=()=>inBook()?Math.round(Math.min(1000,Math.max(innerWidth-440,innerWidth*.58))):RCOL.wide()?RCOL.def():Math.round(Math.min(maxW(),Math.max(320,innerWidth*.45,Math.min(480,innerWidth))));
 const clampW=w=>Math.round(Math.min(maxW(),Math.max(minW(),w)));
 let sideW=null;try{const v=+localStorage.getItem(WKEY);if(v>0)sideW=v}catch(e){}
 const myW=()=>inBook()?bookW:sideW;
-function setW(w,save){const px=clampW(w==null?defW():w);document.documentElement.style.setProperty("--sidew",px+"px");
-  document.documentElement.style.setProperty("--sidepush",Math.min(px,Math.max(0,2*px+colW()-pageW()))+"px");   // the centred column's right edge stops at the panel
+function setW(w,save){const px=RCOL.set(clampW(w==null?defW():w),inBook());
   grip.setAttribute("aria-valuemin",minW());grip.setAttribute("aria-valuemax",maxW());grip.setAttribute("aria-valuenow",px);
   if(save&&inBook())bookW=w==null?null:px;
   else if(save){sideW=w==null?null:px;try{w==null?localStorage.removeItem(WKEY):localStorage.setItem(WKEY,px)}catch(e){}}
@@ -304,14 +313,15 @@ function setW(w,save){const px=clampW(w==null?defW():w);document.documentElement
 const resized=()=>dispatchEvent(new CustomEvent("ribo-sideresize"));
 setW(myW());addEventListener("resize",()=>setW(myW()));
 /* keep(fn, el): run fn (it changes the page's width) and scroll so that el, or the line being read, stays at the same height on the screen */
-function readingEl(from){const ok=e=>e&&e.nodeType===1&&e.isConnected&&e!==document.body&&e!==document.documentElement&&!e.matches(".wrap,main")&&!e.closest("#side")&&e.getClientRects().length;
+function readingEl(from){const ok=e=>e&&e.nodeType===1&&e.isConnected&&e!==document.body&&e!==document.documentElement&&!e.matches(".wrap,main")&&!e.closest("#side,.calc,.mrpanel")&&e.getClientRects().length;   // the calculator and the recipes are not the page: they take another place, the page must not scroll after them (task 839)
   if(ok(from)){const b=from.closest("p,li,.qcard,.fb,details,section")||from;return ok(b)?b:from}
   const w=document.querySelector(".wrap"),r=w&&w.getBoundingClientRect(),x=r?r.left+Math.min(r.width/2,200):innerWidth/3;
   for(const y of [innerHeight*.35,innerHeight*.5,innerHeight*.2]){const e=document.elementFromPoint(x,y);if(ok(e)&&e!==document.body&&e!==w)return e.closest("p,li,h2,h3,h4,.qcard,figure,div")||e}
   return null}
 function keep(fn,el){if(document.documentElement.dataset.noanchor||!wide())return fn();   /* noanchor: only for the task 183 measurements */
   const t0=el&&el.isConnected?el.getBoundingClientRect().top:null;fn();if(t0===null)return;
-  const fix=()=>{if(!el.isConnected)return;const d=el.getBoundingClientRect().top-t0;if(Math.abs(d)>=1)scrollBy(0,d)};
+  const fix=()=>{if(!el.isConnected||el.closest("#side"))return;   // the map itself may have gone into the panel (task 839)
+    const d=el.getBoundingClientRect().top-t0;if(Math.abs(d)>=1)scrollBy(0,d)};
   fix();requestAnimationFrame(()=>{fix();requestAnimationFrame(fix)})}   // again after the browser's own scroll anchoring and late layout
 let drag=null,dragEl=null;
 grip.addEventListener("pointerdown",e=>{if(e.button!==0||!wide())return;e.preventDefault();grip.setPointerCapture(e.pointerId);drag=e.pointerId;dragEl=readingEl(opener);document.body.classList.add("sidedrag")});

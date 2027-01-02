@@ -1,12 +1,13 @@
 /* A small calculator for math questions in Practice and the mocks (task 160).
    Math question: 3+ options that start with a dollar amount or a percent, and a dollar amount or percent in the question.
-   Computer (mouse, and room left of the question): it opens by itself on an unanswered math question and closes when it is answered.
+   Computer (mouse, and room beside the question): it opens by itself on an unanswered math question and closes when it is answered.
+   No room left of the question, from 1100 px on: it stands in the free column on the right, under an open panel (task 839).
    Phones and narrow windows: it never opens by itself; the small "Calculator" button on a math question opens it.
    Its result is display only: it never picks, fills or marks an answer. It is fixed in place, so nothing on the page moves.
    Brackets ( ) work too (task 242): the inner sum first. It is our own calculator, not a copy of the exam's.
    No % key (task 458): the exam calculator has none, so a percent is pressed × 75 ÷ 100 here too, and % on a keyboard does nothing.
    Notes (task 460): in a mock only, a "Notes" button in its head opens a notes field to the RIGHT of the keys, to write each result down. Folded, it takes
-   no room, and every mock starts folded. Beside a question the page moves aside for it; docked on a phone the keys regroup. The text is kept in that mock's
+   no room, and every mock starts folded. Where they don't fit left of the question, the calculator stands right of it while they are open; docked on a phone the keys regroup. The text is kept in that mock's
    own run (mock.notes), on this device only: a fold, another question or a reload keeps it; finishing, leaving or starting another mock clears it. It is in
    no link, no result and is never read aloud. Practice and "Your turn" have no notes.
    "Recipes" in its head opens the math recipes beside it (task 245, recipes.js), which can press a row of keys here one by one.
@@ -53,6 +54,7 @@ const css=document.createElement("style");css.textContent=`
 .calc .ckeys .op{color:var(--accent)}
 .calc .ckeys .eq{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .calc .chint{margin:7px 0 0;font-size:12px;line-height:1.3;color:var(--muted)}
+body.calcfoot .calc .chint{display:none}   /* under a panel: the panel gets that line */
 .calc .cnote{display:none} .calc.noting .cbody{display:flex;gap:8px;margin-top:6px} .calc.noting .cleft{flex:0 0 174px;min-width:0} .calc.noting .cnote{display:block;flex:1 1 0;min-width:0} .calc.noting{width:${NW}px}
 .calc .cnote textarea{display:block;width:100%;height:100%;min-height:120px;box-sizing:border-box;resize:none;margin:0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:16px/1.35 var(--body)}
 .calc .cnote textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
@@ -154,12 +156,12 @@ let isOpen=false,auto=false,cur=null,wasAns=false,lastIn=false;
 let owner=null;   // task 242: the "Your turn" box whose button opened the calculator; null = the question card of Practice or a mock
 /* a box inside a folded <details> keeps its layout boxes in some browsers, so the fold is asked directly */
 function shown(z){if(!z.isConnected||!z.getClientRects().length)return false;for(let d=z.closest("details");d;d=d.parentElement&&d.parentElement.closest("details"))if(!d.open)return false;return true}
-function room(c,W){W=W||CW;const r=c.getBoundingClientRect();return r.left-GAP-W>=8?Math.floor(r.left-GAP-W):null}
-/* the page's left edge moves right by n: its column keeps its width while the window can hold both, then narrows */
-function lane(n){const w=document.querySelector(".wrap");if(!w)return;if(!n){if(w.style.marginLeft||w.style.marginRight){w.style.marginLeft="";w.style.marginRight=""}return}
-  const r=w.getBoundingClientRect(),P=w.parentElement,cs=getComputedStyle(P),pl=P.getBoundingClientRect().left+parseFloat(cs.paddingLeft),cw=P.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),l=Math.ceil(r.left+n-pl);
-  if(cw-l<600)return;   // too narrow for both: it docks at the bottom instead
-  w.style.marginLeft=l+"px";w.style.marginRight=Math.max(0,cw-l-r.width)+"px"}
+const left=c=>c.getBoundingClientRect().left+(c.matches(".wrap")?parseFloat(getComputedStyle(c).paddingLeft):0);   // the page's own edge is its text's
+function room(c,W){W=W||CW;const x=Math.floor(left(c)-GAP-W);return x>=8?x:null}
+/* task 839: no opening or closing moves the question. On a computer (1100 px and more) the calculator stands left of it where it fits, else in the right column the
+   page always keeps free (RCOL in index.html): at its top, or under the open panel, which then ends above it (body.calcfoot) */
+const beside=()=>document.body.classList.contains("sideopen")||document.body.classList.contains("mrpush");
+function foot(on){if(document.body.classList.contains("calcfoot")!==on)document.body.classList.toggle("calcfoot",on);if(on)document.body.style.setProperty("--calcfoot",(box.offsetHeight+24)+"px")}
 /* task 268: moved by its head (drag, or arrow keys on the handle), it keeps that spot for this visit: place() puts it back there, kept on screen.
    Beside the question it moves anywhere; docked (a phone, or no room) it moves only up and down. A double-click on the handle forgets the spot. */
 const PK="ribo-calc-pos";let pos=(()=>{try{return JSON.parse(sessionStorage.getItem(PK))||{}}catch(e){return {}}})();
@@ -167,29 +169,32 @@ const keep=()=>{try{sessionStorage.setItem(PK,JSON.stringify(pos))}catch(e){}};
 const clampX=x=>Math.round(Math.max(8,Math.min(innerWidth-box.offsetWidth-8,x))),clampY=y=>Math.round(Math.max(8,Math.min(innerHeight-box.offsetHeight-8,y)));
 function place(){let c=owner||card();if(!c)return;noteSync();
   if(c.closest(".mrpanel"))c=document.querySelector(".wrap")||c;   // opened from a recipe in the Recipes panel: it stands left of the page, or docks; never over the page
-  // the notes are open beside a question: the page moves right by as much as they need (its text keeps its width when the window has the room), and back when they fold
-  const wide=box.classList.contains("noting"),W=wide?NW:CW;lane(0);
-  if(wide){const need=8+NW+GAP-c.getBoundingClientRect().left;if(need>0)lane(need)}
-  const x=room(c,W);
-  if(x!==null){box.classList.remove("dock");dockPad(false);box.style.bottom="";
-    if(pos.free){box.style.left=clampX(pos.free[0])+"px";box.style.top=clampY(pos.free[1])+"px";return}
-    box.style.left=x+"px";box.style.top=Math.max(8,Math.min(150,innerHeight-box.offsetHeight-12))+"px";return}
+  const wide=RCOL.wide(),panel=beside(),x=room(c,box.classList.contains("noting")?NW:CW);box.style.width="";
+  if(wide||x!==null){box.classList.remove("dock");dockPad(false);box.style.bottom="";
+    if(pos.free&&!(wide&&panel&&pos.free[0]+box.offsetWidth>innerWidth-RCOL.w())){foot(false);box.style.left=clampX(pos.free[0])+"px";box.style.top=clampY(pos.free[1])+"px";return}   // its own spot, unless a panel stands there now
+    const top=m=>Math.max(8,Math.min(150,innerHeight-box.offsetHeight-m))+"px";
+    if(x!==null){foot(false);box.style.left=x+"px";box.style.top=top(12);return}
+    if(auto&&panel){close();return}   // its place is taken: a calculator nobody asked for goes away
+    if(box.classList.contains("noting"))box.style.width=Math.min(NW,RCOL.w()-16)+"px";   // the notes stay right of the keys
+    if(panel){box.style.top="";box.style.bottom="12px";box.style.left=(document.documentElement.clientWidth-RCOL.w()+12)+"px";foot(true);return}
+    foot(false);box.style.left=(document.documentElement.clientWidth-RCOL.w())+"px";box.style.top=top(72);return}   // above Read to me
+  foot(false);
   if(auto){close();return}   // no room left of the question any more: a calculator nobody asked for goes away
   box.classList.add("dock");box.style.left="";dockPad(true);document.body.style.setProperty("--calcdock",(box.offsetHeight+24)+"px");
   if(pos.dock!=null){box.style.top=clampY(pos.dock)+"px";box.style.bottom="auto"}else{box.style.top="";box.style.bottom=""}}
 function moveTo(x,y){const dock=box.classList.contains("dock");
   if(dock){pos.dock=clampY(y);box.style.top=pos.dock+"px";box.style.bottom="auto"}
-  else{pos.free=[clampX(x),clampY(y)];box.style.left=pos.free[0]+"px";box.style.top=pos.free[1]+"px"}}
+  else{box.style.bottom="";pos.free=[clampX(x),clampY(y)];box.style.left=pos.free[0]+"px";box.style.top=pos.free[1]+"px"}}
 {const head=box.querySelector(".chead"),hd=box.querySelector(".cdrag");let drag=null;
   head.addEventListener("pointerdown",e=>{if(e.button>0||(e.target.closest("button")&&e.target!==hd))return;const r=box.getBoundingClientRect();
     drag={dx:e.clientX-r.left,dy:e.clientY-r.top,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};e.preventDefault()});
   head.addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.id)return;
     if(!drag.moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;drag.moved=true;box.classList.add("drag");try{head.setPointerCapture(e.pointerId)}catch(x){}}   // a click or double-click stays a click
     moveTo(e.clientX-drag.dx,e.clientY-drag.dy)});
-  const end=e=>{if(!drag||e.pointerId!==drag.id)return;if(drag.moved)keep();drag=null;box.classList.remove("drag")};
+  const end=e=>{if(!drag||e.pointerId!==drag.id)return;const moved=drag.moved;drag=null;box.classList.remove("drag");if(moved){keep();place()}};
   head.addEventListener("pointerup",end);head.addEventListener("pointercancel",end);
   hd.addEventListener("keydown",e=>{const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();
-    const r=box.getBoundingClientRect();moveTo(r.left+d[0],r.top+d[1]);keep()});
+    const r=box.getBoundingClientRect();moveTo(r.left+d[0],r.top+d[1]);keep();place()});
   hd.addEventListener("dblclick",()=>{pos={};keep();place()})}
 /* touch body's class only on a real change: the observer below watches it, and a no-op write still counts as a change */
 function dockPad(on){if(document.body.classList.contains("calcdock")!==on)document.body.classList.toggle("calcdock",on)}
@@ -200,7 +205,7 @@ function fit(){if(!box.classList.contains("dock")||pos.dock!=null)return;const c
   const nav=document.querySelector("nav.tabs"),nb=nav&&/sticky|fixed/.test(getComputedStyle(nav).position)?Math.max(0,nav.getBoundingClientRect().bottom):0,top=box.offsetTop;   // where it comes to rest: it is still sliding up
   const end=(c.querySelector(".opts")||c).getBoundingClientRect().bottom,start=(c.querySelector(".qtext")||c).getBoundingClientRect().top;
   if(end>top-8){const d=Math.min(end-top+8,start-nb-8);if(d>0)glide(d)}}
-function close(){if(!isOpen){owner=null;return}isOpen=false;auto=false;lastIn=false;owner=null;box.hidden=true;lane(0);box.classList.remove("dock");dockPad(false);
+function close(){if(!isOpen){owner=null;return}isOpen=false;auto=false;lastIn=false;owner=null;box.hidden=true;box.classList.remove("dock");dockPad(false);foot(false);
   if(box.contains(document.activeElement))document.activeElement.blur();sync()}
 /* every Calculator button: pressed only on the one whose question the calculator is open for */
 function sync(){document.querySelectorAll(".calcbtn").forEach(b=>{const on=isOpen&&(b._turn||null)===owner;b.setAttribute("aria-pressed",String(on));b.title=on?"Hide the calculator":"Show a calculator"})}
@@ -229,7 +234,7 @@ function check(){const c=card(),q=c&&read(c);
     close()}
   if(!q){cur=null;close();return}
   const fresh=q.stem!==cur||(wasAns&&!q.answered);cur=q.stem;
-  if(fresh){wasAns=q.answered;if(q.math&&!q.answered&&fine.matches&&room(c)!==null)open(true);else close();if(isOpen){ex="";done=false;paint()}return}
+  if(fresh){wasAns=q.answered;if(q.math&&!q.answered&&fine.matches&&(room(c)!==null||RCOL.wide()&&!beside()))open(true);else close();if(isOpen){ex="";done=false;paint()}return}
   if(q.answered&&!wasAns)close();
   wasAns=q.answered;if(isOpen)place()}
 let queued=false;const soon=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;check()})};

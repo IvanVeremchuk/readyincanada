@@ -121,7 +121,7 @@ body[data-tab="book"] .lwrlist{padding-bottom:55vh}   /* room for the last lines
 body[data-tab="book"] .srcwrap.lwr .srcnote{position:sticky;top:-14px;z-index:2;margin:0 0 8px;padding:8px 0;background:var(--paper);border-bottom:1px solid var(--line)}
 @media (min-width:641px){
  body[data-tab="book"] .wrap{max-width:none;padding-left:20px;padding-right:20px}
- body[data-tab="book"].sideopen{padding-right:0}
+ body[data-tab="book"]{padding-right:0}
  body[data-tab="book"] .side{top:calc(var(--navh,50px) + 7px);box-shadow:none;animation:none}
  body[data-tab="book"] .sideclose{display:none}
  body[data-tab="book"] .wrap>:not(nav){max-width:calc(100vw - var(--sidew,480px) - 56px)}

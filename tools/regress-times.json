@@ -1,4 +1,7 @@
 {
+ "Screen: in Practice no panel moves the question, its lines or the tab bar, or covers them (task 839)": 170.0,
+ "Screen: on Today, Course, Map, Cards, Laws and in a mock no panel moves the page (task 839)": 190.0,
+ "Screen: dragging the panel's edge moves the page along, and closing it then moves nothing (task 839)": 18.0,
  "Today: final-days card": 4.6,
  "Today: final-days steps know what is done": 4.4,
  "Today: countdown box agrees with the Today card": 7.2,
