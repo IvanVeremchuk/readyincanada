@@ -10,28 +10,57 @@
 //     while memory is short, memory_pressure free below 25% or swap used above 3.2 GB, a run waits as if no slot were free;
 //     a run frees only the slot it took, so one killed while it waits leaves the others alone),
 //   so only one browser job runs at a time when several tools share a machine.
-//   REGRESS_ONLY=<text>: optional; run only the features whose name contains it (e.g. REGRESS_ONLY=practice).
+//   REGRESS_ONLY=<text>: optional; run only the features whose name contains it (e.g. REGRESS_ONLY=practice); several with | between them.
 //   REGRESS_SHARDS=<n>: optional, default 3 (task 381): the features are split into n shards, balanced by the seconds in
 //     tools/regress-times.json; each shard takes its own browser slot (as above, never one another job holds), launches one
 //     browser and gives each feature a new context and page. A shard that finds no free slot waits for the next one to free up;
 //     a shard that is done takes over features the others have not started, in the slot it holds. The end lists the 10 slowest features.
 //   REGRESS_TIMES_OUT=<file>: optional; writes this run's seconds per feature there (copy it over tools/regress-times.json to rebalance).
+//   REGRESS_REAL=1: optional (task 763); every wait takes its full time, as before. By default a wait ends as soon as the page has nothing left to do
+//     in that time, and the page's clock goes on by the rest (tools/regress-clock.mjs). To see whether a red test has to do with that, run it both ways.
+//   REGRESS_PROFILE=<file>: optional (task 763); writes, per feature and screen, its seconds and what they went on (waits, and what the page was busy
+//     with; page loads; scripts in the page; taps; new contexts), each with the number of calls.
 //   REGRESS_NO_STATIC=1: optional; skips the checks that need no browser (tools/regress-static.mjs), which otherwise run first and stop the run on a failure.
 //
 // Every feature, on both screens, also checks: no page errors, no sideways scroll, and no element inside an answer,
 // explanation or attached picture taller than 3,000 px (this is how the folded-lesson picture bug would have shown).
 import fs from "fs";
 import { execFile } from "child_process";
+import { AsyncLocalStorage } from "async_hooks";
 import { createRequire } from "module";
 import { fileURLToPath } from "url";
 import { hasIn, todayForms } from "./tts-list.mjs";
 import { staticChecks } from "./regress-static.mjs";
+import { pageClock } from "./regress-clock.mjs";
 
 const BASE = (process.argv[2] || "http://127.0.0.1:8791/ribo/").replace(/\/?$/, "/");
 const req = createRequire(process.env.PLAYWRIGHT_DIR ? process.env.PLAYWRIGHT_DIR.replace(/\/?$/, "/") : import.meta.url);
 const { chromium } = req("playwright");
 const LOCK = process.env.REGRESS_LOCK;
-const W = ms => new Promise(r => setTimeout(r, ms));
+// what a feature's seconds go on (REGRESS_PROFILE)
+const CUR = new AsyncLocalStorage(), PROF = process.env.REGRESS_PROFILE ? {} : null;   // CUR: the feature that is running (two shards run side by side)
+async function spend(kind, f) { const c = CUR.getStore(); if (!PROF || !c || c.in) return f(); c.in = true; const t = performance.now();
+  try { return await f(); } finally { c.in = false; const x = c.cost[kind] = c.cost[kind] || [0, 0]; x[0] += performance.now() - t; x[1]++; } }
+function profilePage(p) { if (!PROF || profilePage.done) return; profilePage.done = true;
+  const wrap = (o, kinds) => { const P = Object.getPrototypeOf(o); for (const [kind, names] of Object.entries(kinds)) for (const n of names) { const f = P[n]; if (typeof f === "function") P[n] = function (...a) { return spend(kind, () => f.apply(this, a)); }; } };
+  const act = ["click", "tap", "hover", "fill", "press", "type", "selectOption", "dblclick", "move", "down", "up", "wheel", "check", "focus", "setViewportSize", "goBack", "goForward"];
+  const ask = ["evaluate", "evaluateHandle", "$eval", "$$eval", "textContent", "innerText", "count", "isVisible", "boundingBox", "getAttribute", "$", "$$"], until = ["waitForFunction", "waitForSelector", "waitForURL", "waitForEvent", "waitFor", "waitForLoadState"];
+  wrap(p, { load: ["goto", "reload"], act, ask, until, shot: ["screenshot"] }); wrap(p.locator("body"), { act, ask, until, shot: ["screenshot"] }); wrap(p.mouse, { act }); wrap(p.keyboard, { act }); wrap(p.touchscreen, { act }); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// W(ms): the page as it is `ms` later (task 763). In a feature's own page it ends as soon as the page has nothing left to do in that time, and the page's
+// clock goes on by what was saved (tools/regress-clock.mjs); anywhere else, or with REGRESS_REAL=1, it is the plain fixed wait.
+const REAL = !!process.env.REGRESS_REAL;
+const W = ms => spend("wait", async () => { const c = CUR.getStore(); if (REAL || !c || !c.p || c.real) return sleep(ms); return pageTime(c.p, ms, c); });
+async function pageTime(p, ms, c, quiet = 0) {
+  const t0 = Date.now(), net = OPEN.get(p) || new Set(), left = () => ms - (Date.now() - t0);
+  while (left() > 0) {
+    if (net.size) { await sleep(Math.min(20, left())); continue; }   // a request is still open
+    const saved = await p.evaluate(([ms, q]) => window.__pageClock ? (q ? __pageClock.settle(ms, q) : __pageClock.wait(ms)) : null, [left(), quiet]).catch(() => null);
+    if (saved) { c.saved += saved[0]; for (const [k, t] of Object.entries(saved[1])) c.why[k] = (c.why[k] || 0) + t; return; }
+    await sleep(Math.min(50, Math.max(0, left())));   // the page is being left, or has no such clock
+  }
+}
+const pageNow = () => Date.now() + ((CUR.getStore() || {}).saved || 0);   // for a loop that gives up after some of the page's time
 const TALL = 3000;
 
 const SLOTS = LOCK ? Array.from({ length: Math.max(1, parseInt(process.env.HQ_BROWSER_SLOTS || "3", 10) || 3) }, (_, k) => k ? `${LOCK}.${k + 1}` : LOCK) : [];
@@ -738,7 +767,7 @@ const FEATURES = {
       if (await p.evaluate(() => answered)) bad("typing in search answered the question");
       await p.evaluate(() => { const q = document.getElementById("q"); q.value = ""; q.dispatchEvent(new Event("input")); q.blur(); });
     }
-    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)); const q = Q.find(x => whyNot(x));
+    const r = await p.evaluate(async () => { const W = ms => pageWait(ms); const q = Q.find(x => whyNot(x));
       deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(400);
       return { list: document.querySelectorAll("#quiz .wnl li").length, n: q.o.length }; });
     if (r.list !== r.n - 1) bad(`why-not list has ${r.list} items for ${r.n} options`);
@@ -748,7 +777,7 @@ const FEATURES = {
     if (/questions/.test(lab.sum)) bad(`drill summary still shows a round size: '${lab.sum}'`);
     if (lab.smart !== "Mixed topics (weak spots first)") bad(`round label reads '${lab.smart}'`);
     // one answer per picture an answer can attach: nothing in the answer may grow past the tall limit
-    const tall = await p.evaluate(async TALL => { const W = ms => new Promise(r => setTimeout(r, ms)), seen = new Set(), out = [];
+    const tall = await p.evaluate(async TALL => { const W = ms => pageWait(ms), seen = new Set(), out = [];
       for (const q of Q) { const r = ruleFor(q); if (!r || seen.has(r[1])) continue; seen.add(r[1]); figSeen.clear();
         deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(150);
         document.querySelectorAll("#quiz .fb > *").forEach(e => { const h = e.getBoundingClientRect().height; if (h > TALL) out.push(`'${r[1]}' picture: ${e.className} is ${Math.round(h)}px`); }); }
@@ -790,7 +819,7 @@ const FEATURES = {
   "See it in the law: the cited fault rule, and back": async (p, s, bad) => {
     // round 3 #4: every Reg. 668 cite opened the top of the crash player (s. 6 (2)), and nothing led back to the question
     await go(p, "#practice");
-    const got = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+    const got = await p.evaluate(async () => { const W = ms => pageWait(ms);
       for (const q of Q) { if (!/Reg\.? 668,? s\. ?1[0-9] \(/.test(q.e)) continue;
         deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(250);
         const b = document.querySelector("#quiz .fb > .srcbtn.srccite"), m = b && /Reg\. 668/.test(b.textContent) && b.textContent.match(/s\. ([^)]+\))/);
@@ -867,7 +896,7 @@ const FEATURES = {
     await p.evaluate(() => { delete mock.help; saveMock(); mockRender(); });
     await p.evaluate(() => { RECIPES.close(); SIDE.close(); });
     // the calculator stays, with the notes, without the recipes
-    await p.evaluate(async () => { mock.cur = mock.qs.findIndex((_, j) => CALC.needsMath(mq(j).q, mq(j).o)); mockRender(); mockToCard(); await new Promise(r => setTimeout(r, 350)); }); if (!(await p.evaluate(() => CALC.isOpen()))) { await tap(p, s, "#mockUI .calcbtn"); await W(400); }
+    await p.evaluate(async () => { mock.cur = mock.qs.findIndex((_, j) => CALC.needsMath(mq(j).q, mq(j).o)); mockRender(); mockToCard(); await pageWait(350); }); if (!(await p.evaluate(() => CALC.isOpen()))) { await tap(p, s, "#mockUI .calcbtn"); await W(400); }
     if (!(await seen(".calc .cnb")).length) bad("the calculator has no Notes in a mock"); h = await seen(HELP); if (h.length) bad("with the calculator open: " + h.join(" | "));
     // the browser's own search is left alone
     const kept = await p.evaluate(() => ["ctrlKey", "metaKey"].every(k => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "f", [k]: true, bubbles: true, cancelable: true })))); if (!kept) bad("Ctrl+F is taken by the page");
@@ -1102,7 +1131,7 @@ const FEATURES = {
       await outside(); if (await zoomed(L)) bad("Reg. 991 map: a tap outside the picture did not zoom out");
     }
     // the source reader: a tap on a page throws nothing; on phones 2× is a toggle
-    const sr = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)); SOURCE.book(document.body);
+    const sr = await p.evaluate(async () => { const Wt = ms => pageWait(ms); SOURCE.book(document.body);
       let pg = null; for (let k = 0; k < 60 && !pg; k++) { await Wt(200); pg = [...document.querySelectorAll("#side .srcpage")].find(e => e._rect && e.getClientRects().length); }
       if (!pg) return { err: "no painted source page" }; pg.scrollIntoView({ block: "center" }); await Wt(300);
       const r = pg.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
@@ -1323,7 +1352,7 @@ const FEATURES = {
       await p.evaluate(() => { topic = "all"; roundSize = 10; buildFilters(); start(); i = deck.length - 1; right = 9; render(); }); await W(400);
       await tap(p, s, "#quiz .opts .opt"); await W(400);
       const r = await p.evaluate(async () => { const at = () => { const a = document.querySelector("#quiz .eyebrow"), n = document.querySelector("nav.tabs").getBoundingClientRect(), b = a.getBoundingClientRect(); return { t: a.textContent, y: Math.round(b.top), nav: Math.round(n.bottom), on: !document.getElementById("ftime").hidden, note: !document.getElementById("ftNote").hidden }; };
-        document.getElementById("next").click(); const o = [at()]; for (let k = 0; k < 12; k++) { await new Promise(r => setTimeout(r, 100)); o.push(at()); } return o; });
+        document.getElementById("next").click(); const o = [at()]; for (let k = 0; k < 12; k++) { await pageWait(100); o.push(at()); } return o; });
       if (r[0].t !== "Set complete") return bad("not the round's end: " + r[0].t);
       if (r[0].on || r[0].note) bad("the timer lines are still there when the score is drawn");
       const y = r[r.length - 1].y; if (r.slice(6).some(x => Math.abs(x.y - y) > 1)) bad("the score still moves half a second later: " + r.map(x => x.y).join(" ")); if (r.some((x, k) => k && Math.abs(x.y - r[k - 1].y) > 40 && k > 5)) bad("a late jump");
@@ -1337,7 +1366,7 @@ const FEATURES = {
         await tap(p, s, "#quiz .opts .opt"); await W(900);
         const r = await p.evaluate(async () => { const n = document.getElementById("next"), f = document.querySelector(".gfab"), hit = () => { const b = n.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2), g = f && f.getClientRects().length ? f.getBoundingClientRect() : null;
               return { top: Math.round(b.top), seen: b.top >= 0 && b.bottom <= innerHeight + 1, hit: e === n || n.contains(e), fab: !!g && Math.min(b.right, g.right) - Math.max(b.left, g.left) > 0 && Math.min(b.bottom, g.bottom) - Math.max(b.top, g.top) > 0 }; };
-          const o = [hit()], max = document.querySelector("#quiz .qcard").getBoundingClientRect().bottom + scrollY - innerHeight, y0 = scrollY; for (const t of [.25, .5, .75]) { if (max <= y0) break; scrollTo({ top: y0 + (max - y0) * t, behavior: "instant" }); await new Promise(r => setTimeout(r, 60)); o.push(hit()); } return { o, h: document.querySelector("#quiz .nextrow").offsetHeight }; });
+          const o = [hit()], max = document.querySelector("#quiz .qcard").getBoundingClientRect().bottom + scrollY - innerHeight, y0 = scrollY; for (const t of [.25, .5, .75]) { if (max <= y0) break; scrollTo({ top: y0 + (max - y0) * t, behavior: "instant" }); await pageWait(60); o.push(hit()); } return { o, h: document.querySelector("#quiz .nextrow").offsetHeight }; });
         if (r.o.some(x => !x.seen || !x.hit || x.fab)) bad(`${w || "full"} wide, ${pick}: ${JSON.stringify(r.o)}`); if (r.h > 90) bad(`the bar is ${r.h}px tall`); } }
   },
   "Practice: round end redoes what was missed": async (p, s, bad) => {
@@ -1417,7 +1446,7 @@ const FEATURES = {
     const wrong = [];
     // fixed cases: each wrong form, and the right ones still linked
     await go(p, "#practice");
-    const unit = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)); const q = Q[0]; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(300);
+    const unit = await p.evaluate(async () => { const W = ms => pageWait(ms); const q = Q[0]; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(300);
       const fb = document.querySelector("#quiz .fb"), mk = t => { const e = document.createElement("p"); e.className = "t254"; e.textContent = t; fb.appendChild(e); CITES.scan(e); return e.querySelectorAll("a.cite[data-law=oap]").length; };
       return { sc1: mk("Refund (Stat. Cond. 11 (1.2))."), sc2: mk("Statutory Condition 8 (1.1), (1.3)."), er: mk("Arrive early (Exam Rules 3.3, 3.7)."), er2: mk("(RIBO Exam Rules 2.22; 2.4)"),
         oap: mk("Cancelling (OAP 1, 1.7.3)."), br: mk("Notice to the insurer (1.4.2)."), both: mk("(Stat. Cond. 11 (1.2); OAP 1, 1.7.2)") }; });
@@ -1437,7 +1466,7 @@ const FEATURES = {
   // task 253: a law's name (SABS, OAP 1, RIB Act, Reg. 991, Reg. 668) opens the panel on a plain one-line meaning first, then the law text.
   "Law names: the panel says what the law is before its text": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+    const r = await p.evaluate(async () => { const W = ms => pageWait(ms);
       const q = Q.find(x => /SABS,? s\. ?2 \(1\.0\.1\)/.test(x.e)) || Q.find(x => /SABS,? s\. ?\d/.test(x.e)); if (!q) return { err: "no Practice question citing SABS" };
       deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(400);
       const a = document.querySelector("#quiz .fb a.cite[data-law=sabs]"); if (!a) return { err: "no SABS link in the answer" };
@@ -1453,7 +1482,7 @@ const FEATURES = {
     if (!v.first) bad("the meaning is not above the law text");
     if (!v.seen) bad("the meaning is not in view when the panel opens");
     // the other laws, and the OAP 1 page view
-    const all = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), out = {};
+    const all = await p.evaluate(async () => { const W = ms => pageWait(ms), out = {};
       for (const [law, sec] of [["rib", "8 (3)"], ["reg991", "14"], ["fdr", "10 (5)"]]) { SOURCE.law(law, sec); await W(900); const m = document.querySelector("#side .sidebody .srcmean"); out[law] = m ? m.textContent : ""; }
       SOURCE.cite("oap1", "1.7.3"); await W(1500); const m = document.querySelector("#side .sidebody .srcmean"); out.oap1 = m ? m.textContent : ""; return out; });
     const want = { rib: /^RIB Act: Registered Insurance Brokers Act/, reg991: /^Reg\. 991: Regulation 991 under the RIB Act/, fdr: /^Reg\. 668: Fault Determination Rules/, oap1: /^OAP 1: Ontario Automobile Policy, owner's form/ };
@@ -1650,7 +1679,7 @@ const FEATURES = {
   "Cards: words in a sentence, the word marked, each meaning with its source (task 462)": async (p, s, bad) => {
     await go(p, "#cards"); const before = await p.evaluate(() => document.querySelector("#fhint").textContent);
     if (!(await pickDeck(p, "Words in a sentence"))) return bad("no 'Words in a sentence' deck"); await W(300);
-    const r = await p.evaluate(async () => { const out = [], F = document.querySelector("#ffront"), B = document.querySelector("#fback"), C = DECKS.word.c, wait = ms => new Promise(ok => setTimeout(ok, ms));
+    const r = await p.evaluate(async () => { const out = [], F = document.querySelector("#ffront"), B = document.querySelector("#fback"), C = DECKS.word.c, wait = ms => pageWait(ms);
       if (C.length !== 40 || new Set(C.map(c => c[4].toLowerCase())).size !== 40) out.push(`${C.length} cards, not 40 different words`);
       for (const c of C) { queue = [c]; nextCard(); await wait(20); const n = c[4], m = F.querySelectorAll("mark");
         if (m.length !== 1 || m[0].textContent !== n || F.textContent !== c[0]) out.push(`${n}: the word is not marked once in its sentence`);
@@ -1665,7 +1694,7 @@ const FEATURES = {
       return out; });
     r.slice(0, 12).forEach(bad);
     // the progress is kept, and the next deck is a plain one again
-    await go(p, "#cards"); const k = await p.evaluate(async () => { deckKey = "word"; const c = DECKS.word.c[0]; queue = [c]; nextCard(); document.querySelector("#fcard").click(); await new Promise(ok => setTimeout(ok, 450)); grade(true); const id = "word|" + c[4].toLowerCase(), one = JSON.parse(localStorage.getItem("ribo-cards") || "{}")[id];
+    await go(p, "#cards"); const k = await p.evaluate(async () => { deckKey = "word"; const c = DECKS.word.c[0]; queue = [c]; nextCard(); document.querySelector("#fcard").click(); await pageWait(450); grade(true); const id = "word|" + c[4].toLowerCase(), one = JSON.parse(localStorage.getItem("ribo-cards") || "{}")[id];
       cardMem[id] = { k: 2, t: 1 }; const was = c[0]; c[0] = was + " Reworded."; buildDeckChips(); newQueue(); const chip = [...document.querySelectorAll("#deckSel option")].find(b => /Words in a sentence/.test(b.textContent)).textContent, stat = document.querySelector("#v-cards .fstat").textContent; c[0] = was; return { one, chip, stat }; });
     if (!k.one || k.one.k !== 1) bad("a card got right is not saved under its word: " + JSON.stringify(k.one));
     if (!/\(1 of 40 known\)/.test(k.chip) || !/1 of 40 known/.test(k.stat)) bad(`a reworded sentence loses its card's progress: "${k.chip}", "${k.stat.slice(0, 40)}"`);
@@ -1954,7 +1983,7 @@ const FEATURES = {
   // scrolled to the cited rule and highlighted; a section the Laws tab has no rule for gets no button; no "PDF coming" anywhere
   "Open in Laws: the cited rule highlighted in the side panel, no dead button": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+    const r = await p.evaluate(async () => { const W = ms => pageWait(ms);
       const q = Q.find(x => /RIB Act,? s\. ?8 \(3\)/.test(x.e)); if (!q) return { err: "no Practice question citing RIB Act s. 8 (3)" };
       deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(400);
       const a = [...document.querySelectorAll("#quiz .fb a.cite[data-law=rib]")].find(x => x.dataset.sec === "8 (3)"); if (!a) return { err: "no link on 's. 8 (3)'" };
@@ -1981,7 +2010,7 @@ const FEATURES = {
     if (!isPhone(s) && !(v.right >= 1279 && v.left > v.q)) bad(`desktop: the panel is not on the right of the question (left ${Math.round(v.left)}, question ${Math.round(v.q)})`);
     if (/PDF coming/i.test(v.text)) bad("'PDF coming' is still shown");
     const none = await p.evaluate(async () => { const fb = document.querySelector("#quiz .fb"), a = document.createElement("a");
-      a.className = "cite"; a.href = "#"; a.dataset.law = "sabs"; a.dataset.sec = "13 (3)"; a.textContent = "s. 13 (3)"; fb.appendChild(a); a.focus(); await new Promise(r => setTimeout(r, 200));
+      a.className = "cite"; a.href = "#"; a.dataset.law = "sabs"; a.dataset.sec = "13 (3)"; a.textContent = "s. 13 (3)"; fb.appendChild(a); a.focus(); await pageWait(200);
       const pop = document.querySelector(".citepop"), out = { shown: !!pop && !pop.hidden && /13 \(3\)/.test(pop.textContent), btn: !!(pop && pop.querySelector("button")) }; a.remove(); return out; });
     if (!none.shown) bad("no box for SABS s. 13 (3)");
     if (none.btn) bad("SABS s. 13 (3) has no rule in the Laws tab, yet its box has a button");
@@ -1992,7 +2021,7 @@ const FEATURES = {
   // task 174 add-on: a fault rule with a sketch (pics.js picForCite) shows it in the cite box (inside a 390 px phone) and above the rule in the side panel
   "Open in Laws: the rule's sketch in the box and the side panel, none when there is no sketch": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+    const r = await p.evaluate(async () => { const W = ms => pageWait(ms);
       if (typeof window.picForCite !== "function")   // until pics.js has it: a stand-in with the same signature
         window.picForCite = (law, sec) => law === "reg668" && String(sec).replace(/^s\.\s*|\s+/g, "") === "10(5)" ? '<svg viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="280" height="100" fill="none" stroke="currentColor"/></svg>' : null;
       deck = [Q[0]]; i = 0; right = 0; answered = false; render(); document.querySelector("#quiz .opts .opt").click(); await W(300);
@@ -2046,7 +2075,7 @@ const FEATURES = {
     const vp = p.viewportSize();
     for (const width of [1440, 1180]) {
       await p.setViewportSize({ width, height: 900 }); await go(p, "#course");
-      const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+      const r = await p.evaluate(async () => { const W = ms => pageWait(ms);
         document.querySelectorAll("details.lesson").forEach(d => d.open = true); await W(600);
         const a = [...document.querySelectorAll("#v-course a.cite[data-law=oap]")].find(x => x.closest("p,li") && x.closest("p,li").textContent.length > 160);
         if (!a) return { err: "no lesson paragraph with an OAP 1 cite" };
@@ -2164,7 +2193,7 @@ const FEATURES = {
   // task 178: the "Real docs" tab of the side panel (links only) and "See a real one" under an answer that names a public wording
   "Real docs: See a real one opens the side panel at that wording, links only": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+    const r = await p.evaluate(async () => { const W = ms => pageWait(ms);
       const all = Object.values(window.RIBO_MOCKS || {}).flatMap(x => x.q || []);
       const q = all.find(x => x.s && /PS-CGL-2201/.test(x.s)), none = all.find(x => x.s && !/TD Insurance|PS-CGL/.test(x.s + x.e));
       if (!q || !none) return { err: "no test questions" };
@@ -2200,7 +2229,7 @@ const FEATURES = {
   // task 215: ‹ › arrows next to "Question n of 20" in Practice and the mock; after Next the new question sits mid-screen
   "Question arrows: ‹ › next to the counter work like Back/Next, and the next question lands mid-screen": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)), out = {};
+    const r = await p.evaluate(async () => { const Wt = ms => pageWait(ms), out = {};
       topic = "smart"; buildFilters(); start(); await Wt(300);
       // the same questions every run: two of ordinary height, then the tallest on a phone (a random draw hit one that can't fit, Dec 22)
       const [qa, qb, qt] = ["qahth0", "nlmw3b", "6o0u7x"].map(id => Q.find(q => q.id === id)); if (!qa || !qb || !qt) return { gone: true };
@@ -2264,7 +2293,7 @@ const FEATURES = {
   // task 217: the sample policy opens inside the side panel, like the OAP 1 reader; the page still works on its own
   "Sample policy in the side panel: opens from Real docs, scrolls in the panel, contents links work, back to the list": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms));
+    const r = await p.evaluate(async () => { const Wt = ms => pageWait(ms);
       SIDE.docs(null); await Wt(500);
       const side = document.querySelector("#side"), body = side.querySelector(".sidebody"), b = side.querySelector("[data-rd-sample]");
       if (!b) return { err: "no 'Open it here' button on the sample card" };
@@ -2359,7 +2388,7 @@ const FEATURES = {
   "Icons: body icons and hooks after an answer, deadline chips, Who's who on the Map": async (p, s, bad) => {
     await go(p, "#practice");
     const r = await p.evaluate(async () => {
-      const W = ms => new Promise(r => setTimeout(r, ms)), all = [...Q, ...MQ];
+      const W = ms => pageWait(ms), all = [...Q, ...MQ];
       if (!window.ICONS) return { err: "no window.ICONS" };
       const q = all.find(x => /Qualification and Registration Committee proposes to refuse/.test(x.q));
       if (!q) return { err: "no QRC hearing question" };
@@ -2607,7 +2636,7 @@ const FEATURES = {
   // with its own numbers (the 0.25 lines orange, the 0.75 line green); the policy's $5,000 example offers $4,800, the answer of someone who takes 25% of both deductibles.
   "Fault split: plain explanations, the 3-step recipe with a calculator button, the $4,800 trap": async (p, s, bad) => {
     await go(p, "#practice");
-    const q0 = await p.evaluate(async () => { const d = document.querySelector('#xplList [data-xid="dcpd-collision-50"]'); if (!d) return null; d.open = true; await new Promise(r => setTimeout(r, 600));
+    const q0 = await p.evaluate(async () => { const d = document.querySelector('#xplList [data-xid="dcpd-collision-50"]'); if (!d) return null; d.open = true; await pageWait(600);
       const z = d.querySelector(".xquiz"); if (!z) return null; z.id = "t243q"; z.scrollIntoView({ block: "start" });
       return { opts: [...z.querySelectorAll(".opt")].map(o => o.lastChild.textContent), trap: [...z.querySelectorAll(".opt")].findIndex(o => o.lastChild.textContent === "$4,800") }; });
     if (!q0) return bad("the 50% explainer has no 'Your turn'");
@@ -2730,7 +2759,7 @@ const FEATURES = {
     if (d.n !== 27 || d.rule !== 12) bad(`${d.n} questions have the one-bar picture (27 expected), ${d.rule} of them under their rule's crash (12 expected)`);
     // (2) the policy's own example ($5,000, deductibles $300 and $500) on the page: at every stop both parts, both pieces and all three results are the arithmetic
     const st = await p.evaluate(async () => { const out = { bad: [], at: {} }, host = document.createElement("div"); host.id = "t263"; document.querySelector("#v-practice").prepend(host);
-      const x = DCPD.el({ bill: 5000, f: 25, dc: 300, co: 500, name: "DCPD", auto: false }); host.appendChild(x); await new Promise(r => setTimeout(r, 400));
+      const x = DCPD.el({ bill: 5000, f: 25, dc: 300, co: 500, name: "DCPD", auto: false }); host.appendChild(x); await pageWait(400);
       const T = sel => x.querySelector(sel).textContent, m = DCPD.money, shown = e => e.getClientRects().length > 0, box = sel => x.querySelector(sel).getBoundingClientRect();
       out.stops = x.DX.stops.join(); out.start = x.dataset.f + " " + T(".dxfv") + " " + T(".dxticks .cur") + " " + x.querySelector(".dxrng").value;
       for (const b of x.querySelectorAll(".dxticks button")) { b.click(); const v = +b.dataset.v, tag = v + "%: ", cD = 5000 * v / 100, dD = 5000 - cD, cut = 500 * v / 100, dut = 300 * (100 - v) / 100;
@@ -2746,7 +2775,7 @@ const FEATURES = {
         for (const b2 of x.querySelectorAll(".dxpay b")) if (b2.offsetWidth > b2.parentNode.clientWidth) out.bad.push(tag + "a pay number is cut off");
         out.at[v] = [T(".dxpay.c b"), T(".dxpay.d b"), T(".dxyv"), T(".dxseg.c .dxtag"), T(".dxseg.d .dxtag")].join(" "); }
       const rng = x.querySelector(".dxrng"), drag = v => { rng.value = v; rng.dispatchEvent(new Event("input", { bubbles: true })); return x.dataset.f + "/" + rng.value; };
-      out.drag = [drag(60), drag(90), drag(3), drag(75)].join(" "); await new Promise(r => setTimeout(r, 1500));   // the red pieces have dropped
+      out.drag = [drag(60), drag(90), drag(3), drag(75)].join(" "); await pageWait(1500);   // the red pieces have dropped
       out.cut = [...x.querySelectorAll(".dxseg")].map(sg => { const bit = sg.querySelector(".dxbit"), cs = getComputedStyle(bit), k = sg.querySelector(".dxkeep").getBoundingClientRect(), b = bit.getBoundingClientRect(), h = sg.querySelector(".dxhole");
         return cs.transform !== "none" && b.bottom > k.bottom + 8 && /255, 123, 107/.test(cs.backgroundColor) && k.width < sg.getBoundingClientRect().width - 2 && +getComputedStyle(h).opacity > 0.9 && h.getBoundingClientRect().width > 2; }).join();
       x.scrollIntoView({ block: "start" }); const b = x.getBoundingClientRect();
@@ -2790,7 +2819,7 @@ const FEATURES = {
     await tap(p, s, "#t263 .dxhow"); await W(150); if (await p.evaluate(() => !document.querySelector("#t263 .dxhowl").hidden)) bad('a second tap did not close "How it works"');
     // other cards: the card's own % is a stop and the start; five-figure amounts fit; no Collision = you pay that part; a coverage the question leaves out shows no pay and no "You pay"
     const big = await p.evaluate(async () => { const host = document.getElementById("t263"); host.innerHTML = ""; const out = [];
-      for (const c of [{ bill: 16000, f: 30, dc: 500, co: 1000 }, { bill: 12000, f: 75, dc: 400, co: "none" }, { bill: 8000, f: 25, dc: 0, co: null }]) { const x = DCPD.el(Object.assign({ auto: false }, c)); host.appendChild(x); await new Promise(r => setTimeout(r, 350));
+      for (const c of [{ bill: 16000, f: 30, dc: 500, co: 1000 }, { bill: 12000, f: 75, dc: 400, co: "none" }, { bill: 8000, f: 25, dc: 0, co: null }]) { const x = DCPD.el(Object.assign({ auto: false }, c)); host.appendChild(x); await pageWait(350);
         const T = sel => x.querySelector(sel).textContent, shown = sel => x.querySelector(sel).getClientRects().length > 0;
         out.push([[...x.querySelectorAll(".dxticks button")].map(b => b.textContent + (b.classList.contains("cur") ? "*" : "")).join(" "), T(".dxrule"), T(".dxpay.c"), T(".dxpay.d"), x.querySelector(".dxyou").hidden ? "-" : T(".dxyou"),
           shown(".dxseg.c .dxtag") ? T(".dxseg.c .dxtag") : "-", shown(".dxseg.d .dxtag") ? T(".dxseg.d .dxtag") : "-", x.querySelector(".dxseg.c").className.replace("dxseg c", "").trim(), x.DX.tipOf("c").sum,
@@ -2803,7 +2832,7 @@ const FEATURES = {
     // task 283: a card with no deductible to cut off (DC-PD with no deductible, Collision not given) keeps no empty room under the bar and says plainly
     // what the at-fault part is; a card that has red pieces keeps the room; the picture writes DC-PD even when the card is named "DCPD"
     const t283 = await p.evaluate(async () => { const host = document.createElement("div"); host.id = "t283"; document.querySelector("#v-practice").prepend(host); const out = [];
-      for (const c of [{ bill: 8000, f: 25, dc: 0, co: null, name: "DCPD" }, { bill: 8000, f: 25, dc: 500, co: null, name: "DCPD" }]) { const x = DCPD.el(Object.assign({ auto: false }, c)); host.appendChild(x); await new Promise(r => setTimeout(r, 350));
+      for (const c of [{ bill: 8000, f: 25, dc: 0, co: null, name: "DCPD" }, { bill: 8000, f: 25, dc: 500, co: null, name: "DCPD" }]) { const x = DCPD.el(Object.assign({ auto: false }, c)); host.appendChild(x); await pageWait(350);
         const gap = Math.round(x.querySelector(".dxtip").getBoundingClientRect().top - x.querySelector(".dxbar").getBoundingClientRect().bottom);
         out.push({ gap, c: x.querySelector(".dxpay.c").textContent, d: x.querySelector(".dxpay.d").textContent, you: x.querySelector(".dxyou").hidden, old: /DCPD/.test(x.textContent + x.DX.tipOf("d").name + x.DX.tipOf("dd").name), tall: Math.round(x.getBoundingClientRect().height) }); x.remove(); }
       host.remove(); return out; });
@@ -2827,7 +2856,7 @@ const FEATURES = {
     if (ut !== "$500 × 50 ÷ 100 = $250 comes off | true | false") bad(`a tap on the red piece under Mia's answer: ${ut}`);
     // task 283: "How it works", opened while its button sits at the very bottom of the screen, comes into view above the answer's bar (stuck to the bottom on a phone)
     const hv = await p.evaluate(async () => { const x = document.querySelector("#quiz .fb > .qpic .dx"), b = x.querySelector(".dxhow"), l = x.querySelector(".dxhowl"), bar = document.querySelector("#quiz .fb .nextrow");
-      b.scrollIntoView({ block: "end" }); await new Promise(r => setTimeout(r, 200)); b.click(); await new Promise(r => setTimeout(r, 600));
+      b.scrollIntoView({ block: "end" }); await pageWait(200); b.click(); await pageWait(600);
       const r = l.getBoundingClientRect(), stuck = getComputedStyle(bar).position === "sticky", lim = Math.min(innerHeight, stuck ? bar.getBoundingClientRect().top : innerHeight);
       const mid = document.elementFromPoint(r.left + 30, r.bottom - 6), out = { open: !l.hidden, bottom: Math.round(r.bottom), lim: Math.round(lim), top: Math.round(r.top), onTop: !!mid && l.contains(mid), stuck };
       b.click(); return out; });
@@ -2846,7 +2875,7 @@ const FEATURES = {
     if (mr !== "You pay$875 75% true") bad(`Nora's mock result: "${mr}" (she pays $875 at 75%, under the crash of s. 10 (5))`);
     // (5) recipes 1 to 4: the same picture with the card's example numbers; it works out the card's own last line; the other recipes keep theirs
     const rc = await p.evaluate(async () => { const out = { bad: [] };
-      for (const n of [1, 2, 3, 4]) { RECIPES.open(n); await new Promise(r => setTimeout(r, 1200)); const r = RECIPES.list.find(x => x.n === n), c = document.querySelector(".mrpanel .mr"), x = c && c.querySelector(".mrpicbox .dx"), tag = "recipe " + n + ": ";
+      for (const n of [1, 2, 3, 4]) { RECIPES.open(n); await pageWait(1200); const r = RECIPES.list.find(x => x.n === n), c = document.querySelector(".mrpanel .mr"), x = c && c.querySelector(".mrpicbox .dx"), tag = "recipe " + n + ": ";
         if (!x || c.querySelector(".mrpic")) { out.bad.push(tag + "no one-bar picture, or the stepped one is still there"); continue; }
         const o = DCPD.calc(r.dx, r.dx.f), asked = { d: o.dPay, c: o.cPay, t: o.tot }[r.dx.ask], last = (r.lines.join(" ").match(/\*\*\$([\d,]+)\*\*/) || [])[1];
         if (!last || asked !== +last.replace(/,/g, "")) out.bad.push(`${tag}the picture works out ${asked}, the card's line says $${last}`);
@@ -2858,7 +2887,7 @@ const FEATURES = {
         if (c.querySelectorAll(".mrkrow").length < 3 || c.querySelectorAll(".mrlines li").length < 3) out.bad.push(tag + "the keys or the worked example are gone");
         const st = c.querySelector(".mrstage").getBoundingClientRect(), room = document.querySelector(".mrpbody").clientHeight; if (st.height > room) out.bad.push(`${tag}the picture is ${Math.round(st.height)}px tall, the panel shows ${room}px`);
         if (x.getBoundingClientRect().right > innerWidth + 1 || c.scrollWidth > c.clientWidth + 1) out.bad.push(tag + "it runs off the side"); }
-      RECIPES.open(5); await new Promise(r => setTimeout(r, 200)); const c5 = document.querySelector(".mrpanel .mr"); out.five = !!c5.querySelector(".mrpic") && !c5.querySelector(".dx") && c5.querySelector(".mrnext").offsetParent !== null;
+      RECIPES.open(5); await pageWait(200); const c5 = document.querySelector(".mrpanel .mr"); out.five = !!c5.querySelector(".mrpic") && !c5.querySelector(".dx") && c5.querySelector(".mrnext").offsetParent !== null;
       RECIPES.close(); return out; });
     if (rc.bad.length) bad(rc.bad.slice(0, 5).join("; "));
     if (!rc.five) bad("recipe 5 lost its stepped picture or its Next step");
@@ -3066,7 +3095,7 @@ const FEATURES = {
 
   "Calculator on 'Your turn': the button opens the same calculator, by touch too": async (p, s, bad) => {
     await go(p, "#practice");
-    const info = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)), ds = [...document.querySelectorAll("#xplList details")];
+    const info = await p.evaluate(async () => { const Wt = ms => pageWait(ms), ds = [...document.querySelectorAll("#xplList details")];
       ds.forEach(d => { d.open = true; }); await Wt(1200);
       const zs = [...document.querySelectorAll("#xplList .xquiz")], opts = z => [...z.querySelectorAll(".opts .opt")].map(o => o.lastChild.textContent);
       const wrong = zs.filter(z => CALC.wantsCalc(z.querySelector(".xq").textContent, opts(z)) !== !!z.querySelector(".calcbtn")).length, m = zs.filter(z => z.querySelector(".calcbtn"));
@@ -3103,7 +3132,7 @@ const FEATURES = {
     if (await p.evaluate(() => CALC.isOpen())) bad("the calculator stayed open after its explainer was folded");
     // Practice: a question whose amounts are inside the options (the DC-PD and Collision split) has the button too
     const pr = await p.evaluate(async () => { const q = Q.find(q => !CALC.needsMath(q.q, q.o) && CALC.wantsCalc(q.q, q.o)); if (!q) return null;
-      setMode("practice"); deck = [q]; i = 0; right = 0; render(); await new Promise(r => setTimeout(r, 300)); return { q: q.q.slice(0, 60), btn: !!document.querySelector("#quiz .qcard .calcbtn") }; });
+      setMode("practice"); deck = [q]; i = 0; right = 0; render(); await pageWait(300); return { q: q.q.slice(0, 60), btn: !!document.querySelector("#quiz .qcard .calcbtn") }; });
     if (!pr) bad("no Practice question with its amounts inside the options was found");
     else if (!pr.btn) bad(`no Calculator button on "${pr.q}…"`);
   },
@@ -3119,7 +3148,7 @@ const FEATURES = {
         if (!r) break; n++; if (r.cov > 1) bad(`"${r.t}" stops ${r.cov}px behind the bar`); if (r.cite) { cites++; if (!r.box) bad(`the box of ${r.t} shuts by itself`); } } }
     if (n < 15 || cites < 5) bad(`only ${n} stops and ${cites} section links tried`);
     // far below the screen: the page scrolls to the link, the box stays with it
-    for (let k = 0; k < 6; k++) { const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), f = document.querySelector("#quiz .fb"), a = document.createElement("a"), g = document.createElement("div"); g.style.height = "1500px"; a.className = "cite"; a.href = "#"; a.dataset.law = "sabs"; a.dataset.sec = "13 (3)"; a.textContent = "s. 13 (3)"; f.prepend(g); g.after(a); scrollTo({ top: 0, behavior: "instant" }); await W(500); a.focus(); await W(300);
+    for (let k = 0; k < 6; k++) { const r = await p.evaluate(async () => { const W = ms => pageWait(ms), f = document.querySelector("#quiz .fb"), a = document.createElement("a"), g = document.createElement("div"); g.style.height = "1500px"; a.className = "cite"; a.href = "#"; a.dataset.law = "sabs"; a.dataset.sec = "13 (3)"; a.textContent = "s. 13 (3)"; f.prepend(g); g.after(a); scrollTo({ top: 0, behavior: "instant" }); await W(500); a.focus(); await W(300);
         const b = document.querySelector(".citepop:not([hidden])"), x = a.getBoundingClientRect(), y = b && b.getBoundingClientRect(), o = { box: !!b, near: b ? Math.round(Math.min(Math.abs(y.top - x.bottom), Math.abs(x.top - y.bottom))) : -1 }; scrollBy({ top: -200, behavior: "instant" }); await W(500); scrollBy({ top: 60, behavior: "instant" }); await W(150); o.later = !!document.querySelector(".citepop:not([hidden])"); a.remove(); g.remove(); return o; });
       if (!r.box || r.near > 12) bad("a link below the screen, reached with the key: " + JSON.stringify(r)); if (r.later) bad("the box no longer goes away when the student scrolls"); }
   },
@@ -3127,7 +3156,7 @@ const FEATURES = {
   // (a card above its word comes down from the top edge) in the same 0.2 s, and the page glides with the keys. With "reduce motion" nothing moves.
   "Calculator and word card: a full-size target, one slide from their own edge (task 532)": async (p, s, bad) => {
     await go(p, "#practice"); const ph = isPhone(s);
-    const show = () => p.evaluate(async () => { const q = Q.find(q => CALC.needsMath(q.q, q.o) && q.q.length > 200); if (CALC.isOpen()) document.querySelector(".calc .cx").click(); topic = "all"; deck = [q, Q[0]]; i = 0; answered = false; render(); await new Promise(r => setTimeout(r, 400)); if (CALC.isOpen()) document.querySelector(".calc .cx").click(); scrollTo({ top: 0, behavior: "instant" }); await new Promise(r => setTimeout(r, 200)); });
+    const show = () => p.evaluate(async () => { const q = Q.find(q => CALC.needsMath(q.q, q.o) && q.q.length > 200); if (CALC.isOpen()) document.querySelector(".calc .cx").click(); topic = "all"; deck = [q, Q[0]]; i = 0; answered = false; render(); await pageWait(400); if (CALC.isOpen()) document.querySelector(".calc .cx").click(); scrollTo({ top: 0, behavior: "instant" }); await pageWait(200); });
     await show();
     const t = await p.evaluate(() => { const b = document.querySelector("#quiz .calcbtn"); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2; let a = r.top, z = r.bottom; const on = y => { const e = document.elementFromPoint(x, y); return e === b; }; while (on(a - 1)) a--; while (on(z + 1)) z++; const c = document.querySelector("#quiz .qtext"), rg = document.createRange(); rg.selectNodeContents(c); const ln = rg.getClientRects()[0];
       return { tall: Math.round(z - a), look: Math.round(r.height), row: Math.round(document.querySelector("#quiz .qmeta").getBoundingClientRect().height), over: Math.round(z - ln.top) }; });
@@ -3248,9 +3277,9 @@ const FEATURES = {
     }
     // "Your turn" under the DC-PD step-by-step explainer: the same button, the same calculator, and on a phone the answers stay readable above it
     const z = await p.evaluate(async () => { if (CALC.isOpen()) document.querySelector(".calc .cx").click(); const ds = [...document.querySelectorAll("#xplList details")]; ds.forEach(d => { d.open = true; });
-      await new Promise(r => setTimeout(r, 1200));
+      await pageWait(1200);
       const t = [...document.querySelectorAll("#xplList .xquiz")].find(x => /DCPD|DC-PD/.test(x.querySelector(".xq").textContent) && x.querySelector(".calcbtn"));
-      ds.forEach(d => { if (!t || !d.contains(t)) d.open = false; }); await new Promise(r => setTimeout(r, 300));
+      ds.forEach(d => { if (!t || !d.contains(t)) d.open = false; }); await pageWait(300);
       if (!t) return null; t.id = "t242dc"; t.querySelector("h4").scrollIntoView({ block: "start" }); scrollBy(0, -80); return t.querySelector(".xq").textContent.slice(0, 60); });
     if (!z) return bad('no "Your turn" with a DC-PD sum has a Calculator button');
     await W(300); await tap(p, s, "#t242dc .calcbtn"); await W(500);
@@ -3428,7 +3457,7 @@ const FEATURES = {
   // and it hides when the pointer leaves; keyboard focus on the chip shows it. Phone: a tap on the chip opens and closes it. Read to me keeps the full line.
   "Explainers: the slide carries the step, the full line behind Details (hover on desktop, tap on phone)": async (p, s, bad) => {
     await go(p, "#practice"); await W(300);
-    const r = await p.evaluate(async () => { const out = { odd: [], steps: 0, rows: 0, ids: [] }, Wt = ms => new Promise(r => setTimeout(r, ms)), shown = e => !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().height > 0;
+    const r = await p.evaluate(async () => { const out = { odd: [], steps: 0, rows: 0, ids: [] }, Wt = ms => pageWait(ms), shown = e => !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().height > 0;
       const own = (t, src) => t.replace(/ \(([^)]*)\)/g, g => src.includes(g) ? g : "").replace(/\s+/g, " ").trim();
       for (const d of document.querySelectorAll("#xplList [data-xid]")) { const id = d.dataset.xid, x = EXPLAINERS.find(x => x.id === id); if (!x || !x.steps) continue; d.open = true; await Wt(150); out.ids.push(id);
         const h = [d, ...d.querySelectorAll("*")].find(e => typeof e.xplSteps === "function"), sts = h.xplSteps();
@@ -3498,7 +3527,7 @@ const FEATURES = {
       const h = f(a, "Shorter."); if (h[0] !== "Shorter." || h[1] !== a || f(a, a)[1] !== "") out.push("the step's own short form is not used on a line that fits");
       return out; });
     if (unit.length) bad("capFit: " + unit.join("; "));
-    const held = await p.evaluate(async HELD => { const Wt = ms => new Promise(r => setTimeout(r, ms)), out = [], all = Q.concat(MQ), w = t => t.trim().split(/\s+/).length; setMode("practice");
+    const held = await p.evaluate(async HELD => { const Wt = ms => pageWait(ms), out = [], all = Q.concat(MQ), w = t => t.trim().split(/\s+/).length; setMode("practice");
       for (const [id, start, must] of HELD) { const q = all.find(x => qid(x.q) === id); if (!q) { out.push("no question " + id); continue; }
         deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); document.querySelector(`#quiz .opts .opt[data-oi="${(q.a + 1) % q.o.length}"]`).click(); await Wt(120);
         let hit = null; for (const e of document.querySelectorAll("#quiz .fb .sp")) { if (e.STEP) e.STEP.go(e.STEP.n - 1); for (const st of e.querySelectorAll(".sps")) { const c = st.querySelector(".spc"); if (c && c.textContent.includes(start)) hit = st; } }
@@ -3551,7 +3580,7 @@ const FEATURES = {
     c = await chip("Advisories"); if (!c || c.more || !/travel advisory/.test(c.line)) bad(`a short topic line: ${JSON.stringify(c).slice(0, 160)}`);
     // explainer notes: four long ones show a short form; what was cut is under Details
     await go(p, "#practice"); await W(300);
-    const notes = await p.evaluate(async HOLD => { const Wt = ms => new Promise(r => setTimeout(r, ms)), out = [], w = t => t.trim().split(/\s+/).length;
+    const notes = await p.evaluate(async HOLD => { const Wt = ms => pageWait(ms), out = [], w = t => t.trim().split(/\s+/).length;
       for (const [id, must] of HOLD) { const d = document.querySelector(`#xplList [data-xid="${id}"]`); if (!d) { out.push("no explainer " + id); continue; } d.open = true; await Wt(350);
         const n = d.querySelector("p.xsrc"), m = d.querySelector("details.mtap.xmore"), t = n ? n.textContent.replace(/\s*Source:[^]*$/, "") : "";
         if (!n || w(t) > 35) out.push(`${id}: the note is ${w(t)} words`);
@@ -3572,7 +3601,7 @@ const FEATURES = {
     if (fsh.length) bad(fsh.join("; "));
     if (!isPhone(s)) return;
     // every picture under every answer, every step; then every explainer step
-    const all = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)), w = t => t.trim().split(/\s+/).length, over = [], odd = []; let pics = 0, caps = 0, more = 0, lists = 0, nts = 0; setMode("practice");
+    const all = await p.evaluate(async () => { const Wt = ms => pageWait(ms), w = t => t.trim().split(/\s+/).length, over = [], odd = []; let pics = 0, caps = 0, more = 0, lists = 0, nts = 0; setMode("practice");
       const read = (e, who) => { e.querySelectorAll(".spc").forEach(c => { const t = c.textContent.replace(/^\d+\.\s*/, ""); if (!t.trim()) return; caps++; if (w(t) > 35) over.push(`${who}: ${w(t)} words "${t.slice(0, 50)}"`); });
         e.querySelectorAll(".spm").forEach(m => { const k = m.querySelector(":scope > .spk"); if (!k) return; more++; const c = m.previousElementSibling; if (m.open || !c || !c.classList.contains("spc") || w(k.textContent) <= w(c.textContent) - 1) odd.push(who); });
         e.querySelectorAll(".ablist").forEach(l => { lists++; const d = l.parentElement; if (!d.matches("details.spm") || d.open || !/^The \d+ cases$/.test(d.querySelector("summary").textContent)) odd.push(who + ": an open list"); }); };
@@ -3951,7 +3980,7 @@ const FEATURES = {
     for (const [opt, k, line, tags, sumYou] of [["$4,740 from DC-PD only", "pct", "You cut 20% of the deductible. DC-PD cuts 80%.", "−$60|−$240", "$6,000 × 80 ÷ 100 = $4,800; $300 × 20 ÷ 100 = $60; $4,800 − $60 = $4,740"],
       ["$4,500 from DC-PD only", "full", "You cut the full deductible. DC-PD cuts 80% of it.", "−$300|−$240", "$6,000 × 80 ÷ 100 = $4,800; $4,800 − $300 = $4,500"]]) {
       const oi = await p.evaluate(async ([opt, tom]) => { const q0 = eval(tom), q = Object.assign({}, q0, { o: q0.o.slice() }); let oi = q.o.indexOf(opt);
-        if (oi < 0) { oi = q.o.indexOf("$4,800 from DC-PD only"); q.o[oi] = opt; } setMode("practice"); deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); await new Promise(r => setTimeout(r, 200)); return oi; }, [opt, tom]);
+        if (oi < 0) { oi = q.o.indexOf("$4,800 from DC-PD only"); q.o[oi] = opt; } setMode("practice"); deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); await pageWait(200); return oi; }, [opt, tom]);
       await tap(p, s, `#quiz .opts .opt[data-oi="${oi}"]`); await W(700);
       await p.evaluate(() => { const m = document.querySelector("#quiz .dxm"); if (m) { m.scrollIntoView({ block: "start" }); scrollBy(0, -80); } }); await W(2000);
       const r = await p.evaluate(() => { const fig = document.querySelector('#quiz .fb .qpic[data-kind="dcpd"]'), m = fig && fig.querySelector(".dxm"), x = fig && fig.querySelector(".dx"); if (!m || !x) return { err: "no step under the wrong answer" };
@@ -3976,16 +4005,16 @@ const FEATURES = {
       if (!(await p.evaluate(() => !!document.querySelector("#quiz .fb .dxm") && answered === true))) bad(`${opt}: a tap on the step moved the question on`);
     }
     // the right answer, by a real tap: the bar alone; a step that is only a line (Raj: an option in words) has no bar and shows the right sum on a tap
-    const ra = await p.evaluate(async tom => { const q = eval(tom); setMode("practice"); deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); await new Promise(r => setTimeout(r, 200)); return q.a; }, tom);
+    const ra = await p.evaluate(async tom => { const q = eval(tom); setMode("practice"); deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); await pageWait(200); return q.a; }, tom);
     await tap(p, s, `#quiz .opts .opt[data-oi="${ra}"]`); await W(700);
     const rr = await p.evaluate(() => ({ dx: document.querySelectorAll("#quiz .fb .dx").length, m: document.querySelectorAll("#quiz .dxm").length }));
     if (rr.dx !== 1 || rr.m) bad(`a right answer shows ${rr.m} "Your answer" steps and ${rr.dx} bars`);
-    const ri = await p.evaluate(async () => { const q = MQ.find(q => q.q.startsWith("Raj is 100% at fault.")); setMode("practice"); deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); await new Promise(r => setTimeout(r, 200)); return q.o.indexOf("Nothing at all, because he caused the accident"); });
+    const ri = await p.evaluate(async () => { const q = MQ.find(q => q.q.startsWith("Raj is 100% at fault.")); setMode("practice"); deck = [q]; i = 0; right = 0; answered = false; try { figSeen.clear(); } catch (e) {} render(); await pageWait(200); return q.o.indexOf("Nothing at all, because he caused the accident"); });
     await tap(p, s, `#quiz .opts .opt[data-oi="${ri}"]`); await W(700); await tap(p, s, "#quiz .dxm"); await W(250);
     const rl = await p.evaluate(() => { const m = document.querySelector("#quiz .dxm"); return m && { k: m.dataset.slip, line: m.querySelector(".dxml").textContent, bar: !!m.querySelector(".dxmbar"), sum: m.querySelector(".dxmsum").innerText.replace(/\s+/g, " ").trim() }; });
     if (!rl || rl.k !== "line" || rl.bar || rl.line !== "He has Collision. It pays the part he caused, less $1,000." || rl.sum !== "Right DC-PD: $6,000 × 0 ÷ 100 = $0 Collision: $6,000 − $1,000 = $5,000") bad(`Raj's option in words: ${JSON.stringify(rl)}`);
     // (4) a mock's results: the wrong pick's step inside its row, above its bar; nothing for a question left unanswered
-    const mk = await p.evaluate(async () => { const Wt = ms => new Promise(r => setTimeout(r, ms)), out = { bad: [] }; setMode("mock"); mockStart("gaps");
+    const mk = await p.evaluate(async () => { const Wt = ms => pageWait(ms), out = { bad: [] }; setMode("mock"); mockStart("gaps");
       const find = st => mock.qs.findIndex((_, k) => mq(k).q.startsWith(st)), kt = find("Tom is 20%"), km = find("Mia is 50%"); if (kt < 0 || km < 0) return { bad: ["Tom's or Mia's question is not in the Gaps mock"] };
       mock.ans = mock.ans.map((_, k) => mq(k).a); mock.ans[kt] = mq(kt).o.indexOf("$4,800 from DC-PD only"); mock.ans[km] = null; mockFinish(); await Wt(700);
       const rows = [...document.querySelectorAll("#mockUI details.miss")]; out.rows = rows.length;
@@ -4120,7 +4149,7 @@ const FEATURES = {
     await reload(); c = await card();
     if (!/Have you got your result/.test(c.text)) return bad(`no follow-up ask after a 'waiting' answer (${JSON.stringify(c)} ${await p.evaluate(() => localStorage.getItem("ribo-feedback"))})`);
     const sent = await p.evaluate(async () => { let got = null; RIBOFB.transport = (x) => { got = x; return Promise.resolve(); };
-      document.querySelector("#fbCard input[value=yes]").click(); document.querySelector("#fbCard .fbsend").click(); await new Promise(r => setTimeout(r, 300)); return got; });
+      document.querySelector("#fbCard input[value=yes]").click(); document.querySelector("#fbCard .fbsend").click(); await pageWait(300); return got; });
     if (!sent || sent.ask !== "final" || sent.pass !== "yes" || "email" in sent) bad(`follow-up answer: ${JSON.stringify(sent)}`);
     await reload(); c = await card();
     if (c.form || c.later) bad("still asking after the final answer");
@@ -4601,9 +4630,9 @@ const FEATURES = {
   "Words in exam questions fit a phone: no sideways scroll, no text under 12px (task 316)": async (p, s, bad) => {
     await go(p, "#course"); await W(300);
     const r = await p.evaluate(async () => { const d = [...document.querySelectorAll("details.lesson")].find(x => /Abbreviations and names/.test((x.querySelector("summary") || {}).textContent || ""));
-      if (!d) return { err: "no Abbreviations and names lesson" }; d.open = true; await new Promise(f => setTimeout(f, 300));
+      if (!d) return { err: "no Abbreviations and names lesson" }; d.open = true; await pageWait(300);
       const w = d.querySelector("#tkGloss"); if (!w) return { err: "no Words in exam questions table" };
-      w.scrollIntoView({ block: "start" }); await new Promise(f => setTimeout(f, 200));
+      w.scrollIntoView({ block: "start" }); await pageWait(200);
       const t = w.querySelector(".tbl"), cells = [...w.querySelectorAll("td")], small = cells.filter(c => parseFloat(getComputedStyle(c).fontSize) < 12).length;
       const wr = w.getBoundingClientRect(), out = cells.filter(c => { const b = c.getBoundingClientRect(); return b.right > wr.right + 1 || b.left < wr.left - 1; }).length;
       return { rows: w.querySelectorAll("tbody tr").length, over: t.scrollWidth - t.clientWidth, page: document.scrollingElement.scrollWidth - innerWidth, small, out,
@@ -4929,7 +4958,7 @@ const FEATURES = {
           __said.push(u.text); setTimeout(() => u.onstart && u.onstart({}), 10); setTimeout(() => u.onend && u.onend({}), 250); }; } catch (e) {} });
     const unside = () => p.evaluate(() => { const sd = document.getElementById("side"), c = sd && sd.querySelector(".sideclose"); if (c && !sd.hidden) c.click(); });
     const lz = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "");
-    const until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(f)) return true; await W(100); } return false; };
+    const until = async (f, ms = 8000) => { const t = pageNow(); while (pageNow() - t < ms) { if (await p.evaluate(f)) return true; await W(100); } return false; };
     const deal = (ks, answer) => p.evaluate(([ks, answer]) => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); __said.length = 0;
       setMode("practice"); deck = ks.map(k => Q[k]); i = 0; answered = false; render(); document.querySelector("#quiz .qcard").scrollIntoView({ block: "center" });
       const q = deck[0], opts = [...document.querySelectorAll("#quiz .opt")];
@@ -4993,7 +5022,7 @@ const FEATURES = {
           __said.push(u.text); setTimeout(() => u.onstart && u.onstart({}), 10); setTimeout(() => u.onend && u.onend({}), 250); }; } catch (e) {} });
     const unside = () => p.evaluate(() => { const sd = document.getElementById("side"), c = sd && sd.querySelector(".sideclose"); if (c && !sd.hidden) c.click(); });
     const lz = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "");
-    const until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(f)) return true; await W(100); } return false; };
+    const until = async (f, ms = 8000) => { const t = pageNow(); while (pageNow() - t < ms) { if (await p.evaluate(f)) return true; await W(100); } return false; };
     const deal = () => p.evaluate(() => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); __said.length = 0;
       setMode("practice"); deck = [Q[5]]; i = 0; answered = false; render(); document.querySelector("#quiz .qcard").scrollIntoView({ block: "center" });
       const q = deck[0], opts = [...document.querySelectorAll("#quiz .opt")], r = opts.find(b => +b.dataset.oi === q.a);
@@ -5488,7 +5517,7 @@ const FEATURES = {
     for (const id of ids) {
       const btn = await p.evaluate(async id => { const q = Q.find(x => x.id === id); deck = [q]; i = 0; right = 0; answered = false; render();
         const b = document.querySelector(`#quiz .opt[data-oi="${q.a}"]`); if (b) b.click();
-        for (let k = 0; k < 30; k++) { await new Promise(r => setTimeout(r, 50)); const c = document.querySelector("#quiz .srccite"); if (c) return c.querySelector("small").textContent; }
+        for (let k = 0; k < 30; k++) { await pageWait(50); const c = document.querySelector("#quiz .srccite"); if (c) return c.querySelector("small").textContent; }
         return null; }, id);
       if (!btn) continue;
       seen.push(id);
@@ -5584,7 +5613,7 @@ const FEATURES = {
       if (r.tips.length !== 1 || r.title) bad(`${where}: hovering shows ${r.tips.length} tips of ours ${JSON.stringify(r.tips)}${r.title ? " and the browser's title '" + r.title + "'" : ""}`); };
     await p.evaluate(() => { location.hash = "#practice"; }); await W(500);
     // an answered question with a body name (its icon and hook) in an option and a cite in the explanation, like the live bug's
-    const found = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms));
+    const found = await p.evaluate(async () => { const W = ms => pageWait(ms);
       for (const q of Q.filter(q => /\binsurers?\b/i.test(q.o.join(" "))).slice(0, 40)) { topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render();
         document.querySelectorAll("#quiz .opts .opt")[q.a].click(); await W(500);
         if (document.querySelector("#quiz .opts abbr[data-hook]") && document.querySelector("#quiz .explain a.cite")) return q.id; } return null; });
@@ -5608,7 +5637,7 @@ const FEATURES = {
     const r = await p.evaluate(async () => { const out = [], T = [["Wait until probate is granted.", "probate", /^Court step confirming who handles an estate/], ["She handles the estate after the death.", "estate", /^Property and debts/], ["The landlord is an additional insured.", "additional insured", /the policy also covers/],
         ["The notice goes by registered mail.", "registered mail", /proof of sending and delivery/], ["The notice goes by prepaid courier.", "prepaid courier", /paid in advance by the sender/], ["The client sends the proof of loss.", "proof of loss", /^Formal statement about the loss/], ["Two proofs of loss were sent.", "proofs of loss", /^Formal statement about the loss/],
         ["A snowbird leaves in November.", "snowbird", /spends winters somewhere warm/], ["The car was hit by hail, one of the specified perils.", "specified perils", /only for the causes on its list.*OAP 1, 7\.1\.2/], ["The house is vacant now.", "vacant", /moved out for good\. Wordings differ: in several, furniture left inside changes nothing/], ["He is a real estate agent.", "estate", null]];
-      const box = document.createElement("div"); document.querySelector("#v-practice").appendChild(box); T.forEach(([t]) => { const q = document.createElement("p"); q.textContent = t; box.appendChild(q); }); await new Promise(ok => setTimeout(ok, 700));
+      const box = document.createElement("div"); document.querySelector("#v-practice").appendChild(box); T.forEach(([t]) => { const q = document.createElement("p"); q.textContent = t; box.appendChild(q); }); await pageWait(700);
       [...box.children].forEach((q, i) => { const [t, w, re] = T[i], a = [...q.querySelectorAll("abbr.ab")].find(x => x.textContent.toLowerCase() === w), mean = a ? a.dataset.mean || a.title || "" : "";
         if (q.textContent !== t) out.push(`"${t}" changed to "${q.textContent}"`); if (re ? !a || !re.test(mean) : a) out.push(`"${w}" in "${t}": ${a ? "opens '" + mean.slice(0, 70) + "'" : "not underlined"}`); });
       box.remove(); return out; });
@@ -5658,7 +5687,7 @@ const FEATURES = {
   // and a person who is upset is never given a car's meaning.
   "Upset: the Collision or Upset card says what upset is, and the word opens it everywhere (task 385)": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(async () => { const W = ms => new Promise(ok => setTimeout(ok, ms)), out = { miss: [], seen: 0 };
+    const r = await p.evaluate(async () => { const W = ms => pageWait(ms), out = { miss: [], seen: 0 };
       const g = GLOSSARY.find("Collision or Upset"); out.card = g && g.meaning; out.hard = (HARDWORDS.find("upset") || {}).meaning;
       for (const q of Q.filter(q => /upset/i.test(q.q + q.o.join(" ") + (q.e || "")))) {
         topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); await W(200);
@@ -5749,7 +5778,7 @@ const FEATURES = {
   // hard word in a question, its options, its explanation and its picture is underlined, or a selection of it opens that same meaning.
   "Dotted words: a word with a meaning opens it everywhere, in every form (task 385f)": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(async ph => { const W = ms => new Promise(ok => setTimeout(ok, ms)), out = { n: 0, words: 0, under: 0, miss: [], diff: [] };
+    const r = await p.evaluate(async ph => { const W = ms => pageWait(ms), out = { n: 0, words: 0, under: 0, miss: [], diff: [] };
       const look = (w, ctx) => SIDE.lookup ? SIDE.lookup(w, ctx) : null, rx = GLOSSLINK.rx ? GLOSSLINK.rx() : null; if (!rx) return { none: 1 };
       const BLK = el => el.closest(".sp,.explain,.qtext,.opt,.mbody,.legend,.wn") || el.closest("p,li,td,th,dd,figcaption,div");
       const qs = Q.filter((q, k) => !ph || k % 6 === 0);
@@ -5829,7 +5858,7 @@ const FEATURES = {
   "Friend's car: the answer says there is no Collision from your policy, and who pays for the friend's car (task 390)": async (p, s, bad) => {
     await go(p, "#practice");
     const r = await p.evaluate(async () => { const q = Q.find(q => /drives a friend's car occasionally/.test(q.q)); if (!q) return null; topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render();
-      document.querySelectorAll("#quiz .opts .opt")[q.a].click(); await new Promise(ok => setTimeout(ok, 900)); const t = el => el ? el.textContent.replace(/\s+/g, " ") : "";
+      document.querySelectorAll("#quiz .opts .opt")[q.a].click(); await pageWait(900); const t = el => el ? el.textContent.replace(/\s+/g, " ") : "";
       return { e: t(document.querySelector("#quiz .explain")), fig: t(document.querySelector("#quiz .whyfig")), sp: t(document.querySelector("#quiz .sp")), sw: document.documentElement.scrollWidth, iw: innerWidth }; });
     if (!r) return bad("no friend's-car question");
     for (const [where, t] of [["Correct box", r.e], ["picture", r.fig]]) {
@@ -5847,7 +5876,7 @@ const FEATURES = {
   "Where this fits pictures: each box its own meaning, a ring clear of the words, no browser tooltip (task 391)": async (p, s, bad) => {
     await go(p, "#practice");
     for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme }); await W(250);
-      const r = await p.evaluate(async () => { const out = { pics: 0, boxes: 0, bad: [] }, seen = new Set(), wait = () => new Promise(ok => setTimeout(ok, 260));
+      const r = await p.evaluate(async () => { const out = { pics: 0, boxes: 0, bad: [] }, seen = new Set(), wait = () => pageWait(260);
         const cv = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
         const over = (cols) => { cv.globalAlpha = 1; cv.clearRect(0, 0, 1, 1); cols.forEach(c => { cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); }); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
         const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
@@ -5900,7 +5929,7 @@ const FEATURES = {
   // Task 392: no drawing under a question has an svg <title> (the browser's grey tooltip); each has an aria-label.
   "Icons: every named party in every line, the same dotted words in the options, no title on drawings (tasks 392, 393)": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(async ph => { const out = { n: 0, lines: 0, icons: 0, terms: 0, pics: 0, bad: [] }, W = ms => new Promise(ok => setTimeout(ok, ms)), all = Q.concat(MQ), party = /\b(police|named insureds?|insureds|policyholders?|insurance compan(y|ies)|adjusters)\b/i;
+    const r = await p.evaluate(async ph => { const out = { n: 0, lines: 0, icons: 0, terms: 0, pics: 0, bad: [] }, W = ms => pageWait(ms), all = Q.concat(MQ), party = /\b(police|named insureds?|insureds|policyholders?|insurance compan(y|ies)|adjusters)\b/i;
       const qs = all.filter((q, k) => /who decides whether optional accident benefits|drives a friend's car occasionally|OPCF 43 applies to a 6-year-old/.test(q.q) || (party.test(q.o.join(" ") + q.e) ? !ph || k % 3 === 0 : k % (ph ? 40 : 12) === 0));
       const key = h => h.key + (/^named insured/i.test(h.name) ? ":named" : ""), plain = e => { const c = e.cloneNode(true); c.querySelectorAll(".abx,.yours,.k,.wk,.wy").forEach(x => x.replaceWith(" ")); return c.textContent; };
       for (const q of qs) { topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); await W(20); out.n++;
@@ -5981,7 +6010,7 @@ const FEATURES = {
   // (or another caption of the same picture: "it", "on RIBO's application"), and it stands clear of the two figures beside it. The learner's question: "The Council" in a "Why not" line has its icon and dotted line.
   "Step pictures: the word on an arrow fits its caption and its space (task 394)": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(async () => { const out = { n: 0, bad: [] }, W = ms => new Promise(ok => setTimeout(ok, ms)), all = Q.concat(MQ);
+    const r = await p.evaluate(async () => { const out = { n: 0, bad: [] }, W = ms => pageWait(ms), all = Q.concat(MQ);
       const FIT = { form: /\bforms?\b/i, application: /appl(y|ies|ication)/i, records: /record/i, "bond required": /bond/i, address: /address/i, request: /request|asks/i, "exams or training": /exams.*training/i };
       for (const [id, v] of Object.entries(PROCSTEPS)) v.steps.forEach((st, k) => { if (FIT[st.item] && !FIT[st.item].test(v.steps.map(x => x.cap).join(" "))) out.bad.push(`${id} step ${k + 1}: "${st.item}" on the arrow, but the caption says "${st.cap.slice(0, 70)}"`); });
       const box = document.createElement("div"); box.style.cssText = "position:absolute;left:0;top:0;width:340px"; document.body.append(box);
@@ -6012,7 +6041,7 @@ const FEATURES = {
   // scrolled clear of both, and at no scroll does the update bar sit on "Next question", Read to me or its player.
   "Floating buttons: the law button and the Your pick line scroll clear, and Next question stays free (task 394)": async (p, s, bad) => {
     await go(p, "#practice");
-    const r = await p.evaluate(async () => { const out = { bad: [], clear: {} }, W = ms => new Promise(ok => setTimeout(ok, ms)), q = Q.concat(MQ).find(q => /which body determines whether applicants are eligible for certificates/.test(q.q));
+    const r = await p.evaluate(async () => { const out = { bad: [], clear: {} }, W = ms => pageWait(ms), q = Q.concat(MQ).find(q => /which body determines whether applicants are eligible for certificates/.test(q.q));
       topic = "all"; deck = [q]; i = 0; right = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${q.o.indexOf("The Council")}"]`).click(); await W(900);
       const b = document.createElement("button"); b.id = "swbar"; b.className = "swbar"; b.type = "button"; b.textContent = "New version, tap to update"; document.body.append(b); swSeat(b);
       const R = e => e.getBoundingClientRect(), hit = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1, seen = e => e && R(e).height > 0 && getComputedStyle(e).visibility !== "hidden";
@@ -6039,7 +6068,7 @@ const FEATURES = {
   "Step pictures: an arrow never sends what its caption says is not sent (task 397)": async (p, s, bad) => {
     await go(p, "#practice");
     for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme });
-      const r = await p.evaluate(async () => { const out = { n: 0, steps: 0, still: 0, bad: [] }, all = Q.concat(MQ), W = ms => new Promise(ok => setTimeout(ok, ms));
+      const r = await p.evaluate(async () => { const out = { n: 0, steps: 0, still: 0, bad: [] }, all = Q.concat(MQ), W = ms => pageWait(ms);
         const STILL = /\bno \w+ (?:is|was|are|were) (?:issued|sent|given|served)|\b(?:does|do|did|is|are|was|were)(?: not|n't) (?:report|issue|send|serve|file|notify|give)|\bnot (?:issued|sent|served|reported)|\bfail(?:s|ed|ing) to (?:report|send|notify|file)|registration expires|cancel the registration|suspension takes effect|keeps the records|examines the records|direct that it not be referred/i;
         const WORD = { notice: /noti(ce|fy|fi)/i, policy: /policy/i, "return": /\breturn\b/i, money: /pays/i, report: /report/i, cheque: /cheque/i, request: /request|asks/i, statement: /statement/i, decision: /deci|confirm|affirm|direct/i, order: /order|direct|appoint|revoke|suspend/i,
           referral: /refer/i, complaint: /complaint/i, appeal: /appeal/i, application: /appl(y|ies|ication)/i, records: /record/i, address: /address/i, proof: /showing/i, submissions: /submissions/i, explanation: /explanation/i, "bond required": /require a surety bond/i, "exams or training": /exams.*training/i,
@@ -6071,7 +6100,7 @@ const FEATURES = {
   "Icons: RIBO has its own icon, but not as part of another name (task 397)": async (p, s, bad) => {
     await go(p, "#practice");
     for (const scheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme: scheme });
-      const r = await p.evaluate(async ph => { const out = { bad: [], n: 0, icons: 0, lines: 0, crowd: 0, worst: "" }, W = ms => new Promise(ok => setTimeout(ok, ms)), keys = t => ICONS.find(t, "RIB Act").map(h => h.key).join();
+      const r = await p.evaluate(async ph => { const out = { bad: [], n: 0, icons: 0, lines: 0, crowd: 0, worst: "" }, W = ms => pageWait(ms), keys = t => ICONS.find(t, "RIB Act").map(h => h.key).join();
         for (const [t, k] of [["RIBO requires it", "ribo"], ["Report it to RIBO.", "ribo"], ["RIBO licenses brokers", "ribo,broker"], ["the RIB Act says", ""], ["the RIBO exam", ""], ["RIBO Level 1", ""], ["RIBO's Level 1 exam", ""], ["RIBO's Council", "council"], ["RIBO Council", "council"], ["RIBO's Manager", "manager"], ["RIBO's CEO", "manager"],
           ["the RIBO Discipline Committee", "committee-discipline"], ["RIBO's Consolidated By-Law No. 3", ""], ["a RIBO licence", ""], ["the Council of RIBO", "council"], ["RIBO's rules", ""]]) if (keys(t) !== k) out.bad.push(`"${t}" gets "${keys(t)}", not "${k}"`);
         const svgs = ["ribo", "council", "manager", "committee", "committee-discipline", "committee-complaints", "committee-qrc"].map(k => ICONS.svg(k)); if (svgs.some(x => !x) || new Set(svgs).size !== svgs.length) out.bad.push("RIBO's icon is missing or the same as another");
@@ -6092,7 +6121,7 @@ const FEATURES = {
   // numbers in its left margin), not from the site's own data, and every number in the row's words has to be in that section.
   "Exam book: every row opens its section, highlighted and on screen (task 401)": async (p, s, bad) => {
     await go(p, "#book"); await settle(p, 4000, () => !!window.BOOK && !!document.querySelector("#v-book .bkrow"));
-    const r = await p.evaluate(async ph => { const W = ms => new Promise(r => setTimeout(r, ms)), out = { bad: [], pdf: 0, law: 0, link: [], nums: 0, slow: 0 }, $ = q => document.querySelector(q), bad = m => out.bad.push(m);
+    const r = await p.evaluate(async ph => { const W = ms => pageWait(ms), out = { bad: [], pdf: 0, law: 0, link: [], nums: 0, slow: 0 }, $ = q => document.querySelector(q), bad = m => out.bad.push(m);
       const at0 = f => new URL("vendor/pdfjs/" + f, location.href).href, L = await import(at0("pdf.min.mjs")); L.GlobalWorkerOptions.workerSrc = at0("pdf.worker.min.mjs"); const d = await L.getDocument({ url: "docs/OAP1-EN.pdf", isEvalSupported: false }).promise;
       const sq = t => t.normalize("NFKC").replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—‑]/g, "-").replace(/\s+/g, "").toLowerCase();
       // the PDF as one string, with the section each character belongs to
@@ -6156,7 +6185,7 @@ const FEATURES = {
       if (await p.evaluate(() => document.activeElement.matches(".bkfind input")) !== true) bad("the filter box lost the cursor"); await type("");
       await p.click('#v-book .bkrow:has-text("Report an accident")'); await until("s. 1.4.4", "a click"); await p.keyboard.press("ArrowDown"); await until("s. 1.4.5", "arrow down"); await p.keyboard.press("ArrowUp"); await until("s. 1.4.4", "arrow up");
       for (let k = 0; k < 7; k++) await p.keyboard.press("ArrowDown"); await until("s. 1.6.3", "seven quick presses");
-      const look = await p.evaluate(async () => { await new Promise(r => setTimeout(r, 500)); const h = document.querySelector("#side .srchl.cur"), b = document.querySelector("#side .sidebody").getBoundingClientRect(), r = h && h.getBoundingClientRect(); return !!r && r.top >= b.top && r.top < b.bottom; }); if (!look) bad("after quick presses the highlight is not on screen");
+      const look = await p.evaluate(async () => { await pageWait(500); const h = document.querySelector("#side .srchl.cur"), b = document.querySelector("#side .sidebody").getBoundingClientRect(), r = h && h.getBoundingClientRect(); return !!r && r.top >= b.top && r.top < b.bottom; }); if (!look) bad("after quick presses the highlight is not on screen");
       // from the PDF to a law and back, without waiting
       await p.evaluate(() => { const f = (l, x) => BOOK.rows.findIndex(r => r.law === l && r.sec === x); BOOK.open(f("oap", "7.8")); BOOK.open(f("rib", "14 (3)")); }); await until("s. 14 (3)", "a law right after the PDF"); await W(500); if (await p.evaluate(() => !!document.querySelector("#side .srcpage"))) bad("the PDF took the panel back from the law");
       await p.goto(p.url().replace(/#.*/, "#practice")); await W(200); if ((await opened()).open) bad("the document stays open on another tab"); if (await p.evaluate(() => document.querySelector("#side .sideclose").textContent) !== "Close") bad("the panel's Close button keeps the page's label");
@@ -6176,7 +6205,7 @@ const FEATURES = {
   "Night before: every section number in the tables opens with one tap (task 401)": async (p, s, bad) => {
     await go(p, "#night"); await settle(p, 4000, () => document.querySelectorAll("#v-night td a.cite").length > 40);
     if (!(await p.$('#v-night .nbody a[href="#book"]'))) bad("the exam book line has no link to the Exam book page");
-    const r = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), out = { bad: [], n: 0 }, tds = [...document.querySelectorAll("#v-night tr.nrow")].map(t => t.cells[2]).filter(Boolean);
+    const r = await p.evaluate(async () => { const W = ms => pageWait(ms), out = { bad: [], n: 0 }, tds = [...document.querySelectorAll("#v-night tr.nrow")].map(t => t.cells[2]).filter(Boolean);
       tds.forEach(td => { const c = td.cloneNode(true); c.querySelectorAll("a.cite,.abx").forEach(x => x.remove()); const left = c.textContent.replace(/OAP 1|Reg\. 991|By-Law No\. 3/g, ""); if (/\d/.test(left)) out.bad.push(`no link: "${td.textContent.trim()}" (left: ${left.trim()})`); });
       for (const a of tds.flatMap(td => [...td.querySelectorAll("a.cite")])) { const want = a.dataset.sec.replace(/^Section /, ""); SIDE.close(); a.scrollIntoView({ block: "center" }); await W(30); a.click(); const t0 = performance.now(), T = document.getElementById("sideT"), S = document.getElementById("side");
         const ok = () => !S.hidden && (T.textContent + (S.querySelector(".srcqsec") || {}).textContent).includes(want) && !!S.querySelector(".srchl.cur,.lwrcur,.srcoff a,.srcquote"); while (!ok() && performance.now() - t0 < 4000) await W(20); out.n++; if (!ok()) out.bad.push(`${a.textContent} (${a.dataset.law}): ${S.hidden ? "nothing opens" : `shows "${T.textContent}"`}`); }
@@ -6198,7 +6227,7 @@ const FEATURES = {
         !/year|annual|policy term|period/i.test(txt)] }; });
     if (law.ok.some(x => !x)) bad("the picture's numbers don't match the law page: " + JSON.stringify(law));
     // the play: sample it, from the start
-    const run = async () => p.evaluate(async () => { const e = document.querySelector("#v-night .eop"), W = ms => new Promise(r => setTimeout(r, ms)), op = c => +getComputedStyle(e.querySelector("." + c)).opacity;
+    const run = async () => p.evaluate(async () => { const e = document.querySelector("#v-night .eop"), W = ms => pageWait(ms), op = c => +getComputedStyle(e.querySelector("." + c)).opacity;
       const sc = c => { const m = new DOMMatrix(getComputedStyle(e.querySelector("." + c)).transform); return /^b/.test(c) ? m.d : m.a; }, out = { bad: [], moved: 0, n: 0 }; let last = null;
       e.querySelector('[data-eo="again"]').click(); const t0 = performance.now();
       while (performance.now() - t0 < 5600) { const v = { b1: sc("b1"), b2: sc("b2"), f1: sc("f1"), f2: sc("f2") }, words = ["t1", "t2", "p1", "p2", "l6", "l3", "l0", "n3"].filter(c => op(c) > .05).join(" "), mv = Object.entries(v).filter(([, x]) => x > .03 && x < .97).map(([k]) => k);
@@ -6217,10 +6246,10 @@ const FEATURES = {
         return [r(cs(".eoeo").color, cs(".eoeo").backgroundColor), r(cs(".eofi").color, cs(".eofi").backgroundColor), r(cs(".eofcup + .eow").fill, cs(".eofcup").fill), r(cs(".p1").fill, cs(".f1").fill), r(cs(".eot").fill, getComputedStyle(e).backgroundColor)].map(x => Math.round(x * 10) / 10); });
       if (c.some(x => x < 4.5)) bad(`${scheme} contrast: ${c}`); }
     await p.emulateMedia({ colorScheme: null, reducedMotion: "reduce" }); await p.reload(); await settle(p, 1200); await settle(p, 4000, () => !!document.querySelector("#v-night .eop"));
-    const rm = await p.evaluate(async () => { const e = document.querySelector("#v-night .eop"); e.scrollIntoView(); await new Promise(r => setTimeout(r, 300)); return { rm: e.classList.contains("rm"), anim: e.getAnimations({ subtree: true }).map(a => a.animationName || a.transitionProperty).join(" "), words: ["t1", "p1", "p2", "l0", "n3"].map(c => getComputedStyle(e.querySelector("." + c)).opacity).join() }; });
+    const rm = await p.evaluate(async () => { const e = document.querySelector("#v-night .eop"); e.scrollIntoView(); await pageWait(300); return { rm: e.classList.contains("rm"), anim: e.getAnimations({ subtree: true }).map(a => a.animationName || a.transitionProperty).join(" "), words: ["t1", "p1", "p2", "l0", "n3"].map(c => getComputedStyle(e.querySelector("." + c)).opacity).join() }; });
     if (!rm.rm || rm.anim || rm.words !== "0,1,1,1,1") bad("reduced motion: " + JSON.stringify(rm)); await p.emulateMedia({ reducedMotion: null });
     // the E&O card: the picture is on it, and waits for its own step
-    await go(p, "#practice"); const card = await p.evaluate(async () => { const W = ms => new Promise(r => setTimeout(r, ms)), out = [];
+    await go(p, "#practice"); const card = await p.evaluate(async () => { const W = ms => pageWait(ms), out = [];
       const EO = ["h23bbt", "v5ex94", "18hcrhs"], qs = Q.concat(window.MQ || []).filter(q => EO.includes(qid(q.q)));   // the questions concepts.js gives the E&O card
       for (const q of qs) { const k = PICS.steps(q), e = k && k[1].querySelector(".eop"); if (!e) { out.push(qid(q.q) + ": no picture"); continue; }
         document.querySelector("#v-practice").prepend(k[1]); k[1].scrollIntoView(); const sps = e.closest(".sps"), n = k[1].querySelectorAll(".sps").length; await W(400);
@@ -6272,7 +6301,7 @@ const FEATURES = {
     await p.evaluate(() => SIDE.open("term", ["Deductible", (GLOSSARY.find("Deductible") || {}).meaning || ""])); await W(500);
     const pick = word => p.evaluate(async word => { const qt = document.querySelector("#quiz .qtext") || document.querySelector("#quiz"), w = document.createTreeWalker(qt, NodeFilter.SHOW_TEXT); let n;
       while ((n = w.nextNode())) { const k = n.nodeValue.indexOf(word); if (k >= 0) { const r = document.createRange(); r.setStart(n, k); r.setEnd(n, k + word.length); getSelection().removeAllRanges(); getSelection().addRange(r); break; } }
-      if (!n) return null; document.dispatchEvent(new Event("selectionchange")); await new Promise(r => setTimeout(r, 600));
+      if (!n) return null; document.dispatchEvent(new Event("selectionchange")); await pageWait(600);
       const sd = document.getElementById("side"); return { open: !sd.hidden, head: document.getElementById("sideT").textContent.trim(), body: sd.querySelector(".sidebody").innerHTML }; }, word);
     const before = await p.evaluate(() => ({ head: document.getElementById("sideT").textContent.trim(), body: document.querySelector("#side .sidebody").innerHTML }));
     const a = await pick("accidents"); const accident = await p.evaluate(() => !!(GLOSSARY.find("accident") || GLOSSARY.find("accidents") || (window.HARDWORDS && HARDWORDS.find("accident"))));
@@ -6401,7 +6430,7 @@ const FEATURES = {
     if (r.wide || r.out) bad("the card runs off the screen");
     if (r.groups.join("|") !== "Who drives|Value of the car|How it's used|Protection") bad("groups: " + r.groups);
     // the side panel's OPCF term shows the same card
-    const side = await p.evaluate(async () => { SIDE.term("OPCF", "Ontario Policy Change Form", document.querySelector("#v-night .nopcf")); const W = ms => new Promise(r => setTimeout(r, ms)); let t = 0; while (!document.querySelector("#side .ogrid") && t++ < 60) await W(50);
+    const side = await p.evaluate(async () => { SIDE.term("OPCF", "Ontario Policy Change Form", document.querySelector("#v-night .nopcf")); const W = ms => pageWait(ms); let t = 0; while (!document.querySelector("#side .ogrid") && t++ < 60) await W(50);
       const g = document.querySelector("#side .ogrid"), em = el => [...el.querySelectorAll("em")].map(e => e.textContent).join(","); const o = g ? em(g) === em(document.querySelector("#v-night .nopcf .ogrid")) : null; SIDE.close(); return o; });
     if (side === false) bad("the side panel's card lists other chips"); else if (side === null) console.log("      (the OPCF term shows no card here)");
     if (!r.link) bad("no OPCF list link under the card");
@@ -6678,7 +6707,7 @@ const FEATURES = {
     await go(p, "#plan"); const ph = isPhone(s);
     // seen whole, takes the tap at its middle and corners, 44 px, and no word, button or field under it at three scroll spots
     const look = sel => p.evaluate(async sel => { const b = document.querySelector(sel), out = [];
-      for (const f of [0, .5, 1]) { scrollTo(0, f * (document.documentElement.scrollHeight - innerHeight)); await new Promise(r => setTimeout(r, 120)); const r = b.getBoundingClientRect(); if (f && getComputedStyle(b.parentElement).position === "static" && getComputedStyle(b).position !== "fixed") continue;
+      for (const f of [0, .5, 1]) { scrollTo(0, f * (document.documentElement.scrollHeight - innerHeight)); await pageWait(120); const r = b.getBoundingClientRect(); if (f && getComputedStyle(b.parentElement).position === "static" && getComputedStyle(b).position !== "fixed") continue;
         if (!r.width || r.left < 0 || r.right > innerWidth + .5 || r.top < 0 || r.bottom > innerHeight) { out.push(`at ${f}: not on the screen: ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); continue; }
         if (Math.min(r.width, r.height) < 44) out.push(`${Math.round(r.width)} × ${Math.round(r.height)} px`);
         for (const [x, y] of [[.5, .5], [.12, .5], [.9, .5], [.5, .12], [.5, .9]]) { const e = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); if (!b.contains(e)) out.push(`at ${f}: ${e ? e.tagName + "." + e.className : "nothing"} is on it`); }
@@ -6749,7 +6778,7 @@ const FEATURES = {
     // 86% with help, 61% without: no green number, and the line says which score is below the mark
     if (r.pct !== 86 || r.own !== 61 || r.top !== "fail" || !/Without help you are below the 75% pass mark\./.test(r.t) || !r.tiles.some(t => t[0] === "fail" && /% without help/.test(t[1]))) bad("the result: " + JSON.stringify([r.pct, r.own, r.top, r.t.slice(0, 330), r.tiles]));
     // one number alone is the one without help: the picker, "review your last result", Progress and its chart, the last days, Today
-    const one = await p.evaluate(async () => { const w = ms => new Promise(f => setTimeout(f, ms)), out = {}; mock = null; mockIntro(); out.pick = [...document.querySelectorAll("#mSets button")].map(b => b.textContent).find(t => /last:/.test(t)); out.last = document.querySelector("#mLast button").textContent; location.hash = "#progress"; await w(500); out.cell = document.querySelector("#pMocks td:nth-child(2)").className; out.chart = document.querySelector("#pChart .dot + text").textContent; location.hash = "#plan"; renderToday(); await w(300); out.today = document.querySelector("#today").textContent.replace(/\s+/g, " ");
+    const one = await p.evaluate(async () => { const w = ms => pageWait(ms), out = {}; mock = null; mockIntro(); out.pick = [...document.querySelectorAll("#mSets button")].map(b => b.textContent).find(t => /last:/.test(t)); out.last = document.querySelector("#mLast button").textContent; location.hash = "#progress"; await w(500); out.cell = document.querySelector("#pMocks td:nth-child(2)").className; out.chart = document.querySelector("#pChart .dot + text").textContent; location.hash = "#plan"; renderToday(); await w(300); out.today = document.querySelector("#today").textContent.replace(/\s+/g, " ");
       const t = Date.now() - 3 * 864e5; log.mocks = Object.keys(SETS).filter(k => (SETS[k].q || []).length >= 115).map((k, j) => ({ t, set: k, by: {}, ...(j === 1 ? { pct: 90, own: 60 } : { pct: 80 }) })); FINALPLAN.open(); await w(300); out.fin = [...document.querySelectorAll("dialog")].map(d => d.textContent).join(" "); document.querySelectorAll("dialog[open]").forEach(d => d.close()); return out; });
     if (!/last: 61% without help/.test(one.pick) || !/61% without help$/.test(one.last) || one.cell !== "fail" || one.chart !== "61" || !/61% without help/.test(one.today) || !/lowest score so far \(60% without help\)/.test(one.fin)) bad("one number alone: " + JSON.stringify({ ...one, today: one.today.slice(0, 200), fin: (/lowest score[^.]*\./.exec(one.fin) || [one.fin.slice(0, 80)])[0] }));
   },
@@ -7033,7 +7062,7 @@ const FEATURES = {
       const cards = await p.evaluate(() => [...document.querySelectorAll("#side .occ")].map(c => [c.id.slice(3), c.querySelector(".ocpic").innerHTML])); for (const [n, h] of cards) if ((c.rows.find(y => y.n === n) || {}).icon !== h) bad(`card ${n}: another picture than its row`); if (cards.length < 18) bad(`${cards.length} cards`);
       await p.evaluate(() => SIDE.close()); }
     await go(p, "#night"); await settle(p, 4000, () => !!document.querySelector("#v-night .nopcf .ogrid")); test("#night", await look("#v-night .nopcf .ogrid"));
-    const f = await p.evaluate(async () => { const a = document.querySelector("#v-course .ocsave"), r = a && await fetch(a.href), im = new Image(); if (r) { im.src = URL.createObjectURL(await r.blob()); await im.decode().catch(() => {}); } SIDE.opcf(); await new Promise(z => setTimeout(z, 300)); const n = document.querySelectorAll("#side .ocsave").length; SIDE.close();
+    const f = await p.evaluate(async () => { const a = document.querySelector("#v-course .ocsave"), r = a && await fetch(a.href), im = new Image(); if (r) { im.src = URL.createObjectURL(await r.blob()); await im.decode().catch(() => {}); } SIDE.opcf(); await pageWait(300); const n = document.querySelectorAll("#side .ocsave").length; SIDE.close();
       return { a: !!a, dl: a && a.download, ok: r && r.ok, w: im.naturalWidth, h: im.naturalHeight, made: OPCFREF.phone.made, sum: OPCFREF.sum(), n }; });
     if (!f.a || !f.dl || !f.ok || f.w !== 1170 || f.h < 3000 || f.n !== 1) bad("the phone picture: " + JSON.stringify(f)); if (f.made !== f.sum) bad(`the phone picture is older than the four groups (${f.made}, now ${f.sum}): run tools/opcf-picture.mjs`);
   },
@@ -7135,7 +7164,7 @@ const FEATURES = {
     if (isPhone(s)) await p.evaluate(() => dispatchEvent(new Event("touchstart"))); else await p.mouse.wheel(0, 10); await W(200); await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await grow(); await W(500); const y = await p.evaluate(() => scrollY); if (y > 750) bad("the page pulls the reader back to the heading: " + y);
     // the search uses the same way in; a tap on a part's own title still shows the part from its top
     await p.unroute(/explainers[^/]*\.js|pics[^/]*\.js|\.(png|jpe?g|webp|svg)(\?|$)/, slow).catch(() => {}); await go(p, "#plan"); await p.evaluate(H => SEARCH.find(x => x.t === H).go(), H); await W(1800); r = await at(); if (!r.h || r.gap < -2 || r.gap > 60) bad(`from the search: ${r.gap}px below the tab bar`);
-    if (isPhone(s)) { await go(p, "#course"); const g = await p.evaluate(async () => { const L = [...document.querySelectorAll("#v-course details.lesson")].find(l => l.querySelectorAll("details.pfold").length > 2); L.open = true; await new Promise(r => setTimeout(r, 200)); const f = L.querySelectorAll("details.pfold")[1]; f.querySelector("summary").click(); await new Promise(r => setTimeout(r, 900)); return Math.round(f.getBoundingClientRect().top - document.querySelector("nav.tabs").getBoundingClientRect().bottom); }); if (g < -2 || g > 30) bad(`a tapped part opens ${g}px below the tab bar`); }
+    if (isPhone(s)) { await go(p, "#course"); const g = await p.evaluate(async () => { const L = [...document.querySelectorAll("#v-course details.lesson")].find(l => l.querySelectorAll("details.pfold").length > 2); L.open = true; await pageWait(200); const f = L.querySelectorAll("details.pfold")[1]; f.querySelector("summary").click(); await pageWait(900); return Math.round(f.getBoundingClientRect().top - document.querySelector("nav.tabs").getBoundingClientRect().bottom); }); if (g < -2 || g > 30) bad(`a tapped part opens ${g}px below the tab bar`); }
   },
   // review 5 and 6: a heading in a closed lesson, or on a page that loads late, is opened and shown; one OPCF card is shared as that card;
   // landing on a page's end by a link is not reading it; "Link copied" shows above the panel
@@ -7177,7 +7206,7 @@ const FEATURES = {
     if (r.hook != null && !SRC.test(r.hook)) bad("the Manager icon's CEO line has no source: " + r.hook);
     for (const c of r.cards) { if (c.gone || c.none) bad(`${c.id}: no picture step says who the CEO is`); else { if (!SRC.test(c.more)) bad(`${c.id}: Details has no source: ${c.more}`); if (/Consolidated/.test(c.cap)) bad(`${c.id}: the source is on the main screen: ${c.cap}`); } }
     // the tooltip a learner sees, after the answer
-    const h = await p.evaluate(async () => { const q = [...Q, ...MQ].find(x => /notify RIBO's CEO in writing/.test(x.q)); deck = [q]; i = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click(); await new Promise(r => setTimeout(r, 700));
+    const h = await p.evaluate(async () => { const q = [...Q, ...MQ].find(x => /notify RIBO's CEO in writing/.test(x.q)); deck = [q]; i = 0; answered = false; render(); document.querySelector(`#quiz .opts .opt[data-oi="${q.a}"]`).click(); await pageWait(700);
       return [...document.querySelectorAll("#quiz abbr[data-hook]")].map(a => a.dataset.mean).filter(t => /own chief executive/.test(t)); });
     if (!h.length || !h.every(t => SRC.test(t))) bad("the CEO tooltip after the answer: " + JSON.stringify(h));
     await go(p, "#map");
@@ -7314,10 +7343,10 @@ const FEATURES = {
     const NOTE = "8,000 x 50 / 100 = 4000 abcd1 zq-note", ph = isPhone(s);
     await go(p, "#practice"); await W(500);
     // Practice has the calculator but no notes
-    const pr = await p.evaluate(async () => { const q = Q.find(q => CALC.needsMath(q.q, q.o)); setMode("practice"); deck = [q]; i = 0; answered = false; render(); await new Promise(r => setTimeout(r, 300)); if (!CALC.isOpen()) document.querySelector("#quiz .calcbtn").click(); await new Promise(r => setTimeout(r, 200));
-      const b = document.querySelector(".calc"), o = { open: CALC.isOpen(), note: !!b.querySelector(".cnote").getClientRects().length, btn: !!b.querySelector(".cnb").getClientRects().length }; b.querySelector(".cx").click(); const z = document.createElement("div"); z.className = "xquiz"; z.style.cssText = "margin:20px"; z.innerHTML = "<h4>Your turn</h4><p class=xq></p><div class=opts></div>"; document.querySelector("main,.wrap").prepend(z); CALC.openFor(z); await new Promise(r => setTimeout(r, 200)); o.turn = !!b.querySelector(".cnb").getClientRects().length || !!b.querySelector(".cnote").getClientRects().length; o.turnOpen = CALC.isOpen(); b.querySelector(".cx").click(); z.remove(); return o; });
+    const pr = await p.evaluate(async () => { const q = Q.find(q => CALC.needsMath(q.q, q.o)); setMode("practice"); deck = [q]; i = 0; answered = false; render(); await pageWait(300); if (!CALC.isOpen()) document.querySelector("#quiz .calcbtn").click(); await pageWait(200);
+      const b = document.querySelector(".calc"), o = { open: CALC.isOpen(), note: !!b.querySelector(".cnote").getClientRects().length, btn: !!b.querySelector(".cnb").getClientRects().length }; b.querySelector(".cx").click(); const z = document.createElement("div"); z.className = "xquiz"; z.style.cssText = "margin:20px"; z.innerHTML = "<h4>Your turn</h4><p class=xq></p><div class=opts></div>"; document.querySelector("main,.wrap").prepend(z); CALC.openFor(z); await pageWait(200); o.turn = !!b.querySelector(".cnb").getClientRects().length || !!b.querySelector(".cnote").getClientRects().length; o.turnOpen = CALC.isOpen(); b.querySelector(".cx").click(); z.remove(); return o; });
     if (!pr.open || pr.note || pr.btn || !pr.turnOpen || pr.turn) bad(`Practice and Your turn must have no notes: ${JSON.stringify(pr)}`);
-    const toMath = () => p.evaluate(async () => { const k = mock.qs.findIndex((_, j) => CALC.needsMath(mq(j).q, mq(j).o)); mock.cur = k; mock.ans[k] = null; saveMock(); mockRender(); mockToCard(); await new Promise(r => setTimeout(r, 350)); return k; });
+    const toMath = () => p.evaluate(async () => { const k = mock.qs.findIndex((_, j) => CALC.needsMath(mq(j).q, mq(j).o)); mock.cur = k; mock.ans[k] = null; saveMock(); mockRender(); mockToCard(); await pageWait(350); return k; });
     const openIt = async () => { if (!(await p.evaluate(() => CALC.isOpen()))) { await tap(p, s, "#mockUI .calcbtn"); await W(350); } };
     const R = () => p.evaluate(() => { const b = document.querySelector(".calc"), r = b.getBoundingClientRect(), n = b.querySelector("textarea"), a = document.querySelector("#mockUI .opts").getBoundingClientRect(), v = e => !!e.getClientRects().length, f = v(n) && n.getBoundingClientRect();
       return { dock: b.classList.contains("dock"), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), ansBottom: Math.round(a.bottom), ansLeft: Math.round(a.left), ansRight: Math.round(a.right), field: v(n), fw: f ? Math.round(f.width) : 0, fh: f ? Math.round(f.height) : 0, fs: parseFloat(getComputedStyle(n).fontSize), keys: v(b.querySelector(".ckeys")), kr: Math.round(b.querySelector(".ckeys").getBoundingClientRect().right), kmin: Math.round(Math.min(...[...b.querySelectorAll(".ckeys button")].flatMap(e => [e.getBoundingClientRect().width, e.getBoundingClientRect().height]))), kn: new Set([...b.querySelectorAll(".ckeys button")].map(e => { const q = e.getBoundingClientRect(); return Math.round(q.left) + "," + Math.round(q.top); })).size, fl: f ? Math.round(f.left) : 0, gap: f ? Math.round(f.top - b.querySelector(".cnb").getBoundingClientRect().bottom) : 0, qTop: Math.round(document.querySelector("#mockUI .qtext").getBoundingClientRect().top), qw: Math.round(document.querySelector("#mockUI .qcard").getBoundingClientRect().width), res: v(b.querySelector(".cres")), btn: v(b.querySelector(".cnb")), pressed: b.querySelector(".cnb").getAttribute("aria-pressed"), val: n.value, vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth - innerWidth, head: [...b.querySelectorAll(".chead>*")].filter(v).every(e => e.getBoundingClientRect().right <= r.right && e.getBoundingClientRect().left >= r.left) }; });
@@ -7341,7 +7370,7 @@ const FEATURES = {
     { const o = (await R()).field; await tap(p, s, ".calc .cnb"); await W(250); const f = await R(); if (f.field === o || f.val !== NOTE) bad(`a tap on Notes: field shown ${o}, then ${f.field}, text "${f.val}"`); if (f.field) { await tap(p, s, ".calc .cnb"); await W(200); } const e = await R(); if (e.field || e.sw > 1 || Math.abs(e.qw - r0.qw) > 1) bad(`folded again: ${JSON.stringify(e)}`); }
     await p.reload(); await W(1200); await p.evaluate(() => { setMode("mock"); mockResumeSaved(); }); await W(500); await toMath(); await openIt(); if ((await R()).val !== NOTE) bad("a reload and Resume lose the notes");
     // finished: gone from the saved run and not in the result; a new mock and a mock after Leave start empty
-    const fin = await p.evaluate(async () => { mock.ans = mock.ans.map((_, j) => mq(j).a); mockFinish(); await new Promise(r => setTimeout(r, 500)); let all = ""; for (let j = 0; j < localStorage.length; j++) all += localStorage.getItem(localStorage.key(j)); return { left: /zq-note/.test(all), page: document.body.textContent.includes("zq-note"), open: CALC.isOpen() }; });
+    const fin = await p.evaluate(async () => { mock.ans = mock.ans.map((_, j) => mq(j).a); mockFinish(); await pageWait(500); let all = ""; for (let j = 0; j < localStorage.length; j++) all += localStorage.getItem(localStorage.key(j)); return { left: /zq-note/.test(all), page: document.body.textContent.includes("zq-note"), open: CALC.isOpen() }; });
     if (fin.left || fin.page || fin.open) bad(`after Finish: notes still saved ${fin.left}, on the page ${fin.page}, calculator open ${fin.open}`);
     for (const how of ["start", "leave"]) { if (how === "leave") { await p.evaluate(() => { mock.notes = "zq-note"; saveMock(); mockLeave(); }); await W(200); if (await p.evaluate(() => /zq-note/.test(localStorage.getItem("ribo-mock-save") || ""))) bad("Leave keeps the notes"); }
       await p.evaluate(() => { setMode("mock"); mockStart("gaps"); }); await W(400); await toMath(); await openIt(); const v = await R(); if (v.val || v.field) bad(`a new mock (${how}) opens with "${v.val}", notes shown ${v.field}`); }
@@ -7352,7 +7381,7 @@ const FEATURES = {
   // questions, and our own questions. 44R covers a low limit, no insurance and an unidentified car everywhere it is explained; no line gives a number of days after a death.
   "44R, what is an automobile, the named insured dies: a picture, lesson lines and questions for each (task 461)": async (p, s, bad) => {
     await go(p, "#course"); await W(400);
-    const r = await p.evaluate(async () => { const o = { out: [] }, say = m => o.out.push(m), IDS = ["opcf44-gap", "what-is-auto", "named-dies"], Wt = ms => new Promise(r => setTimeout(r, ms));
+    const r = await p.evaluate(async () => { const o = { out: [] }, say = m => o.out.push(m), IDS = ["opcf44-gap", "what-is-auto", "named-dies"], Wt = ms => pageWait(ms);
       for (const id of IDS) { const x = EXPLAINERS.find(x => x.id === id), h = document.querySelector(`#v-course [data-explainer="${id}"], main [data-explainer="${id}"]`); if (!x || !h) { say("no picture in the lesson: " + id); continue; }
         for (let d = h.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; h.scrollIntoView({ block: "center" }); await Wt(300);
         const svg = h.querySelector(".xsvg"); if (!svg) { say(id + " is not drawn"); continue; }
@@ -7529,7 +7558,7 @@ const FEATURES = {
   // two meanings), two practice questions, and "OPCFs are not in the exam book" where a learner looks for them.
   "Easy to mix up: five pictures fit their screen, two trap questions, OPCFs are not in the exam book (task 696)": async (p, s, bad) => {
     await go(p, "#course"); await W(400);
-    const r = await p.evaluate(async () => { const o = { out: [], n: 0 }, say = m => o.out.push(m), Wt = ms => new Promise(r => setTimeout(r, ms));
+    const r = await p.evaluate(async () => { const o = { out: [], n: 0 }, say = m => o.out.push(m), Wt = ms => pageWait(ms);
       const IDS = ["what-fault-changes", "left-turn-light", "borrowed-car", "who-needs-licence", "two-letter-lists"];
       for (const id of IDS) { const x = EXPLAINERS.find(x => x.id === id), h = document.querySelector(`#v-course [data-explainer="${id}"]`); if (!x || !h) { say("no picture in the lesson: " + id); continue; }
         if (!TOPICS.some(t => t.groups.some(g => g.items.some(i => i[5] === id)))) say("no topic opens " + id);
@@ -8263,7 +8292,7 @@ const FEATURES = {
     await tap(p, s, "#mShort button"); await W(300); await tap(p, s, "#mGo"); await W(500);
     await look("Mock", "#v-practice", "#mockUI .qcard");
     await go(p, "#practice"); await W(300);
-    const ok = await p.evaluate(async () => { const d = document.querySelector('#xplList [data-xid="dcpd-collision-50"]'); if (!d) return false; d.open = true; await new Promise(r => setTimeout(r, 600));
+    const ok = await p.evaluate(async () => { const d = document.querySelector('#xplList [data-xid="dcpd-collision-50"]'); if (!d) return false; d.open = true; await pageWait(600);
       const z = d.querySelector(".xquiz"); if (!z) return false; z.id = "t259q"; z.scrollIntoView({ block: "center" }); return true; });
     if (!ok) bad("the 50% explainer has no 'Your turn'"); else { await W(300);
       const yt = await p.evaluate(() => { const z = document.querySelector("#t259q"), lines = riboVoice.dump(z.closest("details")).map(x => x.t);
@@ -8284,7 +8313,7 @@ const FEATURES = {
     if (!c.front || !l.length || !lz(l[l.length - 1]).startsWith(lz(c.front).slice(0, 10))) bad(`Cards: the last line read is not the card's front: "${(l[l.length - 1] || "").slice(0, 60)}"`);
     if (l.some(t => /\d+ of \d+ known|left in this round|Reset this deck|Was this card clear|Tap to show the answer/.test(t))) bad("Cards: the counter, a button or the feedback row is read");
     await tap(p, s, ".gfab"); await W(500);
-    let g = await p.evaluate(() => ({ i: guide.i, n: guide.steps.length, said: __said.slice() })); await tap(p, s, '.gbar [data-g="stop"]').catch(() => {});
+    let g = await p.evaluate(() => ({ i: guide.i, n: guide.steps.length, said: __said.slice() })); if (await p.locator('.gbar [data-g="stop"]').first().isVisible()) await tap(p, s, '.gbar [data-g="stop"]').catch(() => {});   // the card read to its end: the bar is gone (this tap used to wait 30 s for it, task 763)
     // a short card is read to the end within the wait, so the place is judged by the first words said, not by where the reading stands now
     if (!lz(g.said[0] || "").startsWith(lz(c.front).slice(0, 10)) && !lz(c.front).startsWith(lz(g.said[0] || "x"))) bad(`Cards: Read to me does not start at the card (line ${g.i + 1} of ${g.n}, first words "${(g.said[0] || "").slice(0, 40)}")`);
     await tap(p, s, "#fcard"); await W(300);
@@ -8425,7 +8454,7 @@ const FEATURES = {
     const rt = await p.evaluate(() => riboTTS.audio.playbackRate); if (rt !== 1.25) bad("speed chip did not change the clip speed: " + rt);
     await p.evaluate(() => { store.set("ribo-guide-rate", 0.95); });
     // the reading now ends with the last option: on a slow run it may be nearly there, so step back to the question before testing skip
-    await p.evaluate(async () => { const b = document.querySelector('.gbar [data-g="prev"]'); for (let n = 0; n < 8 && guide.on && guide.i > 1 && guide.i >= guide.steps.length - 2; n++) { b.click(); await new Promise(r => setTimeout(r, 80)); } }); await W(300);
+    await p.evaluate(async () => { const b = document.querySelector('.gbar [data-g="prev"]'); for (let n = 0; n < 8 && guide.on && guide.i > 1 && guide.i >= guide.steps.length - 2; n++) { b.click(); await pageWait(80); } }); await W(300);
     const i0 = await p.evaluate(() => guide.i); await tap(p, s, '.gbar [data-g="next"]'); await W(900);
     const nx = await p.evaluate(() => ({ i: guide.i, hl: !!document.querySelector(".rd-now"), bar: document.querySelector(".gbar").getBoundingClientRect().top, bottom: (document.querySelector(".rd-now") || document.body).getBoundingClientRect().bottom, top: (document.querySelector(".rd-now") || document.body).getBoundingClientRect().top }));
     if (nx.i !== i0 + 1 || !nx.hl) bad("skip did not move to the next line");
@@ -8685,7 +8714,10 @@ async function go(p, hash) { track(p); await p.goto(BASE + hash); await settle(p
 const OPEN = new WeakMap(), MARK = "__regressQuiet";
 function track(p) { if (OPEN.has(p)) return; const s = new Set(); OPEN.set(p, s); p.on("request", r => s.add(r)); p.on("requestfinished", r => s.delete(r)); p.on("requestfailed", r => s.delete(r)); p.on("close", () => s.clear()); }
 async function settle(p, ms, ready = null, quiet = 400) {
-  const end = Date.now() + ms, net = OPEN.get(p) || new Set();
+  const c = CUR.getStore(), fast = !REAL && c && !c.real && c.p === p, now = fast ? pageNow : Date.now;   // task 763: in page time
+  const end = now() + ms, net = OPEN.get(p) || new Set();
+  if (fast) return spend("wait", async () => { while (now() < end) { await pageTime(p, Math.max(1, end - now()), c, quiet);
+    if (!net.size && (!ready || await p.evaluate(ready).catch(() => false))) return; await pageTime(p, Math.min(50, Math.max(1, end - now())), c); } });
   const watch = () => p.evaluate(M => { if (!window[M]) { const w = window[M] = { t: performance.now() }; w.mo = new MutationObserver(() => { w.t = performance.now(); });
     w.mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true }); } }, MARK).catch(() => {});
   await watch();
@@ -8697,6 +8729,10 @@ async function settle(p, ms, ready = null, quiet = 400) {
   }
   await p.evaluate(M => { if (window[M]) { window[M].mo.disconnect(); delete window[M]; } }, MARK).catch(() => {});
 }
+// a load starts the page's clock again: before one, the time saved so far goes with it, so the new page is never earlier than the one before
+function keepClock(p) { if (REAL) return; const c = CUR.getStore(); let at = -1;
+  for (const k of ["goto", "reload"]) { const f = p[k].bind(p); p[k] = async (...a) => { const off = await p.evaluate(() => window.__pageClock ? __pageClock.off : 0).catch(() => 0);
+    if (off > at && off > 0) { at = off; await p.addInitScript(off => { if (window.__pageClock && __pageClock.off < off) __pageClock.add(off - __pageClock.off); }, off); } return f(...a); }; } }
 // until fn(arg) is true in the page, at most `ms` (the fixed wait it replaces); for a state that, once reached, stays
 async function until(p, ms, fn, arg) { await p.waitForFunction(fn, arg, { timeout: ms, polling: 50 }).catch(() => {}); }
 // Cards: the deck whose name starts with `name`, picked in the drop-down; its full text, or null when there is none
@@ -8719,7 +8755,7 @@ if (!process.env.REGRESS_NO_STATIC) {
   if (st.fails.length) { st.fails.forEach(m => console.log("FAIL  static: " + m)); console.log(`\nstatic checks: ${st.fails.length} problem(s); no browser was started.`); process.exit(1); }
   console.log(`static checks: ${st.scripts} script files and ${st.files} text files, all fine`);
 }
-const NAMES = Object.keys(FEATURES).filter(n => !ONLY || n.toLowerCase().includes(ONLY));
+const NAMES = Object.keys(FEATURES).filter(n => !ONLY || ONLY.split("|").some(x => x && n.toLowerCase().includes(x)));
 const TIMES = (() => { try { return JSON.parse(fs.readFileSync(new URL("./regress-times.json", import.meta.url), "utf8")); } catch (e) { return {}; } })();
 const timed = NAMES.map(n => TIMES[n]).filter(x => x > 0).sort((a, b) => a - b), guess = timed.length ? timed[timed.length >> 1] : 10;   // a feature not timed yet counts as a middling one
 const NSH = Math.max(1, Math.min(parseInt(process.env.REGRESS_SHARDS || "3", 10) || 3, NAMES.length));
@@ -8733,7 +8769,10 @@ const secLeft = sh => sh.todo.reduce((t, n) => t + (TIMES[n] || guess), 0);
 const nextFor = sh => sh.todo.length ? sh.todo.shift() : (SHARDS.filter(x => x.todo.length).sort((a, b) => secLeft(b) - secLeft(a))[0] || { todo: [] }).todo.pop();
 
 const results = new Map(), took = {}, T0 = Date.now();   // results: "name|screen" -> its failures; took: name -> seconds on both screens
-const launch = () => chromium.launch({ args: ["--mute-audio"] });
+const launch = () => spend("launch", async () => { const b = await chromium.launch({ args: ["--mute-audio", "--use-mock-keychain", "--password-store=basic"] });
+  const own = b.newContext.bind(b); b.ownContext = own;   // a context a feature opens for itself has no page clock: from then on that feature waits in real time
+  b.newContext = async (...a) => { const c = CUR.getStore(); if (c) c.real = true; const x = await own(...a); await x.addInitScript(realWait); return x; }; return b; });
+const realWait = () => { window.pageWait = ms => new Promise(r => setTimeout(r, ms)); };
 async function runShard(sh, k) {
   const slot = await takeSlot(() => SHARDS.some(x => x.todo.length));   // waits while no slot is free (or memory is short)
   if (SLOTS.length && !slot) return console.log(`shard ${k + 1} of ${NSH}: its features were run by the other shards`);
@@ -8743,18 +8782,20 @@ async function runShard(sh, k) {
     for (let name; (name = nextFor(sh)); ) {
       const fn = FEATURES[name], t0 = Date.now();
       for (const s of Object.keys(SCREENS)) {
-        const errs = [], fails = [];
-        try {
+        const errs = [], fails = [], cost = {}, why = {}, t1 = performance.now();
+        await CUR.run({ cost, why, saved: 0, p: null, real: false }, async () => { try {
           if (!browser || !browser.isConnected()) browser = await launch();   // once per shard; again only if it crashed
-          const ctx = await browser.newContext({ ...SCREENS[s], serviceWorkers: "block", timezoneId: "America/Toronto" });
+          const ctx = await spend("context", () => browser.ownContext({ ...SCREENS[s], serviceWorkers: "block", timezoneId: "America/Toronto" }));
           // the recorded read-aloud voice is off in every test except its own block, so no test depends on the audio server
           await ctx.addInitScript(() => { try { if (window.name !== "tts-default" && !localStorage.getItem("ribo-tts-base")) localStorage.setItem("ribo-tts-base", "off"); } catch (e) {} });
-          const p = await ctx.newPage();
+          if (!REAL) { await ctx.addInitScript(pageClock); } else await ctx.addInitScript(realWait);
+          const p = await spend("context", () => ctx.newPage()); profilePage(p); track(p); keepClock(p); CUR.getStore().p = p;
           p.on("pageerror", e => errs.push(e.message));
           const bad = m => fails.push(m);
           try { await fn(p, s, bad); fails.push(...await shared(p)); } catch (e) { fails.push("crashed: " + String(e.message || e).split("\n")[0]); }
-          await ctx.close().catch(() => {});
-        } catch (e) { fails.push("crashed: " + String(e.message || e).split("\n")[0]); }
+          await spend("context", () => ctx.close().catch(() => {}));
+        } catch (e) { fails.push("crashed: " + String(e.message || e).split("\n")[0]); } });
+        if (PROF) PROF[name + "|" + s] = { sec: +((performance.now() - t1) / 1000).toFixed(2), fails: fails.length, ...Object.fromEntries(Object.entries(cost).map(([k, [ms, n]]) => [k, [+(ms / 1000).toFixed(2), n]])), ...(Object.keys(why).length ? { waitedFor: Object.fromEntries(Object.entries(why).map(([k, ms]) => [k, +(ms / 1000).toFixed(2)])) } : {}) };
         errs.forEach(e => fails.push("page error: " + e));
         results.set(name + "|" + s, fails);
         console.log(`${fails.length ? "FAIL" : "pass"}  ${name} · ${s}${fails.length ? "\n      - " + fails.join("\n      - ") : ""}`);
@@ -8770,6 +8811,7 @@ const failed = order.filter(r => r[2].length);
 console.log("\nslowest features (seconds, both screens):");
 Object.entries(took).sort((a, b) => b[1] - a[1]).slice(0, 10).forEach(([n, t]) => console.log(`${t.toFixed(1).padStart(7)}  ${n}`));
 if (process.env.REGRESS_TIMES_OUT) fs.writeFileSync(process.env.REGRESS_TIMES_OUT, JSON.stringify(Object.fromEntries(Object.keys(FEATURES).filter(n => took[n] || TIMES[n]).map(n => [n, +(took[n] || TIMES[n]).toFixed(1)])), null, 1) + "\n");
+if (PROF) fs.writeFileSync(process.env.REGRESS_PROFILE, JSON.stringify(PROF, null, 1) + "\n");
 if (failed.length) { console.log("\nfailed:"); failed.forEach(([n, s, m]) => console.log(`FAIL  ${n} · ${s}\n      - ${m.join("\n      - ")}`)); }
 console.log(`\n${((Date.now() - T0) / 60000).toFixed(1)} min, ${SHARDS.filter(sh => sh.list.length).length} shard(s)`);
 console.log(`${order.length - failed.length} of ${order.length} passed${failed.length ? `, ${failed.length} failed` : ""}.`);
