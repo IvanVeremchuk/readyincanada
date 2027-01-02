@@ -38,6 +38,14 @@ export function pageClock(start) {
   if (navigator.clipboard) for (const k of ["writeText", "readText", "write"]) held(Object.getPrototypeOf(navigator.clipboard), k);
   { const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (...a) { asked++; this.addEventListener("loadend", () => { asked--; }, { once: true }); return send.apply(this, a); }; }
   { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function (...a) { media.add(this); return play.apply(this, a); }; }
+  // a worker at work (the PDF reader reads the pages in one): busy from a message to it until its answer, at most 3 s without one, and 30 ms after
+  // any message, for the next one in a row
+  const workers = new Set();
+  if (window.Worker) window.Worker = new Proxy(Worker, { construct: (t, a, nt) => { const w = Reflect.construct(t, a, nt), x = { at: N.perf(), open: true }, post = w.postMessage; workers.add(x);
+    w.postMessage = function (...m) { x.at = N.perf(); x.open = true; return post.apply(this, m); };
+    w.addEventListener("message", () => { x.at = N.perf(); x.open = false; dirty = true; }); w.addEventListener("error", () => { x.open = false; });
+    const end = w.terminate; w.terminate = function () { workers.delete(x); return end.call(this); }; return w; } });
+  const working = () => { for (const x of workers) if (N.perf() - x.at < (x.open ? 3000 : 30)) return true; return false; };
   for (const k of ["back", "forward", "go"]) { const f = history[k].bind(history); history[k] = (...a) => { asked++; let d = 0; const done = () => { if (!d++) asked--; }; addEventListener("popstate", () => N.set(done, 0), { once: true }); N.set(done, 500); return f(...a); }; }
   // a scroll ends with the browser's own "scrollend"; 120 ms without a scroll event counts as the end too. A smooth one counts from the call on
   addEventListener("scroll", () => { scrolled = N.perf(); dirty = true; }, { capture: true, passive: true }); addEventListener("scrollend", () => { scrolled = -1e9; dirty = true; }, { capture: true, passive: true });
@@ -55,6 +63,7 @@ export function pageClock(start) {
   // what the page is busy with, or "" (the name goes to the profile, REGRESS_PROFILE)
   const busy = still => frames.size ? "frame" : asked ? "request" : document.readyState !== "complete" ? "load" : N.perf() - scrolled < 120 ? "scroll" : document.fonts && document.fonts.status === "loading" ? "font"
     : [...scripts].some(x => x.isConnected) ? "script" : [...media].some(m => !m.paused && !m.ended) ? "sound" : window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending) ? "voice"
+    : working() ? "worker"
     : [...document.images].some(i => !i.complete && i.loading !== "lazy") ? "image" : !still && running().some(a => !clocked(a)) ? "animation" : "";
 
   /* ---------- the waits ---------- */
