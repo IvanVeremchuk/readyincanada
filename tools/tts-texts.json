@@ -1,15 +1,15 @@
 {"about":"Every text the site can read aloud, once: [text, 1 = recorded clip / 0 = none, where it is read, characters as spoken or null]. Made by: node tools/tts-coverage.mjs",
 "spoken":"noClipSpoken = the characters with numbers and short forms written out, which is what a recording is paid by. They are counted by the recorder, which is not in this repo, and come in with --spoken=<file>; null = not counted for every text of the group",
-"made":"2027-01-01",
+"made":"2027-01-02",
 "totals":{
 "today":{"texts":77,"noClip":59,"noClipChars":2000,"noClipSpoken":2128},
 "lesson":{"texts":764,"noClip":76,"noClipChars":11860,"noClipSpoken":12597},
-"card":{"texts":1025,"noClip":1,"noClipChars":98,"noClipSpoken":98},
+"card":{"texts":1025,"noClip":3,"noClipChars":1119,"noClipSpoken":1577},
 "practice":{"texts":4754,"noClip":256,"noClipChars":31887,"noClipSpoken":39492},
 "mock":{"texts":3121,"noClip":3078,"noClipChars":501469,"noClipSpoken":591275},
 "mock result":{"texts":0,"noClip":0,"noClipChars":0,"noClipSpoken":0},
 "other":{"texts":494,"noClip":17,"noClipChars":2896,"noClipSpoken":3146},
-"all":{"texts":10235,"noClip":3487,"noClipChars":550210,"noClipSpoken":648736}
+"all":{"texts":10235,"noClip":3489,"noClipChars":551231,"noClipSpoken":650215}
 },
 "texts":[
 ["Today",1,"today today-plan",null],
@@ -3168,9 +3168,9 @@
 ["Math: Loss ratio. Which calculator steps?",1,"cards",null],
 ["1. claims  divided by  premiums. 2. step 1  times  100 = the %. Example (Practice, General): 14  divided by  20 = 0.70; 0.70  times  100 = 70%",1,"cards",null],
 ["Math: Co-insurance. Which calculator steps?",1,"cards",null],
-["1. value  times  clause %  divided by  100 = insurance required. 2. Insurance carried is at least the required amount: the whole loss is paid, stop here. 3. insurance carried  divided by  insurance required. 4. step 3  times  loss, never more than the limit. Example (Mock exam 1, Q4): 1,000,000  times  80  divided by  100 = 800,000; 600,000 is less than 800,000, so go on; 600,000  divided by  800,000 = 0.75; 0.75  times  80,000 = $60,000",1,"cards",null],
+["1. value  times  clause %  divided by  100 = insurance required. 2. Insurance carried is at least the required amount: no penalty. Compare the whole loss with the limit: the smaller one is paid, stop here. 3. insurance carried  divided by  insurance required. 4. step 3  times  loss, then compare with the limit (the insurance carried): the smaller one is paid. Example (Mock exam 1, Q4): 1,000,000  times  80  divided by  100 = 800,000; 600,000 is less than 800,000, so go on; 600,000  divided by  800,000 = 0.75; 0.75  times  80,000 = $60,000 (under the limit of 600,000)",0,"cards",764],
 ["Math: Co-insurance, then the deductible. Which calculator steps?",1,"cards",null],
-["1. value  times  clause %  divided by  100 = insurance required. 2. insurance carried  divided by  insurance required. 3. step 2  times  loss. 4. step 3 − deductible. Example (Mock exam 4, Q57): 750,000  times  90  divided by  100 = 675,000; 540,000  divided by  675,000 = 0.8; 0.8  times  90,000 = 72,000; 72,000 − 1,000 = $71,000",1,"cards",null],
+["1. value  times  clause %  divided by  100 = insurance required. 2. insurance carried  divided by  insurance required. 3. step 2  times  loss. 4. step 3 − deductible, then compare with the limit (the insurance carried): never more than the limit is paid. Example (Mock exam 4, Q57): 750,000  times  90  divided by  100 = 675,000; 540,000  divided by  675,000 = 0.8; 0.8  times  90,000 = 72,000; 72,000 − 1,000 = $71,000 (under the limit of 540,000)",0,"cards",715],
 ["Math: Actual cash value, depreciation given as a %. Which calculator steps?",1,"cards",null],
 ["1. cost new  times  depreciation %  divided by  100 = depreciation. 2. cost new − step 1 = actual cash value. 3. step 2 − deductible. Example (Mock exam 4, Q94): 2,400  times  25  divided by  100 = 600; 2,400 − 600 = 1,800; 1,800 − 500 = $1,300",1,"cards",null],
 ["Math: Actual cash value, from age and expected life. Which calculator steps?",1,"cards",null],

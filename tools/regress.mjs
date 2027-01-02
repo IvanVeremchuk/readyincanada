@@ -2952,8 +2952,8 @@ const FEATURES = {
     if (!d) return bad("recipes.js or the calculator's press() did not load");
     if (d.n !== 32 || d.deck !== 32) bad(`${d.n} recipes, ${d.deck} cards (32 each)`);
     if (d.check.length) bad(`sums or pictures that don't add up: ${d.check.slice(0, 4).join("; ")}`);
-    // task 294: six cards keep the condition a fact-check found missing (OAP 1 s. 5.5; SABS s. 7 (1); and the formula sheet's own words)
-    const lostC = await p.evaluate(HOLD => { const t = JSON.stringify(RECIPES.list); return HOLD.filter(x => !t.includes(x)); }, ["the car comes first on this part", "injuries come first on this part", "Here the 95/5 priority decides (OAP 1 s. 5.5)", "gross weekly income × 70 ÷ 100. Any other income replacement assistance", "step 3 × loss, never more than the limit", "replacement cost basis, and it is actually replaced", "(usually no deductible on D)", "splits its deductible equally among the units"]);
+    // task 294: these cards keep the condition a fact-check found missing (OAP 1 s. 5.5; SABS s. 7 (1); and the formula sheet's own words; 18 and 19: the limit, at every end)
+    const lostC = await p.evaluate(HOLD => { const t = JSON.stringify(RECIPES.list); return HOLD.filter(x => !t.includes(x)); }, ["the car comes first on this part", "injuries come first on this part", "Here the 95/5 priority decides (OAP 1 s. 5.5)", "gross weekly income × 70 ÷ 100. Any other income replacement assistance", "the required amount: no penalty. Compare the whole loss with the limit: the smaller one is paid, stop here", "step 3 × loss, then compare with the limit (the insurance carried): the smaller one is paid", "step 3 − deductible, then compare with the limit (the insurance carried): never more than the limit is paid", "replacement cost basis, and it is actually replaced", "(usually no deductible on D)", "splits its deductible equally among the units"]);
     if (lostC.length) bad(`a recipe lost a condition: ${lostC.join("; ")}`);
     if (d.diff.length) bad(`not the checked card's words: ${d.diff.slice(0, 3).join("; ")}`);
     if (d.sums < 80) bad(`only ${d.sums} rows of keys`);
