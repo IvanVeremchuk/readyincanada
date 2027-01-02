@@ -354,6 +354,10 @@ g.rd-badge circle{stroke:var(--accent);stroke-width:5}
 .glisten{display:inline-flex;align-items:center;gap:8px;align-self:flex-start} .glisten svg{width:18px;height:18px;fill:currentColor}
 #bigmap + .glisten,.glisten + #bigmap{margin-top:8px}
 .xdh .xdread{margin-left:auto;align-self:center;min-height:44px;padding:6px 12px;font-size:14px;white-space:nowrap} dialog.xday:has(.gbar:not([hidden])) .xdb{padding-bottom:84px}
+/* the player stands above a docked calculator, not behind it; where the side panel covers the whole phone, at its own foot; and over the math recipes on a phone */
+body.calcdock:not(.sideopen) .gbar{bottom:calc(var(--calcdock,372px) - 6px)} body.calcdock:not(.sideopen) :is(.gvoice,.voicenote){bottom:calc(var(--calcdock,372px) + 60px)} body.calcdock.guiding{padding-bottom:calc(var(--calcdock,372px) + 70px)}
+@media (min-width:641px){body.calcdock .gbar{bottom:calc(var(--calcdock,372px) - 6px)} body.calcdock :is(.gvoice,.voicenote){bottom:calc(var(--calcdock,372px) + 60px)}}
+@media (max-width:1099px){body.mrpush :is(.gbar,.gvoice,.voicenote){z-index:62} body.mrpush.guiding .mrpbody{padding-bottom:84px}}
 @media (prefers-reduced-motion:reduce){.gfab{box-shadow:none}}
 .moved{background:var(--ok-soft);border:1px solid var(--ok);border-radius:10px;padding:10px 40px 10px 12px;margin:10px 0;position:relative;font-size:15px}.moved button{position:absolute;right:6px;top:6px;border:0;background:none;color:var(--ink);font-size:16px;cursor:pointer;padding:4px 8px}
 /* study plan visuals */
@@ -532,7 +536,9 @@ nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
 /* task 757: "Must know" opens the side panel from every tab, a mock too. It stands in the top right corner, where nothing else is: in the margin beside the page
    on a computer, at the end of the tab bar on anything narrower (the bar keeps 44 px free for it). */
 .mkbtn{border:0;background:var(--accent);color:var(--paper);font:700 13px/1.15 var(--body,inherit);cursor:pointer}
-@media (min-width:960px){.mkbtn{position:fixed;top:env(safe-area-inset-top,0px);right:0;min-height:48px;padding:0 10px;border-radius:0 0 0 12px;font-size:14px;max-width:calc((100vw - 828px) / 2 - 8px)} body.sideopen .mkbtn{visibility:hidden}}   /* the open panel has the corner: its first tab is Must know */
+@media (min-width:960px){.mkbtn{position:fixed;top:env(safe-area-inset-top,0px);right:0;min-height:48px;padding:0 10px;border-radius:0 0 0 12px;font-size:14px;max-width:calc((100vw - 828px) / 2 - 8px)} body.sideopen .mkbtn{visibility:hidden}}
+@media screen and (min-width:1100px){body{padding-right:var(--sidepush,0px)} .gbar,.gvoice{left:calc((100% - var(--sidepush,0px)) / 2)}}   /* task 839: the right column's room is always kept (RCOL, at the end of the head); the player stands under the page's own column */
+   /* the open panel has the corner: its first tab is Must know */
 @media (max-width:959px){nav.tabs{padding-right:32px;gap:2px} nav.tabs a{padding-left:7px;padding-right:7px} nav.tabs .sharebtn{margin-left:0;padding:0 10px}
  .mkbtn{position:absolute;right:-16px;top:4px;bottom:4px;width:44px;padding:0;border-radius:12px 0 0 12px}}
 @media (max-width:389px){nav.tabs a{padding-left:6px;padding-right:6px} nav.tabs .sharebtn{padding:0 6px}} @media (max-width:374px){nav.tabs{gap:1px} nav.tabs .sharebtn{padding:0 3px}}   /* task 550: two rows on a 360 px phone, not a third one for Share */
@@ -691,6 +697,18 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .3s ease}}
 </style>
 <link rel="stylesheet" href="laws/laws.css?v=2">
+<script>
+/* task 839: from 1100 px on, the page always keeps the room of the right column free, so nothing moves when something opens there. One thing at a time stands
+   in it: the side panel, the math recipes, or the calculator when it has no room left of the question. Here, before the first paint; side.js and calc.js use it too.
+   set(w, book): w = the width the learner dragged, or null; it gives --sidew (the column) and --sidepush (how far the page moves left for it). */
+window.RCOL=(()=>{const COL=860,H=document.documentElement,wide=()=>innerWidth>=1100,W=()=>H.clientWidth||innerWidth;
+  // 204 = the calculator and its gaps left of the question: where the window has that much, both sides fit
+  const def=()=>Math.round(Math.min(640,Math.max(W()-COL-204,Math.min(360,Math.max(320,W()-COL)))));
+  const max=()=>Math.round(Math.min(innerWidth*.75,W()-640));   // the question keeps 640 px, also with the panel dragged wide
+  let px=0;const set=(w,book)=>{px=w;H.style.setProperty("--sidew",w+"px");H.style.setProperty("--sidepush",(book||!wide()?0:Math.min(w,Math.max(0,2*w+COL-W())))+"px");return w};
+  if(wide()){let w=0;try{w=+localStorage.getItem("ribo-side-w")}catch(e){}set(w>0?Math.min(max(),Math.max(320,Math.round(w))):def(),location.hash==="#book")}
+  return {wide,def,max,set,w:()=>px}})();
+</script>
 </head>
 <body>
 <div class="wrap">

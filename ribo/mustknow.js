@@ -38,7 +38,7 @@ const PERILS=`<div class="sidecard mkcard" data-mk="perils"><b>Two kinds of cove
 <div class="mktwo"><div class="mklist np"><b>Named perils</b><em>The list says what pays.</em><span class="y">fire</span><span class="y">wind</span><span class="y">theft</span><strong>Not on the list: not paid</strong></div>
 <div class="mklist ar"><b>All risks</b><em>The list says what does not pay.</em><span class="n">wear and tear</span><span class="n">mice, insects</span><span class="n">earthquake</span><span class="n">sewer backup</span><strong>Not on the list: paid</strong></div></div>
 <p><b>Example</b>: a camera falls into a lake. Named perils: not paid, this is not on the list. All risks: paid, unless an exclusion fits.</p>
-<table class="mkforms"><tr><th>Home form</th><th>House</th><th>Contents</th></tr><tr><th>Basic</th><td>named perils</td><td>named perils</td></tr><tr><th>Broad</th><td class="a">all risks</td><td>named perils</td></tr><tr><th>Comprehensive</th><td class="a">all risks</td><td class="a">all risks</td></tr></table>
+<table class="mkforms"><tr><th>Home form</th><th>House</th><th>Contents</th></tr><tr><th>Basic</th><td>named perils</td><td>named perils</td></tr><tr><th>Broad</th><td class="a">all risks</td><td>named perils</td></tr><tr><th>Compre&shy;hensive</th><td class="a">all risks</td><td class="a">all risks</td></tr></table>
 <p class="mklab">Short lists from typical home policies. Some exclusions, such as sewer backup, can be bought back with an endorsement. A general insurance principle, not in RIBO's exam book.</p>
 <button type="button" class="btn mkgo" data-mkgo="perils"></button></div>`;
 
