@@ -6521,7 +6521,8 @@ const FEATURES = {
         if (under.length) out.push(`at ${f}: it covers ${under[0].tagName}.${under[0].className} "${under[0].textContent.trim().slice(0, 30)}"`); }
       if (document.documentElement.scrollWidth > innerWidth + 1) out.push("the page is wider than the screen"); return out; }, sel);
     for (const v of ["plan", "course", "map", "cards", "practice", "listen", "progress", "laws", "book", "sources", "night", "last"]) {
-      await p.evaluate(v => { SIDE.close(); location.hash = "#" + v; }, v); await W(500); if (!(await p.evaluate(() => document.getElementById("side").hidden))) await p.evaluate(() => SIDE.close());
+      await p.evaluate(v => { SIDE.close(); location.hash = "#" + v; }, v); await W(500); if (v === "book" && !ph) { await until(p, 8000, () => !document.getElementById("side").hidden); await W(300); }   // its page opens the document by itself, on a busy computer later than half a second
+      if (!(await p.evaluate(() => document.getElementById("side").hidden))) await p.evaluate(() => SIDE.close());
       (await look(".mkbtn")).forEach(x => bad(`${v}: ${x}`));
       if (ph) { const rows = await p.evaluate(() => new Set([...document.querySelectorAll("nav.tabs > :not(.mkbtn)")].map(e => Math.round(e.getBoundingClientRect().bottom / 20))).size); if (rows > 2) bad(`${v}: the tab bar has ${rows} rows`); }
       await p.evaluate(() => scrollTo(0, 0)); await W(150); await tap(p, s, ".mkbtn"); await W(400);
