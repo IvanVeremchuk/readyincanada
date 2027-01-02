@@ -73,7 +73,7 @@ const reader = (p, bad) => { const now = () => p.evaluate(() => ({ on: guide.on,
 // task 839: the windows it is measured in (the fourth also with the panel dragged to 320 px, as on the pictures that reported it), and what is measured
 const sizes839 = s => isPhone(s) ? [[390, 844, 0]] : [[1440, 813, 0], [1440, 813, 320], [1280, 720, 0], [1728, 1000, 0], [1920, 1080, 0], [820, 1180, 0]];
 async function open839(p, width, height, saved, hash) { await p.setViewportSize({ width, height }); await p.goto("about:blank"); await go(p, hash);
-  await p.evaluate(w => { w ? localStorage.setItem("ribo-side-w", w) : localStorage.removeItem("ribo-side-w"); sessionStorage.removeItem("ribo-calc-pos"); }, saved); await p.goto("about:blank"); await go(p, hash); await W(600); }
+  await p.evaluate(w => { w ? localStorage.setItem("ribo-side-width", w) : localStorage.removeItem("ribo-side-width"); sessionStorage.removeItem("ribo-calc-pos"); }, saved); await p.goto("about:blank"); await go(p, hash); await W(600); }
 // where the question (or, with no selector, the text in the middle of the screen) is, where each of its lines ends, where the tab bar's items are, and what lies on what
 const see839 = (p, sel) => p.evaluate(sel => { const big = innerWidth >= 1100, R = e => e.getBoundingClientRect(), n = x => Math.round(x * 10) / 10, vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
   if (!sel && !(window.__el839 && window.__el839.isConnected && window.__tab839 === location.hash)) { window.__tab839 = location.hash;
@@ -126,27 +126,43 @@ const FEATURES = {
   },
   "Screen: Read to me's player and its line stand free of the calculator and the panels; the picture's question stays put; the cards fit at 320 px (tasks 838, 839, 840)": async (p, s, bad) => {
     await p.addInitScript(() => { try { speechSynthesis.speak = u => setTimeout(() => u.onstart && u.onstart({}), 20); speechSynthesis.cancel = () => {}; } catch (e) {} });
-    for (const [w, h] of isPhone(s) ? [[390, 844]] : [[1000, 720], [1100, 800], [1280, 720], [1440, 900]]) { const at = `${w}x${h}`; await p.setViewportSize({ width: w, height: h }); await go(p, "#practice"); await p.evaluate(() => localStorage.removeItem("ribo-side-w")); await p.reload(); await W(900);
+    for (const [w, h] of isPhone(s) ? [[390, 844]] : [[1000, 720], [1100, 800], [1280, 720], [1440, 900]]) { const at = `${w}x${h}`; await p.setViewportSize({ width: w, height: h }); await go(p, "#practice"); await p.evaluate(() => localStorage.removeItem("ribo-side-width")); await p.reload(); await W(900);
       const free = async what => { const r = await p.evaluate(() => { const B = e => e && e.checkVisibility() && e.getBoundingClientRect().width ? e.getBoundingClientRect() : null, out = []; const note = document.querySelector(".voicenote"); note.textContent = "The recorded voice didn't load. Tap to try again."; note.hidden = false;
           for (const [n, e] of [["the player's pause button", document.querySelector('.gbar [data-g="play"]')], ["the player's stop button", document.querySelector('.gbar [data-g="stop"]')], ["the line about the voice", note]]) { const r = B(e), t = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!r || r.left < 0 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1 || !t || !e.contains(t)) out.push(`${n} is ${!r ? "not there" : t ? "under " + (t.id || t.className || t.tagName) : "off the screen"}`); }
           const b = B(document.querySelector(".gbar")), c = B(document.querySelector(".calc:not([hidden])")), hid = document.body.classList.contains("sideopen") && innerWidth <= 640; if (b && c && !hid && b.left < c.right - 1 && c.left < b.right - 1 && b.top < c.bottom - 1 && c.top < b.bottom - 1) out.push("the player lies on the calculator"); note.hidden = true; return out; }); r.forEach(x => bad(`${at}, ${what}: ${x}`)); };
       await p.evaluate(() => { deck = [MUST.drill("coins")[0], Q[1]]; i = 0; answered = false; render(); document.querySelector("#quiz .qcard").scrollIntoView({ block: "center" }); }); await W(400);
       const calc = () => p.evaluate(() => { const c = document.querySelector(".calc"); if (!c || c.hidden) { const k = [...document.querySelectorAll("#quiz button")].find(x => /Calculator/.test(x.textContent) && x.checkVisibility()); if (k) k.click(); } const d = document.querySelector(".calc"); return !!d && !d.hidden; });
       if (!await calc()) bad(`${at}: the calculator does not open`); await W(250); await p.evaluate(() => document.querySelector(".gfab").click()); await W(350); await free("calculator"); await p.evaluate(() => RECIPES.open()); await W(350); await free("calculator and recipes"); await p.evaluate(() => RECIPES.close()); await W(150); await p.evaluate(() => SIDE.must()); await W(350); await free("calculator and Must know");
-      await p.evaluate(() => { document.querySelector('.gbar [data-g="stop"]').click(); SIDE.close(); localStorage.setItem("ribo-side-w", "320"); }); await go(p, "#plan"); await p.reload(); await W(900); await p.evaluate(() => document.querySelector("#today [data-fd]").click()); await W(1000); await p.evaluate(() => document.querySelector("#v-course .picq").scrollIntoView({ block: "center", behavior: "instant" })); await W(250);
+      await p.evaluate(() => { document.querySelector('.gbar [data-g="stop"]').click(); SIDE.close(); localStorage.setItem("ribo-side-width", "320"); }); await go(p, "#plan"); await p.reload(); await W(900); await p.evaluate(() => document.querySelector("#today [data-fd]").click()); await W(1000); await p.evaluate(() => document.querySelector("#v-course .picq").scrollIntoView({ block: "center", behavior: "instant" })); await W(250);
       const spot = () => p.evaluate(() => { const r = document.querySelector("#v-course .picq .qcard").getBoundingClientRect(), d = document.querySelector("#side"), o = d && !d.hidden ? d.getBoundingClientRect().left : 1e9; return [Math.round(r.left), Math.round(r.top), Math.round(r.width), innerWidth >= 1100 && r.right > o + 1].join(); }), a = await spot(); await p.evaluate(() => SIDE.must()); await W(400); const b = await spot(); if (w !== 1000 && a !== b) bad(`${at}: the panel moves or covers the picture's question: ${a} to ${b}`);
-      const c = await p.evaluate(() => { const B = document.querySelector("#side .sidebody"); return { w: document.querySelector("#side").offsetWidth, over: B.scrollWidth - B.clientWidth, cut: [...B.querySelectorAll(".mksum code")].filter(x => x.getBoundingClientRect().height > 30).map(x => x.textContent) }; }); if (!isPhone(s) && c.w !== 320) bad(`${at}: the panel is ${c.w} px wide, not 320`); if (c.over > 1 || c.cut.length) bad(`${at}: the cards do not fit a panel of ${c.w} px: ${c.over} px too wide, ${c.cut}`); await p.evaluate(() => { SIDE.close(); localStorage.removeItem("ribo-side-w"); }); }
+      const c = await p.evaluate(() => { const B = document.querySelector("#side .sidebody"); return { w: document.querySelector("#side").offsetWidth, over: B.scrollWidth - B.clientWidth, cut: [...B.querySelectorAll(".mksum code")].filter(x => x.getBoundingClientRect().height > 30).map(x => x.textContent) }; }); if (!isPhone(s) && c.w !== 320) bad(`${at}: the panel is ${c.w} px wide, not 320`); if (c.over > 1 || c.cut.length) bad(`${at}: the cards do not fit a panel of ${c.w} px: ${c.over} px too wide, ${c.cut}`); await p.evaluate(() => { SIDE.close(); localStorage.removeItem("ribo-side-width"); }); }
   },
-  "Screen: dragging the panel's edge moves the page along, and closing it then moves nothing (task 839)": async (p, s, bad) => {
+  // The page keeps room for the panel all the time, so a panel dragged wide must not take half the screen for it: about 450px at most, and the reading column keeps
+  // its 860px. Column and panel are measured with the panel closed and open, for widths stored by the version before (ribo-side-w: dropped once) and by this one.
+  "Screen: a stored panel width never pushes the page away; the column keeps its 860 px and stands still (task 839)": async (p, s, bad) => {
+    if (isPhone(s)) return;
+    const look = () => p.evaluate(() => { const r = document.querySelector("#v-practice").getBoundingClientRect(), d = document.querySelector("#side"); return { x: Math.round(r.left), w: Math.round(r.width), push: Math.round(parseFloat(getComputedStyle(document.body).paddingRight)), side: d.hidden ? 0 : d.offsetWidth, old: localStorage.getItem("ribo-side-w"), now: localStorage.getItem("ribo-side-width") }; });
+    for (const w of [1100, 1280, 1440]) { await p.setViewportSize({ width: w, height: 800 }); let def = null;
+      for (const [key, v] of [[null, 0], ...[380, 450, 520, 700].flatMap(v => [["ribo-side-w", v], ["ribo-side-width", v]])]) { const at = `${w} px, ${key ? `${key} = ${v}` : "nothing stored"}`;
+        await p.goto("about:blank"); await go(p, "#practice"); await p.evaluate(([k, v]) => { localStorage.removeItem("ribo-side-w"); localStorage.removeItem("ribo-side-width"); if (k) localStorage.setItem(k, v); }, [key, v]); await p.goto("about:blank"); await go(p, "#practice"); await W(500);
+        const shut = await look(); await p.evaluate(() => SIDE.must()); await W(350); const open = await look(); await p.evaluate(() => SIDE.close()); await W(250); const again = await look(); def = def || open;
+        for (const [n, o] of [["open", open], ["closed again", again]]) if (o.x !== shut.x || o.w !== shut.w) bad(`${at}: the column moves, closed ${shut.x}/${shut.w}, ${n} ${o.x}/${o.w}`);
+        const most = Math.max(def.side, Math.min(450, w - 860)); if (shut.push > most + 1) bad(`${at}: the page keeps ${shut.push} px free, more than ${most}`);
+        if (shut.w < Math.min(def.w, 820)) bad(`${at}: the column is ${shut.w} px wide`);
+        if (key === "ribo-side-w" && (open.side !== def.side || shut.x !== def.x || open.old !== null)) bad(`${at}: a width from before still counts: panel ${open.side}, default ${def.side}, stored ${open.old}`);
+        if (key === "ribo-side-width" && open.side !== Math.min(v, Math.round(Math.min(w * .75, w - 640)))) bad(`${at}: the panel is ${open.side} px wide`); } }
+    await p.evaluate(() => localStorage.removeItem("ribo-side-width"));
+  },
+  "Screen: dragging the panel's edge moves the page along up to its room, and closing it then moves nothing (task 839)": async (p, s, bad) => {
     if (isPhone(s)) return;
     await open839(p, 1440, 813, 0, "#practice"); await p.evaluate(() => { document.querySelector(".calc .cx").click(); SIDE.must(); }); await W(400);
-    for (const dx of [-120, -2000, 2000]) { const g = await p.evaluate(() => { const r = document.querySelector(".sidegrip").getBoundingClientRect(); return [r.left + 8, r.top + 300]; });
+    for (const dx of [-60, -2000, 2000]) { const g = await p.evaluate(() => { const r = document.querySelector(".sidegrip").getBoundingClientRect(); return [r.left + 8, r.top + 300]; });
       await p.mouse.move(...g); await p.mouse.down(); await p.mouse.move(Math.max(2, Math.min(1438, g[0] + dx)), g[1], { steps: 5 }); await p.mouse.up(); await W(300);
-      const a = await see839(p, "#quiz .qcard"); if (a.hits.length) bad(`dragged by ${dx}: ${a.hits.join("; ")}`); if (a.w < 560) bad(`dragged by ${dx}: the question is ${a.w}px wide`);
+      const a = await see839(p, "#quiz .qcard"); const hits = a.hits.filter(h => dx !== -2000 || !/^the side panel lies on the (question|page|tab bar)$/.test(h)); if (hits.length) bad(`dragged by ${dx}: ${hits.join("; ")}`); if (a.w < 560) bad(`dragged by ${dx}: the question is ${a.w}px wide`);
       await p.evaluate(() => SIDE.close()); await W(300); const b = await see839(p, "#quiz .qcard"); moved839(a, b).forEach(m => bad(`dragged by ${dx}, then closed: ${m}`));
       await p.reload(); await W(1200); await p.evaluate(() => { document.querySelector(".calc .cx").click(); scrollTo(0, 0); }); await W(200); const c = await see839(p, "#quiz .qcard"); if (Math.abs(c.x - b.x) > 1 || Math.abs(c.w - b.w) > 1) bad(`dragged by ${dx}, after a reload: the question is at ${c.x}, ${c.w}px wide, not ${b.x}, ${b.w}`);
       await p.evaluate(() => { document.querySelector(".calc .cx").click(); SIDE.must(); }); await W(400); }
-    await p.evaluate(() => { localStorage.removeItem("ribo-side-w"); SIDE.close(); });
+    await p.evaluate(() => { localStorage.removeItem("ribo-side-width"); SIDE.close(); });
   },
 
   // task 830: Read to me. The clips are stood in for by silence of 0.15 s; which texts have one comes from the saved list (tools/tts-clips.json), so these need no internet.
@@ -750,7 +766,7 @@ const FEATURES = {
       await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(g.x - 120, g.y, { steps: 6 }); await p.mouse.up(); await W(300);
       const w1 = await p.evaluate(() => document.querySelector(".side").getBoundingClientRect().width);
       if (w1 < w0 + 60) bad(`desktop: dragging the grip did not widen the panel (${Math.round(w0)} -> ${Math.round(w1)})`);
-      await p.evaluate(() => localStorage.removeItem("ribo-side-w"));
+      await p.evaluate(() => localStorage.removeItem("ribo-side-width"));
     }
     await p.evaluate(() => SIDE.close());
   },
@@ -6482,7 +6498,7 @@ const FEATURES = {
   // task 420: the panel's resize handle is a divider line with a ⋮⋮ grip, not a grey bar like a scrollbar: the grip is there, the cursor
   // is col-resize, the title says "Drag to resize"; a drag changes the width, a double-click puts it back; a phone has no handle.
   "Side panel: the resize handle is a grip; drag resizes, double-click resets (task 420)": async (p, s, bad) => {
-    await go(p, "#course"); await p.evaluate(() => { localStorage.removeItem("ribo-side-w"); SIDE.term("Deductible", ""); }); await settle(p, 800);
+    await go(p, "#course"); await p.evaluate(() => { localStorage.removeItem("ribo-side-width"); SIDE.term("Deductible", ""); }); await settle(p, 800);
     const g = await p.evaluate(() => { const e = document.querySelector("#side .sidegrip"), k = e && e.querySelector(".sidegripk"), r = e && e.getBoundingClientRect();
       return e ? { shown: getComputedStyle(e).display !== "none" && r.height > 100, grip: !!k && k.textContent === "⋮⋮" && k.getBoundingClientRect().height > 30, cursor: getComputedStyle(e).cursor, title: e.title, label: e.getAttribute("aria-label"),
         w: parseFloat(getComputedStyle(document.getElementById("side")).width), x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; });
@@ -6494,7 +6510,7 @@ const FEATURES = {
     await p.dblclick("#side .sidegrip"); await W(200);
     const w2 = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById("side")).width));
     if (Math.abs(w2 - g.w) > 2) bad(`double-click: width ${w1} → ${w2}, default ${g.w}`);
-    await p.evaluate(() => { localStorage.removeItem("ribo-side-w"); SIDE.close(); });
+    await p.evaluate(() => { localStorage.removeItem("ribo-side-width"); SIDE.close(); });
     console.log(`      width ${g.w} → ${w1} after a drag → ${w2} after a double-click`);
   },
   // task 417: "anywhere in the world" is a claim about where a policy applies; it stays only where the line names its source (a law section,

@@ -150,7 +150,7 @@ const css=document.createElement("style");css.textContent=`
 .mrpbody .mrl small{display:block;font-weight:400;font-size:13.5px;color:var(--muted)} .mrpbody .mrl:hover{border-color:var(--accent)}
 .mrpbody .mrnone{color:var(--muted)}
 /* task 839: it stands in the side panel's place, in the room the page always keeps free (RCOL in index.html), and ends above Read to me; the page never moves */
-@media (min-width:1100px){.mrpanel{top:56px;right:8px;width:calc(var(--sidew,376px) - 16px);max-width:560px} body.calcfoot .mrpanel{bottom:var(--calcfoot,360px)}
+@media (min-width:1100px){.mrpanel{top:56px;right:8px;width:calc(var(--sideroom,376px) - 16px);max-width:560px} body.calcfoot .mrpanel{bottom:var(--calcfoot,360px)}
  .mrpanel .mr.mrdx .dx{gap:9px;padding-top:10px;padding-bottom:8px}}   /* the tall picture fits the panel whole */
 @media (max-width:899px){.mrpanel{left:0;right:0;top:0;bottom:0;width:auto;max-width:none;border-radius:0;border:0} .mrpbody{padding-bottom:76px} body.calcdock .mrpanel{bottom:var(--calcdock,372px);border-bottom:1px solid var(--line)} body.calcdock .mrpbody{padding-bottom:16px}
   body.calcdock .mrpanel.mrbig{bottom:0;z-index:61;border-bottom:0}}

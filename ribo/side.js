@@ -95,7 +95,7 @@ body.sideopen .gvoice{z-index:74}
 /* task 839: on a computer the page beside the panel stays free, so Read to me stands at the panel's own foot, left of the tabs; the panel's text ends above it */
 @media (min-width:1100px){
  body.sideopen:not(.calcfoot) .gfab{right:78px}
- body:is(.sideopen,.calcfoot,.mrpush) .voicenote{right:calc(var(--sidew,360px) + 14px);z-index:73}   /* the line about the voice: on the page, not behind the panel or the calculator */
+ body:is(.calcfoot,.mrpush) .voicenote{right:calc(var(--sideroom,360px) + 14px);z-index:73} body.sideopen .voicenote{right:calc(var(--sidew,360px) + 14px)}   /* the line about the voice: on the page, not behind the panel or the calculator */
  body.calcfoot .gfab{width:52px;height:52px;padding:0;border-radius:50%;justify-content:center} body.calcfoot .gfab span{display:none}   /* beside the calculator: its round form, as on a phone */
  body:not(.calcfoot,[data-tab="book"],.inmock[data-tab="practice"]) .side .sidebody{margin-bottom:72px;border-bottom:1px solid var(--line)}
  body.calcfoot .side{bottom:var(--calcfoot,360px);border-bottom:1px solid var(--line)}
@@ -296,12 +296,12 @@ function show(t,arg,from){const ex=examOn();if(ex&&t==="src"&&arg)arg=null;
   body.scrollTop=0}
 /* ---------- width: bigger by default on wide screens; drag or arrow keys on the left edge; remembered ---------- */
 const grip=side.querySelector(".sidegrip"),tabsEl=side.querySelector(".sidetabs"),peek=side.querySelector(".sidepeek");
-const WKEY="ribo-side-w",wide=()=>innerWidth>640;
+const WKEY="ribo-side-width",wide=()=>innerWidth>640;
 const minW=()=>Math.min(320,innerWidth),maxW=()=>RCOL.wide()&&!inBook()?RCOL.max():Math.round(innerWidth*.75);
 /* Opening the panel must not move what the student is reading (task 183; since task 839 not by a pixel). From 1100 px on, the page keeps the panel's
    room free all the time, open or closed (RCOL in index.html): the reading column (860px) stands as near the middle as that room lets it. The default
    width, 360 to 640px, leaves the column its full width and, where the window has it, the calculator's place on the left. Dragging the edge moves the
-   column along, and it stays there. On narrower windows the panel lies over the page; keep() holds the element being read at the same height. */
+   column along up to about 450px, and it stays there; a panel dragged wider lies over the page's right side while it is open. On narrower windows the panel lies over the page; keep() holds the element being read at the same height. */
 const inBook=()=>document.body.dataset.tab==="book"&&wide();let bookW=null;   // task 401: the Exam book page gives the document the room the list doesn't need
 const defW=()=>inBook()?Math.round(Math.min(1000,Math.max(innerWidth-440,innerWidth*.58))):RCOL.wide()?RCOL.def():Math.round(Math.min(maxW(),Math.max(320,innerWidth*.45,Math.min(480,innerWidth))));
 const clampW=w=>Math.round(Math.min(maxW(),Math.max(minW(),w)));

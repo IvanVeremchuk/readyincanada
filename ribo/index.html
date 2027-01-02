@@ -700,14 +700,18 @@ body.inmock footer{display:none}   /* during a timed mock the page ends at Finis
 <script>
 /* task 839: from 1100 px on, the page always keeps the room of the right column free, so nothing moves when something opens there. One thing at a time stands
    in it: the side panel, the math recipes, or the calculator when it has no room left of the question. Here, before the first paint; side.js and calc.js use it too.
-   set(w, book): w = the width the learner dragged, or null; it gives --sidew (the column) and --sidepush (how far the page moves left for it). */
+   set(w, book): w = the panel's width; it gives --sidew (the panel), --sideroom (the room kept free for it) and --sidepush (how far the page moves left for that).
+   The room is never more than about 450px, nor more than leaves the reading column its full 860px: a panel dragged wider lies over the page while it is open. The
+   width is kept in ribo-side-width; one from before (ribo-side-w, when the page gave its room only to an open panel) is dropped once, for the default. */
 window.RCOL=(()=>{const COL=860,H=document.documentElement,wide=()=>innerWidth>=1100,W=()=>H.clientWidth||innerWidth;
   // 204 = the calculator and its gaps left of the question: where the window has that much, both sides fit
   const def=()=>Math.round(Math.min(640,Math.max(W()-COL-204,Math.min(360,Math.max(320,W()-COL)))));
   const max=()=>Math.round(Math.min(innerWidth*.75,W()-640));   // the question keeps 640 px, also with the panel dragged wide
-  let px=0;const set=(w,book)=>{px=w;H.style.setProperty("--sidew",w+"px");H.style.setProperty("--sidepush",(book||!wide()?0:Math.min(w,Math.max(0,2*w+COL-W())))+"px");return w};
-  if(wide()){let w=0;try{w=+localStorage.getItem("ribo-side-w")}catch(e){}set(w>0?Math.min(max(),Math.max(320,Math.round(w))):def(),location.hash==="#book")}
-  return {wide,def,max,set,w:()=>px}})();
+  const cap=()=>Math.round(Math.max(def(),Math.min(450,W()-COL)));
+  let px=0,rm=0;const set=(w,book)=>{px=w;rm=wide()&&!book?Math.min(w,cap()):w;H.style.setProperty("--sidew",w+"px");H.style.setProperty("--sideroom",rm+"px");H.style.setProperty("--sidepush",(book||!wide()?0:Math.min(rm,Math.max(0,2*rm+COL-W())))+"px");return w};
+  try{localStorage.removeItem("ribo-side-w")}catch(e){}
+  if(wide()){let w=0;try{w=+localStorage.getItem("ribo-side-width")}catch(e){}set(w>0?Math.min(max(),Math.max(320,Math.round(w))):def(),location.hash==="#book")}
+  return {wide,def,max,set,w:()=>px,room:()=>rm}})();
 </script>
 </head>
 <body>

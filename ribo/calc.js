@@ -169,15 +169,15 @@ const keep=()=>{try{sessionStorage.setItem(PK,JSON.stringify(pos))}catch(e){}};
 const clampX=x=>Math.round(Math.max(8,Math.min(innerWidth-box.offsetWidth-8,x))),clampY=y=>Math.round(Math.max(8,Math.min(innerHeight-box.offsetHeight-8,y)));
 function place(){let c=owner||card();if(!c)return;noteSync();
   if(c.closest(".mrpanel"))c=document.querySelector(".wrap")||c;   // opened from a recipe in the Recipes panel: it stands left of the page, or docks; never over the page
-  const wide=RCOL.wide(),panel=beside(),x=room(c,box.classList.contains("noting")?NW:CW);box.style.width="";
+  const wide=RCOL.wide(),panel=beside(),PW=document.body.classList.contains("sideopen")?RCOL.w():RCOL.room(),x=room(c,box.classList.contains("noting")?NW:CW);box.style.width="";
   if(wide||x!==null){box.classList.remove("dock");dockPad(false);box.style.bottom="";
-    if(pos.free&&!(wide&&panel&&pos.free[0]+box.offsetWidth>innerWidth-RCOL.w())){foot(false);box.style.left=clampX(pos.free[0])+"px";box.style.top=clampY(pos.free[1])+"px";return}   // its own spot, unless a panel stands there now
+    if(pos.free&&!(wide&&panel&&pos.free[0]+box.offsetWidth>innerWidth-PW)){foot(false);box.style.left=clampX(pos.free[0])+"px";box.style.top=clampY(pos.free[1])+"px";return}   // its own spot, unless a panel stands there now
     const top=m=>Math.max(8,Math.min(150,innerHeight-box.offsetHeight-m))+"px";
     if(x!==null){foot(false);box.style.left=x+"px";box.style.top=top(12);return}
     if(auto&&panel){close();return}   // its place is taken: a calculator nobody asked for goes away
-    if(box.classList.contains("noting"))box.style.width=Math.min(NW,RCOL.w()-16)+"px";   // the notes stay right of the keys
-    if(panel){box.style.top="";box.style.bottom="12px";box.style.left=(document.documentElement.clientWidth-RCOL.w()+12)+"px";foot(true);return}
-    foot(false);box.style.left=(document.documentElement.clientWidth-RCOL.w())+"px";box.style.top=top(72);return}   // above Read to me
+    if(box.classList.contains("noting"))box.style.width=Math.min(NW,PW-16)+"px";   // the notes stay right of the keys
+    if(panel){box.style.top="";box.style.bottom="12px";box.style.left=(document.documentElement.clientWidth-PW+12)+"px";foot(true);return}
+    foot(false);box.style.left=(document.documentElement.clientWidth-PW)+"px";box.style.top=top(72);return}   // above Read to me
   foot(false);
   if(auto){close();return}   // no room left of the question any more: a calculator nobody asked for goes away
   box.classList.add("dock");box.style.left="";dockPad(true);document.body.style.setProperty("--calcdock",(box.offsetHeight+24)+"px");
