@@ -1,4 +1,4 @@
-/* Task 757: "Must know", the first tab of the side panel. Short cards that stay (co-insurance as three lines to type; named perils and all risks
+/* Task 757: "Must know", the first tab of the side panel. Short cards that stay (co-insurance as four steps; named perils and all risks
    as two lists), then what the learner kept with ☆ (side.js: the pins). Each card has a short drill; a miss goes to "My mistakes" like any other.
    Sources: the co-insurance sum is our own example of the general insurance principle (not in RIBO's exam book). No card uses the numbers or the story
    of a mock exam question: a card must not give a mock's answer away (tools/regress.mjs checks it). The two kinds of cover, the three home forms and the exclusions are Lesson 4's, and the questions on wear and tear, sewer backup, earthquake and mice
@@ -23,15 +23,15 @@ const css=`.mk .mkcard{gap:10px}.mk .mkcard>b{font-size:18px;line-height:1.25}.m
 @media print{.mkbtn{display:none}}`;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
-const COINS=`<div class="sidecard mkcard" data-mk="coins"><b>Co-insurance: three lines to type</b>
+const COINS=`<div class="sidecard mkcard" data-mk="coins"><b>Co-insurance: four steps</b>
 <div class="mkfacts"><span>Value<b>400</b></span><span>The percent<b>0.9</b></span><span>Did<b>288</b></span><span>Loss<b>100</b></span></div>
 <p class="mklab">In thousands of dollars. 0.9 is a 90% clause.</p>
-<ol class="mksum"><li>Should = value × the percent<code>400 × 0.9 = 360</code></li><li>Did ÷ should<code>288 ÷ 360 = 0.8</code></li><li>That × the loss<code>0.8 × 100 = 80</code></li></ol>
+<ol class="mksum"><li>Should = value × the percent<code>400 × 0.9 = 360</code></li><li>Did ÷ should<code>288 ÷ 360 = 0.8</code></li><li>That × the loss<code>0.8 × 100 = 80</code></li><li>Compare with did: the smaller one is paid<code>80 &lt; 288, so 80</code></li></ol>
 <div class="mkten" role="img" aria-label="Ten blocks, eight filled: the insurer pays 8 of 10 parts of the loss">${"<i class=\"f\"></i>".repeat(8)}<i></i><i></i></div>
 <p class="mklab">0.8 = 8 of 10 blocks. The insurer pays $80,000; the client pays the other $20,000.</p>
 <ul class="mkrules"><li><b>Should</b>: the insurance the clause asks for. <b>Did</b>: the insurance the client bought.</li>
 <li><b>The trap</b>: 288 ÷ 400 = 0.72 gives $72,000. Wrong: it divides by the full value, not by the “should” amount.</li>
-<li><b>Did is the same as should, or more</b>: the whole loss is paid. Never more than the policy limit.</li></ul>
+<li><b>Did is the same as should, or more</b>: no penalty. Take the whole loss to the last step.</li></ul>
 <p class="mklab">Deductible left out. A general insurance principle, not in RIBO's exam book.</p>
 <button type="button" class="btn mkgo" data-mkgo="coins"></button></div>`;
 const PERILS=`<div class="sidecard mkcard" data-mk="perils"><b>Two kinds of cover: what is on the list?</b>
