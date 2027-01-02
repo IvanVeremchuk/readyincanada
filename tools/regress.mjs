@@ -92,7 +92,7 @@ async function fakeClips(p) { const st = { wait: 0, list: true, hang: false, cli
   return st; }
 // where the reader is, and waiting for it; mistakes(n): n questions with every clip, missed before, are on the list; day(n): the exam is in n days
 const reader = (p, bad) => { const now = () => p.evaluate(() => ({ on: guide.on, tab: document.body.dataset.tab, hold: !!guide.hold, wait: !!guide.wait, due: guide.due ? guide.due.text : "", still: !!guide.still, paused: guide.paused, n: i, of: deck.length, ans: answered, text: document.querySelector(".gbar").hidden ? "" : document.querySelector(".gbar .gpos").textContent, note: (document.querySelector(".voicenote:not([hidden])") || {}).textContent || "", dev: __said.length, rec: __clips.length }));
-  const until = async (f, what, ms = 25000) => { const end = Date.now() + ms; let r; while (Date.now() < end) { r = await now(); if (f(r)) return r; await W(50); } bad(`${what}: ${JSON.stringify(r)}`); return null; };
+  const until = async (f, what, ms = 25000) => { const end = pageNow() + ms; let r; while (pageNow() < end) { r = await now(); if (f(r)) return r; await W(50); } bad(`${what}: ${JSON.stringify(r)}`); return null; };
   return { now, until, pic: r => r.tab === "course" && r.hold && !r.due && r.text === "Your answer?", picAnswer: ok => p.evaluate(ok => { const c = document.querySelector("#v-course .picq .qcard"); c.querySelector(`.opt[data-oi="${ok ? c.__q.a : (c.__q.a + 1) % 4}"]`).click(); return c.__q.id; }, ok),
     asks: r => r.tab === "practice" && r.hold && !r.ans && !r.due, answer: () => p.evaluate(() => document.querySelector(`#quiz .opt[data-oi="${deck[i].a}"]`).click()),
     mistakes: n => p.evaluate(async n => { await riboTTS.load(); const full = q => [q.q, ...q.o, q.e].every(t => !!riboTTS.find(riboTTS.speakable(t))), x = {}; Q.filter(full).slice(0, n).forEach(q => { x[q.id] = { s: 1, c: 0, w: 1, k: 0, l: Date.now() - 9e7 }; }); localStorage.setItem("ribo-stats", JSON.stringify(x)); }, n),
@@ -141,7 +141,7 @@ const FEATURES = {
     for (const [width, height, saved] of sizes839(s)) { const at = `${width}x${height}${saved ? ` (dragged to ${saved})` : ""}`; await open839(p, width, height, saved, "#practice");
       for (const answered of [false, true]) {
         await p.evaluate(async answered => { const q = Q.find(x => /^A cottage worth \$600,000 has an 80%/.test(x.q)) || Q.find(x => CALC.needsMath(x.q, x.o)); setMode("practice"); deck = [q]; i = 0; right = 0; render();
-          if (answered) document.querySelectorAll("#quiz .opts .opt")[(q.a + 1) % q.o.length].click(); const c = document.querySelector("#quiz .qcard"); await new Promise(r => setTimeout(r, 500));
+          if (answered) document.querySelectorAll("#quiz .opts .opt")[(q.a + 1) % q.o.length].click(); const c = document.querySelector("#quiz .qcard"); await pageWait(500);
           scrollTo({ top: scrollY + c.getBoundingClientRect().top - 150, behavior: "instant" }); document.querySelector(".calc .cx").click(); }, answered); await W(900);
         await walk839(p, `${at}, ${answered ? "answered" : "open question"}`, "#quiz .qcard", ["must", "math", "calc"], answered ? ["term", "opcf", "big", "src", "docs"] : [], bad);
       } }
@@ -228,7 +228,7 @@ const FEATURES = {
     await p.evaluate(async () => { await riboTTS.load(); const full = q => [q.q, ...q.o, q.e].every(t => !!riboTTS.find(riboTTS.speakable(t))), qs = Q.filter(full).slice(0, 2), x = {}; qs.forEach(q => { x[q.id] = { s: 1, c: 0, w: 1, k: 0, l: Date.now() - 9e7 }; }); localStorage.setItem("ribo-stats", JSON.stringify(x)); });
     await go(p, "#plan"); await p.reload(); await W(1200);
     const now = () => p.evaluate(() => ({ on: guide.on, tab: document.body.dataset.tab, hold: guide.hold, due: guide.due ? guide.due.text : "", still: !!guide.still, n: i, of: deck.length, at: (window.CUSTOM && CUSTOM.get() || {}).at || "", ans: answered, text: document.querySelector(".gbar .gpos").textContent }));
-    const until = async (f, what, ms = 30000) => { const end = Date.now() + ms; let r; while (Date.now() < end) { r = await now(); if (f(r)) return r; if (!r.on) break; await W(60); } bad(`${what}: ${JSON.stringify(r)}`); return null; };
+    const until = async (f, what, ms = 30000) => { const end = pageNow() + ms; let r; while (pageNow() < end) { r = await now(); if (f(r)) return r; if (!r.on) break; await W(60); } bad(`${what}: ${JSON.stringify(r)}`); return null; };
     const wait4 = r => r.tab === "practice" && r.hold && !r.ans && !r.due, answer = () => p.evaluate(() => document.querySelector(`#quiz .opt[data-oi="${deck[i].a}"]`).click());
     await tap(p, s, ".gfab");
     let r = await until(wait4, "1. Your mistakes does not open and read its question"); if (!r) return; if (r.at !== "plan.m" || r.n) bad(`the first step is not Your mistakes: ${JSON.stringify(r)}`); if (r.text !== "Your answer?") bad(`at the question the bar says "${r.text}"`);
@@ -310,7 +310,7 @@ const FEATURES = {
   "Read to me 8: the line about the voice is the button, a silent server is given up after 6 seconds, pause takes the waiting line away, and the timer's card is named (task 830)": async (p, s, bad) => {
     const st = await fakeClips(p), R = reader(p, bad); await go(p, "#tts=/tts/"); await W(400); await R.mistakes(2); await p.evaluate(async () => { for (const k of await caches.keys()) if (/tts/.test(k)) await caches.delete(k); });
     const empty = async () => { await R.today(); await p.evaluate(async () => { for (const k of await caches.keys()) if (/tts/.test(k)) await caches.delete(k); }); };
-    st.hang = true; await empty(); await tap(p, s, ".gfab"); const t0 = Date.now(); if (!await R.until(r => r.note, "the server never answers: no line says so", 9000)) { st.hang = false; st.list = false; await empty(); await tap(p, s, ".gfab"); if (!await R.until(r => r.note, "no list: no line says so", 9000)) return; st.list = true; } const took = Date.now() - t0; if (took > 8000) bad(`the server never answers: it waits ${took} ms`);
+    st.hang = true; await empty(); await tap(p, s, ".gfab"); const t0 = pageNow(); if (!await R.until(r => r.note, "the server never answers: no line says so", 9000)) { st.hang = false; st.list = false; await empty(); await tap(p, s, ".gfab"); if (!await R.until(r => r.note, "no list: no line says so", 9000)) return; st.list = true; } const took = pageNow() - t0; if (took > 8000) bad(`the server never answers: it waits ${took} ms`);
     const size = await p.evaluate(() => { const b = document.querySelector(".voicenote").getBoundingClientRect(); return [b.height, b.left, b.right - innerWidth]; }); if (size[0] < 44 || size[1] < 0 || size[2] > 0) bad(`the line is not a good button: ${size}`);
     st.hang = false; await tap(p, s, ".voicenote"); let r = await R.until(r => r.rec > 0 && !r.note, "a tap on the line does not try again", 6000); if (!r) { await R.today(); await tap(p, s, ".gfab"); }
     // the first question's clips take two seconds: pause in that time, they come, ▶
