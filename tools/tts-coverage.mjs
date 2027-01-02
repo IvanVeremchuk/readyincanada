@@ -13,7 +13,7 @@
 // Headless and muted. Nothing is recorded. Pictures are left out (they have no recorded descriptions yet).
 import fs from "fs";
 import { createRequire } from "module";
-import { files, pack, hasIn, writeClips, writeTexts, table, bank, unlisted, key } from "./tts-list.mjs";
+import { files, pack, hasIn, writeClips, writeTexts, table, bank, unlisted, key, todayForms } from "./tts-list.mjs";
 
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i < 0 ? "" : args.splice(i, 2)[1]; };
 const flag = n => { const i = args.findIndex(a => a === n || a.startsWith(n + "=")); return i < 0 ? null : args.splice(i, 1)[0].slice(n.length + 1); };
@@ -41,20 +41,12 @@ const steps = [];   // {src, k:[texts a clip is found by], t: words to say}
 const add = (src, list) => list.forEach(s => { if (s && s.k && s.k.length && s.k.every(Boolean)) steps.push({ src, k: s.k, t: s.t || s.k.join(" ") }); });
 const PICS = /^(div\.(diagram|split)|figure)\b|^svg/;   // pictures: no recorded descriptions for now
 
-// 0. Today: as a new reader sees it, and with an exam date set (the last-days list). Lines that change with the date or with progress
-//    get a new clip name when they change; on Today the player then reads only the recorded lines.
+// 0. Today: as a new reader sees it, then its card with exam dates and days of every kind. Where a step has a count or a score in it, only its name is
+//    read (stepSay in index.html), so the words stay the same and can have a clip; on Today the player reads only the recorded lines.
 await p.goto(BASE + "#plan"); await W(1500);
 add("today", (await p.evaluate(() => riboVoice.dump(document.querySelector("#v-plan")))).filter(s => !PICS.test(s.e)));
-for (const days of [3, 2, 1]) {
-  await p.evaluate(n => { const d = new Date(Date.now() + n * 864e5), z = x => String(x).padStart(2, "0"), v = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
-    store.set("ribo-examdate", v); const i = document.querySelector("#examDate"); if (i) i.value = v; if (typeof renderToday === "function") renderToday(); }, days);
-  await W(500);
-  add("today-" + days + "-days-left", (await p.evaluate(() => riboVoice.dump(document.querySelector("#v-plan")))).filter(s => !PICS.test(s.e)));
-}
-await p.evaluate(() => { localStorage.removeItem("ribo-examdate"); const i = document.querySelector("#examDate"); if (i) i.value = ""; });
-// the day's plan: every topic's own lines, and "Your mistakes" (the topic is set as a tap on "All topics" sets it)
-add("today-plan", await p.evaluate(() => { const out = []; for (const u of DAYPLAN.UNITS) { dayEntry().p = { u: u.id, m: [1, 2] }; renderToday(); out.push(...riboVoice.dump(document.querySelector("#today"))); }
-  delete dayEntry().p; store.set("ribo-log", log); renderToday(); return out; }));
+// Today's card in every form: exam dates, a finished day, mistakes, mocks, each topic, area and mock by name (tools/tts-list.mjs)
+for (const [form, list] of await p.evaluate(todayForms)) add("today-" + (/, [123] days$/.test(form) ? form.match(/(\d) days$/)[1] + "-days-left" : "plan"), list.filter(s => !PICS.test(s.e)));
 await p.goto(BASE + "#course"); await W(1500);
 // 1. Course: every lesson open, one list per lesson
 const lessons = await p.evaluate(async () => {

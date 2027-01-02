@@ -140,15 +140,15 @@ const mockToday=()=>(log.mocks||[]).filter(m=>ymd(m.t)===today()&&(!m.set||(SETS
 
 function today_(box,left){const p=rec()||{},u=unit(),mist=mistakes().length,rest=mist?"":restLine(),fresh=!Object.keys(stats).length&&!(log.mocks||[]).length,steps=[],mk=mockDay(left),md=mockToday();
   const nDone=UNITS.filter(isDone).length,study=toStudy(),todo=study.length,again=isDone(u)&&study.includes(u),free=left==null?0:Math.max(1,room(left)),cap=left!=null?`${left} day${left===1?"":"s"} to your exam`:"";
-  if(mk){stepCard(box,cap,"Today: a full mock exam","About 3 hours.",[mk]);topics();return}
-  if(md&&!p.u){stepCard(box,cap,"Done for today: a full mock",`${ownTxt(md)}. Its result lists what you missed.`,[["Then redo what you missed","Only the ones you got wrong.","Review the result",()=>planGo.last(md.set||"random"),null,null,["One more topic",more]]]);topics();return}
+  if(mk){stepSay(mk);stepCard(box,cap,"Today: a full mock exam","About 3 hours.",[mk]);topics();return}
+  if(md&&!p.u){const redo=["Then redo what you missed","Only the ones you got wrong.","Review the result",()=>planGo.last(md.set||"random"),null,null,["One more topic",more]];stepSay(redo);stepCard(box,cap,"Done for today: a full mock",`${ownTxt(md)}. Its result lists what you missed.`,[redo]);topics();return}
   const hm=mist&&whole("plan.m")?0:half("plan.m"),hq=half("plan.q."+u.id);
   if(rest)steps.push(["Your mistakes",(p.m?`${p.m[0]} of ${p.m[1]} right. `:"")+LEAVES,hm?"Continue":null,goOn,rest]);
   else if(mist||p.m||hm)steps.push(["Your mistakes",hm?`${hm} answered so far.`:p.m?`${mist?mist+" left on the list.":"None left."}`:`${mist>N?`${N} of ${mist}`:mist} question${mist===1?"":"s"} you got wrong before. ${Math.min(N,mist)} minute${mist===1?"":"s"}.`,hm?"Continue":p.m?(mist?"Another round":null):"Review mistakes",()=>hm?goOn():go.miss(),p.m?`${p.m[0]} of ${p.m[1]} right`:null]);
   steps.push([`One picture: ${u.name}`,"In the course. 10 minutes: look, then say today's rules in your own words.",p.pic?"Open it again":fresh&&u.id==="principles"?"Open Lesson 1":"Open the picture",()=>go.pic(u),p.pic?"Opened":null]);
   const n=Math.min(N,u.qs.length);
   steps.push([`${n} questions on this topic`,hq?`${hq} of ${n} answered.`:`Read why after each one. ${Math.ceil(n*1.5/5)*5} minutes.`,hq?"Continue":p.q?"Another round":`Start the ${n} questions`,()=>hq?goOn():go.round(u),p.q?`${p.q[0]} of ${p.q[1]} right`:null]);
-  steps.forEach(x=>{x.auto=true;x.say=esc(x[0].replace(/^\d+ questions/,"Questions")+(/[.?!]$/.test(x[0])?"":"."))});   // what Read to me says for the line; auto: it may also start the step
+  steps.forEach(x=>{x.auto=true;stepSay(x)});   // stepSay (index.html): what Read to me says for the line; auto: it may also start the step
   const all=steps.every(x=>x[4]),min=Math.ceil(((mist||p.m?Math.min(N,p.m?p.m[1]:mist):0)+12+n*1.5)/5)*5;
   const at=again?`Back again, because you tapped ${TOPICS.find(t=>t.d===u.d).name}.`:`Topic ${Math.min(nDone+(isDone(u)?0:1),UNITS.length)} of ${UNITS.length}.`;
   const fit=!todo?`All ${UNITS.length} topics studied once. Now the weakest one comes back.`:left==null?at:fits(study,left)?`${at} All fit before your last week.`

@@ -24,6 +24,7 @@ import fs from "fs";
 import { execFile } from "child_process";
 import { createRequire } from "module";
 import { fileURLToPath } from "url";
+import { hasIn, todayForms } from "./tts-list.mjs";
 import { staticChecks } from "./regress-static.mjs";
 
 const BASE = (process.argv[2] || "http://127.0.0.1:8791/ribo/").replace(/\/?$/, "/");
@@ -53,13 +54,20 @@ const isPhone = s => s === "phone";
 const V301 = new Map(), v301 = f => { if (!V301.has(f)) V301.set(f, new Promise((res, rej) => execFile("git", ["show", "a71346a:ribo/" + f], { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "buffer", maxBuffer: 5e7 }, (e, out) => e ? rej(e) : res(out)))); return V301.get(f); };
 
 // task 830: stands in for the recorded clips. The saved list (tools/tts-clips.json) says which texts have one; each clip is 0.15 s of silence
-async function fakeClips(p) { const st = { wait: 0, list: true }, c = JSON.parse(fs.readFileSync(new URL("./tts-clips.json", import.meta.url), "utf8")), n = 1200, wav = Buffer.alloc(44 + n, 128);
+async function fakeClips(p) { const st = { wait: 0, list: true, hang: false, clipWait: 0 }, c = JSON.parse(fs.readFileSync(new URL("./tts-clips.json", import.meta.url), "utf8")), n = 1200, wav = Buffer.alloc(44 + n, 128);
   wav.write("RIFF", 0); wav.writeUInt32LE(36 + n, 4); wav.write("WAVEfmt ", 8); [[16, 4], [1, 2], [1, 2], [8000, 4], [8000, 4], [1, 2], [8, 2]].reduce((at, [v, b]) => (b === 4 ? wav.writeUInt32LE(v, at) : wav.writeUInt16LE(v, at), at + b), 16); wav.write("data", 36); wav.writeUInt32LE(n, 40);
   const list = JSON.stringify({ v: 3, clips: Object.fromEntries(c.clips.map(k => [k, [1, .15, 0]])), loose: Object.fromEntries(c.loose.map(k => [k, c.clips[0]])) });
-  await p.route("**/tts/**", async r => { const u = r.request().url(); if (/index\.json$/.test(u)) { if (st.wait) await W(st.wait); return (st.list ? r.fulfill({ status: 200, contentType: "application/json", body: list }) : r.abort()).catch(() => {}); } return r.fulfill({ status: 200, contentType: "audio/wav", body: wav }).catch(() => {}); });
+  await p.route("**/tts/**", async r => { const u = r.request().url(); if (/index\.json$/.test(u)) { if (st.hang) return; if (st.wait) await W(st.wait); return (st.list ? r.fulfill({ status: 200, contentType: "application/json", body: list }) : r.abort()).catch(() => {}); } if (st.clipWait) await W(st.clipWait); return r.fulfill({ status: 200, contentType: "audio/wav", body: wav }).catch(() => {}); });
   await p.addInitScript(() => { window.__said = []; window.__clips = []; try { speechSynthesis.speak = u => { const t = (u.text || "").trim(); if (!t) return; __said.push(t); setTimeout(() => u.onstart && u.onstart({}), 5); setTimeout(() => u.onend && u.onend({}), 60); }; speechSynthesis.cancel = () => {}; } catch (e) {}
     const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (/^blob:/.test(this.src)) __clips.push(this.src); return pl.call(this); }; });
   return st; }
+// where the reader is, and waiting for it; mistakes(n): n questions with every clip, missed before, are on the list; day(n): the exam is in n days
+const reader = (p, bad) => { const now = () => p.evaluate(() => ({ on: guide.on, tab: document.body.dataset.tab, hold: !!guide.hold, wait: !!guide.wait, due: guide.due ? guide.due.text : "", still: !!guide.still, paused: guide.paused, n: i, of: deck.length, ans: answered, text: document.querySelector(".gbar").hidden ? "" : document.querySelector(".gbar .gpos").textContent, note: (document.querySelector(".voicenote:not([hidden])") || {}).textContent || "", dev: __said.length, rec: __clips.length }));
+  const until = async (f, what, ms = 25000) => { const end = Date.now() + ms; let r; while (Date.now() < end) { r = await now(); if (f(r)) return r; await W(50); } bad(`${what}: ${JSON.stringify(r)}`); return null; };
+  return { now, until, asks: r => r.tab === "practice" && r.hold && !r.ans && !r.due, answer: () => p.evaluate(() => document.querySelector(`#quiz .opt[data-oi="${deck[i].a}"]`).click()),
+    mistakes: n => p.evaluate(async n => { await riboTTS.load(); const full = q => [q.q, ...q.o, q.e].every(t => !!riboTTS.find(riboTTS.speakable(t))), x = {}; Q.filter(full).slice(0, n).forEach(q => { x[q.id] = { s: 1, c: 0, w: 1, k: 0, l: Date.now() - 9e7 }; }); localStorage.setItem("ribo-stats", JSON.stringify(x)); }, n),
+    day: n => p.evaluate(n => { const d = new Date(Date.now() + n * 864e5), z = x => String(x).padStart(2, "0"); store.set("ribo-examdate", `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`); }, n),
+    today: async () => { await go(p, "#plan"); await p.reload(); await W(900); } }; };
 
 /* ---------- the features: each gets a fresh page; throw (or call bad) to fail ---------- */
 const FEATURES = {
@@ -117,7 +125,7 @@ const FEATURES = {
     // never into a mock: with a full mock as the day's step, Today is read and that is all
     await p.evaluate(() => { const d = new Date(Date.now() + 6 * 864e5), z = x => String(x).padStart(2, "0"); store.set("ribo-examdate", `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`); });
     await go(p, "#plan"); await p.reload(); await W(1200); if (!/full mock|mock/i.test(await p.evaluate(() => document.querySelector("#today .fnow").textContent))) bad("six days before the exam the first step is not a mock");
-    await tap(p, s, ".gfab"); await p.waitForFunction(() => !guide.on, null, { timeout: 30000 }).catch(() => bad("the reading of Today does not end")); await W(800); r = await now(); if (r.tab !== "plan" || await p.evaluate(() => !!mock)) bad("it opened a mock exam");
+    await tap(p, s, ".gfab"); await p.waitForFunction(() => !guide.on, null, { timeout: 30000 }).catch(() => bad("the reading of Today does not end")); await W(800); { const t = await p.evaluate(() => [(document.querySelector(".voicenote:not([hidden])") || {}).textContent || "", __clips.length]); if (t[0]) bad(`six days before the exam it says "${t[0]}", though the list is there`); if (!t[1]) bad("six days before the exam nothing of Today is read"); } r = await now(); if (r.tab !== "plan" || await p.evaluate(() => !!mock)) bad("it opened a mock exam");
   },
   "Read to me 4: an opened question of a result uses Practice's clips, a closed fold is not read, and the day's lines are on the voice list (task 830)": async (p, s, bad) => {
     const listed = new Set(JSON.parse(fs.readFileSync(new URL("./tts-texts.json", import.meta.url), "utf8")).texts.map(x => x[0]));
@@ -127,8 +135,61 @@ const FEATURES = {
     // the picture under a question is a copy of the course's: the plan's own button under that one ("Next: 3. …") must not come along
     const own = await p.evaluate(() => { const h = [...document.querySelectorAll("#v-course h4.figt")].find(h => cloneFig(h.textContent.trim())), t = h.textContent.trim(); let n = h; while (n.nextElementSibling && !n.nextElementSibling.matches("h4.figt")) n = n.nextElementSibling;
       const x = document.createElement("div"); x.className = "plannext"; n.after(x); const c = cloneFig(t), got = c.querySelectorAll(".plannext").length, near = !!h; x.remove(); return { got, near }; }); if (!own.near || own.got) bad("a copied picture brings the plan's Next button along");
-    await go(p, "#plan"); await W(300); const day = await p.evaluate(() => { const out = []; for (const u of DAYPLAN.UNITS) { dayEntry().p = { u: u.id, m: [1, 2] }; renderToday(); out.push(...riboVoice.dump(document.querySelector("#v-plan #today")).flatMap(x => x.k)); } delete dayEntry().p; renderToday(); return [...new Set(out)]; });
-    const miss = day.filter(t => !listed.has(t)); if (day.length < 25) bad(`only ${day.length} lines on Today`); if (miss.length) bad(`${miss.length} line(s) of Today are not on tools/tts-texts.json: ${miss.slice(0, 3).join(" / ")}`);
+    // Today in every form: exam dates, a finished day, mistakes, mocks, every topic (tools/tts-list.mjs). Its lines are on the list, and its heading has a clip
+    await go(p, "#plan"); await W(300); const kept = await p.evaluate(() => JSON.stringify(localStorage)), forms = await p.evaluate(todayForms), day = [...new Set(forms.flatMap(([, l]) => l.flatMap(x => x.k)))], miss = day.filter(t => !listed.has(t));
+    if (day.length < 40) bad(`only ${day.length} lines on Today`); if (miss.length) bad(`${miss.length} line(s) of Today are not on tools/tts-texts.json: ${miss.slice(0, 3).join(" / ")}`); if (await p.evaluate(() => JSON.stringify(localStorage)) !== kept) bad("todayForms does not put the saved data back");
+    const has = hasIn(JSON.parse(fs.readFileSync(new URL("./tts-clips.json", import.meta.url), "utf8"))), dumb = forms.filter(([, l]) => !l.length || !l[0].k.every(has)).map(x => x[0]); if (dumb.length) bad(`the heading of Today has no clip: ${dumb.slice(0, 5).join("; ")}`);
+  },
+
+  "Read to me 5: any touch in the short wait keeps the page, on the question, on the picture, and the mouse wheel; what is opened there comes back to the wait (task 830)": async (p, s, bad) => {
+    await fakeClips(p); const R = reader(p, bad); await go(p, "#tts=/tts/"); await W(400); await R.mistakes(2); await R.today(); await tap(p, s, ".gfab"); if (!await R.until(R.asks, "the first question is not read")) return;
+    await R.answer(); if (!await R.until(r => r.due === "Next question", "no short wait after the explanation")) return;
+    await tap(p, s, "#quiz .qtext"); await W(2200); let r = await R.now(); if (r.n || !r.still || r.due !== "Next question" || !r.on) bad(`a touch on the question's text: ${JSON.stringify(r)}`);
+    await tap(p, s, '.gbar [data-g="play"]'); if (!await R.until(r => r.n === 1 && R.asks(r), "▶ does not go on")) return;
+    await R.answer(); if (!await R.until(r => r.due === "Next: One picture", "the score does not name the picture")) return;
+    if (s !== "phone") { await p.mouse.move(700, 450); await p.mouse.wheel(0, 120); await W(5800); r = await R.now(); if (r.tab !== "practice" || !r.still) bad(`the wheel does not keep the score: ${JSON.stringify(r)}`); await tap(p, s, '.gbar [data-g="play"]'); }
+    if (!await R.until(r => r.tab === "course" && r.due === "Next: 10 questions", "the picture is not read, or 10 questions is not named", 45000)) return;
+    await p.evaluate(() => { let h = document.querySelector("#v-course .prules"); while (!h.matches("h4.figt")) h = h.previousElementSibling; h.id = "t830h"; h.scrollIntoView({ block: "center", behavior: "instant" }); }); await tap(p, s, "#t830h"); await W(1500); r = await R.now(); if (r.tab !== "course" || !r.still || !r.due) bad(`a touch on the picture's heading: ${JSON.stringify(r)}`);
+    // a lesson opened in the wait is read, then the wait is back: the next step does not come by itself
+    await p.evaluate(() => { const d = [...document.querySelectorAll("#v-course details.lesson")].find(d => !d.contains(document.querySelector("#t830h"))); d.open = false; d.querySelector("summary").click(); }); await W(400); await p.evaluate(() => { if (guide.stack.length) guide.i = guide.steps.length - 1; });
+    r = await R.until(r => r.due === "Next: 10 questions" && r.still && r.tab === "course", "after a lesson opened in the wait, the wait is not back"); if (!r) return;
+    await tap(p, s, '.gbar [data-g="play"]'); await R.until(r => r.tab === "practice", "▶ does not open the 10 questions");
+  },
+  "Read to me 6: with an exam date Today is read and goes on, and the line about the voice shows only when the voice didn't load (task 830)": async (p, s, bad) => {
+    await fakeClips(p); const R = reader(p, bad); await go(p, "#tts=/tts/"); await W(400); await R.mistakes(2); const miss = await p.evaluate(() => localStorage.getItem("ribo-stats"));
+    const seen = await p.evaluate(() => JSON.stringify(Object.fromEntries(Q.slice(0, 450).map(q => [q.id, { s: 1, c: 1, w: 0, k: 1, l: Date.now() - 9e7 }]))));
+    const run = async (name, days, stats, log, goesOn) => { await p.evaluate(([a, b]) => { localStorage.setItem("ribo-stats", a); b ? localStorage.setItem("ribo-log", b) : localStorage.removeItem("ribo-log"); for (const k of Object.keys(localStorage)) if (/round|custom/.test(k)) localStorage.removeItem(k); }, [stats, log]); await R.day(days); await R.today(); await tap(p, s, ".gfab"); await W(300);
+      const r = await R.until(r => r.note || (goesOn ? R.asks(r) : !r.on), `${name}: ${goesOn ? "the first question is not reached" : "the reading does not end"}`); if (!r) return; if (!goesOn) await W(600); const e = await R.now();
+      if (e.note) bad(`${name}: it says "${e.note}"`); if (!e.rec) bad(`${name}: nothing is read`); if (!goesOn && (e.tab !== "plan" || await p.evaluate(() => !!mock))) bad(`${name}: it left Today`); };
+    const done = await p.evaluate(() => JSON.stringify({ days: { [today()]: { a: 10, c: 8, p: { u: DAYPLAN.UNITS[0].id, pic: 1, q: [8, 10] } } }, mocks: [] }));
+    await run("4 days, a mock first", 4, miss, null, false); await run("7 days, a mock first", 7, miss, null, false); await run("20 days, the day is done", 20, "{}", done, false); await run("15 days, a full mock is the day", 15, seen, null, false);
+    await run("20 days, mistakes first", 20, miss, null, true); await run("exam day", 0, miss, null, false);
+  },
+  "Read to me 7: a question already answered is read by one voice, then the next one comes: after a reload, with answers shown, answered at once; in Practice too (task 830)": async (p, s, bad) => {
+    const st = await fakeClips(p), R = reader(p, bad); await go(p, "#tts=/tts/"); await go(p, "#practice"); await W(400);
+    // two questions with every clip and, under the answer, lines of which some have none
+    const ids = await p.evaluate(async () => { await riboTTS.load(); const has = t => !!riboTTS.find(riboTTS.speakable(t)), out = [], some = []; for (const q of Q) { if (![q.q, ...q.o, q.e].every(has)) continue; deck = [q]; i = 0; render(); document.querySelector(`#quiz .opt[data-oi="${q.a}"]`).click(); const u = riboVoice.dump(document.querySelector("#quiz")).filter(x => !/\.(qtext|opt|explain)\b/.test(x.e.replace(/ /g, "."))); if (u.length) some.push(q.id); if (u.some(x => !x.k.every(t => !!riboTTS.find(t)))) out.push(q.id); if (out.length > 1) break; } return out.concat(some).slice(0, 2); });
+    const start = async () => { await p.evaluate(ids => { localStorage.removeItem("ribo-log"); for (const k of Object.keys(localStorage)) if (/round|custom|focus-run/.test(k)) localStorage.removeItem(k); localStorage.setItem("ribo-stats", JSON.stringify(Object.fromEntries(ids.map(id => [id, { s: 1, c: 0, w: 1, k: 0, l: Date.now() - 9e7 }])))); }, ids); await R.today(); };
+    const one = async name => { const r = await R.now(); if (r.dev) bad(`${name}: the device voice speaks too: "${(await p.evaluate(() => __said[0])).slice(0, 80)}"`); if (r.rec < 5) bad(`${name}: only ${r.rec} clips`); };
+    await start(); await p.evaluate(() => document.querySelector("#today .fnow [data-fd]").click()); await W(600); await R.answer(); await W(200); await p.reload(); await W(900); await p.evaluate(() => scrollTo(0, 0)); await tap(p, s, ".gfab"); if (await R.until(r => r.n === 1 && R.asks(r), "reloaded after the answer: the next question does not come")) await one("reloaded after the answer");
+    await start(); await p.evaluate(() => store.set("ribo-reveal", true)); await R.today(); await tap(p, s, ".gfab"); if (await R.until(r => r.n === 1, "answers shown right away: the next question does not come")) await one("answers shown right away"); await p.evaluate(() => localStorage.removeItem("ribo-reveal"));
+    for (const ok of [true, false]) { const name = `answered at once, ${ok ? "right" : "wrong"}`; await start(); await tap(p, s, ".gfab"); await p.waitForFunction(() => document.body.dataset.tab === "practice" && document.querySelector("#quiz .opt"), null, { timeout: 8000 }); await p.evaluate(ok => document.querySelector(`#quiz .opt[data-oi="${ok ? deck[i].a : (deck[i].a + 1) % deck[i].o.length}"]`).click(), ok);
+      if (await R.until(r => r.n === 1 && R.asks(r), `${name}: the next question does not come`)) await one(name); }
+    // Practice, by hand: everything under the answer is still gone through, in the same voice, and the player stays for the next question
+    await p.evaluate(ids => { const q = Q.find(q => q.id === ids[0]); setMode("practice"); deck = [q, Q.find(q => q.id === ids[1])]; i = 0; answered = false; render(); document.querySelector(`#quiz .opt[data-oi="${q.a}"]`).click(); document.querySelector("#quiz .qtext").scrollIntoView({ block: "center", behavior: "instant" }); if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); topic = "all"; __said.length = __clips.length = 0; }, ids); await W(300);
+    await tap(p, s, "#quiz .qtext"); await tap(p, s, ".gfab"); await W(300); const r = await R.until(r => r.hold || !r.on, "Practice: an answered question does not come to its end"); if (r) { await one("Practice"); if (!r.on || r.n) bad(`Practice: the player does not stay at the question: ${JSON.stringify(r)}`); }
+  },
+  "Read to me 8: the line about the voice is the button, a silent server is given up after 6 seconds, pause takes the waiting line away, and the timer's card is named (task 830)": async (p, s, bad) => {
+    const st = await fakeClips(p), R = reader(p, bad); await go(p, "#tts=/tts/"); await W(400); await R.mistakes(2); await p.evaluate(async () => { for (const k of await caches.keys()) if (/tts/.test(k)) await caches.delete(k); });
+    st.hang = true; await R.today(); await p.evaluate(async () => { for (const k of await caches.keys()) if (/tts/.test(k)) await caches.delete(k); }); await tap(p, s, ".gfab"); const t0 = Date.now(); if (!await R.until(r => r.note, "the server never answers: no line says so", 9000)) return; const took = Date.now() - t0; if (took > 8000) bad(`the server never answers: it waits ${took} ms`);
+    const size = await p.evaluate(() => { const b = document.querySelector(".voicenote").getBoundingClientRect(); return [b.height, b.left, b.right - innerWidth]; }); if (size[0] < 44 || size[1] < 0 || size[2] > 0) bad(`the line is not a good button: ${size}`);
+    st.hang = false; await tap(p, s, ".voicenote"); let r = await R.until(r => r.rec > 0 && !r.note, "a tap on the line does not try again", 6000); if (!r) return;
+    // the first question's clips take two seconds: pause in that time, they come, ▶
+    st.clipWait = 2000; r = await R.until(r => r.tab === "practice" && /Getting the voice/.test(r.text), "the question's clips are late and the bar doesn't say so"); if (!r) return; await tap(p, s, '.gbar [data-g="play"]'); await W(200); r = await R.now(); if (/Getting/.test(r.text)) bad("paused, the bar still says that it is getting the voice"); await W(2600); st.clipWait = 0;
+    await tap(p, s, '.gbar [data-g="play"]'); await W(400); r = await R.now(); if (/Getting/.test(r.text)) bad(`the clips are here and it reads, and the bar still says "${r.text}"`); if (!await R.until(R.asks, "after the pause the question is not read")) return;
+    // the focus timer runs out while it waits for the answer
+    await p.evaluate(() => { ft.end = Date.now() - 1; ft.left = 0; ftTick(); }); r = await R.until(r => r.on, "the reader stopped at the timer's card"); if (!await p.$("#quiz .ftout")) { await p.evaluate(() => { ft.run = true; ft.end = Date.now() - 1; ftTick(); }); } await W(300); r = await R.now(); if (!await p.$("#quiz .ftout")) bad("the test did not get the timer's card"); if (r.text !== "Time ran out") bad(`over the card "Time ran out" the bar says "${r.text}"`);
+    const said = r.dev + r.rec; await tap(p, s, '.gbar [data-g="play"]'); await W(200); await tap(p, s, '.gbar [data-g="play"]'); await W(700); r = await R.now(); if (r.dev + r.rec !== said) bad("with the card on screen something is read"); await tap(p, s, "#ftGo"); await R.until(r => R.asks(r) && r.text === "Your answer?", "Keep going: the question is not read again");
   },
 
   // task 825: five more pairs side by side, one line each where the lesson first uses the two words: both words, an example, the section, and the condition in the rule.
@@ -8167,6 +8228,8 @@ const FEATURES = {
     if (!has) { console.log("      (no clips under /tts/ on this server: playback not tested)"); return; }
     // with clips: the line plays from the one audio element, the device voice gets nothing for it
     reqs.length = 0; await go(p, "#tts=/tts/"); await go(p, "#practice"); await p.evaluate(() => { __said.length = 0; });
+    const has1 = hasIn(JSON.parse(fs.readFileSync(new URL("./tts-clips.json", import.meta.url), "utf8"))), all = await p.evaluate(() => Q.map(q => [q.q, ...q.o, q.e].map(riboTTS.speakable))), full = all.map((t, k) => t.every(has1) ? k : -1).filter(k => k >= 0);   // a question that is wholly recorded: another one is read by the device voice (task 830)
+    await p.evaluate(l => { deck = l.map(k => Q[k]); i = 0; render(); }, full.slice(0, 5)); await W(200); await p.evaluate(() => { __said.length = 0; });
     await p.evaluate(() => { document.querySelector("#quiz .qtext").scrollIntoView({ block: "center" }); });
     await tap(p, s, ".gfab"); await p.waitForFunction(() => riboTTS.audio.currentTime > 0 && /^blob:/.test(riboTTS.audio.src), null, { timeout: 10000 }).catch(() => {}); await W(1000);   // the question's clips are all here before its first word (task 830)
     const on = await p.evaluate(() => ({ on: riboTTS.on(), t: riboTTS.audio.currentTime, paused: riboTTS.audio.paused, rec: document.querySelector(".gbar").classList.contains("rec"), said: __said.slice(), i: guide.i, n: guide.steps.length,

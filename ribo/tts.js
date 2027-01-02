@@ -40,13 +40,15 @@ let man=null,manP=null,missed=0,dead=false,rate=1,cur=null,run=0,fails=0;
 // counted as no list, and the device voice read everything)
 const LIST=base+"index.json",good=j=>j&&j.clips?j:null;
 async function stored(){try{const r=await (await caches.open("ribo-tts-v1")).match(LIST);return r?good(await r.json()):null}catch(e){return null}}
-async function fresh(){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
-  try{const r=await fetch(LIST,{signal:ctl.signal});if(!r.ok)return null;const copy=r.clone(),j=good(await r.json());
-    if(j){man=j;try{await (await caches.open("ribo-tts-v1")).put(LIST,copy)}catch(e){}}return j}catch(e){return null}finally{clearTimeout(t)}}
-// load(): as long as it takes, and each call after a failure tries again. load(ms): at most that long, and not again within 30 seconds of a miss: for readers that go on with the device voice
+// a server that takes the request and never answers is given up after 6 seconds, so that the next tap asks again; a slow answer may take 25
+const PATIENCE=6000;let asking=null;   // asking: the request the server has not answered yet
+async function fresh(){const ctl=asking=new AbortController();let t=setTimeout(()=>ctl.abort(),PATIENCE);
+  try{const r=await fetch(LIST,{signal:ctl.signal});clearTimeout(t);if(asking===ctl)asking=null;if(!r.ok)return null;t=setTimeout(()=>ctl.abort(),25000);const copy=r.clone(),j=good(await r.json());
+    if(j){man=j;try{await (await caches.open("ribo-tts-v1")).put(LIST,copy)}catch(e){}}return j}catch(e){return null}finally{clearTimeout(t);if(asking===ctl)asking=null}}
+// load(): at most PATIENCE, and each call after a failure tries again (a list still on its way goes on coming). load(ms): at most that long, and not again within 30 seconds of a miss: for readers that go on with the device voice
 function load(ms){if(!base)return Promise.resolve(null);if(!ms){dead=false;fails=0}else if(dead||!man&&Date.now()-missed<30000)return Promise.resolve(null);
   if(!manP)manP=stored().then(j=>{if(!j)return fresh();man=j;fresh();return j}).then(j=>{if(!j){manP=null;missed=Date.now()}return j});
-  return ms?Promise.race([manP,new Promise(r=>setTimeout(()=>{if(!man)missed=Date.now();r(man)},ms))]):manP}
+  return Promise.race([manP,new Promise(r=>setTimeout(()=>{if(!ms&&asking&&!man&&manP){asking.abort();manP.then(r);return}if(!man&&ms)missed=Date.now();r(man)},ms||PATIENCE))])}
 function find(t){if(!man||dead||!t)return null;const k=key(t);if(man.clips[k])return k;const l=man.loose&&man.loose[key(loose(t))];return l&&man.clips[l]?l:null}
 
 // one audio element for every clip: a phone lets an element go on playing by itself only after it was started by a tap

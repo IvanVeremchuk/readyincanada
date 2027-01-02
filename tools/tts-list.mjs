@@ -62,6 +62,25 @@ export function pieces(root = repo) { const sp = speakableOf(root), out = [], pu
 export function unlisted(root, texts, has = () => false) { const all = new Set(texts.map(x => loose(x[0]))), blob = [...all].join("\n"), seen = new Set();
   return pieces(root).filter(([, l, s]) => { if (seen.has(l) || all.has(l)) return false; seen.add(l); return !blob.includes(l) && !has(s); }); }
 
+// Today as it can look, run in the page (page.evaluate(todayForms)): [name, its lines as riboVoice.dump gives them]. The exam date, what is done, mistakes, mocks taken, an unfinished mock
+// and the area or spot the day points at all change its lines. The saved data is put back at the end
+export function todayForms() { const out = [], keep = JSON.stringify(localStorage), box = document.querySelector("#today"), date = document.querySelector("#examDate"), wasDate = date.value, wasStats = { ...stats }, wasLog = JSON.stringify(log), DAY = 864e5;
+  const z = x => String(x).padStart(2, "0"), ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }, now = Date.now();
+  const set = (o, v) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, v); }, right = { s: 2, c: 2, w: 0, k: 2, l: now - 9 * DAY }, wrong = { s: 1, c: 0, w: 1, k: 0, l: now - 9 * DAY };
+  const look = (name, days, st, lg) => { const v = days == null ? "" : ymd(now + days * DAY); date.value = v; if (v) store.set("ribo-examdate", v); else localStorage.removeItem("ribo-examdate"); set(stats, st || {}); set(log, { days: {}, mocks: [], ...(lg ? lg() : {}) }); renderToday(); out.push([`${name}, ${days == null ? "no date" : days + " days"}`, riboVoice.dump(box)]); };
+  const of = (qs, x) => Object.fromEntries(qs.map(q => [q.id, x])), sets = Object.keys(SETS).filter(k => SETS[k].q.length >= 100), m = (set, t) => ({ t, set, pct: 80, right: 92, n: SETS[set].q.length });
+  const unit = DAYPLAN.UNITS[0].id, full = () => ({ days: { [today()]: { a: 10, c: 8, r: ["review", "weak", ...Object.keys(DOMAINS)], kd: { num: 10, opcf: 10 }, p: { u: unit, pic: 1, q: [8, 10], m: [2, 2] } } } });
+  for (const d of [null, 0, 1, 2, 3, 4, 5, 6, 7, 15, 20, 40]) { look("new", d); look("mistakes", d, of(Q.slice(0, 3), wrong)); look("day done", d, of(Q.slice(0, 30), right), full); look("much seen", d, of(Q.slice(0, 450), right));
+    look("mock today", d, of(Q.slice(0, 450), right), () => ({ mocks: [m(sets[0], now), ...(SETS.gaps ? [m("gaps", now)] : [])] })); }
+  for (const d of [2, 6, 15]) sets.forEach((k, n) => look(`${n + 1} mocks taken`, d, of(Q.slice(0, 450), right), () => ({ mocks: sets.slice(0, n + 1).map(s => m(s, now - 8 * DAY)) })));   // the next mock is named, then a random one
+  sets.forEach(k => look(`${k} today`, 6, of(Q, right), () => ({ mocks: [m(k, now)] })));
+  for (const d of Object.keys(DOMAINS)) for (const n of [2, 6]) look(`area ${d}`, n, { ...of(Q, right), ...of(Q.filter(q => q.d === d), wrong) });
+  for (const u of DAYPLAN.UNITS) look(`topic ${u.id}`, null, {}, () => ({ days: { [today()]: { p: { u: u.id, m: [1, 2] } } } }));
+  const real = savedMock; savedMock = () => ({ set: sets[0], qs: SETS[sets[0]].q, ans: SETS[sets[0]].q.map(() => null), end: now + 36e5 }); try { for (const d of [null, 2, 6, 15]) look("unfinished mock", d); } finally { savedMock = real; }
+  look("last read done", 1); ["night", "q10", "list"].forEach(k => LASTREAD.set(k, true)); out.push(["last read done, 1 days", riboVoice.dump(box)]);
+  set(stats, wasStats); set(log, JSON.parse(wasLog)); date.value = wasDate; localStorage.clear(); Object.entries(JSON.parse(keep)).forEach(([k, v]) => localStorage.setItem(k, v)); renderToday();
+  return out; }
+
 const RUN = "run tools/tts-coverage.mjs (how: the first lines of that file)";
 // the check: a new readable text with no clip must be on the list of known ones
 export function listFails(root = repo) { const f = files(root), fails = []; let d, saved;
