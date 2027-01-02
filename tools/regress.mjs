@@ -344,6 +344,22 @@ const FEATURES = {
     if (await p.$("#v-course .picq .opt")) { await R.picAnswer(true); await R.until(r => r.due === "Next: 10 questions" || r.tab === "practice", "answered while the picture is being read: the day does not go on", 15000); }
   },
 
+  "Read to me 10: on a phone with the calculator docked the last answer comes into view once when the wait starts, and not while the learner scrolls (task 838)": async (p, s, bad) => {
+    await fakeClips(p); await go(p, "#tts=/tts/"); await go(p, "#practice"); await W(500); await p.evaluate(() => riboTTS.load());
+    const see = () => p.evaluate(() => { const o = [...document.querySelectorAll("#quiz .opt")].pop(), r = o.getBoundingClientRect(), top = Math.min(...[document.querySelector(".gbar"), document.querySelector(".gbar .gpos"), document.querySelector(".calc:not([hidden])")].filter(Boolean).map(e => e.getBoundingClientRect().top)), e = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4);
+      return { free: !!e && o.contains(e) && r.bottom <= top, bottom: Math.round(r.bottom), top: Math.round(top), y: Math.round(scrollY), dock: document.body.classList.contains("calcdock") }; });
+    const run = async hand => { await p.evaluate(() => { if (guide.on) document.querySelector('.gbar [data-g="stop"]').click(); const q = Q.find(x => /^A cottage worth \$600,000 has an 80%/.test(x.q)) || Q.find(x => CALC.needsMath(x.q, x.o)); setMode("practice"); deck = [q, Q[1]]; i = 0; answered = false; render(); }); await W(400); await p.evaluate(() => { if (!CALC.isOpen()) document.querySelector("#quiz .calcbtn").click(); }); await W(300);
+      await p.evaluate(() => { const c = document.querySelector("#quiz .qtext"); scrollTo({ top: scrollY + c.getBoundingClientRect().top - 120, behavior: "instant" }); document.querySelector(".gfab").click(); });
+      if (hand) await p.evaluate(() => { const t = new Touch({ identifier: 1, target: document.body, clientX: 200, clientY: 300 }); document.body.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [t] })); });
+      await p.evaluate(() => { const go = () => { if (guide.hold) window.__yHold = Math.round(scrollY); else requestAnimationFrame(go); }; go(); });
+      await p.waitForFunction(() => guide.hold, null, { timeout: 30000 }).catch(() => bad("the reading never gets to the wait for an answer")); await W(1200); const r = await see(); r.was = await p.evaluate(() => window.__yHold);
+      if (hand) await p.evaluate(() => document.body.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [] }))); return r; };
+    const a = await run(false); if (!isPhone(s)) { if (a.dock) bad("the calculator is docked on a computer"); if (Math.abs(a.y - a.was) > 1) bad(`on a computer the page moves at the wait: ${a.was} to ${a.y}`); return; }
+    if (!a.dock) bad("the calculator is not docked"); if (!a.free) bad(`the last answer is covered: it ends at ${a.bottom}, the player starts at ${a.top}`);
+    await p.evaluate(() => scrollBy({ top: -60, behavior: "instant" })); const y = await see(); await p.evaluate(() => { const b = document.querySelector('.gbar [data-g="play"]'); b.click(); b.click(); }); await W(1200); const z = await see(); if (z.y !== y.y) bad(`moved back by hand, then pause and play: the page moves again, ${y.y} to ${z.y}`);
+    const b = await run(true); if (Math.abs(b.y - b.was) > 1) bad(`a finger is on the screen and the page moves: ${b.was} to ${b.y}`);
+  },
+
   // task 825: five more pairs side by side, one line each where the lesson first uses the two words: both words, an example, the section, and the condition in the rule.
   // The site spells out OAP 1 and CGL at their first mention, so a few words may stand after them
   "Word pairs: one line says the difference, in the lesson, with its section (task 825)": async (p, s, bad) => {

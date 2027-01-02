@@ -463,9 +463,14 @@ function resumeMain(){const r=guide.stack.pop();guide.token++;quiet();guide.step
   if(!prep()){stopGuide();return}guide.chunks=["Back to where we were."].concat(guide.chunks.slice(Math.min(r.chunk,guide.chunks.length-1)));guide.chunk=0;speak()}
 // task 348: the reading of a Practice question that is still on screen ends with the player open and playing, so Next question goes on with it
 const qCard=q=>[...document.querySelectorAll("#quiz .qcard,#v-course .picq .qcard")].find(c=>c.__q===q&&c.isConnected)||null;
+/* a phone with the calculator docked: the player and its "Your answer?" stand above it and lie on the last answers. When the wait for an answer starts, the page moves
+   up once for each question, just as far as the last answer needs; not while the learner is scrolling, or has just done so */
+let handT=0,handOn=false;const lifted=new WeakSet();for(const t of ["touchstart","touchmove","touchend","touchcancel","wheel"])addEventListener(t,e=>{if(t[0]==="t")handOn=e.touches.length>0;if(t!=="touchstart")handT=Date.now()},{capture:true,passive:true});
+function liftLast(card){const o=[...card.querySelectorAll(".opt")].pop();if(!o||lifted.has(card)||!document.body.classList.contains("calcdock"))return;lifted.add(card);if(handOn||Date.now()-handT<1500)return;
+  const top=Math.min(...[bar,bar.querySelector(".gpos"),$(".calc.dock")].filter(x=>x&&x.getClientRects().length).map(x=>x.getBoundingClientRect().top)),d=o.getBoundingClientRect().bottom+8-top;if(d>0)scrollBy({top:d,behavior:reduced?"auto":"smooth"})}
 function holdQ(){const l=guide.steps[guide.steps.length-1];if(!l||!l.q||!qCard(l.q))return false;guide.i=guide.steps.length-1;const pc=picCard();
-  if(pc){if(pc.dataset.ans==="1")return goNext(1200);guide.hold=true;updBar();const b=pc.querySelector(".pqgo");if(guide.auto&&b)later(()=>b.click(),1200,"Next: the picture again");return true}   // right: on with the day; wrong: the picture once more, then another question
-  guide.hold=true;updBar();
+  if(pc){if(pc.dataset.ans==="1")return goNext(1200);guide.hold=true;updBar();if(!pc.dataset.ans)liftLast(pc);const b=pc.querySelector(".pqgo");if(guide.auto&&b)later(()=>b.click(),1200,"Next: the picture again");return true}   // right: on with the day; wrong: the picture once more, then another question
+  guide.hold=true;updBar();if(!answered)liftLast(qCard(l.q));
   if(TTS&&typeof deck!=="undefined"&&deck[i+1]){const ks=qKeys(deck[i+1]);if(ks)TTS.ready(ks)}   // the next question's clips are fetched while this one waits
   const nx=$("#next");if(guide.auto&&answered&&nx&&!mockOpen())later(()=>nx.click(),1200,nx.textContent==="See score"?"Next: the score":"Next question");return true}
 // a new question on screen while Read to me is on (Next question, a new round): the old reading stops at once and goes on from the new question's
