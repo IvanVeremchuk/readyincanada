@@ -99,10 +99,10 @@ const watch=()=>mo.observe(document.body,{childList:true,subtree:true});
 
 /* ---------- popover ---------- */
 const fine=matchMedia("(hover: hover) and (pointer: fine)");
-let pop=null,popFor=null,hideT=0;
+let pop=null,popFor=null,hideT=0,showT=0;
 function info(a){const L=a.dataset.law,c=find(L,a.dataset.sec),D=LAWS[L]||{name:L},whole=/^section/i.test(a.dataset.sec);
   return {L,c,head:`${D.name}, ${whole||/^stat/i.test(a.dataset.sec)?a.dataset.sec:"s. "+a.dataset.sec}`,pdf:L==="oap"}}
-function show(a){const x=info(a);clearTimeout(hideT);
+function show(a){const x=info(a);clearTimeout(hideT);clearTimeout(showT);
   if(!pop){pop=document.createElement("div");pop.className="citepop";pop.setAttribute("role","tooltip");pop.setAttribute("data-noabbr","");pop.setAttribute("data-nocite","");document.body.appendChild(pop);
     pop.addEventListener("mouseenter",()=>clearTimeout(hideT));pop.addEventListener("mouseleave",()=>{hideT=setTimeout(hide,250)});
     pop.addEventListener("click",e=>{if(e.target.closest("button")&&popFor)open(popFor)})}
@@ -111,8 +111,19 @@ function show(a){const x=info(a);clearTimeout(hideT);
   pop.innerHTML=`<p class="ct">${x.head}</p>${pic?`<div class="citepic">${pic}</div>`:""}${x.c?`<b>${esc(x.c.title||"")}</b>${String(x.c.summary||"").split("\n").map(l=>`<p>${esc(l)}</p>`).join("")}`:""}${go?`<button type="button">${go}</button>`:""}`;
   popFor=a;pop.hidden=false;const r=a.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
   let left=Math.min(Math.max(10,r.left),innerWidth-pw-10),top=r.bottom+6;if(top+ph>innerHeight-10)top=Math.max(10,r.top-ph-6);
+  if(fine.matches)[left,top]=clear(a,r,left,pw,ph,top);
   pop.style.left=left+"px";pop.style.top=top+"px"}
-function hide(){if(pop)pop.hidden=true;popFor=null}
+function hide(){clearTimeout(showT);if(pop)pop.hidden=true;popFor=null}
+// the mouse is on a number: its box, at once; while another number's box is open only after 0.15 s, so the mouse can cross a number on its way into that box
+function over(a){clearTimeout(hideT);clearTimeout(showT);if(popFor&&popFor!==a&&pop&&!pop.hidden)showT=setTimeout(()=>{if(a.isConnected)show(a)},150);else show(a)}
+// with a mouse: the box lies on no dotted word or number in the lines right under or over its own (within 48 px), or the mouse would run into the box on its
+// way there. Under the word, else over it, else beside it, else past those lines. With no room for any of these it stays where it was
+const DOTTED="a.cite,abbr.ab,.lwterm,[data-pw]";
+function clear(a,r,left,pw,ph,top){const near=[...(a.closest("#side,.view")||document.body).querySelectorAll(DOTTED)].filter(e=>!a.contains(e)&&!e.contains(a)).flatMap(e=>[...e.getClientRects()])
+    .filter(q=>q.width&&q.top<r.bottom+48&&q.bottom>r.top-48),on=(q,x)=>q.right>x&&q.left<x+pw,mine=near.filter(q=>on(q,left)),side=Math.max(10,Math.min(r.top-20,innerHeight-10-ph));
+  return [[left,r.bottom+6],[left,r.top-ph-6],[r.right+6,side],[r.left-pw-6,side],
+    [left,Math.max(r.bottom,...mine.filter(q=>q.top>=r.bottom-4).map(q=>q.bottom))+6],[left,Math.min(r.top,...mine.filter(q=>q.bottom<=r.top+4).map(q=>q.top))-ph-6]]
+    .find(([x,y])=>x>=10&&x+pw<=innerWidth-10&&y>=10&&y+ph<=innerHeight-10&&!near.some(q=>on(q,x)&&q.bottom>y&&q.top<y+ph))||[left,top]}
 const DOCOF={oap:"oap1",fdr:"reg668",rib:"ribact",reg991:"reg991",sabs:"sabs"};
 function sketch(L,sec){try{const s=typeof window.picForCite==="function"&&picForCite(DOCOF[L]||L,String(sec||""));return typeof s==="string"&&/^\s*<svg[\s>]/i.test(s)?s:null}catch(e){return null}}
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -127,8 +138,8 @@ function toLaws(L,sec){const c=find(L,sec),parts=String(sec).replace(/^section\s
   const at=[...(c&&c.at?[c.at]:[]),...parts.map((_,i)=>"lw-"+L+"-"+parts.slice(0,parts.length-i).join("-").replace(/[^A-Za-z0-9]+/g,"-")),
     "lw-"+L+"-map","lw-"+L+"-toc"].join("|");   // the entry's own anchor if given, else the section, else the top of that law's page
   const l=document.createElement("a");l.href="#laws";l.dataset.openLaw=L;l.dataset.at=at;l.dataset.sec=sec;l.hidden=true;document.body.appendChild(l);l.click();l.remove()}
-document.addEventListener("mouseover",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches)show(a)});
-document.addEventListener("mouseout",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches)hideT=setTimeout(hide,250)});
+document.addEventListener("mouseover",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches)over(a)});
+document.addEventListener("mouseout",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a&&fine.matches){clearTimeout(showT);hideT=setTimeout(hide,250)}});
 let focT=0;document.addEventListener("focusin",e=>{const a=e.target.closest&&e.target.closest("a.cite");if(a){focT=performance.now();show(a)}});
 document.addEventListener("click",e=>{const a=e.target.closest("a.cite");
   if(!a){if(pop&&!pop.hidden&&!e.target.closest(".citepop"))hide();return}
@@ -137,8 +148,8 @@ document.addEventListener("click",e=>{const a=e.target.closest("a.cite");
 let downC=null;const cIn=e=>{const a=e.target.closest&&e.target.closest("a.cite");return a&&a.closest("button:disabled,[disabled]")?a:null};
 document.addEventListener("pointerdown",e=>{downC=cIn(e)},true);
 document.addEventListener("pointerup",e=>{const a=cIn(e);if(!a||a!==downC)return;downC=null;e.preventDefault();if(fine.matches||popFor===a)open(a);else show(a)},true);
-document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||!fine.matches)return;const a=cIn(e);if(a){clearTimeout(hideT);show(a)}},true);
-document.addEventListener("pointerout",e=>{if(e.pointerType!=="mouse"||!fine.matches)return;if(cIn(e))hideT=setTimeout(hide,250)},true);
+document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"||!fine.matches)return;const a=cIn(e);if(a)over(a)},true);
+document.addEventListener("pointerout",e=>{if(e.pointerType!=="mouse"||!fine.matches)return;if(cIn(e)){clearTimeout(showT);hideT=setTimeout(hide,250)}},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")hide()});
 addEventListener("scroll",()=>{if(pop&&!pop.hidden&&!fine.matches)return;
   if(popFor&&popFor===document.activeElement&&performance.now()-focT<400){show(popFor);return}   // task 532: the page went to the link the Tab key reached: its box goes with it

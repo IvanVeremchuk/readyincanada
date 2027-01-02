@@ -5586,6 +5586,25 @@ const FEATURES = {
       if (b.h !== at.h || Math.abs(b.top - at.top) > 4) bad(`Back went to '${b.h}' at ${b.top}px, expected '${at.h}' at ${at.top}px`); }
   },
 
+  // three section numbers below each other, at the top, in the middle and at the foot of the window: the mouse goes straight down and up over them, and the box
+  // of one never lies on the next; from each number the mouse also gets into its box before that closes
+  "Dotted words: a number's box never covers the number under or over it (task 763)": async (p, s, bad) => {
+    if (isPhone(s)) return; await go(p, "#course"); await p.evaluate(() => CITES.load());
+    for (const at of ["top", "middle", "foot"]) {
+      const xy = await p.evaluate(at => { document.querySelectorAll("#t763").forEach(x => x.remove()); const d = document.createElement("div"); d.id = "t763"; d.setAttribute("data-nocite", "");
+        d.style.cssText = `position:fixed;z-index:70;left:300px;width:200px;line-height:24px;background:var(--paper);${at === "foot" ? "bottom:20px" : "top:" + (at === "top" ? 20 : Math.round(innerHeight / 2 - 36)) + "px"}`;
+        for (const x of ["6.4.2", "7.3", "7.7"]) { const l = document.createElement("div"), a = document.createElement("a"); a.className = "cite"; a.href = "#"; a.dataset.law = "oap"; a.dataset.sec = x; a.textContent = x; l.append(a); d.append(l); }
+        document.querySelector("#v-course").prepend(d); return [...d.querySelectorAll("a")].map(a => { const r = a.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); }, at);
+      const see = k => p.evaluate(([k, [x, y]]) => { const a = document.querySelectorAll("#t763 a")[k], b = document.querySelector(".citepop:not([hidden])"), e = document.elementFromPoint(x, y), r = b && b.getBoundingClientRect();
+        return { on: e === a, box: b ? b.querySelector(".ct").textContent.replace(/.*s\. /, "") : "none", want: a.dataset.sec, r: r && [r.left, r.top, r.right, r.bottom].map(Math.round), out: !!r && (r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight) }; }, [k, xy[k]]);
+      await p.mouse.move(2, 2); await W(400); await p.mouse.move(...xy[0]); await W(250);
+      for (const steps of [1, 4]) for (const k of [0, 1, 2, 1, 0]) { await p.mouse.move(...xy[k], { steps }); await W(250); const r = await see(k); if (!r.on || r.box !== r.want || r.out) bad(`${at}: ${JSON.stringify(r)}`); }
+      for (const k of [0, 1, 2]) { await p.mouse.move(2, 2); await W(400); await p.mouse.move(...xy[k]); await W(250); const { r } = await see(k); if (!r) { bad(`${at}: no box for number ${k + 1}`); continue; }
+        const in12 = (v, lo, hi) => Math.min(Math.max(v, lo + 12), hi - 12); await p.mouse.move(in12(xy[k][0], r[0], r[2]), in12(xy[k][1], r[1], r[3]), { steps: 8 }); await W(500);   // the shortest way in
+        if (!(await p.evaluate(() => !!document.querySelector(".citepop:hover"))) || (await see(k)).box !== (await see(k)).want) bad(`${at}: the mouse doesn't get into the box of number ${k + 1}`); } }
+    await p.evaluate(() => document.querySelector("#t763").remove());
+  },
+
   // task 380: a word with our own tip (the short box, a law page's term pop-up, an explainer line's pop-up, a cite's box) carries no title, and
   // no ancestor of it does (an svg <title> counts): the browser's own tooltip showed the same words under ours, read twice. On a mouse, hovering
   // a word (in an answered option, on the page, in the panel) shows exactly one tip.
