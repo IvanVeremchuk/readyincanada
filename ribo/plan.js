@@ -54,6 +54,12 @@ const MORE={
  water:"nwupy1",
  types:"hq4ma 1aog54e 52jqyk",
  travel:"1gz3gdz o130so 19ixm4p vfc9s4"};
+/* the question under each picture (task 838): practice questions whose answer the picture shows, chosen by hand, by id. Injuries has none: no practice question
+   asks about its picture (the non-earner benefit), so that step is only looked at */
+const PICQ={principles:"1rw30ps 1y8lwk8",pays:"u566c5 1og6wjo",types:"lqroy0 nd4fdk",words:"lvwalo 1qfikzt",market:"1i7myo4 z7hcaa",fault:"1rllpvl 1fsfe37",property:"qj69zf a4fr36",
+ letters:"7efgyi 1msbsz7",regulators:"11hcidc 89s6h4",split:"fzzpl6 1x51btq",cgl:"9s2cfb 1crtryf",water:"p9pzmo 3pjuvq",tell:"17svv47 z5kpl6",money:"opdubq 1nz7bbg",closed:"xgfvuc 1l0s6xj",
+ others:"v51nwt",forms:"1sd5dd1 1ecjn",fair:"gahkln myojw6",short:"15ytyu 1d43m95",claims:"1akk41o t0xjvl",paid:"1codgn a49qa5",opcf:"1t58p9e 1mll5if",special:"dcif6e 16zv932",
+ law:"12t1j0j a6na6o",travel:"1ubww8k 16yrb8l"};
 /* what to read for each subject, in order; the links are on Sources */
 const READ={gen:"the RIB Act, then Reg. 991, then By-Law No. 3.",auto:"the OAP 1, section by section. Then FSRA's page on the July 2026 accident benefits.",hab:"one homeowners wording: coverages A to H, exclusions, conditions, special limits.",com:"Lesson 5. Learn the ideas, not one company's wording.",trv:"one travel medical wording: what it leaves out, and its rule on stable conditions."};
 const LASTWEEK=7,N=10,MOCKGAP=5,MOCKFROM=21,MOCKSEEN=100;
@@ -61,7 +67,7 @@ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"
 const by=Object.fromEntries(UNITS.map(u=>[u.id,u]));
 const item=(d,l)=>{for(const t of TOPICS)if(t.d===d)for(const g of t.groups)for(const it of g.items)if(it[0]===l)return it;return null};
 UNITS.forEach(u=>{u.its=u.items.map(l=>item(u.d,l)).filter(Boolean);u.lists=u.its.map(it=>ownQs(it,u.d));if(MORE[u.id]){const x=new Set(MORE[u.id].split(" "));u.lists.push(Q.filter(q=>x.has(q.id)))}
-  u.rules=u.its.slice(0,u.own.length?1:2).map(it=>[it[1].replace(/ \((OAP 1|Insurance Act).*$/,""),(typeof TOPICSHORT!=="undefined"&&TOPICSHORT[it[0]])||it[2]]).concat(u.own).slice(0,2);u.qs=[...new Set(u.lists.flat())]});
+  u.rules=u.its.slice(0,u.own.length?1:2).map(it=>[it[1].replace(/ \((OAP 1|Insurance Act).*$/,""),(typeof TOPICSHORT!=="undefined"&&TOPICSHORT[it[0]])||it[2]]).concat(u.own).slice(0,2);u.qs=[...new Set(u.lists.flat())];u.picq=(PICQ[u.id]||"").split(" ").map(id=>Q.find(q=>q.id===id)).filter(Boolean)});
 const plan=()=>log.plan=log.plan||{done:{}},save=()=>store.set("ribo-log",log);
 const known=u=>u.qs.filter(q=>{const s=stats[q.id];return s&&s.k>0}).length;
 const isDone=u=>!!plan().done[u.id];
@@ -106,9 +112,15 @@ function pick(){const todo=toStudy(),left=daysTo();
 const rec=()=>(log.days[today()]||{}).p||null;
 const unit=()=>{const p=rec();return p&&by[p.u]||pick()};
 function begin(){const d=dayEntry();if(!d.p||!by[d.p.u])d.p={u:pick().id};save();return d.p}
+/* the picture's step in today's record: see = opened, pw = wrong answers, pic = 2 once one is right (1: opened on a day before task 838, which was enough then).
+   While it is open, all its questions are kept out of the day's ten; once one is right, only the ones that were asked */
+const mine=u=>{const p=rec();return p&&p.u===u.id?p:{}};
+const kept=u=>{const p=mine(u);return p.pic?u.picq.slice(0,(p.pw||0)+1):u.picq};
+const inTen=u=>{const k=kept(u);return u.qs.filter(q=>!k.includes(q))};
+const asked=u=>{const r=store.get("ribo-round-run",null),ids=r&&r.of&&r.of.at==="plan.q."+u.id&&r.ids||[],l=u.picq.filter(q=>!ids.includes(q.id)),a=l.length?l:u.picq;return a[(mine(u).pw||0)%a.length]};
 /* ten questions: wrong ones first, then new ones, then the rest, taken in turn from the topic's items so a big item doesn't fill the round */
-function ten(u){const out=[],rank=q=>needsReview(q)?0:resting(q)?3:stats[q.id]?2:1;
-  for(const r of [0,1,2,3]){const ls=u.lists.map(l=>shuffle(l.filter(q=>rank(q)===r)));let more=true;
+function ten(u){const out=[],own=inTen(u),rank=q=>needsReview(q)?0:resting(q)?3:stats[q.id]?2:1;
+  for(const r of [0,1,2,3]){const ls=u.lists.map(l=>shuffle(l.filter(q=>own.includes(q)&&rank(q)===r)));let more=true;
     while(more&&out.length<N){more=false;for(const l of ls){let q;while((q=l.shift())&&out.includes(q));if(q&&out.length<N){out.push(q);more=true}}}}
   return out}
 
@@ -118,14 +130,30 @@ const whole=at=>half(at)>=((store.get("ribo-round-run",null)||{}).ids||[0]).leng
 const goOn=()=>{begin();setMode("practice");location.hash="#practice";restoreRound();setTimeout(()=>underNav(document.querySelector("#quiz .qcard")),90)};
 const go={
   // the picture's place in the Course; under it, the button on to the next step
-  pic(u){const p=begin(),first=u.id==="principles"&&!Object.keys(stats).length;p.pic=1;save();
+  pic(u){const p=begin(),first=u.id==="principles"&&!Object.keys(stats).length;p.see=1;save();
     if(first){openLesson(1);setTimeout(()=>under(u),400);return}
     location.hash="#course";setTimeout(()=>{const h=head(u.pic);if(!h)return;openUp(h);holdAt(h);under(u)},90)},
   round(u){begin();practiseSet(ten(u),u.name,"plan.q."+u.id)},
   miss(){begin();practiseSet(shuffle(mistakes()).slice(0,N),"Your mistakes","plan.m")}};
 const head=t=>[...document.querySelectorAll("#v-course h4.figt")].find(h=>{const c=h.cloneNode(true);c.querySelectorAll(".abx,.srcbtn").forEach(x=>x.remove());return c.textContent.replace(/\s+/g," ").trim().startsWith(t)});
 function under(u){document.querySelectorAll("#v-course .plannext").forEach(x=>x.remove());document.querySelectorAll("#v-course .prules").forEach(x=>x.remove());const h=head(u.pic);if(!h)return;
-  let n=h;while(n.nextElementSibling&&!n.nextElementSibling.matches("h4.figt"))n=n.nextElementSibling;n.insertAdjacentHTML("afterend",rules(u)+planNext())}
+  document.querySelectorAll("#v-course .picq").forEach(x=>x.remove());
+  let n=h;while(n.nextElementSibling&&!n.nextElementSibling.matches("h2,h3,h4.figt,.traps,.onemin,.rowbtns,.pfold,.pfhint"))n=n.nextElementSibling;n.insertAdjacentHTML("afterend",rules(u)+planNext());   // right under the picture, not under the lesson's text after it
+  if(u.picq.length&&!mine(u).pic){const b=document.createElement("div");b.className="picq";b.dataset.keys="";n.after(b);question(u,b)}}
+/* one question under the picture, answered as in Practice: it counts there and on the mistakes list. Right: the step is done. Wrong: why, then the picture once more and the next question on it */
+function question(u,box){const q=asked(u);if(!q)return;
+  box.innerHTML=`<p class="pqh" data-noread>1 question on this picture</p><div class="qcard"><div class="qtext" data-noabbr></div><div class="opts" data-noabbr></div><div class="pqfb" hidden></div></div>`;
+  const c=box.querySelector(".qcard"),opts=c.querySelector(".opts"),fb=c.querySelector(".pqfb");c.__q=q;c.querySelector(".qtext").textContent=q.q;
+  shuffle([0,1,2,3]).forEach((oi,n)=>{const b=document.createElement("button");b.type="button";b.className="opt";b.dataset.oi=oi;b.innerHTML=`<span class="k">${"ABCD"[n]}</span><span></span>`;b.lastChild.textContent=q.o[oi];
+    b.onclick=()=>{if(c.dataset.ans)return;const ok=oi===q.a;c.dataset.ans=ok?"1":"0";record(q,ok);const p=begin();if(p.u===u.id){if(ok)p.pic=2;else p.pw=(p.pw||0)+1}save();
+      opts.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(+x.dataset.oi===q.a)x.classList.add("right")});if(!ok)b.classList.add("wrong");b.insertAdjacentHTML("beforeend",'<span class="yours">Your answer</span>');
+      const letter=k=>opts.querySelector(`.opt[data-oi="${k}"] .k`).textContent,w=whyNot(q);fb.hidden=false;
+      fb.innerHTML=`<div class="explain"><b class="${ok?"ok":"no"}"></b> <span></span></div>${ok?'<p class="pqok">✓ 1 of 1 right</p>':'<div class="rowbtns"><button class="btn pqgo" type="button" data-key-next>Look at the picture again</button></div>'}`;
+      const ex=fb.querySelector(".explain"),sp=ex.querySelector("span");ex.querySelector("b").textContent=ok?"Correct.":"Not quite. Correct answer: "+q.o[q.a]+".";sp.textContent=w?w.main:q.e;if(w)ex.appendChild(whyNotList(w,q,oi,letter));sp.after(twLine(q,letter),calcLine(q));
+      const nx=document.querySelector("#v-course .plannext");if(nx)nx.outerHTML=planNext();   // a wrong answer may have put "Your mistakes" on the day's list
+      const go=fb.querySelector(".pqgo");if(go)go.onclick=()=>{question(u,box);const h=head(u.pic);openUp(h);holdAt(h);if(window.riboVoice)riboVoice.looked()};
+      (go||fb.querySelector(".pqok")).scrollIntoView({block:"nearest"});ex.querySelector("b").scrollIntoView({block:"nearest"});
+      if(window.riboVoice)riboVoice.answered(q,opts,b,ok)};opts.appendChild(b)})}
 const rules=u=>`<div class="prules" data-noread><b>Today's rule${u.rules.length>1?"s":""}</b><ul>${u.rules.map(([t,x])=>`<li><b>${esc(t)}</b> ${esc(x)}</li>`).join("")}</ul></div>`;
 // a finished round of the plan (index.html, at the end of a round). A topic's round names its topic: another one may have been picked since, or midnight passed
 function ended(at,right,n){if(at==="plan.m"){begin().m=[right,n];save();return}
@@ -145,8 +173,10 @@ function today_(box,left){const p=rec()||{},u=unit(),mist=mistakes().length,rest
   const hm=mist&&whole("plan.m")?0:half("plan.m"),hq=half("plan.q."+u.id);
   if(rest)steps.push(["Your mistakes",(p.m?`${p.m[0]} of ${p.m[1]} right. `:"")+LEAVES,hm?"Continue":null,goOn,rest]);
   else if(mist||p.m||hm)steps.push(["Your mistakes",hm?`${hm} answered so far.`:p.m?`${mist?mist+" left on the list.":"None left."}`:`${mist>N?`${N} of ${mist}`:mist} question${mist===1?"":"s"} you got wrong before. ${Math.min(N,mist)} minute${mist===1?"":"s"}.`,hm?"Continue":p.m?(mist?"Another round":null):"Review mistakes",()=>hm?goOn():go.miss(),p.m?`${p.m[0]} of ${p.m[1]} right`:null]);
-  steps.push([`One picture: ${u.name}`,"In the course. 10 minutes: look, then say today's rules in your own words.",p.pic?"Open it again":fresh&&u.id==="principles"?"Open Lesson 1":"Open the picture",()=>go.pic(u),p.pic?"Opened":null]);
-  const n=Math.min(N,u.qs.length);
+  const one=u.picq.length>0;
+  steps.push([`One picture: ${u.name}`,one&&p.see&&!p.pic?"Still open: 1 question under the picture.":`In the course. 10 minutes: look, then say today's rules in your own words.${one?" Under it: 1 question.":""}`,p.pic||p.see?"Open it again":fresh&&u.id==="principles"?"Open Lesson 1":"Open the picture",()=>go.pic(u),p.pic===2?"1 of 1 right":p.pic?"Opened":!one&&p.see?"Seen":null]);
+  if(!one&&!p.pic)steps[steps.length-1].seen=true;   // nothing was asked, so no check mark
+  const n=Math.min(N,inTen(u).length);
   steps.push([`${n} questions on this topic`,hq?`${hq} of ${n} answered.`:`Read why after each one. ${Math.ceil(n*1.5/5)*5} minutes.`,hq?"Continue":p.q?"Another round":`Start the ${n} questions`,()=>hq?goOn():go.round(u),p.q?`${p.q[0]} of ${p.q[1]} right`:null]);
   steps.forEach(x=>{x.auto=true;stepSay(x)});   // stepSay (index.html): what Read to me says for the line; auto: it may also start the step
   const all=steps.every(x=>x[4]),min=Math.ceil(((mist||p.m?Math.min(N,p.m?p.m[1]:mist):0)+12+n*1.5)/5)*5;
@@ -179,6 +209,6 @@ function topics(){tries();let f=document.getElementById("planTopics");const was=
   f.hidden=false;const cur=rec()&&rec().u;f.innerHTML=`<summary><b>All ${UNITS.length} topics</b><span>${UNITS.filter(isDone).length} studied. Tap one to study it today.</span></summary>`+
     TOPICS.map(t=>`<h3>${esc(t.name)} <small>${t.w}% of the exam</small></h3><p class="pread">To read: ${esc(READ[t.d])}</p><div class="punits">${UNITS.filter(u=>u.d===t.d).map(u=>`<button type="button" class="punit" data-unit="${u.id}"${u.id===cur?' aria-current="true"':""}><span>${esc(u.name)}</span>${isDone(u)?`<i${good(u)?"":' class="half"'}>✓ ${good(u)?"done":"studied"}</i>`:""}</button>`).join("")}</div>`).join("")+
     `<p class="pread">These topics use ${new Set(UNITS.flatMap(u=>u.qs)).size} of the ${Q.length} questions. The rest are in mixed practice.</p>`;f.open=!!was}
-window.DAYPLAN={UNITS,today:today_,ended,pick,ten,hide(){["planTopics","tryRow"].forEach(i=>{const f=document.getElementById(i);if(f)f.hidden=true})}};
+window.DAYPLAN={UNITS,inTen,today:today_,ended,pick,ten,hide(){["planTopics","tryRow"].forEach(i=>{const f=document.getElementById(i);if(f)f.hidden=true})}};
 renderToday();
 })();

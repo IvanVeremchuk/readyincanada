@@ -451,7 +451,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:v
 .final li.fnow{position:relative;list-style:none;margin:0 -10px 0 -30px;padding:36px 10px 12px 30px;background:var(--accent-soft);border-radius:12px}
 .final li.fnow::after{content:counter(fstep) ".";position:absolute;left:0;top:36px;width:26px;text-align:right;line-height:24px;font-variant-numeric:tabular-nums}   /* its number, where steps 2-4 have theirs, on the title's line */
 .final li.fnow::before{content:"\25B6\FE0E  Do this next";position:absolute;top:10px;left:30px;margin:0;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--paper,#fff);font-weight:800;font-size:.85em;line-height:1.45;letter-spacing:.02em}
-.plannext{margin:16px 0 8px}.plannext .btn{display:block;width:100%;min-height:48px;padding:14px 16px;font-size:1.05em;text-align:center;box-sizing:border-box}
+.picq{margin:18px 0;scroll-margin-top:calc(var(--navh,110px) + 10px)}.picq .pqh{margin:0 0 8px;font-weight:700}.picq .pqfb .rowbtns{margin-top:14px}.picq .qcard:not([data-ans]) .abx{display:none}.picq .pqok{margin:12px 0 0;font-weight:700;color:var(--ok)}.picq .qtext{font-size:18px;font-weight:600}.plannext{margin:16px 0 8px}.plannext .btn{display:block;width:100%;min-height:48px;padding:14px 16px;font-size:1.05em;text-align:center;box-sizing:border-box}
 .tdnext{display:block;width:100%;min-height:48px;margin-top:14px;padding:14px 16px;font-size:1.05em;text-align:center;box-sizing:border-box} .final .fdtick{display:table;margin:2px 0 4px;padding:1px 10px;border-radius:999px;background:#e3f1ec;color:#0f5e56;font-weight:700;font-size:13.5px}.final .btn{margin-top:6px}
 .today .vtime{margin:0}
 .twm{background:var(--warn-soft);color:inherit;font-weight:700;border-radius:4px;padding:0 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}.twl{display:block;margin-top:8px}.ckline{display:block;margin-top:8px;font-weight:600;font-variant-numeric:tabular-nums}.wnh{margin:12px 0 4px;font-weight:700}.wnl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.wnl li{padding:6px 0 6px 10px;border-left:3px solid var(--line);line-height:1.45}.wnl li.mine{border-left-color:var(--accent)}.wnl .wk{font-weight:800;margin-right:6px}.wnl .wo{font-weight:700}.wnl .wy{font-style:normal;font-size:.85em;font-weight:700;color:var(--accent);margin-left:6px;text-transform:uppercase;letter-spacing:.03em}
@@ -2902,7 +2902,7 @@ function figNodes(title){const heads=[...document.querySelectorAll("#v-map h3, #
   const plain=x=>{const c=x.cloneNode(true);c.querySelectorAll(".abx,.srcbtn").forEach(e=>e.remove());return c.textContent.replace(/\s+/g," ").trim()};   // headings get "(…)" added by the abbreviation helper
   const h=heads.find(x=>plain(x)===title);if(!h)return null;
   const out=[];let el=h.nextElementSibling;
-  while(el&&!el.matches("h2,h3,h4.figt,.traps,.onemin,.rowbtns,.pfold,.pfhint,.prules,.plannext")){out.push(el);el=el.nextElementSibling}
+  while(el&&!el.matches("h2,h3,h4.figt,.traps,.onemin,.rowbtns,.pfold,.pfhint,.prules,.plannext,.picq")){out.push(el);el=el.nextElementSibling}
   return out}
 function cloneFig(title){const nodes=figNodes(title);if(!nodes||!nodes.length)return null;const frag=document.createElement("div");
   nodes.forEach(n=>{const c=n.cloneNode(true);figN++;
@@ -3132,7 +3132,7 @@ function stepCard(box,cap,head,sub,steps,resume){
   // Read to me: the number of days has a clip for the last three only, so on any other day the heading is read as "Today" (task 830)
   box.innerHTML=`<h2${cap&&!/^[1-3] day/.test(cap)?' data-say="Today"':""}>Today${cap?" · ":""}<span class="cap">${cap}</span></h2><div class="next"><b>${head}</b>${sub}</div>`+
     (steps.length?`<ol class="final">${steps.map((x,k)=>{const bt=(x[2]||x[5])?`<br>${x[2]?`<button class="btn${k===firstTodo?"":" ghost"}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:""}${x[6]?` <button class="btn ghost" type="button" data-fdx="${k}" data-noabbr>${x[6][0]}</button>`:""}${x[5]?`<button class="btn ghost fdm" type="button" data-fdm="${k}" aria-pressed="${!!x[4]}" data-noabbr>${x[4]?"Not done yet":"✓ Mark done"}</button>`:""}`:"";   // task 423: x[5] = a step ticked by hand
-      return x[4]?`<li class="fdone"${x.say?` data-say="${x.say}"`:""}><details><summary><b>${x[0]}</b><span class="fdtick">✓ ${x[4]}</span></summary>${x[1]}${bt}</details></li>`   // task 248: done = one line with a ✓; tap to open
+      return x[4]?`<li class="fdone"${x.say?` data-say="${x.say}"`:""}><details><summary><b>${x[0]}</b><span class="fdtick">${x.seen?"":"✓ "}${x[4]}</span></summary>${x[1]}${bt}</details></li>`   // task 248: done = one line with a ✓; tap to open
         :`<li${k===firstTodo?' class="fnow" aria-current="step"':""}${x.say?` data-say="${x.say}"`:""}><b>${x[0]}</b>${x[1]}${bt}</li>`}).join("")}</ol>`:"");
   box._steps=steps;box.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>{planAt=plainT(steps[+b.dataset.fd][0]);steps[+b.dataset.fd][3]()});
   box.querySelectorAll("[data-fdx]").forEach(b=>b.onclick=()=>steps[+b.dataset.fdx][6][1]());   // task 702: a weak spot with few questions of its own also opens its topic

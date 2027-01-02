@@ -64,7 +64,8 @@ async function fakeClips(p) { const st = { wait: 0, list: true, hang: false, cli
 // where the reader is, and waiting for it; mistakes(n): n questions with every clip, missed before, are on the list; day(n): the exam is in n days
 const reader = (p, bad) => { const now = () => p.evaluate(() => ({ on: guide.on, tab: document.body.dataset.tab, hold: !!guide.hold, wait: !!guide.wait, due: guide.due ? guide.due.text : "", still: !!guide.still, paused: guide.paused, n: i, of: deck.length, ans: answered, text: document.querySelector(".gbar").hidden ? "" : document.querySelector(".gbar .gpos").textContent, note: (document.querySelector(".voicenote:not([hidden])") || {}).textContent || "", dev: __said.length, rec: __clips.length }));
   const until = async (f, what, ms = 25000) => { const end = Date.now() + ms; let r; while (Date.now() < end) { r = await now(); if (f(r)) return r; await W(50); } bad(`${what}: ${JSON.stringify(r)}`); return null; };
-  return { now, until, asks: r => r.tab === "practice" && r.hold && !r.ans && !r.due, answer: () => p.evaluate(() => document.querySelector(`#quiz .opt[data-oi="${deck[i].a}"]`).click()),
+  return { now, until, pic: r => r.tab === "course" && r.hold && !r.due && r.text === "Your answer?", picAnswer: ok => p.evaluate(ok => { const c = document.querySelector("#v-course .picq .qcard"); c.querySelector(`.opt[data-oi="${ok ? c.__q.a : (c.__q.a + 1) % 4}"]`).click(); return c.__q.id; }, ok),
+    asks: r => r.tab === "practice" && r.hold && !r.ans && !r.due, answer: () => p.evaluate(() => document.querySelector(`#quiz .opt[data-oi="${deck[i].a}"]`).click()),
     mistakes: n => p.evaluate(async n => { await riboTTS.load(); const full = q => [q.q, ...q.o, q.e].every(t => !!riboTTS.find(riboTTS.speakable(t))), x = {}; Q.filter(full).slice(0, n).forEach(q => { x[q.id] = { s: 1, c: 0, w: 1, k: 0, l: Date.now() - 9e7 }; }); localStorage.setItem("ribo-stats", JSON.stringify(x)); }, n),
     day: n => p.evaluate(n => { const d = new Date(Date.now() + n * 864e5), z = x => String(x).padStart(2, "0"); store.set("ribo-examdate", `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`); }, n),
     today: async () => { await go(p, "#plan"); await p.reload(); await W(900); } }; };
@@ -117,6 +118,7 @@ const FEATURES = {
     await tap(p, s, '.gbar [data-g="play"]'); r = await until(r => r.tab === "course", "2. the picture does not open"); if (!r) return;
     const pic = await p.evaluate(() => { const h = document.querySelector("#v-course .prules"); return !!h && h.getClientRects().length > 0; }); if (!pic) { await W(900); if (!(await p.$("#v-course .prules"))) bad("the picture's own place did not open"); }
     const dev = await p.evaluate(() => __said.slice(0, 2)); if (dev.length) bad(`the device voice spoke on the way: ${JSON.stringify(dev)}`);   // both questions have all their clips
+    r = await until(r => r.tab === "course" && r.hold && !r.due, "the question under the picture is not read", 60000); if (!r) return; await p.evaluate(() => { const c = document.querySelector("#v-course .picq .qcard"); c.querySelector(`.opt[data-oi="${c.__q.a}"]`).click(); });   // task 838
     r = await until(r => wait4(r) && /^plan\.q/.test(r.at), "3. the questions do not open after the picture", 45000); if (!r) return;
     // pause holds everything; ⏹ ends it; another tab ends it
     await answer(); await W(100); await tap(p, s, '.gbar [data-g="play"]'); await W(4000); r = await now(); if (r.n || !r.on) bad(`paused, it went on: ${JSON.stringify(r)}`);
@@ -142,12 +144,16 @@ const FEATURES = {
   },
 
   "Read to me 5: any touch in the short wait keeps the page, on the question, on the picture, and the mouse wheel; what is opened there comes back to the wait (task 830)": async (p, s, bad) => {
-    await fakeClips(p); const R = reader(p, bad); await go(p, "#tts=/tts/"); await W(400); await R.mistakes(2); await R.today(); await tap(p, s, ".gfab"); if (!await R.until(R.asks, "the first question is not read")) return;
+    await fakeClips(p); const R = reader(p, bad); await go(p, "#tts=/tts/"); await W(400); await R.mistakes(2); const saved = await p.evaluate(() => localStorage.getItem("ribo-stats"));
+    if (s !== "phone") { await R.today(); await tap(p, s, ".gfab"); if (!await R.until(R.asks, "the first question is not read")) return; await R.answer(); if (!await R.until(r => r.due === "Next question", "no short wait after the explanation")) return; await p.mouse.move(700, 450); await p.mouse.wheel(0, 60); await W(2200); const r = await R.now(); if (r.n || !r.still) bad(`the wheel does not keep the explanation: ${JSON.stringify(r)}`);
+      await p.evaluate(x => { localStorage.setItem("ribo-stats", x); localStorage.removeItem("ribo-log"); for (const k of Object.keys(localStorage)) if (/round|custom/.test(k)) localStorage.removeItem(k); }, saved); }
+    await R.today(); await tap(p, s, ".gfab"); if (!await R.until(R.asks, "the first question is not read")) return;
     await R.answer(); if (!await R.until(r => r.due === "Next question", "no short wait after the explanation")) return;
     await tap(p, s, "#quiz .qtext"); await W(2200); let r = await R.now(); if (r.n || !r.still || r.due !== "Next question" || !r.on) bad(`a touch on the question's text: ${JSON.stringify(r)}`);
     await tap(p, s, '.gbar [data-g="play"]'); if (!await R.until(r => r.n === 1 && R.asks(r), "▶ does not go on")) return;
     await R.answer(); if (!await R.until(r => r.due === "Next: One picture", "the score does not name the picture")) return;
     if (s !== "phone") { await p.mouse.move(700, 450); await p.mouse.wheel(0, 120); await W(5800); r = await R.now(); if (r.tab !== "practice" || !r.still) bad(`the wheel does not keep the score: ${JSON.stringify(r)}`); await tap(p, s, '.gbar [data-g="play"]'); }
+    if (!await R.until(R.pic, "the question under the picture is not read", 60000)) return; await R.picAnswer(true);   // task 838
     if (!await R.until(r => r.tab === "course" && r.due === "Next: 10 questions", "the picture is not read, or 10 questions is not named", 45000)) return;
     await p.evaluate(() => { let h = document.querySelector("#v-course .prules"); while (!h.matches("h4.figt")) h = h.previousElementSibling; h.id = "t830h"; h.scrollIntoView({ block: "center", behavior: "instant" }); }); await tap(p, s, "#t830h"); await W(1500); r = await R.now(); if (r.tab !== "course" || !r.still || !r.due) bad(`a touch on the picture's heading: ${JSON.stringify(r)}`);
     // a lesson opened in the wait is read, then the wait is back: the next step does not come by itself
@@ -181,15 +187,68 @@ const FEATURES = {
   },
   "Read to me 8: the line about the voice is the button, a silent server is given up after 6 seconds, pause takes the waiting line away, and the timer's card is named (task 830)": async (p, s, bad) => {
     const st = await fakeClips(p), R = reader(p, bad); await go(p, "#tts=/tts/"); await W(400); await R.mistakes(2); await p.evaluate(async () => { for (const k of await caches.keys()) if (/tts/.test(k)) await caches.delete(k); });
-    st.hang = true; await R.today(); await p.evaluate(async () => { for (const k of await caches.keys()) if (/tts/.test(k)) await caches.delete(k); }); await tap(p, s, ".gfab"); const t0 = Date.now(); if (!await R.until(r => r.note, "the server never answers: no line says so", 9000)) return; const took = Date.now() - t0; if (took > 8000) bad(`the server never answers: it waits ${took} ms`);
+    const empty = async () => { await R.today(); await p.evaluate(async () => { for (const k of await caches.keys()) if (/tts/.test(k)) await caches.delete(k); }); };
+    st.hang = true; await empty(); await tap(p, s, ".gfab"); const t0 = Date.now(); if (!await R.until(r => r.note, "the server never answers: no line says so", 9000)) { st.hang = false; st.list = false; await empty(); await tap(p, s, ".gfab"); if (!await R.until(r => r.note, "no list: no line says so", 9000)) return; st.list = true; } const took = Date.now() - t0; if (took > 8000) bad(`the server never answers: it waits ${took} ms`);
     const size = await p.evaluate(() => { const b = document.querySelector(".voicenote").getBoundingClientRect(); return [b.height, b.left, b.right - innerWidth]; }); if (size[0] < 44 || size[1] < 0 || size[2] > 0) bad(`the line is not a good button: ${size}`);
-    st.hang = false; await tap(p, s, ".voicenote"); let r = await R.until(r => r.rec > 0 && !r.note, "a tap on the line does not try again", 6000); if (!r) return;
+    st.hang = false; await tap(p, s, ".voicenote"); let r = await R.until(r => r.rec > 0 && !r.note, "a tap on the line does not try again", 6000); if (!r) { await R.today(); await tap(p, s, ".gfab"); }
     // the first question's clips take two seconds: pause in that time, they come, ▶
     st.clipWait = 2000; r = await R.until(r => r.tab === "practice" && /Getting the voice/.test(r.text), "the question's clips are late and the bar doesn't say so"); if (!r) return; await tap(p, s, '.gbar [data-g="play"]'); await W(200); r = await R.now(); if (/Getting/.test(r.text)) bad("paused, the bar still says that it is getting the voice"); await W(2600); st.clipWait = 0;
     await tap(p, s, '.gbar [data-g="play"]'); await W(400); r = await R.now(); if (/Getting/.test(r.text)) bad(`the clips are here and it reads, and the bar still says "${r.text}"`); if (!await R.until(R.asks, "after the pause the question is not read")) return;
     // the focus timer runs out while it waits for the answer
     await p.evaluate(() => { ft.end = Date.now() - 1; ft.left = 0; ftTick(); }); r = await R.until(r => r.on, "the reader stopped at the timer's card"); if (!await p.$("#quiz .ftout")) { await p.evaluate(() => { ft.run = true; ft.end = Date.now() - 1; ftTick(); }); } await W(300); r = await R.now(); if (!await p.$("#quiz .ftout")) bad("the test did not get the timer's card"); if (r.text !== "Time ran out") bad(`over the card "Time ran out" the bar says "${r.text}"`);
     const said = r.dev + r.rec; await tap(p, s, '.gbar [data-g="play"]'); await W(200); await tap(p, s, '.gbar [data-g="play"]'); await W(700); r = await R.now(); if (r.dev + r.rec !== said) bad("with the card on screen something is read"); await tap(p, s, "#ftGo"); await R.until(r => R.asks(r) && r.text === "Your answer?", "Keep going: the question is not read again");
+  },
+
+  // task 838: looking at the picture is not enough for its check mark; one question under it, answered right, is
+  "The picture's question 1: opened is no mark; wrong: why, the picture again, another question; right: the mark (task 838)": async (p, s, bad) => {
+    await go(p, "#plan"); const first = () => p.evaluate(() => { const l = [...document.querySelectorAll("#today .final>li")].find(x => /One picture/.test(x.textContent)); return { tick: (l.querySelector(".fdtick") || {}).textContent || "", text: l.textContent.replace(/\s+/g, " ").trim(), btn: (l.querySelector("[data-fd]") || {}).textContent || "" }; });
+    const back = async () => { await p.evaluate(() => { location.hash = "#plan"; }); await W(400); return first(); }, open = async () => { await p.evaluate(() => [...document.querySelectorAll("#today .final>li")].find(x => /One picture/.test(x.textContent)).querySelector("[data-fd]").scrollIntoView({ block: "center", behavior: "instant" })); await p.evaluate(() => [...document.querySelectorAll("#today .final>li")].find(x => /One picture/.test(x.textContent)).querySelector("[data-fd]").click()); await W(900); };
+    const card = () => p.evaluate(() => { const c = document.querySelector("#v-course .picq .qcard"); if (!c) return null; const st = typeof stats === "object" && stats[c.__q.id]; return { id: c.__q.id, n: document.querySelectorAll("#v-course .picq .qcard").length, a: c.__q.a, ok: [...c.querySelectorAll(".opt")].map(x => x.textContent.slice(1).replace("Your answer", "")).sort().join() === c.__q.o.slice().sort().join() && c.querySelector(".qtext").textContent === c.__q.q, ex: (c.querySelector(".explain") || {}).textContent || "", go: (c.querySelector(".pqgo") || {}).textContent || "", done: (c.querySelector(".pqok") || {}).textContent || "", st: st ? [st.c, st.w] : null }; });
+    let t = await first(); if (!/Under it: 1 question\./.test(t.text) || t.tick) bad("before it is opened: " + JSON.stringify(t));
+    await open(); let c = await card(); if (!c) return bad("no question under the picture"); if (c.n !== 1 || !c.ok) bad("the question is not the practice question as it stands: " + JSON.stringify(c));
+    const place = await p.evaluate(() => { const b = document.querySelector("#v-course .picq"), r = document.querySelector("#v-course .prules"); let h = b.previousElementSibling, far = 0; while (h && !h.matches("h4.figt")) { far += /^(H2|H3|DETAILS)$/.test(h.tagName) || h.matches(".traps,.rowbtns") ? 1 : 0; h = h.previousElementSibling; } return { h: !!h, far, next: b.nextElementSibling === r, small: [...b.querySelectorAll(".opt")].filter(x => x.getBoundingClientRect().height < 44).length, wide: document.scrollingElement.scrollWidth > innerWidth + 1 }; });
+    if (!place.h || place.far || !place.next || place.small || place.wide) bad("its place or size: " + JSON.stringify(place));
+    t = await back(); if (t.tick || !/Still open/.test(t.text) || t.btn !== "Open it again") bad("opened only: " + JSON.stringify(t));
+    await p.reload(); await W(1000); t = await first(); if (t.tick) bad("opened only, after a reload: " + JSON.stringify(t));
+    // wrong: the normal explanation, no mark, on the mistakes list; then the picture and the other question, also after a reload
+    await open(); c = await card(); const one = c.id; await tap(p, s, `#v-course .picq .opt[data-oi="${(c.a + 1) % 4}"]`); await W(300); c = await card(); if (!/^Not quite\. Correct answer: /.test(c.ex) || !/Why not/.test(c.ex) || c.go !== "Look at the picture again" || c.done || !c.st || c.st[1] !== 1) bad("after a wrong answer: " + JSON.stringify(c));
+    if (!(await p.evaluate(id => mistakes().some(q => q.id === id), one))) bad("the wrong answer is not on the mistakes list");
+    t = await back(); if (t.tick || !/Still open/.test(t.text)) bad("a wrong answer gives a mark: " + JSON.stringify(t));
+    await p.reload(); await W(1000); await open(); c = await card(); const two = c.id; if (two === one) bad("after a wrong answer and a reload the same question comes, though there is another"); if (c.ex) bad("the next question is already answered");
+    await tap(p, s, `#v-course .picq .opt[data-oi="${(c.a + 1) % 4}"]`); await W(300); await tap(p, s, "#v-course .picq .pqgo"); await W(900); c = await card(); if (!c || c.ex || c.id !== one) bad("Look at the picture again does not bring the next question: " + JSON.stringify(c));
+    const seen = await p.evaluate(() => { let h = document.querySelector("#v-course .picq"); while (h && !h.matches("h4.figt")) h = h.previousElementSibling; const r = h.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; }); if (!seen) bad("Look at the picture again does not show the picture");
+    // right: the mark, and it stays
+    await tap(p, s, `#v-course .picq .opt[data-oi="${c.a}"]`); await W(300); c = await card(); if (!/^Correct\./.test(c.ex) || c.done !== "✓ 1 of 1 right" || c.go) bad("after the right answer: " + JSON.stringify(c));
+    t = await back(); if (t.tick !== "✓ 1 of 1 right") bad("the right answer gives no mark: " + JSON.stringify(t)); await p.reload(); await W(1000); t = await first(); if (t.tick !== "✓ 1 of 1 right") bad("the mark is gone after a reload: " + JSON.stringify(t));
+    await open(); if (await card()) bad("the step is done and a question still stands under the picture");
+    const d = await p.evaluate(() => { const n = DAYPLAN.ten(DAYPLAN.UNITS[0]).map(q => q.id); return n.length; }); if (d !== 10) bad("the day's round holds " + d);
+  },
+  "The picture's question 2: every pair is in the bank and out of the day's ten; a picture without one says Seen; a day marked before stays marked; step 3 is open all the time (task 838)": async (p, s, bad) => {
+    await go(p, "#plan"); const r = await p.evaluate(() => { const out = [], none = []; DAYPLAN.UNITS.forEach(u => { const l = u.picq || []; if (!l.length) none.push(u.id); if (new Set(l).size !== l.length || l.length > 2 || l.some(q => !Q.includes(q))) out.push(u.id + ": its questions");
+        set(u); for (let k = 0; k < 3; k++) { const t = DAYPLAN.ten(u); if (l.some(q => t.includes(q))) out.push(u.id + ": the picture's question is in the day's ten"); if (t.length < 5) out.push(u.id + ": only " + t.length + " left"); } });
+      function set(u) { const d = dayEntry(); d.p = { u: u.id }; } return { out, none }; });
+    r.out.forEach(bad); if (r.none.join() !== "injuries") bad("pictures without a question: " + r.none);
+    const day = async pl => { await p.evaluate(pl => { const d = dayEntry(); d.p = pl; store.set("ribo-log", log); renderToday(); }, pl); return p.evaluate(() => { const l = [...document.querySelectorAll("#today .final>li")].find(x => /One picture/.test(x.textContent)); return { tick: (l.querySelector(".fdtick") || {}).textContent || "", text: l.textContent.replace(/\s+/g, " ").trim(), all: /Done for today/.test(document.querySelector("#today").textContent) }; }); };
+    let t = await day({ u: "injuries" }); if (t.tick || /1 question/.test(t.text)) bad("Injuries, not opened: " + JSON.stringify(t));
+    await p.evaluate(() => [...document.querySelectorAll("#today .final>li")].find(x => /One picture/.test(x.textContent)).querySelector("[data-fd]").click()); await W(900); if (await p.$("#v-course .picq")) bad("a picture without a question asks one"); if (!await p.$("#v-course .prules")) bad("the picture of Injuries did not open");
+    await p.evaluate(() => { location.hash = "#plan"; }); await W(400); t = await day({ u: "injuries", see: 1 }); if (t.tick !== "Seen") bad("Injuries, opened: " + JSON.stringify(t)); t = await day({ u: "injuries", see: 1, q: [8, 10] }); if (!t.all) bad("Injuries: the day cannot be finished");
+    t = await day({ u: "principles", pic: 1 }); if (t.tick !== "✓ Opened") bad("a picture marked before this change: " + JSON.stringify(t)); t = await day({ u: "principles", pic: 1, q: [8, 10] }); if (!t.all) bad("a day done before this change is open again");
+    t = await day({ u: "principles", see: 1, q: [8, 10] }); if (t.all) bad("the day is done with the picture's question open");
+    await day({ u: "principles", see: 1 }); const b = await p.evaluate(() => { const l = [...document.querySelectorAll("#today .final>li")].pop(), b = l.querySelector("[data-fd]"); return b && !b.disabled ? b.textContent : ""; }); if (!/^Start the 10 questions$/.test(b)) bad("step 3 cannot be started while step 2 is open: " + b);
+  },
+  "Read to me 9: the whole day: the picture, its question, a wrong answer, the picture again, the next question, then the ten; all by the recorded voice (task 838)": async (p, s, bad) => {
+    await fakeClips(p); const R = reader(p, bad); await go(p, "#tts=/tts/"); await W(400); await R.mistakes(1); await R.today(); await tap(p, s, ".gfab"); if (!await R.until(R.asks, "the mistake is not read")) return;
+    await R.answer(); let r = await R.until(r => r.tab === "course" && r.due === "Next: 1 question", "the picture is not read, or its question is not named", 60000); if (!r) return; const before = r.rec;
+    await tap(p, s, '.gbar [data-g="play"]'); await W(200); await tap(p, s, '.gbar [data-g="play"]'); r = await R.until(R.pic, "the picture's question is not read", 20000); if (!r) return; if (r.rec - before < 5) bad(`the question and its options: only ${r.rec - before} clips`);
+    await W(2500); r = await R.now(); if (!R.pic(r) || !r.on) bad("it did not wait for the answer: " + JSON.stringify(r));
+    const a = await R.picAnswer(false); r = await R.until(r => r.due === "Next: the picture again", "after the explanation of a wrong answer the picture is not named"); if (!r) return; if (await p.evaluate(() => dayEntry().p.pic)) bad("a wrong answer marks the step");
+    r = await R.until(r => r.tab === "course" && r.due === "Next: 1 question", "the picture does not come again"); if (!r) return; r = await R.until(R.pic, "the second question is not read", 20000); if (!r) return;
+    const b = await R.picAnswer(true); if (a === b) bad("the same question twice, though there is another"); r = await R.until(r => r.due === "Next: 10 questions", "after the right answer the ten questions are not named"); if (!r) return;
+    r = await R.until(R.asks, "the ten questions do not open"); if (!r) return; if (r.of !== 10) bad(`the round holds ${r.of}`); if (await p.evaluate(ids => deck.some(q => ids.includes(q.id)), [a, b])) bad("a question of the picture is in the ten");
+    r = await R.now(); if (r.dev) bad(`the device voice speaks: ${JSON.stringify(await p.evaluate(() => __said.slice(0, 3)))}`); if (r.note) bad("it says: " + r.note);
+    // answered while the picture is still being read: one explanation, then on
+    await p.evaluate(() => { const d = dayEntry(); d.p = { u: d.p.u, m: [1, 1] }; store.set("ribo-log", log); }); await R.today(); await tap(p, s, ".gfab"); await p.waitForFunction(() => document.body.dataset.tab === "course" && document.querySelector("#v-course .picq .opt") && guide.on && !guide.moving, null, { timeout: 30000 }).catch(() => bad("the picture does not open the second time"));
+    if (await p.$("#v-course .picq .opt")) { await R.picAnswer(true); await R.until(r => r.due === "Next: 10 questions" || r.tab === "practice", "answered while the picture is being read: the day does not go on", 15000); }
   },
 
   // task 825: five more pairs side by side, one line each where the lesson first uses the two words: both words, an example, the section, and the condition in the rule.
@@ -259,7 +318,7 @@ const FEATURES = {
       const H = [...document.querySelectorAll("#v-course h4.figt")].map(h => { const c = h.cloneNode(true); c.querySelectorAll(".abx,.srcbtn").forEach(x => x.remove()); return c.textContent.replace(/\s+/g, " ").trim(); });
       U.forEach(u => { u.items.forEach(l => { const k = u.d + "|" + l; if (!n.has(k)) out.push("not on the Map: " + k); else n.set(k, n.get(k) + 1); });
         if (H.filter(h => h.startsWith(u.pic)).length !== 1) out.push(`${u.id}: ${H.filter(h => h.startsWith(u.pic)).length} pictures`); if (u.qs.length < 5) out.push(`${u.id}: ${u.qs.length} questions`);
-        const t = DAYPLAN.ten(u); if (t.length !== Math.min(10, u.qs.length) || new Set(t).size !== t.length || t.some(q => !u.qs.includes(q))) out.push(u.id + ": its round holds " + t.length); });
+        const t = DAYPLAN.ten(u); if (t.length !== Math.min(10, (DAYPLAN.inTen ? DAYPLAN.inTen(u) : u.qs).length) || new Set(t).size !== t.length || t.some(q => !u.qs.includes(q))) out.push(u.id + ": its round holds " + t.length); });
       n.forEach((v, k) => { if (v !== 1) out.push(`${k} is in ${v} topics`); }); if (new Set(U.map(u => u.id)).size !== U.length || U[0].id !== "principles") out.push("ids or order");
       const ab = document.querySelector(".aboutfold").textContent, days = U.length + 7 + 3; if (!ab.includes(`The ${U.length} topics`) || !ab.includes(`about ${days} days`)) out.push("About the exam gives other numbers than the plan: " + (ab.match(/Our study advice[^.]*\.[^.]*\./) || [""])[0]);   // topics, the last week, three mock days
       // a wrong answer comes first in its topic's round
@@ -272,6 +331,7 @@ const FEATURES = {
     const h = await p.evaluate(() => [...document.querySelectorAll("#v-plan a, #v-plan button, #v-plan summary, #v-plan input")].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 43 && !e.closest("p") && e.id !== "examDate").map(e => e.textContent.trim().slice(0, 30)));
     if (h.length) bad("small targets: " + h.join(", "));
     await tap(p, s, "#today [data-fd]"); await W(900);
+    await p.evaluate(() => { const c = document.querySelector("#v-course .picq .qcard"); if (c) c.querySelector(`.opt[data-oi="${c.__q.a}"]`).click(); }); await W(200);   // the picture's one question (task 838)
     let n = await T("#v-course .plannext .btn"); if (n.join() !== "Next: 2. 10 questions on this topic ›") return bad("under the picture: " + n);
     n = await T("#v-course .prules li"); if (n.length !== 2 || !/^Indemnity/.test(n[0])) bad("the day's rules are not repeated under the picture: " + n);
     await tap(p, s, "#v-course .plannext .btn"); await W(500);

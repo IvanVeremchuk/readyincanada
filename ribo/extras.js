@@ -281,7 +281,8 @@ const mute=s=>!!(s&&s.under&&guide.qv.get(s.vq)&&!clipsFor(s));
 const FIGKIDS=":is(h3,h4,p.cap) + div:not(.diagram,.legend,.branches,.bigmap,.tchips,.split,.faults,.traps,.onemin,.rowbtns,.bigpanel) > :not(button,input,select,.btn,.chip)";
 const READ="h2,h3,h4,p,li,tr,.legend>div,.diagram,.faults figure,.split,.tchips,.tdet,.qtext,.opt,.explain,.maproot,#bigmap,.xpl,.onemin,.miss>.mbody,"+FIGKIDS;
 const NOREAD="#scores,.modes,#practiceUI>.practicebar,nav,.searchbar,.rowbtns,.practicebar,#qres,thead,[data-noread],.gbar,.gvoice,#bigpanel,.navgrid,footer";
-function collect(root){let c=[...root.querySelectorAll(READ)].filter(el=>visible(el)&&!el.closest(NOREAD)&&!(el.closest("#bigmap")&&el.id!=="bigmap"));
+// pq: with the question under the day's picture (task 838); a lesson read as a lesson goes past it
+function collect(root,pq){let c=[...root.querySelectorAll(READ)].filter(el=>visible(el)&&!el.closest(NOREAD)&&(pq||!el.closest(".picq"))&&!(el.closest("#bigmap")&&el.id!=="bigmap"));
   c=c.filter(el=>{const s=el.closest("summary"),d=s&&s.parentElement;return !(d&&!d.open)});
   // Practice or a mock with a question on screen: the reading ends with the question's own box (the options; once answered, the explanation and what is under it), not with the lists further down the page
   const qa=root.id==="v-practice"&&[...root.querySelectorAll("#quiz,#mockUI")].find(a=>visible(a)&&a.querySelector(".qcard"));
@@ -325,10 +326,13 @@ function qKeys(q){const ks=[q.q,...q.o,"Correct.","Not quite. The correct answer
 const mockOpen=()=>document.body.dataset.tab==="practice"&&!$("#mockUI").hidden;
 const sessionH={play:()=>{if(guide.on&&guide.paused)bar.querySelector('[data-g="play"]').click()},pause:()=>{if(guide.on&&!guide.paused)bar.querySelector('[data-g="play"]').click()},previoustrack:()=>jump(-1),nexttrack:()=>jump(1)};
 const timeOut=()=>document.body.dataset.tab==="practice"&&!!$("#quiz .ftout");   // the focus timer's "Time ran out" card stands where the question was
+// the card of the question under the day's picture, on the Course; has: is the question in front of the learner answered
+const picCard=()=>{const c=document.body.dataset.tab==="course"&&document.querySelector("#v-course .picq .qcard");return c&&visible(c)?c:null};
+const has=()=>{const c=picCard();return c?!!c.dataset.ans:answered};
 function speak(){if(!guide.on||guide.paused||guide.wait)return;if(guide.auto&&mockOpen()){stopGuide();return}bar.classList.remove("getting");if(guide.auto&&timeOut()){guide.hold=true;updBar();return}const tok=++guide.token;
   // short pause between sentences, a longer one between parts of the page
   const next=()=>{if(tok!==guide.token||!guide.on||guide.paused)return;guide.chunk++;let wait=220;
-    if(guide.chunk>=guide.chunks.length){guide.i++;while(mute(guide.steps[guide.i]))guide.i++;wait=450;if(!prep()){if(guide.stack.length){resumeMain();return}if(holdQ()||goNext(document.body.dataset.tab==="course"?6000:1200))return;stopGuide();return}}
+    if(guide.chunk>=guide.chunks.length){guide.i++;while(mute(guide.steps[guide.i]))guide.i++;wait=450;if(lookFirst())return;if(!prep()){if(guide.stack.length){resumeMain();return}if(holdQ()||goNext(document.body.dataset.tab==="course"?6000:1200))return;stopGuide();return}}
     setTimeout(()=>{if(tok===guide.token)speak()},wait)};
   const voice=()=>{if(tok!==guide.token)return;guide.clip=false;bar.classList.remove("rec");
     // a phone with its screen locked or the page in the background: the device voice cannot speak there, so a line with no recording is skipped (only once recordings are in use).
@@ -343,8 +347,8 @@ function speak(){if(!guide.on||guide.paused||guide.wait)return;if(guide.auto&&mo
   // a list of recorded lines only (Today, a picture of the plan): a line whose clip does not come is left out, never said by the other voice
   const skip=()=>{if(tok!==guide.token)return;guide.clip=false;if(!TTS.on()){noVoice();return}guide.chunk=guide.chunks.length-1;next()};
   const left=()=>{if(tok!==guide.token)return;guide.clip=false;guide.chunk=guide.chunks.length-1;next()};   // a line under a recorded question, with no clip: left out
-  if(!ks){if(guide.steps.rec)skip();else if(mute(s))left();else voice();return}
-  const fail=guide.steps.rec?skip:!q?voice:s.under?left:()=>{if(tok!==guide.token)return;guide.qv.set(q,false);guide.clip=false;bar.classList.remove("rec");guide.i=Math.max(0,guide.steps.findIndex(x=>x.vq===q));if(prep())speak()};
+  if(!ks){if(guide.steps.rec&&!q)skip();else if(mute(s))left();else voice();return}
+  const fail=guide.steps.rec&&!q?skip:!q?voice:s.under?left:()=>{if(tok!==guide.token)return;guide.qv.set(q,false);guide.clip=false;bar.classList.remove("rec");guide.i=Math.max(0,guide.steps.findIndex(x=>x.vq===q));if(prep())speak()};
   guide.clip=true;guide.usedClip=true;bar.classList.add("rec");TTS.rate(guide.rate);
   TTS.play(ks,{onend:()=>{if(tok!==guide.token)return;guide.clip=false;guide.chunk=guide.chunks.length-1;next()},onfail:fail,onblock:()=>{if(tok!==guide.token)return;guide.clip=false;guide.paused=true;updBar()}});
   TTS.session(guide.chunks.join(" ").slice(0,80),"RIBO Level 1 · part "+(guide.i+1)+" of "+guide.steps.length,sessionH);
@@ -391,7 +395,7 @@ const sayLine=t=>{t=String(t||"").replace(/\s+/g," ").trim();if(!t||!synth)retur
 // task 361: one sound at a time. Read to me and an explainer's Listen pause the page's recordings when they start; a recording
 // on the Listen tab starting (by a tap, or the headset's play key) stops them in turn
 document.addEventListener("play",e=>{if(!e.target.closest||!e.target.closest("#v-listen,#audio"))return;if(guide.on)stopGuide();if(solo.who&&solo.who.stop)solo.who.stop();soloHush()},true);
-if(synth)window.riboVoice={say:soloSay,hush:soloHush,owner:()=>solo.who,line:sayLine,keep:(who,t,done)=>soloSay(who,t,done,true),can:()=>!!TTS||!!(synth.getVoices&&synth.getVoices().length),   // can: a voice to speak with (recorded clips, or one on the device)
+if(synth)window.riboVoice={answered:onPicAnswer,looked:onPicAgain,say:soloSay,hush:soloHush,owner:()=>solo.who,line:sayLine,keep:(who,t,done)=>soloSay(who,t,done,true),can:()=>!!TTS||!!(synth.getVoices&&synth.getVoices().length),   // can: a voice to speak with (recorded clips, or one on the device)
   quietGuide:()=>{if(guide.on)stopGuide()},panel:()=>openVoice(vp.hidden),
   read:steps=>startGuide(steps,0),   // read a list of steps made elsewhere (the OAP 1 map's parts)
   dump:root=>(root?collect(root):guide.steps).map(s=>{const el=typeof s.el==="function"?s.el():s.el;let t=stepText(s);if(el&&s.kt&&el.querySelectorAll)el.querySelectorAll(".abx").forEach(x=>{t=t.replace(x.textContent,"")});
@@ -410,7 +414,7 @@ if(!synth){fab.hidden=true}
 function updBar(){bar.querySelector(".gpos").textContent=(guide.stack&&guide.stack.length?"More · ":"")+`${Math.min(guide.i+1,guide.steps.length)} / ${guide.steps.length}`;
   bar.querySelector(".grate").textContent=(guide.rate===1?"1":String(guide.rate))+"×";updVoicePanel();
   if(guide.skipped)bar.querySelector(".gpos").textContent+=" · "+guide.skipped+" skipped";
-  const say=guide.wait||bar.classList.contains("getting")&&!guide.paused?"Getting the voice ready…":guide.due?guide.due.text:guide.auto&&guide.hold&&timeOut()?"Time ran out":guide.auto&&guide.hold&&!answered?"Your answer?":"";bar.classList.toggle("says",!!say);if(say)bar.querySelector(".gpos").textContent=say;
+  const say=guide.wait||bar.classList.contains("getting")&&!guide.paused?"Getting the voice ready…":guide.due?guide.due.text:guide.auto&&guide.hold&&timeOut()?"Time ran out":guide.auto&&guide.hold&&!has()?"Your answer?":"";bar.classList.toggle("says",!!say);if(say)bar.querySelector(".gpos").textContent=say;
   const p=bar.querySelector('[data-g="play"]'),still=guide.paused||guide.still;p.innerHTML=svgI(still?"play":"pause");p.setAttribute("aria-label",still?"Resume":"Pause")}
 function startGuide(steps,from,auto){if(!synth||!steps.length)return;if(solo.who)solo.who.stop();quiet();document.querySelectorAll("audio,video").forEach(a=>a.pause());clearDue();note.hidden=true;
   guide.stack=[];guide.hold=false;guide.steps=steps;guide.i=Math.max(0,from||0);guide.on=true;guide.paused=false;guide.skipped=0;guide.usedClip=guide.lost=false;guide.auto=!!auto;guide.moving=null;guide.qv=new WeakMap();bar.hidden=false;fab.hidden=true;document.body.classList.add("guiding");
@@ -422,7 +426,7 @@ function startGuide(steps,from,auto){if(!synth||!steps.length)return;if(solo.who
     if(td){if(!m){noVoice();return}if(!recOnly()){if(!goNext(0))stopGuide();return}}   // the list is here: with no recorded line it goes on with the day, and says nothing about the voice
     updBar();speak()})}
 // keep the recorded lines of what is being read, and the place in it; false when there are none
-function recOnly(){const keep=guide.steps.map((x,n)=>clipsFor(x)?n:-1).filter(n=>n>=0);if(!keep.length)return false;
+function recOnly(){const keep=guide.steps.map((x,n)=>x.vq||clipsFor(x)?n:-1).filter(n=>n>=0);if(!keep.length)return false;
   const at=keep.findIndex(n=>n>=guide.i);guide.steps=keep.map(n=>guide.steps[n]);guide.steps.rec=true;guide.i=at<0?0:at;prep();return true}
 /* Read to me started on Today goes on by itself (task 830): Today's card, then the day's steps in the order it shows them: your mistakes, the picture, the questions.
    It presses the page's own buttons. At a question it waits for the learner's answer, reads why, then opens the next one. A short wait comes before each move (longer after the picture, to look at it), the bar
@@ -437,16 +441,20 @@ function nextStep(){const v=activeView(),td=$("#today"),b=v&&(v.id==="v-plan"?td
   return x&&x.auto?{b,name:String(x[0]).replace(/<[^>]+>/g,"").replace(/:.*| on this topic.*/,"")}:null}
 function goNext(ms){if(!guide.auto||mockOpen())return false;const n=nextStep();if(!n)return false;
   return later(()=>{guide.token++;quiet();clearHL();n.b.click();guide.moving=location.hash;arrive(guide.start,0)},ms,"Next: "+n.name)}
+// the picture of the day, from its heading to today's rules, with the question under it
+function picSteps(v){const end=v.querySelector(".prules");if(!end)return null;const part=[];for(let x=end.previousElementSibling;x;x=x.previousElementSibling){part.push(x);if(x.matches("h4.figt"))break}
+  const c=picCard(),st=collect(end.parentElement,!!c&&!c.dataset.ans).filter(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&part.some(x=>x.contains(el))});st.rec=!!TTS;return st}
+// between the picture and its question: six seconds to look
+function lookFirst(){const s=guide.steps[guide.i],b=guide.steps[guide.i-1];if(!guide.auto||!s||!s.vq||b&&b.vq||!picCard())return false;clearHL();return later(()=>{if(prep())speak()},6000,"Next: 1 question")}
 // the step's page is open: read what the step is about
 function arrive(st,n){if(!guide.on||st!==guide.start||!guide.moving)return;const again=()=>{if(n>40)stopGuide();else setTimeout(()=>arrive(st,n+1),100)};
   const v=activeView(),qc=$("#quiz .qcard");if(mockOpen()){stopGuide();return}if("#"+document.body.dataset.tab!==guide.moving||n<4){again();return}
   let steps=[],k=0,rec=false;
   if(v.id==="v-practice"){if(!qc||!qc.__q){again();return}if((guide.steps[guide.i]||{}).q===qc.__q){guide.moving=null;return}steps=qList(collect(v),qc.__q,true);k=Math.max(0,steps.findIndex(s=>s.q===qc.__q))}
-  else{const end=v.querySelector(".prules");if(!end){again();return}const part=[];for(let x=end.previousElementSibling;x;x=x.previousElementSibling){part.push(x);if(x.matches("h4.figt"))break}   // the picture: from its heading to today's rules
-    steps=collect(end.parentElement).filter(s=>{const el=typeof s.el==="function"?s.el():s.el;return el&&part.some(x=>x.contains(el))});rec=!!TTS}
+  else{steps=picSteps(v);if(!steps){again();return}rec=!!TTS}
   guide.moving=null;if(typeof letGo==="function")letGo();guide.stack=[];guide.hold=false;guide.steps=steps;guide.i=k;
   if(rec&&!recOnly()||!steps.length){if(!goNext(6000))stopGuide();return}
-  if(prep()&&!guide.paused)speak()}
+  if(lookFirst())return;if(prep()&&!guide.paused)speak()}
 /* "learn more" while reading: read the new thing, then return to the same spot */
 function detour(steps){if(!guide.on||!steps.length)return;const due=guide.due;if(due)clearDue();guide.token++;quiet();
   guide.stack.push({steps:guide.steps,i:guide.i,chunk:guide.chunk,due});guide.hold=false;guide.steps=steps;guide.i=0;guide.paused=false;if(prep())speak()}
@@ -454,13 +462,15 @@ function resumeMain(){const r=guide.stack.pop();guide.token++;quiet();guide.step
   if(r.due){guide.i=guide.steps.length;clearHL();guide.due=r.due;guide.still=guide.hold=true;updBar();return}   // opened while the next step was waiting: it still waits, for ▶
   if(!prep()){stopGuide();return}guide.chunks=["Back to where we were."].concat(guide.chunks.slice(Math.min(r.chunk,guide.chunks.length-1)));guide.chunk=0;speak()}
 // task 348: the reading of a Practice question that is still on screen ends with the player open and playing, so Next question goes on with it
-const qCard=q=>[...document.querySelectorAll("#quiz .qcard")].find(c=>c.__q===q&&c.isConnected)||null;
-function holdQ(){const l=guide.steps[guide.steps.length-1];if(!l||!l.q||!qCard(l.q))return false;guide.i=guide.steps.length-1;guide.hold=true;updBar();
+const qCard=q=>[...document.querySelectorAll("#quiz .qcard,#v-course .picq .qcard")].find(c=>c.__q===q&&c.isConnected)||null;
+function holdQ(){const l=guide.steps[guide.steps.length-1];if(!l||!l.q||!qCard(l.q))return false;guide.i=guide.steps.length-1;const pc=picCard();
+  if(pc){if(pc.dataset.ans==="1")return goNext(1200);guide.hold=true;updBar();const b=pc.querySelector(".pqgo");if(guide.auto&&b)later(()=>b.click(),1200,"Next: the picture again");return true}   // right: on with the day; wrong: the picture once more, then another question
+  guide.hold=true;updBar();
   if(TTS&&typeof deck!=="undefined"&&deck[i+1]){const ks=qKeys(deck[i+1]);if(ks)TTS.ready(ks)}   // the next question's clips are fetched while this one waits
   const nx=$("#next");if(guide.auto&&answered&&nx&&!mockOpen())later(()=>nx.click(),1200,nx.textContent==="See score"?"Next: the score":"Next question");return true}
 // a new question on screen while Read to me is on (Next question, a new round): the old reading stops at once and goes on from the new question's
 // stem; paused, it moves there and stays paused; stopped with ⏹, nothing reads
-function onQuestion(){if(!guide.on||!guide.steps.some(s=>s.q))return;const qc=$("#quiz .qcard"),nq=qc&&qc.__q,cur=(guide.steps[guide.i]||{}).q;
+function onQuestion(){if(document.body.dataset.tab!=="practice"||!guide.on||!guide.steps.some(s=>s.q))return;const qc=$("#quiz .qcard"),nq=qc&&qc.__q,cur=(guide.steps[guide.i]||{}).q;
   if(nq&&nq===cur&&qCard(cur)&&!guide.lost)return;guide.lost=false;clearDue();bar.classList.remove("getting");
   if(guide.auto&&!nq&&typeof deck!=="undefined"&&i<deck.length){guide.token++;quiet();clearHL();guide.lost=guide.hold=true;updBar();return}   // the focus timer's "Keep going" card: the same question comes back, and is read again
   guide.token++;quiet();if(guide.auto&&!nq&&goNext(5000)){clearHL();return}
@@ -480,6 +490,9 @@ function onAnswer(q,opts,btn,ok){if(!guide.on||!btn)return;const cur=guide.steps
   else{if(guide.steps.some(s=>s.q===q&&s.el===ex))return;const exs=qSteps(qc).find(s=>s.el===ex);if(!exs)return;guide.steps.splice(last+1,0,exs);
     if(!guide.hold){updBar();return}guide.i=last+1}   // still reading the options: the explanation comes after them
   guide.hold=false;guide.token++;quiet();if(prep()&&!guide.paused)speak()}
+// the same for the question under the picture (plan.js): its answer, also when it comes while the picture is still being read; and "Look at the picture again"
+function onPicAnswer(q,opts,btn,ok){if(!guide.on||!guide.auto)return;clearDue();let n=-1;guide.steps.forEach((s,k)=>{if(s.q===q)n=k});if(n<0)return;if((guide.steps[guide.i]||{}).q!==q){guide.i=n;guide.hold=true}onAnswer(q,opts,btn,ok)}
+function onPicAgain(){const c=picCard();if(!guide.on||!guide.auto||!c)return;guide.token++;quiet();guide.stack=[];guide.steps=qSteps(c);guide.i=0;lookFirst()}
 if(typeof showAnswer==="function"){const _sa=showAnswer;showAnswer=function(q,opts,btn,ok){const r=_sa.apply(this,arguments);try{onAnswer(q,opts,btn,ok)}catch(e){}return r}}
 function stopGuide(){if(solo.who&&solo.who.stop)solo.who.stop();soloHush();openVoice(false);   // ⏹ also stops a picture's voice (task 416)
   clearDue();guide.auto=false;guide.moving=null;guide.wait=false;guide.stack=[];guide.hold=false;guide.on=false;guide.token++;quiet();bar.classList.remove("rec","getting");clearHL();bar.hidden=true;fab.hidden=!synth||document.body.dataset.tab==="listen";document.body.classList.remove("guiding");
@@ -505,6 +518,8 @@ fab.onclick=()=>{const sd=document.getElementById("side"),v=sd&&!sd.hidden&&inne
   // Today: its card is what is read (the pages to read any time stay for a tap on one of their lines), then the day's steps start by themselves
   const td=v.id==="v-plan"?$("#today"):null,inTd=s=>{const el=typeof s.el==="function"?s.el():s.el;return !!el&&td.contains(el)},card=td&&(from<0||inTd(steps[from]))?steps.filter(inTd):null;
   if(card&&card.length){startGuide(card,from<0?0:Math.max(0,card.indexOf(steps[from])),true);return}
+  // the picture of the day, opened by hand: from one of its lines on it is read as in the day's run, with its question
+  const ps=v.id==="v-course"&&picCard()&&!picCard().dataset.ans&&from>=0?picSteps(v):null,at=ps?ps.findIndex(s=>s.el&&s.el===steps[from].el):-1;if(at>=0||ps&&lastTap&&Date.now()-lastTap.t<120000&&picCard().contains(lastTap.el)){startGuide(ps,at<0?ps.findIndex(s=>s.vq):at,true);return}
   const c=v.id==="v-practice"&&!mockOpen()&&window.CUSTOM&&CUSTOM.get();   // a round of the day's plan, opened by hand or after a reload
   const auto=!!td||!!c&&topic==="custom"&&/^plan\./.test(c.at||""),st=steps.start,qc=v.id==="v-practice"&&!mockOpen()&&$("#quiz .qcard");if(qc&&qc.__q){steps=qList(steps,qc.__q,auto);from=Math.min(from,steps.length-1)}
   startGuide(steps,st!=null?st:from<0?0:from,auto)};
