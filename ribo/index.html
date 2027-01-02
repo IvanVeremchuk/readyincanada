@@ -2281,7 +2281,7 @@ function saidAt(q,a,t){if(a==null||t==null||q.o[a]===t)return a;const n=q.o.inde
 function saidWas(q,a,t,old){if(a==null)return null;if(t!=null)return q.o[a]===t?null:{t};return old&&MOCKSAVE.CHANGED.includes(q.id+":"+a)?{}:null}
 function saidNote(w){const s=document.createElement("span");s.className="swas";s.dataset.noread="";
   s.textContent=w.t!=null?"We have reworded this option since you answered.":"We may have reworded this option since you answered.";return s}
-function missEl(q,a,f,w){const el=document.createElement("details");el.className="miss";el.dataset.d=q.d;if(f)el.dataset.flag="1";
+function missEl(q,a,f,w){const el=document.createElement("details");el.className="miss";el.__q=q;el.dataset.d=q.d;if(f)el.dataset.flag="1";
   el.innerHTML=`<summary><span class="mtags"><span class="tag">${DOMAINS[q.d]}</span>${f?'<span class="tag flag">Flagged</span>':""}</span><b class="mq"></b><span class="yours"></span><span class="corr"></span></summary><div class="mbody"><span class="ex"></span></div>`;
   el.querySelector(".mq").textContent=q.q;
   el.querySelector(".yours").textContent="Your answer: "+(a===null?"(no answer)":w&&w.t!=null?w.t:q.o[a]);
@@ -3125,8 +3125,8 @@ function stepCard(box,cap,head,sub,steps,resume){
   box._next=firstTodo>=0?steps[firstTodo][0].replace(/<[^>]+>/g,""):"";   // task 248: the result screens name it ("Back to today's plan: next is …")
   box.innerHTML=`<h2>Today${cap?" · ":""}<span class="cap">${cap}</span></h2><div class="next"><b>${head}</b>${sub}</div>`+
     (steps.length?`<ol class="final">${steps.map((x,k)=>{const bt=(x[2]||x[5])?`<br>${x[2]?`<button class="btn${k===firstTodo?"":" ghost"}" type="button" data-fd="${k}" data-noabbr>${x[2]}</button>`:""}${x[6]?` <button class="btn ghost" type="button" data-fdx="${k}" data-noabbr>${x[6][0]}</button>`:""}${x[5]?`<button class="btn ghost fdm" type="button" data-fdm="${k}" aria-pressed="${!!x[4]}" data-noabbr>${x[4]?"Not done yet":"✓ Mark done"}</button>`:""}`:"";   // task 423: x[5] = a step ticked by hand
-      return x[4]?`<li class="fdone"><details><summary><b>${x[0]}</b><span class="fdtick">✓ ${x[4]}</span></summary>${x[1]}${bt}</details></li>`   // task 248: done = one line with a ✓; tap to open
-        :`<li${k===firstTodo?' class="fnow" aria-current="step"':""}><b>${x[0]}</b>${x[1]}${bt}</li>`}).join("")}</ol>`:"");
+      return x[4]?`<li class="fdone"${x.say?` data-say="${x.say}"`:""}><details><summary><b>${x[0]}</b><span class="fdtick">✓ ${x[4]}</span></summary>${x[1]}${bt}</details></li>`   // task 248: done = one line with a ✓; tap to open
+        :`<li${k===firstTodo?' class="fnow" aria-current="step"':""}${x.say?` data-say="${x.say}"`:""}><b>${x[0]}</b>${x[1]}${bt}</li>`}).join("")}</ol>`:"");
   box._steps=steps;box.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>{planAt=plainT(steps[+b.dataset.fd][0]);steps[+b.dataset.fd][3]()});
   box.querySelectorAll("[data-fdx]").forEach(b=>b.onclick=()=>steps[+b.dataset.fdx][6][1]());   // task 702: a weak spot with few questions of its own also opens its topic
   box.querySelectorAll("[data-fdm]").forEach(b=>b.onclick=()=>{const k=+b.dataset.fdm;LASTREAD.set(steps[k][5],!steps[k][4]);   // task 423: tick by hand; focus stays on that step

@@ -242,13 +242,16 @@ function chunksOf(t){const parts=t.match(/[^.!?;]+[.!?;]*["')]?\s*/g)||[t];const
   parts.forEach(p=>{cur+=p;if(cur.trim().length>=40){out.push(...splitLong(cur.trim()));cur=""}});
   if(cur.trim()){if(out.length&&cur.trim().length<40&&(out[out.length-1]+" "+cur).length<=230)out[out.length-1]+=" "+cur.trim();else out.push(cur.trim())}return out}
 function splitLong(s){if(s.length<=230)return[s];const out=[];let cur="";s.split(/(?<=,)\s+/).forEach(p=>{if(cur&&(cur+" "+p).length>200){out.push(cur);cur=p}else cur=cur?cur+" "+p:p});if(cur)out.push(cur);return out}
-const visible=el=>!!(el&&el.isConnected&&el.getClientRects().length);
+// what a closed fold holds is not on screen, though some browsers still give it a size (task 830): only the fold's own title counts
+const folded=el=>{for(let d=el.parentElement&&el.parentElement.closest("details");d;d=d.parentElement&&d.parentElement.closest("details"))if(!d.open&&!(d.querySelector(":scope > summary")||d).contains(el))return true;return false};
+const visible=el=>!!(el&&el.isConnected&&el.getClientRects().length&&!folded(el));
 function svgText(el){const svg=el.matches("svg")?el:el.querySelector("svg"),host=el.querySelector("[role=img]")||svg;let t="";
   if(svg){const ti=svg.querySelector("title"),de=svg.querySelector("desc");t=[ti?ti.textContent:svg.getAttribute("aria-label"),de&&de.textContent].filter(Boolean).join(". ")}
   if(!t&&host)t=host.getAttribute("aria-label")||"";
   if(!t&&svg)t="The picture shows: "+[...svg.querySelectorAll("text")].map(x=>x.textContent.trim()).filter(Boolean).join(", ").slice(0,300);
   return t}
 function textFor(el,c){c=c||el;
+  if(el.dataset&&el.dataset.say)return el.dataset.say;   // a line of the day's plan: its name only, the same words every day, so it can have a clip (task 830)
   if(el.matches(".diagram,.split"))return el.matches(".split")?el.getAttribute("aria-label")||c.textContent:svgText(c);
   if(el.matches("figure"))return [svgText(c),c.querySelector("figcaption")&&c.querySelector("figcaption").textContent].filter(Boolean).join(". ");
   if(el.matches("tr"))return [...c.cells].map(x=>x.textContent.trim()).filter(Boolean).join(": ");
@@ -268,8 +271,11 @@ function qSteps(qc){const q=qc.__q,out=[{el:qc.querySelector(".qtext"),text:q.q,
   if(ex){const lab=(ex.querySelector("b")||{}).textContent||"";
     out.push({el:ex,text:lab+" "+q.e,clips:/^Correct/.test(lab)?["Correct.",q.e]:[/^Not quite/.test(lab)?"Not quite. The correct answer is:":"The answer is:",q.o[q.a],q.e]})}
   out.forEach(s=>{s.q=q});return out}
+// an opened question of a result (a mock's, or a round's list of misses): the question, the right answer and the whole explanation, with the clips Practice uses (task 830).
+// Before, its lines were read one by one, and none of them had a clip
+function missSteps(d){const q=d.__q;return[{el:d.querySelector(".mq"),text:q.q,clips:[q.q]},{el:d.querySelector(".mbody"),text:"The answer is: "+q.o[q.a]+". "+q.e,clips:["The answer is:",q.o[q.a],q.e]}]}
 const FIGKIDS=":is(h3,h4,p.cap) + div:not(.diagram,.legend,.branches,.bigmap,.tchips,.split,.faults,.traps,.onemin,.rowbtns,.bigpanel) > :not(button,input,select,.btn,.chip)";
-const READ="h2,h3,h4,p,li,tr,.legend>div,.diagram,.faults figure,.split,.tchips,.tdet,.qtext,.opt,.explain,.maproot,#bigmap,.xpl,.onemin,"+FIGKIDS;
+const READ="h2,h3,h4,p,li,tr,.legend>div,.diagram,.faults figure,.split,.tchips,.tdet,.qtext,.opt,.explain,.maproot,#bigmap,.xpl,.onemin,.miss>.mbody,"+FIGKIDS;
 const NOREAD="#scores,.modes,#practiceUI>.practicebar,nav,.searchbar,.rowbtns,.practicebar,#qres,thead,[data-noread],.gbar,.gvoice,#bigpanel,.navgrid,footer";
 function collect(root){let c=[...root.querySelectorAll(READ)].filter(el=>visible(el)&&!el.closest(NOREAD)&&!(el.closest("#bigmap")&&el.id!=="bigmap"));
   c=c.filter(el=>{const s=el.closest("summary"),d=s&&s.parentElement;return !(d&&!d.open)});
@@ -279,9 +285,10 @@ function collect(root){let c=[...root.querySelectorAll(READ)].filter(el=>visible
   // Cards: the card's box is one line, the face that is showing (the front, or the back once turned); the counter, the buttons and the feedback row are not read
   const card=visible(root.querySelector("#fcard"))?root.querySelector("#fcard"):null;
   if(card)c=c.filter(el=>!el.closest(".cardbox"));
-  c=c.filter(el=>!c.some(o=>o!==el&&el.contains(o)&&!el.matches(".diagram,.faults figure,.opt,.tdet,.explain")));
-  c=c.filter(el=>!c.some(o=>o!==el&&o.contains(el)&&o.matches(".diagram,.faults figure,.opt,.tdet,.explain")));
+  c=c.filter(el=>!c.some(o=>o!==el&&el.contains(o)&&!el.matches(".diagram,.faults figure,.opt,.tdet,.explain,.mbody")));
+  c=c.filter(el=>!c.some(o=>o!==el&&o.contains(el)&&o.matches(".diagram,.faults figure,.opt,.tdet,.explain,.mbody")));
   const steps=[],qdone=new Set();c.forEach(el=>{if(el.id==="bigmap"){steps.push(...bigSteps());return}if(el.xplSteps){steps.push(...el.xplSteps());return}
+    if(el.matches(".miss>.mbody")){steps.push(...missSteps(el.parentElement));return}
     const qc=el.closest(".qcard");if(qc&&qc.__q&&el.closest(".qtext,.opt,.explain")){if(!qdone.has(qc)){qdone.add(qc);steps.push(...qSteps(qc))}return}
     if(/[A-Za-z0-9]/.test(textFor(el)))steps.push({el,text:()=>textFor(el),kt:()=>keyText(el)})});
   if(card){const face=card.querySelector("#fback:not([hidden])")||card.querySelector("#ffront");

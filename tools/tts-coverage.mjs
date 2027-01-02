@@ -1,18 +1,29 @@
-// Read-aloud clips: lists every line the site can read aloud, taken from the real page, and says how many have a recorded clip.
-// The list is also the recording job: the recorder (outside this repo) records the lines that have no clip yet.
+// Read-aloud clips: one list of every text the site can read aloud, taken from the real page, with a mark for the ones that have a recorded clip:
+// tools/tts-texts.json (what each part of it is: tools/tts-list.mjs). The recorder (outside this repo) records the ones that have none.
 //
-//   PLAYWRIGHT_DIR=<folder whose node_modules has playwright> node tools/tts-coverage.mjs [site base URL] [--out steps.json] [--manifest index.json]
-//   site base URL defaults to http://127.0.0.1:8791/ribo/
-//   --manifest: a file path or URL of the clips' index.json; without it only the list is written
-//   --missing=<file>: with --manifest, also write the texts that have no clip (each once) to this file
+//   New clips are online (no browser needed): node tools/tts-coverage.mjs --refresh
+//     takes the live clip list again, saves its names in tools/tts-clips.json and marks the texts anew. --refresh=<file or URL>: another list.
+//   Before a push, when a readable text is new or changed (tools/regress-static.mjs says so, with no browser and no internet):
+//     PLAYWRIGHT_DIR=<folder whose node_modules has playwright> node tools/tts-coverage.mjs [site base URL]      (default http://127.0.0.1:8791/ribo/)
+//     reads the whole site again and writes the list. New texts with no clip are printed and nothing is written, until --accept says they may stay without one for now.
+//   --spoken=<file>: a JSON object {text: characters as spoken}, from the recorder; a recording is paid by these, not by the characters on the site
+//   --out <file>: also write every step with its place, the recorder's job list
 //   REGRESS_LOCK=<folder path>: optional; taken with mkdir before the browser starts and removed at the end (one browser job at a time)
 //
-// Headless and muted. Nothing is recorded or changed. Pictures are left out (they have no recorded descriptions yet).
+// Headless and muted. Nothing is recorded. Pictures are left out (they have no recorded descriptions yet).
 import fs from "fs";
 import { createRequire } from "module";
+import { files, pack, hasIn, writeClips, writeTexts, table, bank, unlisted, key } from "./tts-list.mjs";
 
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i < 0 ? "" : args.splice(i, 2)[1]; };
-const OUT = opt("--out"), MAN = opt("--manifest");
+const flag = n => { const i = args.findIndex(a => a === n || a.startsWith(n + "=")); return i < 0 ? null : args.splice(i, 1)[0].slice(n.length + 1); };
+const OUT = opt("--out"), REFRESH = flag("--refresh"), SPOKEN = flag("--spoken"), ACCEPT = flag("--accept") != null, F = files(), today = new Date().toLocaleDateString("en-CA");
+const bySpoken = SPOKEN ? JSON.parse(fs.readFileSync(SPOKEN, "utf8")) : {};
+const old = fs.existsSync(F.texts) ? JSON.parse(fs.readFileSync(F.texts, "utf8")) : { texts: [], notRead: [] };
+if (REFRESH != null) { const src = REFRESH || "https://audio.readyincanada.com/tts/index.json", man = /^https?:/.test(src) ? await (await fetch(src)).json() : JSON.parse(fs.readFileSync(src, "utf8"));
+  const saved = { saved: today, ...pack(man) }; if (!saved.clips.length) throw new Error("the clip list is empty"); const has = hasIn(saved); writeClips(F.clips, saved);
+  const was = old.texts.filter(x => !x[1]).length; old.texts.forEach(x => { x[1] = has(x[0]) ? 1 : 0; if (bySpoken[x[0]] != null) x[3] = bySpoken[x[0]]; });
+  writeTexts(F.texts, old); console.log(`${saved.clips.length} clips saved. Texts with no clip: ${was} before, ${old.texts.filter(x => !x[1]).length} now.\n` + table(old.texts)); process.exit(0); }
 const BASE = (args[0] || "http://127.0.0.1:8791/ribo/").replace(/\/?$/, "/");
 const req = createRequire(process.env.PLAYWRIGHT_DIR ? process.env.PLAYWRIGHT_DIR.replace(/\/?$/, "/") : import.meta.url);
 const { chromium } = req("playwright");
@@ -24,6 +35,7 @@ process.on("exit", unlock); process.on("SIGINT", () => process.exit(130)); proce
 const browser = await chromium.launch({ args: ["--mute-audio"] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block", timezoneId: "America/Toronto" });
 await ctx.addInitScript(() => { try { speechSynthesis.speak = () => {}; speechSynthesis.cancel = () => {}; } catch (e) {} });
+ctx.setDefaultNavigationTimeout(120000);   // a busy machine
 const p = await ctx.newPage(); const errs = []; p.on("pageerror", e => errs.push(e.message));
 const steps = [];   // {src, k:[texts a clip is found by], t: words to say}
 const add = (src, list) => list.forEach(s => { if (s && s.k && s.k.length && s.k.every(Boolean)) steps.push({ src, k: s.k, t: s.t || s.k.join(" ") }); });
@@ -39,7 +51,10 @@ for (const days of [3, 2, 1]) {
   await W(500);
   add("today-" + days + "-days-left", (await p.evaluate(() => riboVoice.dump(document.querySelector("#v-plan")))).filter(s => !PICS.test(s.e)));
 }
-await p.evaluate(() => { localStorage.removeItem("ribo-examdate"); });
+await p.evaluate(() => { localStorage.removeItem("ribo-examdate"); const i = document.querySelector("#examDate"); if (i) i.value = ""; });
+// the day's plan: every topic's own lines, and "Your mistakes" (the topic is set as a tap on "All topics" sets it)
+add("today-plan", await p.evaluate(() => { const out = []; for (const u of DAYPLAN.UNITS) { dayEntry().p = { u: u.id, m: [1, 2] }; renderToday(); out.push(...riboVoice.dump(document.querySelector("#today"))); }
+  delete dayEntry().p; store.set("ribo-log", log); renderToday(); return out; }));
 await p.goto(BASE + "#course"); await W(1500);
 // 1. Course: every lesson open, one list per lesson
 const lessons = await p.evaluate(async () => {
@@ -101,6 +116,14 @@ add("practice", await p.evaluate(sp => { const f = eval(sp), qs = [...Q, ...(win
   return [...["Option A", "Option B", "Option C", "Option D", "Correct.", "Not quite. The correct answer is:", "The answer is:"].map(t => ({ k: [t] })),
     ...qs.flatMap(q => [{ k: [f(q.q)] }, ...q.o.map(o => ({ k: [f(o)] })), { k: [f(q.e || "")] }])]; }, sp));
 
+// 3b. The mock questions: read from the screen in a mock, and as a Practice question once one is missed (My mistakes, the day's plan)
+bank().filter(([src]) => src !== "practice").forEach(([src, t]) => steps.push({ src, k: [t], t }));
+// 3c. A mock's result: an opened question, as the read button reads it
+await p.goto(BASE + "#practice"); await W(800);
+add("mock-result", (await p.evaluate(async () => { const out = [], box = document.createElement("div"); document.querySelector("#v-practice").append(box);
+  for (const q of allQs()) { const el = missEl(q, (q.a + 1) % q.o.length, false, null); el.open = true; box.replaceChildren(el); out.push(...riboVoice.dump(box)); }
+  box.remove(); return out; })).filter(s => !PICS.test(s.e)));
+
 // 4. The night-before sheet (its read button exists only where an audio address is set)
 await ctx.addInitScript(() => { try { localStorage.setItem("ribo-tts-base", "/tts/"); } catch (e) {} });
 const nb = await ctx.newPage(); await nb.goto(BASE + "night-before.html"); await W(800);
@@ -108,21 +131,13 @@ add("night-before", await nb.evaluate(() => window.nbRead ? nbRead.rows().map(el
 await browser.close();
 
 if (OUT) fs.writeFileSync(OUT, JSON.stringify(steps));
-const by = {}; steps.forEach(s => { (by[s.src] = by[s.src] || []).push(s); });
-let man = null;
-if (MAN) man = /^https?:/.test(MAN) ? await (await fetch(MAN)).json() : JSON.parse(fs.readFileSync(MAN, "utf8"));
-// the same key and loose form as ribo/tts.js
-const enc = new TextEncoder(), key = t => { const u = enc.encode(String(t)); let h = 0x811c9dc5, g = 0x811c9dc5; for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 0x01000193) >>> 0;
-  for (let i = u.length - 1; i >= 0; i--) g = Math.imul(g ^ u[i], 0x01000193) >>> 0; return h.toString(16).padStart(8, "0") + g.toString(16).padStart(8, "0"); };
-const loose = t => String(t).toLowerCase().replace(/[^a-z0-9$%]+/g, "");
-const has = t => !!man && (!!man.clips[key(t)] || !!(man.loose && man.clips[man.loose[key(loose(t))]]));
-let T = 0, H = 0, missChars = 0; const missing = new Map();   // every text with no clip, once
-console.log("lines the site can read aloud" + (man ? ", and how many have a recorded clip" : "") + ":");
-for (const [src, list] of Object.entries(by)) { const hit = man ? list.filter(s => s.k.every(has)).length : 0; T += list.length; H += hit;
-  let own = 0, ownChars = 0;
-  if (man) list.forEach(s => s.k.forEach(k => { if (!has(k) && !missing.has(k)) { missing.set(k, src); own++; ownChars += k.length; missChars += k.length; } }));
-  console.log(`  ${src.padEnd(16)} ${String(list.length).padStart(5)}` + (man ? `  with a clip: ${String(hit).padStart(5)}  (${Math.round(100 * hit / Math.max(1, list.length))}%)` + (own ? `; to record: ${own} clips, ${ownChars.toLocaleString("en-CA")} characters` : "") : "")); }
-console.log(`  ${"TOTAL".padEnd(16)} ${String(T).padStart(5)}` + (man ? `  with a clip: ${String(H).padStart(5)}  (${Math.round(100 * H / Math.max(1, T))}%); characters with no clip: ${missChars.toLocaleString("en-CA")}` : ""));
-const MISS = (process.argv.find(a => a.startsWith("--missing=")) || "").slice(10);   // optional: write the texts with no clip to a file
-if (MISS) fs.writeFileSync(MISS, JSON.stringify([...missing].map(([t, src]) => ({ src, t })), null, 1));
 if (errs.length) { console.log("page errors:\n  " + [...new Set(errs)].join("\n  ")); process.exit(1); }
+const has = hasIn(JSON.parse(fs.readFileSync(F.clips, "utf8"))), where = new Map(), wasSpoken = new Map(old.texts.map(x => [x[0], x[3]]));
+steps.forEach(s => s.k.forEach(t => { if (!where.has(t)) where.set(t, new Set()); where.get(t).add(s.src); }));
+const texts = [...where].map(([t, w]) => [t, has(t) ? 1 : 0, [...w].join(" "), bySpoken[t] ?? wasSpoken.get(t) ?? null]);
+const known = new Set(old.texts.map(x => x[0])), fresh = texts.filter(x => !x[1] && !known.has(x[0]));
+console.log(table(texts));
+if (fresh.length) console.log(`${fresh.length} new text(s) with no clip:\n` + fresh.slice(0, 40).map(x => `  ${x[2].split(" ")[0]}: ${x[0].slice(0, 140)}`).join("\n") + (fresh.length > 40 ? "\n  …" : ""));
+if (fresh.length && !ACCEPT) { console.log("Nothing was written. Record them first, or run this again with --accept: then they are on the list of known ones."); process.exit(1); }
+writeTexts(F.texts, { made: today, texts, notRead: [...new Set(unlisted(undefined, texts).map(x => key(x[1])))].sort() });
+console.log(`written: tools/tts-texts.json (${texts.length} texts)`);

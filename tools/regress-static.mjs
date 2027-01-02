@@ -5,10 +5,12 @@
 //   - JSON: every .json and .webmanifest file under ribo/ parses;
 //   - privacy: no local machine path (a home folder or a temp folder) in any text file the site serves;
 //   - drafts (task 472): no file in a drafts/ folder is in git: every file in this branch is published, so working notes were readable by anyone.
+//   - voice list (task 830): a new readable text with no recorded clip, which is not on the list of known ones (tools/tts-texts.json), stops the run;
+//     it compares with the saved clip list (tools/tts-clips.json), so it needs no internet. tools/tts-coverage.mjs says what to run then.
 //   - facts (task 667): lines the law or the form proved wrong must not come back (each with the place that says so).
 // The word caps, banned-word and glossary checks stay in their regress.mjs blocks: they read what the page renders
 // (render(), missEl(), the glossary built at load), so a source-only copy could give a different verdict.
-import fs from "fs"; import path from "path"; import vm from "vm"; import { execFile } from "child_process"; import { fileURLToPath } from "url";
+import fs from "fs"; import path from "path"; import vm from "vm"; import { execFile } from "child_process"; import { fileURLToPath } from "url"; import { listFails } from "./tts-list.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..");
 const TEXT = /\.(js|mjs|html|css|json|webmanifest|svg|txt|md)$/i;
@@ -59,6 +61,7 @@ export async function staticChecks(root = repo) {
   // what git holds is what gets published (a draft only on this disk is not); with no git here, what is on the disk
   const drafts = await new Promise(res => execFile("git", ["-C", root, "ls-files", "-z"], { maxBuffer: 1e8 }, (err, out) => res(err ? walk(root).map(rel) : out.split("\0"))));
   const pub = drafts.filter(f => /(^|\/)drafts?\//i.test(f)); if (pub.length) fails.push(`drafts: ${pub.length} file(s) of a drafts folder would be published: ${pub.slice(0, 5).join(", ")}`);
+  fails.push(...listFails(root));
   return { files: files.length, scripts: js.length, fails };
 }
 

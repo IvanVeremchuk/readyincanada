@@ -1,5 +1,7 @@
 // Regression run for the RIBO study site: clicks through every feature on a phone (390 px, touch) and a desktop (1440 px),
 // headless and muted, and reports pass/fail per feature. Run it before every push.
+// Before a push, in this order: 1. node tools/regress-static.mjs (no browser); 2. if it names new texts with no recorded clip, tools/tts-coverage.mjs
+// (its first lines say how; after new clips went online: node tools/tts-coverage.mjs --refresh); 3. this run.
 //
 //   PLAYWRIGHT_DIR=<folder whose node_modules has playwright> node tools/regress.mjs [base URL]
 //   base URL defaults to http://127.0.0.1:8791/ribo/ (serve the repo root, e.g. `python3 -m http.server 8791`)
